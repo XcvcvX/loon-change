@@ -23,6 +23,9 @@ class GoofishAllocationOptimizerTests(unittest.TestCase):
         self.assertNotIn("Object.keys(", source)
         self.assertNotIn("supportedPaths.some(", source)
         self.assertNotIn("const adTemplate =", source)
+        self.assertIn("// loon-change: Goofish object-only traversal stack v1", source)
+        self.assertNotIn("stack.push(node[i])", source)
+        self.assertEqual(source.count('if (child !== null && typeof child === "object") stack.push(child);'), 2)
 
     def test_unreviewed_source_drift_fails_closed(self):
         source = SOURCE.read_text(encoding="utf-8").replace(
@@ -42,6 +45,7 @@ const payload = JSON.parse(fs.readFileSync(0, "utf8"));
 const nativeJSON = JSON;
 const nativeKeys = Object.keys.bind(Object);
 let doneResult, parseCalls = 0, stringifyCalls = 0, objectKeysCalls = 0;
+let traversalPushCalls = 0, primitiveTraversalPushCalls = 0;
 const trackedJSON = {
   parse(value) { parseCalls++; return nativeJSON.parse(value); },
   stringify(value) { stringifyCalls++; return nativeJSON.stringify(value); }
@@ -55,14 +59,20 @@ const context = {
   $request: {url: payload.url},
   $response: {body: nativeJSON.stringify(payload.body)},
   $done(value) { doneResult = value; },
-  console: {log() {}}
+  console: {log() {}},
+  __traversalPushCalls: 0,
+  __primitiveTraversalPushCalls: 0
 };
-vm.runInNewContext(source, context, {timeout: 5000});
+vm.createContext(context);
+vm.runInContext("const nativePush = Array.prototype.push; Array.prototype.push = function(value) { __traversalPushCalls++; if (value === null || typeof value !== 'object') __primitiveTraversalPushCalls++; return nativePush.call(this, value); };", context);
+vm.runInContext(source, context, {timeout: 5000});
 const output = doneResult && typeof doneResult.body === "string"
   ? nativeJSON.parse(doneResult.body)
   : null;
 process.stdout.write(nativeJSON.stringify({
-  done: doneResult || null, body: output, parseCalls, stringifyCalls, objectKeysCalls
+  done: doneResult || null, body: output, parseCalls, stringifyCalls, objectKeysCalls,
+  traversalPushCalls: context.__traversalPushCalls,
+  primitiveTraversalPushCalls: context.__primitiveTraversalPushCalls
 }));
 """
 
@@ -95,6 +105,34 @@ process.stdout.write(nativeJSON.stringify({
         self.assertEqual(result["objectKeysCalls"], 0)
         self.assertNotIn("realTimeAd", result["body"]["data"]["keep"]["nested"][0]["deeper"])
         self.assertEqual(result["body"]["data"]["keep"]["nested"][0]["deeper"]["keep"], 2)
+
+    def test_splash_traversal_stack_enqueues_only_objects(self):
+        body = {
+            "data": {
+                "enabled": True,
+                "count": 12,
+                "label": "ordinary",
+                "nested": [
+                    {"keep": 2, "realTimeAd": {"id": 1}},
+                    ["leaf", 3, {"deep": False}],
+                    None,
+                ],
+            }
+        }
+        result = self.run_script(
+            "https://acs.m.goofish.com/gw/mtop.taobao.idlecommerce.splash.ads/1.0/",
+            body,
+        )
+        self.assertEqual(result["parseCalls"], 1)
+        self.assertEqual(result["stringifyCalls"], 1)
+        self.assertGreater(result["traversalPushCalls"], 0)
+        self.assertEqual(result["primitiveTraversalPushCalls"], 0)
+        self.assertNotIn(
+            "realTimeAd",
+            result["body"]["data"]["nested"][0],
+        )
+        self.assertEqual(result["body"]["data"]["count"], 12)
+        self.assertEqual(result["body"]["data"]["label"], "ordinary")
 
     def test_route_guard_and_nextfresh_filters_keep_existing_semantics(self):
         body = {"data": {
