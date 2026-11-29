@@ -321,9 +321,9 @@ if (url.includes("/recommend/user/follow_recommend")) {
 
 if (url.includes("/v6/homefeed")) {
   const homefeedItems = obj?.data;
-  if (Array.isArray(homefeedItems) && homefeedItems.length > 0) {
+  const homefeedLength = Array.isArray(homefeedItems) ? homefeedItems.length : 0;
+  if (homefeedLength > 0) {
     // loon-change: Xiaohongshu homefeed callback-free in-place compaction v1;
-    const homefeedLength = homefeedItems.length;
     let write = 0;
     for (let read = 0; read < homefeedLength; read++) {
       const item = homefeedItems[read];
