@@ -262,19 +262,6 @@ def optimize_source(source: str, upstream_commit: str = "unknown") -> str:
     source = _remove_array_constant(source, "WELCOME_HOME_TYPE_INCLUDE")
     source = _remove_array_constant(source, "CUSTOM_SURFACE_NAME_INCLUDE")
 
-    # Cache route classification once; dispatch branches reuse the selected route.
-    route_branches = (
-        ('if (url.includes("functionId=start"))', 'if (route === "start")'),
-        ('} else if (url.includes("functionId=welcomeHome"))', '} else if (route === "welcomeHome")'),
-        ('} else if (url.includes("functionId=readCustomSurfaceList"))', '} else if (route === "readCustomSurfaceList")'),
-        ('} else if (url.includes("functionId=deliverLayer") || url.includes("functionId=orderTrackBusiness"))', '} else if (route === "deliverLayer" || route === "orderTrackBusiness")'),
-        ('} else if (url.includes("functionId=getTabHomeInfo"))', '} else if (route === "getTabHomeInfo")'),
-        ('} else if (url.includes("functionId=myOrderInfo"))', '} else if (route === "myOrderInfo")'),
-        ('} else if (url.includes("functionId=personinfoBusiness"))', '} else if (route === "personinfoBusiness")'),
-    )
-    for old_route, new_route in route_branches:
-        source = replace_once(source, old_route, new_route, "Jingdong cached route dispatch")
-
     source = replace_once(
         source,
         "obj.images = [];",
@@ -421,6 +408,19 @@ def optimize_source(source: str, upstream_commit: str = "unknown") -> str:
   return floors;
 }"""
     source = source[:start] + process_helper
+
+    # Cache route classification once; dispatch branches reuse the selected route.
+    route_branches = (
+        ('if (url.includes("functionId=start"))', 'if (route === "start")'),
+        ('} else if (url.includes("functionId=welcomeHome"))', '} else if (route === "welcomeHome")'),
+        ('} else if (url.includes("functionId=readCustomSurfaceList"))', '} else if (route === "readCustomSurfaceList")'),
+        ('} else if (url.includes("functionId=deliverLayer") || url.includes("functionId=orderTrackBusiness"))', '} else if (route === "deliverLayer" || route === "orderTrackBusiness")'),
+        ('} else if (url.includes("functionId=getTabHomeInfo"))', '} else if (route === "getTabHomeInfo")'),
+        ('} else if (url.includes("functionId=myOrderInfo"))', '} else if (route === "myOrderInfo")'),
+        ('} else if (url.includes("functionId=personinfoBusiness"))', '} else if (route === "personinfoBusiness")'),
+    )
+    for old_route, new_route in route_branches:
+        source = replace_once(source, old_route, new_route, "Jingdong cached route dispatch")
 
     source = source.rstrip() + "\n})();\n"
     required = (
