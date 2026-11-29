@@ -49,22 +49,24 @@ def validate_optimized_source(source: str) -> str:
 def optimize_object_only_traversal_stack(source: str) -> str:
     marker = "// loon-change: Goofish object-only traversal stack v1"
     array_guard = 'if (child !== null && typeof child === "object") stack.push(child);'
-    object_guard = '} else if (child !== null && typeof child === "object") {'
+    object_guard = '''} else if (child !== null && typeof child === "object") {
+          stack.push(child);
+        }'''
+    object_guard_start = '} else if (child !== null && typeof child === "object") {'
+
+    def validate_stack(value: str) -> str:
+        if value.count(marker) != 1:
+            raise ValueError("Goofish object-only traversal marker count drift")
+        if value.count(array_guard) != 1 or value.count(object_guard_start) != 1:
+            raise ValueError("Goofish guarded traversal shape drift")
+        remaining = value.replace(array_guard, "").replace(object_guard, "")
+        if "stack.push(node[i])" in remaining or "stack.push(child);" in remaining:
+            raise ValueError("Goofish primitive traversal stack push remains")
+        return value
 
     if marker in source:
-        if source.count(marker) != 1:
-            raise ValueError("Goofish object-only traversal marker count drift")
-        if "stack.push(node[i])" in source:
-            raise ValueError("Goofish primitive array traversal push remains")
-        if source.count(array_guard) != 2:
-            raise ValueError("Goofish guarded traversal push count drift")
-        remaining = source.replace(array_guard, "")
-        if "stack.push(child);" in remaining:
-            raise ValueError("Goofish primitive object traversal push remains")
-        return source
+        return validate_stack(source)
 
-    # Mark the optimization even when one half of the guarded traversal was
-    # already applied by an older mirror/sync result.
     source = replace_once(
         source,
         "  const stack = [splash];",
@@ -90,23 +92,11 @@ def optimize_object_only_traversal_stack(source: str) -> str:
           stack.push(child);
         }'''
     if object_anchor in source:
-        source = replace_once(
-            source,
-            object_anchor,
-            '''        } else if (child !== null && typeof child === "object") {
-          stack.push(child);
-        }''',
-            "object traversal queue",
-        )
+        source = replace_once(source, object_anchor, object_guard, "object traversal queue")
     elif object_guard not in source:
         raise ValueError("Goofish object traversal queue anchor changed")
 
-    if source.count(array_guard) != 2:
-        raise ValueError("Goofish guarded traversal push count drift")
-    remaining = source.replace(array_guard, "")
-    if "stack.push(child);" in remaining or "stack.push(node[i])" in source:
-        raise ValueError("Goofish primitive traversal stack push remains")
-    return source
+    return validate_stack(source)
 
 
 def optimize_source(source: str) -> str:
