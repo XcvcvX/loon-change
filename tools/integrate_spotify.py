@@ -319,9 +319,9 @@ function renameField(buf, depth, start, end, kind) {
 
 def _spotify_nested_call(kind):
     if kind == "search":
-        return 'const out = hasTargetField(bytes, 0) ? renameField(bytes, 0, 0, bytes.length, "search") : null;'
+        return 'const out = renameField(bytes, 0, 0, bytes.length, "search");'
     if kind == "scroll":
-        return 'const out = hasTargetField(bytes, 0) ? renameField(bytes, 0, 0, bytes.length, "scroll") : null;'
+        return 'const out = renameField(bytes, 0, 0, bytes.length, "scroll");'
     raise ValueError("unknown Spotify nested protobuf optimizer")
 
 
@@ -344,17 +344,29 @@ def optimize_spotify_nested_script(source, kind):
         raise ValueError("unknown Spotify nested protobuf optimizer")
 
     if NESTED_REWRITE_MARKER in source:
+        if source.count(NESTED_REWRITE_MARKER) != 1:
+            raise ValueError("Spotify nested protobuf allocation-light rewrite drift")
+        # Migrate the previous two-pass preflight to one lazy rewrite traversal.
+        preflight_start = source.find(marker)
+        if preflight_start >= 0:
+            preflight_end = source.find(NESTED_REWRITE_MARKER, preflight_start)
+            if preflight_end < 0:
+                raise ValueError("Spotify nested protobuf preflight boundary changed")
+            source = source[:preflight_start] + source[preflight_end:]
+        old_preflight_call = 'const out = hasTargetField(bytes, 0) ? renameField(bytes, 0, 0, bytes.length, "' + kind + '") : null;'
+        if old_preflight_call in source:
+            source = source.replace(old_preflight_call, _spotify_nested_call(kind), 1)
         if (source.count(NESTED_REWRITE_MARKER) != 1
-                or source.count(marker) != 1
                 or _spotify_nested_call(kind) not in source
-                or "function hasTargetField(buf, depth, start, end)" not in source
+                or "function hasTargetField(buf, depth, start, end)" in source
+                or "preflight v1" in source
                 or "function renameField(buf, depth, start, end, kind)" not in source
                 or "function replaceRange(buf, start, end, fieldStart, fieldEnd, replacement)" not in source
                 or "function parseFields(" in source
                 or "function concat(parts)" in source
                 or "fields.map(" in source
                 or "parts.reduce(" in source):
-            raise ValueError("Spotify nested protobuf allocation-light rewrite drift")
+            raise ValueError("Spotify nested protobuf single-pass rewrite drift")
         return source
 
     # Remove the concat helper used only by the previous field-array rewrite.
@@ -367,51 +379,7 @@ def optimize_spotify_nested_script(source, kind):
         raise ValueError("Spotify nested protobuf concat usage changed; refusing optimization")
     source = source[:concat_start] + source[concat_end:]
 
-    # Newer upstream may already include the no-allocation preflight marker.
-    if marker not in source:
-        helper = f"""{marker}
- // Scan wire ranges without materializing field arrays or subarray views.
- // Enter the rewrite path only after a target field has been confirmed.
- function hasTargetField(buf, depth, start, end) {{
-   start = start || 0;
-   end = end === undefined ? buf.length : end;
-   let pos = start;
-   while (pos < end) {{
-     const key = readVarint(buf, pos);
-     const no = Math.floor(key.value / 8);
-     const wire = key.value % 8;
-     pos = key.pos;
-     let payloadStart = -1;
-     let payloadEnd = -1;
-     if (wire === 0) pos = readVarint(buf, pos).pos;
-     else if (wire === 1) pos += 8;
-     else if (wire === 5) pos += 4;
-     else if (wire === 2) {{
-       const len = readVarint(buf, pos);
-       payloadStart = len.pos;
-       payloadEnd = len.pos + len.value;
-       pos = payloadEnd;
-     }} else throw new Error("unsupported wire type " + wire);
-     if (pos > end) throw new Error("truncated field");
-     if (wire === 2) {{
-       if ({predicate}) return true;
-       if (depth < MAX_DEPTH) {{
-         try {{
-           if (hasTargetField(buf, depth + 1, payloadStart, payloadEnd)) return true;
-         }} catch (e) {{
-           // Non-message strings/bytes are expected.
-         }}
-       }}
-     }}
-   }}
-   return false;
- }}
-"""
-        anchor = "// Parses one protobuf message into its fields (raw bytes of each field are kept)."
-        if source.count(anchor) != 1:
-            raise ValueError("Spotify nested protobuf parser anchors changed; refusing optimization")
-        source = source.replace(anchor, helper + "\n" + anchor, 1)
-
+    # The rewrite scanner itself is the preflight: it allocates only after a hit.
     call_count = sum(source.count(call) for call in old_calls)
     if call_count != 1:
         raise ValueError("Spotify nested protobuf rewrite call changed; refusing optimization")
