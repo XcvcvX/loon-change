@@ -166,7 +166,7 @@ if (!$response.body) {
     return count;
   }
 
-// loon-change: Bilibili story-feed regex cache v1
+// loon-change: Bilibili profile URI regex cache v1
   const USER_CENTER_FEEDBACK_URI_RE = /user_center\/feedback/;
   const USER_CENTER_SETTING_URI_RE = /user_center\/setting/;
 
