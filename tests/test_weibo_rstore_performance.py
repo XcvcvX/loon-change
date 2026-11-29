@@ -2065,3 +2065,57 @@ process.stdout.write(nativeStringify({doneResult,output,counts}));
         self.assertEqual([item["id"] for item in result["output"]["comments"]], [1, 2, 3])
         self.assertNotIn("icons", result["output"]["comments"][0]["user"])
         self.assertNotIn("comment_badge", result["output"]["comments"][0]["reply_comment"])
+
+
+
+class WeiboCardlistNoopLengthWriteTests(unittest.TestCase):
+    @unittest.skipUnless(NODE, "Node.js is required for Weibo cardlist length-write tests")
+    def test_cardlist_skips_noop_length_writes_and_trims_only_when_filtered(self):
+        runner = r"""
+const fs=require("fs"),vm=require("vm"),source=fs.readFileSync(process.argv[1],"utf8");
+const cases=JSON.parse(fs.readFileSync(0,"utf8"));
+const nativeParse=JSON.parse.bind(JSON),nativeStringify=JSON.stringify.bind(JSON),results=[];
+for(const testCase of cases){
+  let tracking=false,doneResult;
+  const counts={cards:0,groups:0};
+  const trackedJSON={
+    parse(raw){
+      const parsed=nativeParse(raw);
+      parsed.cards=new Proxy(parsed.cards,{set(target,key,value,receiver){
+        if(tracking&&key==="length")counts.cards++;
+        return Reflect.set(target,key,value,receiver);
+      }});
+      for(const card of parsed.cards){
+        if(Array.isArray(card.card_group)) card.card_group=new Proxy(card.card_group,{set(target,key,value,receiver){
+          if(tracking&&key==="length")counts.groups++;
+          return Reflect.set(target,key,value,receiver);
+        }});
+      }
+      tracking=true;return parsed;
+    },
+    stringify(value){tracking=false;return nativeStringify(value);}
+  };
+  const context={JSON:trackedJSON,$request:{url:"https://api.weibo.cn/2/cardlist?fixture=noop-length"},
+    $response:{body:nativeStringify(testCase.body)},$done(value){doneResult=value;},
+    console:{log(){},warn(){},error(){}}};
+  vm.runInNewContext(source,context,{timeout:5000});
+  const output=doneResult&&doneResult.body?nativeParse(doneResult.body):testCase.body;
+  results.push({counts,output});
+}
+process.stdout.write(nativeStringify(results));
+"""
+        cases = [
+            {"body": {"cards": [{"card_type": 9, "card_group": [{"card_type": 9, "itemid": "keep"}]}]}},
+            {"body": {"cards": [{"card_type": 9, "card_group": [{"card_type": 120, "itemid": "remove"}, {"card_type": 9, "itemid": "keep"}]}, {"card_type": 17, "itemid": "remove-card"}]}}
+        ]
+        completed = subprocess.run([NODE, "-e", runner, str(SCRIPT)], input=json.dumps(cases),
+                                   capture_output=True, text=True, check=False, timeout=15)
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        results = json.loads(completed.stdout)
+        self.assertEqual(results[0]["counts"], {"cards": 0, "groups": 0})
+        self.assertEqual(results[1]["counts"], {"cards": 1, "groups": 1})
+        self.assertEqual(len(results[0]["output"]["cards"]), 1)
+        self.assertEqual(len(results[1]["output"]["cards"]), 1)
+        self.assertEqual([item["itemid"] for item in results[1]["output"]["cards"][0]["card_group"]], ["keep"])
+
+
