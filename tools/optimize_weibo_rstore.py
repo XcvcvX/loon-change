@@ -308,7 +308,12 @@ def add_lazy_serialization_guard(source):
     if LAZY_MARKER in source:
         if GUARD_DECLARATION not in source or '$done(modified ? {body: JSON.stringify(obj)} : {});' not in source:
             raise ValueError('marked Weibo lazy-serialization guard is incomplete')
-        loop_markers = re.findall(r'if \(__loonWrite\d+ !== __loonLength\d+\) modified = true;', source)
+        inline_loop_markers = re.findall(r'if \(__loonWrite\d+ !== __loonLength\d+\) modified = true;', source)
+        guarded_loop_markers = re.findall(
+            r'if \(__loonWrite\d+ !== __loonLength\d+\) \{\n[ \t]*__loonSource\d+\.length = __loonWrite\d+;\n[ \t]*modified = true;\n[ \t]*\}',
+            source,
+        )
+        loop_markers = inline_loop_markers + guarded_loop_markers
         allowed_loop_counts = {EXPECTED}
         if TOPIC_GROUP_MARKER in source:
             allowed_loop_counts.add(EXPECTED - 1)
