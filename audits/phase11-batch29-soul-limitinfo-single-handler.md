@@ -8,6 +8,7 @@ The merged plugin invoked both the local optimized `scripts/soul/soul.js` handle
 - Preserve the `limit=false` behavior and lazy serialization; delete only fields that are present.
 - Remove Romeo's redundant `/chat/limitInfo` trigger and retain its independent `/snapchat/url` notification route.
 - Extend the Soul optimizer and regression tests so daily upstream refreshes retain this routing split and fail closed on unexpected trigger inventory.
+- Verify the transform is idempotent: the first pass removes exactly one `/chat/limitInfo` trigger, while subsequent passes retain the single Snapchat trigger unchanged.
 
 ## Expected execution effect
 For each `/chat/limitInfo` response, remove one redundant script invocation, JSON parse, and JSON serialization. The Snapchat notification path remains active. This is a structural execution-count reduction; no device-side battery or latency benchmark is claimed.
