@@ -1148,8 +1148,24 @@ def optimize_feed_nested_loop_property_cache(src):
 
 
 
+HOMEFEED_COMPACTION_MARKER = "// loon-change: Xiaohongshu homefeed callback-free in-place compaction v1;"
+
+def optimize_homefeed_inline_compaction(src):
+    if HOMEFEED_COMPACTION_MARKER not in src:
+        raise ValueError("Xiaohongshu homefeed compaction marker is missing")
+    start = src.index('if (url.includes("/v6/homefeed")) {')
+    block = src[start:start + 1400]
+    if "const homefeedLength = Array.isArray(homefeedItems) ? homefeedItems.length : 0;" not in block:
+        raise ValueError("Xiaohongshu homefeed length snapshot is missing")
+    if "for (let read = 0; read < homefeedLength; read++)" not in block:
+        raise ValueError("Xiaohongshu homefeed indexed loop is missing")
+    if "compactInPlace(" in block or "item =>" in block:
+        raise ValueError("Xiaohongshu homefeed callback compaction remains")
+    return src
+
 def optimize_source(src,commit="unknown"):
     if MARKER in src:
+        src = optimize_homefeed_inline_compaction(src)
         if "Object.keys(current)" in src: raise ValueError("Xiaohongshu traversal optimization is stale")
         has_comment_processor = "function processCommentTree(data, livePhotos, commentVideos, noteId)" in src
         has_no_visited_set = "const visited = new WeakSet()" not in src and "visited.has(current)" not in src
@@ -1249,15 +1265,7 @@ def optimize_source(src,commit="unknown"):
       }
     }
     obj.data = newItems;'''
-    home_new='''    compactInPlace(obj.data, item => {
-      if (!item) return true;
-      if (item.model_type === "live_v2" ||
-          Object.prototype.hasOwnProperty.call(item, "ads_info") ||
-          Object.prototype.hasOwnProperty.call(item, "card_icon") ||
-          item.note_attributes?.includes("goods")) return false;
-      if (item.related_ques) delete item.related_ques;
-      return true;
-    });'''
+    home_new="const homefeedItems = obj?.data;\nconst homefeedLength = Array.isArray(homefeedItems) ? homefeedItems.length : 0;\nif (homefeedLength > 0) {\n  // loon-change: Xiaohongshu homefeed callback-free in-place compaction v1;\n  let write = 0;\n  for (let read = 0; read < homefeedLength; read++) {\n    const item = homefeedItems[read];\n    if (item && (item.model_type === \"live_v2\" ||\n        Object.prototype.hasOwnProperty.call(item, \"ads_info\") ||\n        Object.prototype.hasOwnProperty.call(item, \"card_icon\") ||\n        item.note_attributes?.includes(\"goods\"))) continue;\n    if (item?.related_ques) delete item.related_ques;\n    if (write !== read) homefeedItems[write] = item;\n    write++;\n  }\n  if (write !== homefeedLength) homefeedItems.length = write;\n}"
     src=once(src,home_old,home_new,"homefeed")
     src=optimize_imagefeed_single_traversal(src)
     src=between(src,"function replaceUrlContent(collectionA, collectionB) {","\nfunction deduplicateLivePhotos(",URLMAP,"live-photo URL lookup")
