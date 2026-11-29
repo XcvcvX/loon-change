@@ -2,7 +2,7 @@
 
 ## Scope
 - Runtime: `scripts/xiaohongshu/xiaohongshu.js`
-- Reproducible optimizer: `tests/optimize_xiaohongshu.py`
+- Reproducible optimizer: `tools/optimize_xiaohongshu.py`
 - Regression coverage: `tests/test_xiaohongshu_performance.py`
 
 ## Finding
