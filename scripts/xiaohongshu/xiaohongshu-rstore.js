@@ -100,6 +100,17 @@ function appendUniqueLivePhotos(existing, incoming) {
   return existing;
 }
 let rsp_body = $response.body;
+// loon-change: Xiaohongshu cache-miss response fast exit v1
+const livePhotoSaveCache = url.includes("/note/live_photo/save") ? $.getdata("redBookLivePhoto") : null;
+if (url.includes("/note/live_photo/save") && (livePhotoSaveCache == null || livePhotoSaveCache.length === 0)) {
+  $done({body: rsp_body});
+  return;
+}
+const commentVideoCache = url.includes("/interaction/comment/video/download") ? $.getdata("xiaohongshu.comments.rsp") : null;
+if (url.includes("/interaction/comment/video/download") && !commentVideoCache) {
+  $done({body: rsp_body});
+  return;
+}
 let obj = JSON.parse(rsp_body);
 // 信息流 图片
 if (url.includes("/note/imagefeed") || url.includes("/note/feed")) {
@@ -138,7 +149,7 @@ if (url.includes("/note/imagefeed") || url.includes("/note/feed")) {
 } else if (url.includes("/note/live_photo/save")) {
   let livePhoto;
   let newDatas = [];
-  let rsp = $.getdata("redBookLivePhoto");
+  let rsp = livePhotoSaveCache;
   if (rsp == null || rsp.length === 0) {
     $done({body: rsp_body});
   }
@@ -362,7 +373,7 @@ if (url.includes("/note/imagefeed") || url.includes("/note/feed")) {
 
 
 } else if (url.includes("/interaction/comment/video/download")) {
-  const commitsCache = $.getdata("xiaohongshu.comments.rsp");
+  const commitsCache = commentVideoCache;
   if (commitsCache) {
     let commitsRsp = JSON.parse(commitsCache);
     if (commitsRsp.livePhotos.length > 0 && obj.data?.video) {
