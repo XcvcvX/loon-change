@@ -497,7 +497,7 @@ def optimize_literal_membership(source: str) -> str:
         raise ValueError("CNFTP literal membership inventory changed; expected at least 12, got %d" % count)
     if LITERAL_MEMBERSHIP_RE.search(optimized):
         raise ValueError("CNFTP per-item literal array membership remains")
-    source_marker = re.search(r"(?m)^// loon-change: Youku home\\.query in-place compaction v1[^\\n]*\\n", optimized)
+    source_marker = re.search(r"(?m)^// loon-change: Youku home\.query in-place compaction v1[^\n]*\n", optimized)
     if not source_marker:
         raise ValueError("CNFTP source marker missing before literal membership optimization")
     return optimized[:source_marker.end()] + LITERAL_MEMBERSHIP_MARKER + "\\n" + optimized[source_marker.end()]
