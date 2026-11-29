@@ -60,9 +60,19 @@ HANDLER = r'''function isSoulGameTitleToRemove(title) {
       modified = true;
     }
 
-    if (shouldModifyLimitInfo && mod_rsp.data.limit !== false) {
-      mod_rsp.data.limit = false;
-      modified = true;
+    if (shouldModifyLimitInfo) {
+      const limitData = mod_rsp.data;
+      if ("subMsg" in limitData) { delete limitData.subMsg; modified = true; }
+      if ("extMsg" in limitData) { delete limitData.extMsg; modified = true; }
+      if ("abValue" in limitData) { delete limitData.abValue; modified = true; }
+      if ("freeEquityStatus" in limitData) { delete limitData.freeEquityStatus; modified = true; }
+      if ("msg" in limitData) { delete limitData.msg; modified = true; }
+      if ("remainFreeCount" in limitData) { delete limitData.remainFreeCount; modified = true; }
+      if ("type" in limitData) { delete limitData.type; modified = true; }
+      if (limitData.limit !== false) {
+        limitData.limit = false;
+        modified = true;
+      }
     }
 
     if (req_url.includes("/v6/planet/config") && mod_rsp && mod_rsp.data) {
@@ -138,6 +148,9 @@ def optimize_source(source: str, commit: str = "unknown") -> str:
             raise ValueError("Soul allocating Array.filter/map call remains")
         if "if (modified)" not in source:
             raise ValueError("Soul lazy serialization guard is missing")
+        for field in ("subMsg", "extMsg", "abValue", "freeEquityStatus", "msg", "remainFreeCount", "type"):
+            if ('"' + field + '" in limitData') not in source:
+                raise ValueError("Soul limitInfo field cleanup is missing: " + field)
         return source
 
     required_anchors = (
@@ -172,12 +185,23 @@ def rewrite_plugin(plugin: str) -> str:
     if local_count:
         if local_count != EXPECTED_TRIGGERS:
             raise ValueError("Soul local trigger inventory changed: expected %d, got %d" % (EXPECTED_TRIGGERS, local_count))
-        return plugin
-    if remote_count != EXPECTED_TRIGGERS:
-        raise ValueError("Soul trigger inventory changed: expected %d, got %d" % (EXPECTED_TRIGGERS, remote_count))
-    result = plugin.replace(REMOTE, LOCAL)
-    if REMOTE in result or result.count(LOCAL) != EXPECTED_TRIGGERS:
-        raise ValueError("Soul local trigger migration incomplete")
+        result = plugin
+    else:
+        if remote_count != EXPECTED_TRIGGERS:
+            raise ValueError("Soul trigger inventory changed: expected %d, got %d" % (EXPECTED_TRIGGERS, remote_count))
+        result = plugin.replace(REMOTE, LOCAL)
+        if REMOTE in result or result.count(LOCAL) != EXPECTED_TRIGGERS:
+            raise ValueError("Soul local trigger migration incomplete")
+
+    # Romeo's helper also handled /chat/limitInfo, duplicating the local Soul
+    # response handler. Remove only that route; retain its Snapchat notification.
+    qx_lines = [line for line in result.splitlines() if "ishowshu_soul_qx.js" in line]
+    limit_lines = [line for line in qx_lines if "\\/chat\\/limitInfo" in line]
+    snapchat_lines = [line for line in qx_lines if "\\/snapchat\\/url" in line]
+    if len(qx_lines) == 2 and len(limit_lines) == 1 and len(snapchat_lines) == 1:
+        result = "\n".join(line for line in result.splitlines() if line != limit_lines[0])
+    elif len(qx_lines) != 1 or len(limit_lines) != 0 or len(snapchat_lines) != 1:
+        raise ValueError("Soul QX route inventory changed; refusing partial consolidation")
     return result
 
 

@@ -48,9 +48,19 @@ function isSoulGameTitleToRemove(title) {
       modified = true;
     }
 
-    if (shouldModifyLimitInfo && mod_rsp.data.limit !== false) {
-      mod_rsp.data.limit = false;
-      modified = true;
+    if (shouldModifyLimitInfo) {
+      const limitData = mod_rsp.data;
+      if ("subMsg" in limitData) { delete limitData.subMsg; modified = true; }
+      if ("extMsg" in limitData) { delete limitData.extMsg; modified = true; }
+      if ("abValue" in limitData) { delete limitData.abValue; modified = true; }
+      if ("freeEquityStatus" in limitData) { delete limitData.freeEquityStatus; modified = true; }
+      if ("msg" in limitData) { delete limitData.msg; modified = true; }
+      if ("remainFreeCount" in limitData) { delete limitData.remainFreeCount; modified = true; }
+      if ("type" in limitData) { delete limitData.type; modified = true; }
+      if (limitData.limit !== false) {
+        limitData.limit = false;
+        modified = true;
+      }
     }
 
     if (req_url.includes("/v6/planet/config") && mod_rsp && mod_rsp.data) {
