@@ -2082,7 +2082,7 @@ const instrumented=source
   .replace("__loonSource32.length = __loonWrite32;","counts.cards++; __loonSource32.length = __loonWrite32;");
 for(const testCase of cases){
   const counts={cards:0,groups:0};let doneResult;
-  const context={JSON,$request:{url:"https://api.weibo.cn/2/cardlist?fixture=noop-length"},
+  const context={JSON,counts,$request:{url:"https://api.weibo.cn/2/cardlist?fixture=noop-length"},
     $response:{body:nativeStringify(testCase.body)},$done(value){doneResult=value;},
     console:{log(){},warn(){},error(){}}};
   vm.runInNewContext(instrumented,context,{timeout:5000});
