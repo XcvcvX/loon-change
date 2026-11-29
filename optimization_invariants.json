@@ -298,7 +298,8 @@
         "const pageCardGroup = firstPageCard?.card_group;",
         "const pageCardGroupLength = pageCardGroup?.length || 0;",
         "const topicCardGroup = obj?.card_group;",
-        "const topicCardGroupLength = topicCardGroup?.length || 0;"
+        "const topicCardGroupLength = topicCardGroup?.length || 0;",
+        "if (__loonWrite31 !== __loonLength31) {"
       ],
       "forbidden": [
         "[120, 145, 192]?.includes(cardType)",
