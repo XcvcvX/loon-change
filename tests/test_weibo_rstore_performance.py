@@ -567,8 +567,13 @@ class WeiboProfileMeArrayCacheOptimizerTests(unittest.TestCase):
             "const cardGroupLength = cardGroup?.length || 0;",
             "const __loonSource31 = cardGroup;",
             "const __loonLength31 = cardGroupLength;",
+            "if (__loonWrite31 !== __loonLength31) {",
+            "if (__loonWrite32 !== __loonLength32) {",
+            "modified = true;",
         ):
             self.assertIn(token, source)
+        self.assertEqual(source.count("__loonSource31.length = __loonWrite31;"), 1)
+        self.assertEqual(source.count("__loonSource32.length = __loonWrite32;"), 1)
         damaged = source.replace(
             "const cardlistCardsLength = cardlistCards?.length || 0;",
             "const cardlistCardsLength = 0;", 1
