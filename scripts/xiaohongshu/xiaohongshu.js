@@ -320,22 +320,25 @@ if (url.includes("/recommend/user/follow_recommend")) {
 } 
 
 if (url.includes("/v6/homefeed")) {
-  const homefeedItems = obj?.data;
-  const homefeedLength = Array.isArray(homefeedItems) ? homefeedItems.length : 0;
-  if (homefeedLength > 0) {
-    // loon-change: Xiaohongshu homefeed callback-free in-place compaction v1;
-    let write = 0;
-    for (let read = 0; read < homefeedLength; read++) {
-      const item = homefeedItems[read];
-      if (item && (item.model_type === "live_v2" ||
-          Object.prototype.hasOwnProperty.call(item, "ads_info") ||
-          Object.prototype.hasOwnProperty.call(item, "card_icon") ||
-          item.note_attributes?.includes("goods"))) continue;
-      if (item?.related_ques) delete item.related_ques;
-      if (write !== read) homefeedItems[write] = item;
-      write++;
-    }
-    if (write !== homefeedLength) homefeedItems.length = write;
+  if (obj?.data?.length > 0) {
+    // 信息流广告
+const homefeedItems = obj?.data;
+const homefeedLength = Array.isArray(homefeedItems) ? homefeedItems.length : 0;
+if (homefeedLength > 0) {
+  // loon-change: Xiaohongshu homefeed callback-free in-place compaction v1;
+  let write = 0;
+  for (let read = 0; read < homefeedLength; read++) {
+    const item = homefeedItems[read];
+    if (item && (item.model_type === "live_v2" ||
+        Object.prototype.hasOwnProperty.call(item, "ads_info") ||
+        Object.prototype.hasOwnProperty.call(item, "card_icon") ||
+        item.note_attributes?.includes("goods"))) continue;
+    if (item?.related_ques) delete item.related_ques;
+    if (write !== read) homefeedItems[write] = item;
+    write++;
+  }
+  if (write !== homefeedLength) homefeedItems.length = write;
+}
   }
 }
 
