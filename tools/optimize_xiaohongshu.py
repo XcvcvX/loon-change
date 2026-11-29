@@ -1151,15 +1151,18 @@ def optimize_feed_nested_loop_property_cache(src):
 HOMEFEED_COMPACTION_MARKER = "// loon-change: Xiaohongshu homefeed callback-free in-place compaction v1;"
 
 def optimize_homefeed_inline_compaction(src):
-    if HOMEFEED_COMPACTION_MARKER in src:
-        start = src.index("if (url.includes(\"/v6/homefeed\")) {")
-        end = src.index("// 加载评论区", start)
-        block = src[start:end]
-        required = (HOMEFEED_COMPACTION_MARKER, "const homefeedLength = Array.isArray(homefeedItems) ? homefeedItems.length : 0;", "for (let read = 0; read < homefeedLength; read++)")
-        if any(token not in block for token in required) or "compactInPlace(" in block or "item =>" in block:
-            raise ValueError("Xiaohongshu homefeed inline-compaction marker is stale")
-        return src
-    raise ValueError("Xiaohongshu homefeed callback compaction anchor drift")
+    if HOMEFEED_COMPACTION_MARKER not in src:
+        raise ValueError("Xiaohongshu homefeed compaction marker is missing")
+    start = src.index('if (url.includes("/v6/homefeed")) {')
+    block = src[start:start + 1400]
+    if "const homefeedLength = Array.isArray(homefeedItems) ? homefeedItems.length : 0;" not in block:
+        raise ValueError("Xiaohongshu homefeed length snapshot is missing")
+    if "for (let read = 0; read < homefeedLength; read++)" not in block:
+        raise ValueError("Xiaohongshu homefeed indexed loop is missing")
+    if "compactInPlace(" in block or "item =>" in block:
+        raise ValueError("Xiaohongshu homefeed callback compaction remains")
+    return src
+
 def optimize_source(src,commit="unknown"):
     if MARKER in src:
         src = optimize_homefeed_inline_compaction(src)
