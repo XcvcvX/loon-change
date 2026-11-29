@@ -9,6 +9,7 @@
 const AD_NAME = /\|(?:brand-ad|hpto|[a-z0-9-]*-ad)$/;
 const AD_FIELDS = new Set([20, 21]);
 
+// loon-change: Spotify Home scalar varint cursor v1
 function readVarint(buf, pos) {
   let value = 0;
   let shift = 0;
@@ -16,7 +17,10 @@ function readVarint(buf, pos) {
     if (pos >= buf.length) throw new Error("truncated varint");
     const byte = buf[pos++];
     value += (byte & 0x7f) * Math.pow(2, shift);
-    if ((byte & 0x80) === 0) return { value, pos };
+    if ((byte & 0x80) === 0) {
+      readVarint.pos = pos;
+      return value;
+    }
     shift += 7;
   }
 }
@@ -35,17 +39,19 @@ function writeVarint(value) {
 // Inspect section ranges directly. The common no-ad path creates no kept-array,
 // per-section subarray views, or section metadata objects.
 function isAdSection(body, start, end) {
-  let r = readVarint(body, start);
-  if (r.value !== 0x0a) return false;
-  r = readVarint(body, r.pos);
-  const headerEnd = r.pos + r.value;
+  let value = readVarint(body, start);
+  if (value !== 0x0a) return false;
+  let pos = readVarint.pos;
+  value = readVarint(body, pos);
+  pos = readVarint.pos;
+  const headerEnd = pos + value;
   let name = "";
   const limit = Math.min(headerEnd, end);
-  for (let i = r.pos; i < limit; i++) name += String.fromCharCode(body[i]);
+  for (let i = pos; i < limit; i++) name += String.fromCharCode(body[i]);
   let contentField = -1;
   if (headerEnd < end) {
     const key = readVarint(body, headerEnd);
-    contentField = Math.floor(key.value / 8);
+    contentField = Math.floor(key / 8);
   }
   if (AD_NAME.test(name) || AD_FIELDS.has(contentField)) return name;
   return false;
@@ -53,11 +59,13 @@ function isAdSection(body, start, end) {
 
 function stripAds(body) {
   // Top level: field 1 (key 0x0a) wrapping the section list.
-  let r = readVarint(body, 0);
-  if (r.value !== 0x0a) return null;
-  r = readVarint(body, r.pos);
-  const listStart = r.pos;
-  const listEnd = listStart + r.value;
+  let value = readVarint(body, 0);
+  if (value !== 0x0a) return null;
+  let pos = readVarint.pos;
+  value = readVarint(body, pos);
+  pos = readVarint.pos;
+  const listStart = pos;
+  const listEnd = listStart + value;
   if (listEnd > body.length) return null;
 
   // First pass validates the complete section list and detects whether any
@@ -68,12 +76,13 @@ function stripAds(body) {
   while (pos < listEnd) {
     const itemStart = pos;
     const key = readVarint(body, pos);
-    if ((key.value & 7) !== 2) return null;
-    const len = readVarint(body, key.pos);
-    const dataStart = len.pos;
-    const itemEnd = dataStart + len.value;
+    const keyEnd = readVarint.pos;
+    if ((key & 7) !== 2) return null;
+    const len = readVarint(body, keyEnd);
+    const dataStart = readVarint.pos;
+    const itemEnd = dataStart + len;
     if (itemEnd > listEnd) return null;
-    if (key.value === 0x0a) {
+    if (key === 0x0a) {
       const adName = isAdSection(body, dataStart, itemEnd);
       if (adName !== false) {
         removed++;
@@ -99,10 +108,11 @@ function stripAds(body) {
   while (pos < listEnd) {
     const itemStart = pos;
     const key = readVarint(body, pos);
-    const len = readVarint(body, key.pos);
-    const dataStart = len.pos;
-    const itemEnd = dataStart + len.value;
-    const adName = key.value === 0x0a ? isAdSection(body, dataStart, itemEnd) : false;
+    const keyEnd = readVarint.pos;
+    const len = readVarint(body, keyEnd);
+    const dataStart = readVarint.pos;
+    const itemEnd = dataStart + len;
+    const adName = key === 0x0a ? isAdSection(body, dataStart, itemEnd) : false;
     if (adName === false) {
       out.set(body.subarray(itemStart, itemEnd), off);
       off += itemEnd - itemStart;
