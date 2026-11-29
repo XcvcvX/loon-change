@@ -182,15 +182,21 @@ process.stdout.write(JSON.stringify({
             clean_result = json.loads(completed.stdout)
             self.assertTrue(clean_result["emptyRewrite"])
             self.assertEqual(clean_result["subarrayCount"], 0)
-            changed = wrap([normal, ad], tail)
+            sections = [normal] * 24 + [ad] + [normal] * 24
+            changed = wrap(sections, tail)
             completed = subprocess.run(
                 [shutil.which("node"), "-e", runner, str(script)],
                 input=json.dumps({"body": list(changed)}), text=True,
                 capture_output=True, check=True, timeout=10,
             )
             changed_result = json.loads(completed.stdout)
-            self.assertEqual(bytes(changed_result["output"]), wrap([normal], tail))
+            self.assertEqual(bytes(changed_result["output"]), wrap(sections[:24] + sections[25:], tail))
+            # One removed range yields at most prefix, suffix and trailing-field views,
+            # independent of the 48 retained sections.
+            self.assertLessEqual(changed_result["subarrayCount"], 3)
             self.assertGreater(changed_result["subarrayCount"], 0)
+            self.assertIn("let removedRanges = null;", source)
+            self.assertNotIn("const adName = key.value === 0x0a ? isAdSection", source)
 
 
     def test_spotify_search_and_scroll_optimizers_are_idempotent(self):
