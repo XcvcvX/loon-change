@@ -1,4 +1,4 @@
-// loon-change: Soul lightweight response runtime and in-place cleanup v1; upstream zirawell/R-Store@5bc9c10345dd037830a26f84d60414d71b24a291
+// loon-change: Soul lightweight response runtime and in-place cleanup v2; upstream zirawell/R-Store@5bc9c10345dd037830a26f84d60414d71b24a291
 function isSoulGameTitleToRemove(title) {
   return title === "异世界回响" || title === "狼人魅影" ||
     title === "梦想海岛王" || title === "幻想星球" ||
