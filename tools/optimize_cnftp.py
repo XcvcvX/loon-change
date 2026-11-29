@@ -470,7 +470,7 @@ def ensure_youku_home_feed_callback_free(source: str) -> str:
 
 
 LITERAL_MEMBERSHIP_RE = re.compile(
-    r"(?P<neg>!?)[[](?P<values>(?:\s*(?:\"[^\"]*\"|'[^']*'|-?\d+)\s*,?)+)\s*[]]\?\.includes\((?P<expr>[^()\n]+)\)"
+    r"(?P<neg>!?)(?P<values>\[(?:\s*(?:\"[^\"]*\"|'[^']*'|-?\d+)\s*,?)+\s*\])\?\.includes\((?P<expr>[^()\n]+)\)"
 )
 
 
@@ -482,8 +482,7 @@ def optimize_literal_membership(source: str) -> str:
         return source
 
     def replace(match: re.Match[str]) -> str:
-        raw_values = match.group("values").strip().rstrip(",")
-        values = ast.literal_eval("[" + raw_values + "]")
+        values = ast.literal_eval(match.group("values"))
         if not values:
             raise ValueError("CNFTP empty literal membership list")
         expression = match.group("expr").strip()
@@ -498,7 +497,10 @@ def optimize_literal_membership(source: str) -> str:
         raise ValueError("CNFTP literal membership inventory changed; expected at least 12, got %d" % count)
     if LITERAL_MEMBERSHIP_RE.search(optimized):
         raise ValueError("CNFTP per-item literal array membership remains")
-    return LITERAL_MEMBERSHIP_MARKER + "\n" + optimized
+    source_marker = re.search(r"(?m)^// loon-change: Youku home\\.query in-place compaction v1[^\\n]*\\n", optimized)
+    if not source_marker:
+        raise ValueError("CNFTP source marker missing before literal membership optimization")
+    return optimized[:source_marker.end()] + LITERAL_MEMBERSHIP_MARKER + "\\n" + optimized[source_marker.end()]
 
 
 def finalize_youku_home_query_optimization(source: str) -> str:
