@@ -226,7 +226,7 @@ def optimize_spotify_home_script(source):
             raise ValueError("Spotify Home varint callsite changed; refusing scalar-cursor optimization")
         optimized = optimized.replace(old, new, 1)
     optimized = optimized.replace("key.value", "key")
-    if re.search(r"\\b(?:r\\.(?:value|pos)|key\\.pos|len\\.(?:value|pos))\\b", optimized):
+    if re.search(r"\b(?:r\.(?:value|pos)|key\.pos|len\.(?:value|pos))\b", optimized):
         raise ValueError("Spotify Home scalar varint rewrite left object property reads")
     return optimized
 
