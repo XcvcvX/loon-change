@@ -116,6 +116,7 @@
 - [phase11 batch22 CNTV iQIYI home-feed callback-free compaction](phase11-batch22-cntv-iqiyi-home-feed-callback-free-compaction.md)
 - [phase11 batch23 P0 response parsing and large-response walkers](phase11-batch23-p0-response-parsing-and-large-response-walkers.md)
 - [phase11 batch24 SMZDM recursive array walker](phase11-batch24-smzdm-recursive-array-walker.md)
+- [phase11 batch25 Soul specialized game-card compaction](phase11-batch25-soul-specialized-game-card-compaction.md)
 
 ## 其他专项审计
 

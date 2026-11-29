@@ -21,7 +21,10 @@ class SoulOptimizerTests(unittest.TestCase):
         self.assertNotIn("new Env(", source)
         self.assertNotIn(".filter(", source)
         self.assertNotIn(".map(", source)
-        self.assertIn("function compactInPlace(items, keep)", source)
+        self.assertIn("function compactSoulGameCards(items)", source)
+        self.assertIn("function isSoulGameTitleToRemove(title)", source)
+        self.assertNotIn("compactInPlace(", source)
+        self.assertNotIn("GAME_TITLES_TO_REMOVE.indexOf(", source)
         self.assertIn("if (modified)", source)
 
     def test_nine_triggers_migrate_and_fail_closed(self):
@@ -62,7 +65,8 @@ vm.runInContext(
   "JSON.parse=function(v){parseCount++;return parse(v)};" +
   "JSON.stringify=function(v){stringifyCount++;return stringify(v)};" +
   "Array.prototype.filter=function(){throw new Error('Array.filter must not be used')};" +
-  "Array.prototype.map=function(){throw new Error('Array.map must not be used')};",
+  "Array.prototype.map=function(){throw new Error('Array.map must not be used')};" +
+  "Array.prototype.indexOf=function(){throw new Error('Array.indexOf must not be used')};",
   c
 );
 vm.runInContext(source, c, {timeout:5000});
@@ -125,13 +129,16 @@ process.stdout.write(stringify({
         body = {
             "data": {
                 "gameInfo": {"gameCards": [
-                    {"title": "异世界回响"}, {"title": "ordinary"}
+                    {"title": "异世界回响"}, {"title": "ordinary"},
+                    {"title": "梦想海岛王"}, {"title": "幻想星球"}
                 ]},
                 "coreCards": [
                     {"title": "狼人魅影", "style": 2},
                     {"title": "ordinary", "style": 2, "secondCards": [
-                        {"title": "群聊派对"}, {"title": "keep"}
+                        {"title": "群聊派对"}, {"title": "keep"},
+                        {"title": "爆弹喵"}, {"title": "星球实验室"}
                     ]},
+                    {"title": "兴趣群组"}, {"title": "梦想海岛王"}
                 ],
             }
         }

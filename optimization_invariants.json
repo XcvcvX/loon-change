@@ -467,8 +467,14 @@
     {
       "path": "scripts/soul/soul.js",
       "required": [
-        "// loon-change: Soul lightweight response runtime and in-place cleanup v1;",
-        "function compactInPlace("
+        "// loon-change: Soul lightweight response runtime and in-place cleanup v2;",
+        "function compactSoulGameCards(",
+        "function isSoulGameTitleToRemove(title)"
+      ],
+      "forbidden": [
+        "function compactInPlace(",
+        "compactInPlace(",
+        "GAME_TITLES_TO_REMOVE.indexOf("
       ]
     },
     {
