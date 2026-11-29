@@ -4,20 +4,20 @@ import subprocess
 import unittest
 from pathlib import Path
 
-from tools.optimize_bilibili import STORY_REGEX_MARKER, optimize_source
+from tools.optimize_bilibili import PROFILE_REGEX_MARKER, optimize_source
 
 ROOT = Path(__file__).resolve().parent.parent
 SOURCE = ROOT / "scripts" / "bilibili" / "bilibili-json.js"
 NODE = shutil.which("node")
 
 
-class BilibiliStoryRegexCacheTests(unittest.TestCase):
+class BilibiliProfileRegexCacheTests(unittest.TestCase):
     def test_optimizer_is_idempotent_and_regexes_are_outside_item_loop(self):
         source = SOURCE.read_text(encoding="utf-8")
-        self.assertIn(STORY_REGEX_MARKER, source)
+        self.assertIn(PROFILE_REGEX_MARKER, source)
         self.assertEqual(optimize_source(source), source)
-        story = source.split('url.includes("/feed/index/story")', 1)[1].split(
-            'url.includes("/search/square")', 1
+        story = source.split('url.includes("/account/mine?")', 1)[1].split(
+            'url.includes("/account/mine/ipad")', 1
         )[0]
         self.assertNotIn("/user_center\\/feedback/g.test", story)
         self.assertNotIn("/user_center\\/setting/g.test", story)
@@ -25,7 +25,7 @@ class BilibiliStoryRegexCacheTests(unittest.TestCase):
         self.assertIn("USER_CENTER_SETTING_URI_RE.test(i?.uri)", story)
 
     @unittest.skipUnless(NODE, "Node.js is required for Bilibili runtime tests")
-    def test_story_feed_keeps_feedback_and_settings_links_in_original_order(self):
+    def test_profile_keeps_feedback_and_settings_links_in_original_order(self):
         runner = r"""
 const fs = require("fs");
 const vm = require("vm");
