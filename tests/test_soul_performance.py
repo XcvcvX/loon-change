@@ -37,6 +37,14 @@ class SoulOptimizerTests(unittest.TestCase):
         self.assertEqual(migrated.count(LOCAL), EXPECTED_TRIGGERS)
         self.assertNotIn(REMOTE, migrated)
         self.assertEqual(rewrite_plugin(migrated), migrated)
+        qx = 'response if ${url} ~= /^https:\\/\\/api-chat\\.soulapp\\.cn\\/chat\\/limitInfo/i then script("https://raw.githubusercontent.com/ifflagged/Romeo/abc/ishowshu_soul_qx.js") with tag="soul_qx", requires_body=true'
+        snap = qx.replace("\\/chat\\/limitInfo", "\\/snapchat\\/url")
+        source_plugin = migrated + "\\n" + qx + "\\n" + snap
+        routed = rewrite_plugin(source_plugin)
+        qx_result = [line for line in routed.splitlines() if "ishowshu_soul_qx.js" in line]
+        self.assertEqual(len(qx_result), 2)
+        self.assertTrue(all("\\/snapchat\\/url" in line for line in qx_result))
+        self.assertEqual(rewrite_plugin(routed), routed)
         with self.assertRaisesRegex(ValueError, "expected 9"):
             rewrite_plugin(fixture.rsplit("\n", 1)[0])
         mixed = fixture + "\nhttp-response ^https://soul.local/api script-path=" + LOCAL
@@ -113,7 +121,7 @@ process.stdout.write(stringify({
     def test_chat_limit_is_changed_only_when_needed(self):
         changed = self.run_script(
             "https://api-chat.soulapp.cn/chat/limitInfo",
-            json.dumps({"data": {"limit": True, "other": 1}}),
+            json.dumps({"data": {"limit": True, "other": 1, "subMsg":"x", "extMsg":"x", "abValue":1, "freeEquityStatus":1, "msg":"x", "remainFreeCount":3, "type":2}}),
         )
         self.assertEqual(changed["output"]["data"], {"limit": False, "other": 1})
         self.assertEqual(changed["stringifyCount"], 1)
