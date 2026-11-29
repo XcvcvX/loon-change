@@ -245,7 +245,7 @@ process.stdout.write(JSON.stringify({
             return bytes(out)
         def field(number, payload):
             return varint(number * 8 + 2) + varint(len(payload)) + payload
-        clean = field(1, field(2, b"clean"))
+        clean = field(1, field(2, b""))
         cases = (
             ("spot-NoSearchAd.js", "search", field(6, b"x" * 12001)),
             ("spot-NoScrollAd.js", "scroll", field(30, b"x")),
