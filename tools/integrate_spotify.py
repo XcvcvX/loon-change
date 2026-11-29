@@ -106,6 +106,7 @@ def replace_rstore_spotify_rules(plugin, independent_entries=()):
 
 
 HOME_FAST_PATH_MARKER = "// loon-change: Spotify Home protobuf no-ad allocation fast path v1"
+HOME_VARINT_MARKER = "// loon-change: Spotify Home scalar varint cursor v1"
 
 HOME_FAST_PATH = """// loon-change: Spotify Home protobuf no-ad allocation fast path v1
 // Inspect section ranges directly. The common no-ad path creates no kept-array,
@@ -202,7 +203,32 @@ def optimize_spotify_home_script(source):
     end = source.find("\ntry {", start)
     if start < 0 or end < 0 or source.count("function stripAds(body)") != 1:
         raise ValueError("Spotify Home protobuf parser anchors changed; refusing optimization")
-    return source[:start] + HOME_FAST_PATH + source[end:]
+    optimized = source[:start] + HOME_FAST_PATH + source[end:]
+    if HOME_VARINT_MARKER in optimized:
+        if optimized.count(HOME_VARINT_MARKER) != 1 or "return { value, pos }" in optimized:
+            raise ValueError("Spotify Home scalar varint marker/structure drift")
+        return optimized
+    old_varint = "function readVarint(buf, pos) {\n  let value = 0;\n  let shift = 0;\n  for (;;) {\n    if (pos >= buf.length) throw new Error(\"truncated varint\");\n    const byte = buf[pos++];\n    value += (byte & 0x7f) * Math.pow(2, shift);\n    if ((byte & 0x80) === 0) return { value, pos };\n    shift += 7;\n  }\n}"
+    new_varint = "// loon-change: Spotify Home scalar varint cursor v1\nfunction readVarint(buf, pos) {\n  let value = 0;\n  let shift = 0;\n  for (;;) {\n    if (pos >= buf.length) throw new Error(\"truncated varint\");\n    const byte = buf[pos++];\n    value += (byte & 0x7f) * Math.pow(2, shift);\n    if ((byte & 0x80) === 0) {\n      readVarint.pos = pos;\n      return value;\n    }\n    shift += 7;\n  }\n}"
+    if optimized.count(old_varint) != 1:
+        raise ValueError("Spotify Home varint helper changed; refusing scalar-cursor optimization")
+    optimized = optimized.replace(old_varint, new_varint, 1)
+    replacements = [
+        ("let r = readVarint(body, start);\n  if (r.value !== 0x0a) return false;\n  r = readVarint(body, r.pos);\n  const headerEnd = r.pos + r.value;", "let value = readVarint(body, start);\n  if (value !== 0x0a) return false;\n  let pos = readVarint.pos;\n  value = readVarint(body, pos);\n  pos = readVarint.pos;\n  const headerEnd = pos + value;"),
+        ("for (let i = r.pos; i < limit; i++) name += String.fromCharCode(body[i]);", "for (let i = pos; i < limit; i++) name += String.fromCharCode(body[i]);"),
+        ("const key = readVarint(body, headerEnd);\n    contentField = Math.floor(key.value / 8);", "const key = readVarint(body, headerEnd);\n    contentField = Math.floor(key / 8);"),
+        ("let r = readVarint(body, 0);\n  if (r.value !== 0x0a) return null;\n  r = readVarint(body, r.pos);\n  const listStart = r.pos;\n  const listEnd = listStart + r.value;", "let value = readVarint(body, 0);\n  if (value !== 0x0a) return null;\n  let pos = readVarint.pos;\n  value = readVarint(body, pos);\n  pos = readVarint.pos;\n  const listStart = pos;\n  const listEnd = listStart + value;"),
+        ("    const key = readVarint(body, pos);\n    if ((key.value & 7) !== 2) return null;\n    const len = readVarint(body, key.pos);\n    const dataStart = len.pos;\n    const itemEnd = dataStart + len.value;", "    const key = readVarint(body, pos);\n    const keyEnd = readVarint.pos;\n    if ((key & 7) !== 2) return null;\n    const len = readVarint(body, keyEnd);\n    const dataStart = readVarint.pos;\n    const itemEnd = dataStart + len;"),
+        ("    const key = readVarint(body, pos);\n    const len = readVarint(body, key.pos);\n    const dataStart = len.pos;\n    const itemEnd = dataStart + len.value;\n    const adName = key.value === 0x0a ? isAdSection(body, dataStart, itemEnd) : false;", "    const key = readVarint(body, pos);\n    const keyEnd = readVarint.pos;\n    const len = readVarint(body, keyEnd);\n    const dataStart = readVarint.pos;\n    const itemEnd = dataStart + len;\n    const adName = key === 0x0a ? isAdSection(body, dataStart, itemEnd) : false;"),
+    ]
+    for old, new in replacements:
+        if old not in optimized:
+            raise ValueError("Spotify Home varint callsite changed; refusing scalar-cursor optimization")
+        optimized = optimized.replace(old, new, 1)
+    optimized = optimized.replace("key.value", "key")
+    if re.search(r"\\b(?:r\\.(?:value|pos)|key\\.pos|len\\.(?:value|pos))\\b", optimized):
+        raise ValueError("Spotify Home scalar varint rewrite left object property reads")
+    return optimized
 
 
 SEARCH_FAST_PATH_MARKER = "// loon-change: Spotify Search protobuf no-ad allocation preflight v1"
