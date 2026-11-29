@@ -317,6 +317,63 @@ function renameField(buf, depth, start, end, kind) {
 """
 
 
+NESTED_VARINT_MARKER = "// loon-change: Spotify nested protobuf scalar varint cursor v1"
+
+
+def optimize_spotify_nested_varints(source):
+    if NESTED_VARINT_MARKER in source:
+        if (source.count(NESTED_VARINT_MARKER) != 1
+                or "return { value, pos }" in source
+                or "key.value" in source or "key.pos" in source
+                or "len.value" in source or "len.pos" in source):
+            raise ValueError("Spotify nested scalar varint marker/structure drift")
+        return source
+    old_varint = """function readVarint(buf, pos) {
+  let value = 0;
+  let shift = 0;
+  for (;;) {
+    if (pos >= buf.length) throw new Error("truncated varint");
+    const byte = buf[pos++];
+    value += (byte & 0x7f) * Math.pow(2, shift);
+    if ((byte & 0x80) === 0) return { value, pos };
+    shift += 7;
+  }
+}"""
+    new_varint = """// loon-change: Spotify nested protobuf scalar varint cursor v1
+function readVarint(buf, pos) {
+  let value = 0;
+  let shift = 0;
+  for (;;) {
+    if (pos >= buf.length) throw new Error("truncated varint");
+    const byte = buf[pos++];
+    value += (byte & 0x7f) * Math.pow(2, shift);
+    if ((byte & 0x80) === 0) {
+      readVarint.pos = pos;
+      return value;
+    }
+    shift += 7;
+  }
+}"""
+    if source.count(old_varint) != 1:
+        raise ValueError("Spotify nested varint helper changed; refusing scalar-cursor optimization")
+    source = source.replace(old_varint, new_varint, 1)
+    replacements = [
+        ("    const key = readVarint(buf, pos);\n    const no = Math.floor(key.value / 8);\n    const wire = key.value % 8;\n    pos = key.pos;",
+         "    const key = readVarint(buf, pos);\n    pos = readVarint.pos;\n    const no = Math.floor(key / 8);\n    const wire = key % 8;"),
+        ("    if (wire === 0) pos = readVarint(buf, pos).pos;",
+         "    if (wire === 0) {\n      readVarint(buf, pos);\n      pos = readVarint.pos;\n    }"),
+        ("      const len = readVarint(buf, pos);\n      payloadStart = len.pos;\n      payloadEnd = len.pos + len.value;",
+         "      const len = readVarint(buf, pos);\n      payloadStart = readVarint.pos;\n      payloadEnd = payloadStart + len;"),
+    ]
+    for old, new in replacements:
+        if old not in source:
+            raise ValueError("Spotify nested varint callsite changed; refusing scalar-cursor optimization")
+        source = source.replace(old, new, 1)
+    if any(token in source for token in ("key.value", "key.pos", "len.value", "len.pos", "return { value, pos }")):
+        raise ValueError("Spotify nested scalar varint rewrite left object-property reads")
+    return source
+
+
 def _spotify_nested_call(kind):
     if kind == "search":
         return 'const out = renameField(bytes, 0, 0, bytes.length, "search");'
@@ -367,7 +424,7 @@ def optimize_spotify_nested_script(source, kind):
                 or "fields.map(" in source
                 or "parts.reduce(" in source):
             raise ValueError("Spotify nested protobuf single-pass rewrite drift")
-        return source
+        return optimize_spotify_nested_varints(source)
 
     # Remove the concat helper used only by the previous field-array rewrite.
     concat_start = source.find("function concat(parts) {")
@@ -395,7 +452,7 @@ def optimize_spotify_nested_script(source, kind):
     optimized = source[:start] + NESTED_REWRITE_HELPER + source[end:]
     if any(token in optimized for token in ("function parseFields(", "function concat(parts)", "fields.map(", "parts.reduce(")):
         raise ValueError("Spotify nested protobuf rewrite retained allocation-heavy helpers")
-    return optimized
+    return optimize_spotify_nested_varints(optimized)
 
 
 def integrate(plugin_path, source_path, scripts_source, scripts_dest, upstream_commit, metadata_path):
