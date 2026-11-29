@@ -11,13 +11,16 @@ NODE = shutil.which("node")
 
 @unittest.skipUnless(NODE, "Node.js is required for the Xiaohongshu runtime regression tests")
 class XiaohongshuV4SinglePassTests(unittest.TestCase):
-    def run_script(self, url, body, disable_filter=False, initial_store=None):
+    def run_script(self, url, body, disable_filter=False, initial_store=None, track_feed_length=False):
         runner = r"""
 const fs = require("fs");
 const vm = require("vm");
 const source = fs.readFileSync("scripts/xiaohongshu/xiaohongshu-v4.js", "utf8");
 const payload = JSON.parse(fs.readFileSync(0, "utf8"));
 const store = new Map(Object.entries(payload.store || {}));
+const nativeJSON = JSON;
+const feedLengthStats = { reads: 0, writes: 0 };
+let trackFeedLengthReads = true;
 let doneResult;
 const context = {
   // Make the bundled Env helper select Loon storage rather than writing box.dat
@@ -30,7 +33,31 @@ const context = {
   $request: { url: payload.url },
   $response: { body: JSON.stringify(payload.body) },
   $done: value => { doneResult = value; },
-  console: { log() {}, warn() {}, error() {} }
+  console: { log() {}, warn() {}, error() {} },
+  JSON: {
+    parse(text) {
+      const parsed = nativeJSON.parse(text);
+      if (payload.trackFeedLength && Array.isArray(parsed.data)) {
+        parsed.data = new Proxy(parsed.data, {
+          get(target, key, receiver) {
+            if (key === "length" && trackFeedLengthReads) feedLengthStats.reads++;
+            return Reflect.get(target, key, receiver);
+          },
+          set(target, key, value, receiver) {
+            if (key === "length" && trackFeedLengthReads) feedLengthStats.writes++;
+            return Reflect.set(target, key, value, receiver);
+          }
+        });
+      }
+      return parsed;
+    },
+    stringify(value) {
+      const previous = trackFeedLengthReads;
+      trackFeedLengthReads = false;
+      try { return nativeJSON.stringify(value); }
+      finally { trackFeedLengthReads = previous; }
+    }
+  }
 };
 if (payload.disableFilter) {
   vm.runInNewContext("Array.prototype.filter = function() { throw new Error('Array.filter allocation remains'); };", context);
@@ -39,13 +66,14 @@ vm.runInNewContext(source, context, { timeout: 5000 });
 const result = {
   done: Boolean(doneResult),
   body: doneResult && typeof doneResult.body === "string" ? JSON.parse(doneResult.body) : null,
-  store: Object.fromEntries(store)
+  store: Object.fromEntries(store),
+  feedLengthStats
 };
 process.stdout.write(JSON.stringify(result));
 """
         result = subprocess.run(
             [NODE, "-e", runner],
-            input=json.dumps({"url": url, "body": body, "disableFilter": disable_filter, "store": initial_store or {}}),
+            input=json.dumps({"url": url, "body": body, "disableFilter": disable_filter, "store": initial_store or {}, "trackFeedLength": track_feed_length}),
             cwd=ROOT,
             capture_output=True,
             text=True,
@@ -135,6 +163,30 @@ process.stdout.write(JSON.stringify(result));
                 {"id": "note-2", "url": "https://video.example/note-2.mp4"},
             ],
         )
+
+    def test_v4_feed_reads_length_once_and_skips_noop_length_write(self):
+        retained = [
+            self.video_item("note-1", "https://video.example/note-1.mp4"),
+            self.video_item("note-2", "https://video.example/note-2.mp4"),
+        ]
+        unchanged = self.run_script(
+            "https://edith.xiaohongshu.com/api/sns/v4/note/videofeed",
+            {"data": retained},
+            track_feed_length=True,
+        )
+        self.assertEqual(unchanged["feedLengthStats"], {"reads": 1, "writes": 0})
+
+        compacted = self.run_script(
+            "https://edith.xiaohongshu.com/api/sns/v4/note/videofeed",
+            {"data": [
+                self.video_item("note-1", "https://video.example/note-1.mp4"),
+                {"id": "ad-1", "model_type": "note", "ad": {"ad_id": "1"}},
+                self.video_item("note-2", "https://video.example/note-2.mp4"),
+            ]},
+            track_feed_length=True,
+        )
+        self.assertEqual(compacted["feedLengthStats"], {"reads": 1, "writes": 1})
+        self.assertEqual([item["id"] for item in compacted["body"]["data"]], ["note-1", "note-2"])
 
     def test_empty_filtered_feed_clears_stale_video_cache(self):
         result = self.run_script(
