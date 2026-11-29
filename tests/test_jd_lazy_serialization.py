@@ -40,7 +40,7 @@ vm.runInNewContext(source, {
 const output = doneResult && typeof doneResult.body === "string"
   ? nativeJSON.parse(doneResult.body) : null;
 process.stdout.write(nativeJSON.stringify({
-  done: doneResult || null, body: output, parseCalls, stringifyCalls
+  done: doneResult || null, body: output, parseCalls, stringifyCalls, routeIncludes
 }));
 """
         completed = subprocess.run(
