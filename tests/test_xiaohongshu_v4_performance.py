@@ -20,6 +20,7 @@ const payload = JSON.parse(fs.readFileSync(0, "utf8"));
 const store = new Map(Object.entries(payload.store || {}));
 const nativeJSON = JSON;
 const feedLengthStats = { reads: 0, writes: 0 };
+let trackFeedLengthReads = true;
 let doneResult;
 const context = {
   // Make the bundled Env helper select Loon storage rather than writing box.dat
@@ -39,18 +40,23 @@ const context = {
       if (payload.trackFeedLength && Array.isArray(parsed.data)) {
         parsed.data = new Proxy(parsed.data, {
           get(target, key, receiver) {
-            if (key === "length") feedLengthStats.reads++;
+            if (key === "length" && trackFeedLengthReads) feedLengthStats.reads++;
             return Reflect.get(target, key, receiver);
           },
           set(target, key, value, receiver) {
-            if (key === "length") feedLengthStats.writes++;
+            if (key === "length" && trackFeedLengthReads) feedLengthStats.writes++;
             return Reflect.set(target, key, value, receiver);
           }
         });
       }
       return parsed;
     },
-    stringify: nativeJSON.stringify.bind(nativeJSON)
+    stringify(value) {
+      const previous = trackFeedLengthReads;
+      trackFeedLengthReads = false;
+      try { return nativeJSON.stringify(value); }
+      finally { trackFeedLengthReads = previous; }
+    }
   }
 };
 if (payload.disableFilter) {
