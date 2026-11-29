@@ -54,7 +54,7 @@ def optimize_source(source: str, commit: str = "unknown") -> str:
                 raise ValueError("SMZDM optimized snapshot still allocates through %s" % forbidden)
         required = (
             "if (!$response.body) {", "function compactInPlace(items, keep)",
-            "function deleteIfPresent(target, key)", "if (modified) {",
+            "function deleteIfPresent(target, key)", "const length = data.length;", "if (write !== length) {", "if (modified) {",
         )
         if any(token not in source for token in required) or not source.rstrip().endswith("}"):
             raise ValueError("SMZDM optimized snapshot structure drift")
@@ -105,7 +105,19 @@ def optimize_source(source: str, commit: str = "unknown") -> str:
     };''',
         '''    const recursivelyFilterByCellType = (data) => {
         if (Array.isArray(data)) {
-            compactInPlace(data, item => Boolean(recursivelyFilterByCellType(item)));
+            const length = data.length;
+            let write = 0;
+            for (let read = 0; read < length; read++) {
+                const item = recursivelyFilterByCellType(data[read]);
+                if (item) {
+                    if (write !== read) data[write] = item;
+                    write++;
+                }
+            }
+            if (write !== length) {
+                data.length = write;
+                modified = true;
+            }
         } else if (data !== null && typeof data === "object") {
             const cellType = data.cell_type;
             if (cellType === "23008" || cellType === "23005" || cellType === "23024") {

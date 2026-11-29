@@ -58,7 +58,19 @@ const fixPos = (arr) => {
 if (url.includes("/home") && url.includes("homepage-api")) {
     const recursivelyFilterByCellType = (data) => {
         if (Array.isArray(data)) {
-            compactInPlace(data, item => Boolean(recursivelyFilterByCellType(item)));
+            const length = data.length;
+            let write = 0;
+            for (let read = 0; read < length; read++) {
+                const item = recursivelyFilterByCellType(data[read]);
+                if (item) {
+                    if (write !== read) data[write] = item;
+                    write++;
+                }
+            }
+            if (write !== length) {
+                data.length = write;
+                modified = true;
+            }
         } else if (data !== null && typeof data === "object") {
             const cellType = data.cell_type;
             if (cellType === "23008" || cellType === "23005" || cellType === "23024") {
