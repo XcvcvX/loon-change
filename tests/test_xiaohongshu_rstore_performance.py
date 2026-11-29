@@ -969,6 +969,18 @@ process.stdout.write(JSON.stringify(output));
         self.assertNotIn("red_id", current)
         self.assertEqual(result["weakSetConstructCount"], 0)
 
+    def test_cache_miss_save_endpoints_return_before_response_json_parse(self):
+        cases = [
+            "https://edith.xiaohongshu.com/api/sns/v1/note/live_photo/save",
+            "https://edith.xiaohongshu.com/api/sns/v1/interaction/comment/video/download",
+        ]
+        raw_body = '{"code":0,"data":{"datas":[],"video":{}}}'
+        for url in cases:
+            with self.subTest(url=url):
+                result = self.run_script(url, {}, store={}, raw_body=raw_body)
+                self.assertEqual(result["parseCount"], 0)
+                self.assertEqual(result["doneResult"]["body"], raw_body)
+
 
 if __name__ == "__main__":
     unittest.main()
