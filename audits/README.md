@@ -94,6 +94,8 @@
 
 ## 第十一阶段专项记录
 
+- [phase11 batch29 soul limitinfo single handler](phase11-batch29-soul-limitinfo-single-handler.md)
+
 - [phase11 batch6 didi specialized property loops](phase11-batch6-didi-specialized-property-loops.md)
 
 - [phase11 batch5 weibo callback-free response-array compaction](phase11-batch5-weibo-callback-free-response-array-compaction.md)
