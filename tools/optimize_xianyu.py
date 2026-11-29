@@ -22,6 +22,9 @@ def validate_optimized_source(source: str) -> str:
         "const isSupportedPath =",
         "let hasKeys = false",
         "for (const key in node)",
+        "const stack = [splash];",
+        'if (child !== null && typeof child === "object") stack.push(child);',
+        "// loon-change: Goofish object-only traversal stack v1",
         'AD_TEMPLATE_NAMES.has(String(templateName || ""))',
         'index === "0" || index === "1" || index === "3"',
         'templateName !== "idlefish_search_card_category_select"',
@@ -43,11 +46,50 @@ def validate_optimized_source(source: str) -> str:
     return source
 
 
+def optimize_object_only_traversal_stack(source: str) -> str:
+    marker = "// loon-change: Goofish object-only traversal stack v1"
+    if marker in source:
+        if source.count(marker) != 1:
+            raise ValueError("Goofish object-only traversal marker count drift")
+        if "stack.push(node[i])" in source or "stack.push(child);" in source.replace(
+            'if (child !== null && typeof child === "object") stack.push(child);', ""
+        ):
+            raise ValueError("Goofish primitive traversal stack push remains")
+        return source
+
+    source = replace_once(
+        source,
+        "  const stack = [splash];",
+        marker + "\n  const stack = [splash];",
+        "object-only traversal marker",
+    )
+    source = replace_once(
+        source,
+        "        for (let i = 0; i < node.length; i++) stack.push(node[i]);",
+        '''        for (let i = 0; i < node.length; i++) {
+          const child = node[i];
+          if (child !== null && typeof child === "object") stack.push(child);
+        }''',
+        "array traversal queue",
+    )
+    source = replace_once(
+        source,
+        '''        } else {
+          stack.push(child);
+        }''',
+        '''        } else if (child !== null && typeof child === "object") {
+          stack.push(child);
+        }''',
+        "object traversal queue",
+    )
+    return source
+
+
 def optimize_source(source: str) -> str:
     if MARKER in source:
         if source.count(MARKER) != 1:
             raise ValueError("Goofish optimization marker count drift")
-        return validate_optimized_source(source)
+        return validate_optimized_source(optimize_object_only_traversal_stack(source))
 
     source = replace_once(
         source,
@@ -179,7 +221,7 @@ def optimize_source(source: str) -> str:
         '          templateName !== "idlefish_search_spu_market_publish";',
         "search Set lookup",
     )
-    return validate_optimized_source(MARKER + "\n" + source)
+    return validate_optimized_source(optimize_object_only_traversal_stack(MARKER + "\n" + source))
 
 
 def main() -> None:
