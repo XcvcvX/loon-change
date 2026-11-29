@@ -742,6 +742,7 @@ if(!result||Object.keys(result).length!==0)throw Error("Mango no-op response mus
         source = SOURCE_PATH.read_text(encoding="utf-8")
         marker = "// loon-change: CNFTP literal membership scalar comparisons v1"
         self.assertEqual(source.count(marker), 1)
+        self.assertNotIn(marker + "\\n", source)
         self.assertIn('(i?._id === "29" || i?._id === "31" || i?._id === "34")', source)
         self.assertIn('!(item?.moduleType === 3 || item?.moduleType === 5 || item?.moduleType === 6 || item?.moduleType === 8)', source)
         self.assertNotRegex(source, r"\[[^\]\n]+\]\?\.includes\(")
