@@ -166,6 +166,10 @@ if (!$response.body) {
     return count;
   }
 
+// loon-change: Bilibili story-feed regex cache v1
+  const USER_CENTER_FEEDBACK_URI_RE = /user_center\\/feedback/;
+  const USER_CENTER_SETTING_URI_RE = /user_center\\/setting/;
+
 // loon-change: Bilibili hot-loop scalar membership v1
 if (url.includes("/x/resource/show/tab/")) {
   // 底部选项卡
