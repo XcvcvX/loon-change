@@ -94,7 +94,7 @@ process.stdout.write(nativeJSON.stringify({
 
     def test_hot_recommend_reads_segments_length_once(self):
         body = {"data": {"segmentsV2": [
-            {"id": "one", "hotwordSegments": [{"pageName": "ordinary"}]},
+            {"id": "one", "hotwordSegments": [{"pageName": "EntranceHotwordsV2Hotwords"}]},
             {"id": "two", "hotwordSegments": [{"pageName": "ordinary"}]},
             {"id": "three", "hotwordSegments": [{"pageName": "ordinary"}]}
         ]}}
