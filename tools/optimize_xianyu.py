@@ -51,10 +51,12 @@ def optimize_object_only_traversal_stack(source: str) -> str:
     if marker in source:
         if source.count(marker) != 1:
             raise ValueError("Goofish object-only traversal marker count drift")
-        if "stack.push(node[i])" in source or "stack.push(child);" in source.replace(
-            'if (child !== null && typeof child === "object") stack.push(child);', ""
-        ):
+        guarded_push = 'if (child !== null && typeof child === "object") stack.push(child);'
+        remaining_push_source = source.replace(guarded_push, "")
+        if "stack.push(node[i])" in source or "stack.push(child);" in remaining_push_source:
             raise ValueError("Goofish primitive traversal stack push remains")
+        if source.count(guarded_push) != 2:
+            raise ValueError("Goofish guarded traversal push count drift")
         return source
 
     source = replace_once(
