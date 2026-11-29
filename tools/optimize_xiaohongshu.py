@@ -1155,7 +1155,7 @@ def optimize_homefeed_inline_compaction(src):
         start = src.index("if (url.includes(\"/v6/homefeed\")) {")
         end = src.index("// 加载评论区", start)
         block = src[start:end]
-        required = (HOMEFEED_COMPACTION_MARKER, "const homefeedLength = homefeedItems.length;", "for (let read = 0; read < homefeedLength; read++)")
+        required = (HOMEFEED_COMPACTION_MARKER, "const homefeedLength = Array.isArray(homefeedItems) ? homefeedItems.length : 0;", "for (let read = 0; read < homefeedLength; read++)")
         if any(token not in block for token in required) or "compactInPlace(" in block or "item =>" in block:
             raise ValueError("Xiaohongshu homefeed inline-compaction marker is stale")
         return src
