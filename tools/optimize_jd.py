@@ -33,7 +33,7 @@ HEADER = """{marker}
     argument && typeof argument === "object" && argument.jkds_enable === true
   );
 
-    // loon-change: Jingdong single-pass route classification v1
+  // loon-change: Jingdong single-pass route classification v1
   const route =
     url.includes("functionId=start") ? "start" :
     url.includes("functionId=welcomeHome") ? "welcomeHome" :
@@ -43,7 +43,7 @@ HEADER = """{marker}
     url.includes("functionId=getTabHomeInfo") ? "getTabHomeInfo" :
     url.includes("functionId=myOrderInfo") ? "myOrderInfo" :
     url.includes("functionId=personinfoBusiness") ? "personinfoBusiness" : "";
-  const shouldProcess = route !== "";;
+  const shouldProcess = route !== "";
   if (!shouldProcess || typeof body !== "string" || !body) {{
     $done({{}});
     return;
