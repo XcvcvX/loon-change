@@ -16,11 +16,30 @@ const fs = require("fs");
 const vm = require("vm");
 const source = fs.readFileSync(process.argv[1], "utf8");
 const input = JSON.parse(fs.readFileSync(0, "utf8"));
-let doneResult, parseCalls = 0, stringifyCalls = 0;
+let doneResult, parseCalls = 0, stringifyCalls = 0, segmentLengthReads = 0;
+let trackSegmentLength = false;
 const nativeJSON = JSON;
 const trackedJSON = {
-  parse(value) { parseCalls++; return nativeJSON.parse(value); },
-  stringify(value) { stringifyCalls++; return nativeJSON.stringify(value); }
+  parse(value) {
+    parseCalls++;
+    const parsed = nativeJSON.parse(value);
+    if (input.trackSegmentLength && parsed?.data?.segmentsV2) {
+      const segments = parsed.data.segmentsV2;
+      parsed.data.segmentsV2 = new Proxy(segments, {
+        get(target, key, receiver) {
+          if (trackSegmentLength && key === "length") segmentLengthReads++;
+          return Reflect.get(target, key, receiver);
+        }
+      });
+      trackSegmentLength = true;
+    }
+    return parsed;
+  },
+  stringify(value) {
+    stringifyCalls++;
+    trackSegmentLength = false;
+    return nativeJSON.stringify(value);
+  }
 };
 const context = {
   JSON: trackedJSON,
@@ -30,7 +49,7 @@ const context = {
 };
 vm.runInNewContext(source, context, { timeout: 5000 });
 process.stdout.write(nativeJSON.stringify({
-  done: doneResult || null, parseCalls, stringifyCalls
+  done: doneResult || null, parseCalls, stringifyCalls, segmentLengthReads
 }));
 """
 
@@ -72,6 +91,26 @@ process.stdout.write(nativeJSON.stringify({
         self.assertEqual([x["id"] for x in data["segmentsV2"]], ["kept"])
         self.assertEqual(data["segmentsV2"][0]["hotwordSegments"], [{"pageName":"ordinary"}])
         self.assertEqual(data["aiSearchBubble"]["bubbleTexts"], [])
+
+    def test_hot_recommend_reads_segments_length_once(self):
+        body = {"data": {"segmentsV2": [
+            {"id": "one", "hotwordSegments": [{"pageName": "ordinary"}]},
+            {"id": "two", "hotwordSegments": [{"pageName": "ordinary"}]},
+            {"id": "three", "hotwordSegments": [{"pageName": "ordinary"}]}
+        ]}}
+        completed = subprocess.run(
+            [NODE, "-e", self.runner, str(SCRIPT)],
+            input=json.dumps({
+                "url": "https://api.meituan.com/searchpage/hotword/city/divide/hotrecommend/city",
+                "body": body,
+                "trackSegmentLength": True
+            }),
+            capture_output=True, text=True, check=True, timeout=10,
+        )
+        result = json.loads(completed.stdout)
+        self.assertEqual(result["segmentLengthReads"], 1)
+        output = json.loads(result["done"]["body"])
+        self.assertEqual([item["id"] for item in output["data"]["segmentsV2"]], ["one", "two", "three"])
 
     def test_default_word_and_area_cleanup_mutate_arrays_without_replacing_them(self):
         body = {"searchIntroduceResponse":{
@@ -121,3 +160,9 @@ class MeituanSourceInvariantTests(unittest.TestCase):
         self.assertNotIn("const kept = []", source)
         self.assertIn("tabs.length = write;", source)
         self.assertIn("hotwords.length = hotwordWrite;", source)
+        self.assertIn("// loon-change: Meituan hot-recommend segment length cache v1", source)
+        self.assertIn("const segmentLength = segments.length;", source)
+        self.assertIn("segmentRead < segmentLength", source)
+        self.assertIn("segmentWrite !== segmentLength", source)
+        self.assertNotIn("segmentRead < segments.length", source)
+        self.assertNotIn("segmentWrite !== segments.length", source)
