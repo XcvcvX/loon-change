@@ -6,7 +6,7 @@ The merged plugin invoked both the local optimized `scripts/soul/soul.js` handle
 ## Change
 - Move the seven field removals into the existing local Soul handler, guarded by the already-validated `data` object.
 - Preserve the `limit=false` behavior and lazy serialization; delete only fields that are present.
-- Retarget Romeo's helper trigger to its independent `/snapchat/url` notification route, retaining that feature while removing its duplicate `/chat/limitInfo` invocation.
+- Remove Romeo's redundant `/chat/limitInfo` trigger and retain its independent `/snapchat/url` notification route.
 - Extend the Soul optimizer and regression tests so daily upstream refreshes retain this routing split and fail closed on unexpected trigger inventory.
 
 ## Expected execution effect
