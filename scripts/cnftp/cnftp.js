@@ -1,5 +1,6 @@
 // loon-change: CNFTP response filter in-place compaction v1
 // loon-change: Youku home.query in-place compaction v1; upstream fmz200/wool_scripts@d875bc946ed8a6a9606ef40d29bf55a7c8435e08
+// loon-change: CNFTP literal membership scalar comparisons v1
 // loon-change: Youku home.feed in-place compaction v1
 // 2025-03-08 22:15
 
@@ -255,7 +256,7 @@ if (isIQY) {
       let card = obj.cards[0];
       if (card?.items?.length > 0) {
         // 29首页 31会员中心 34我的 35发现 184随刻视频
-        compactInPlace(card.items, (i) => ["29", "31", "34"]?.includes(i?._id));
+        compactInPlace(card.items, (i) => (i?._id === "29" || i?._id === "31" || i?._id === "34"));
         // 修复位置
         for (let i = 0; i < card.items.length; i++) {
           setIfDifferent(card.items[i], "show_order", i + 1);
@@ -294,7 +295,7 @@ if (isIQY) {
     if (obj?.data?.length > 0) {
       // loon-change: iQIYI personal menus nested stable in-place compaction v1
       compactInPlace(obj.data, (item) => {
-        if (["wd_liebiao_2", "wd_liebiao_3", "wd_liebiao_4"]?.includes(item?.statistic?.block)) return false;
+        if ((item?.statistic?.block === "wd_liebiao_2" || item?.statistic?.block === "wd_liebiao_3" || item?.statistic?.block === "wd_liebiao_4")) return false;
         if (item?.menuList?.length > 0) {
           compactInPlace(item.menuList, (entry) => entry?.menuType !== 121);
         }
@@ -307,7 +308,7 @@ if (isIQY) {
       let card = obj.cards[0];
       if (card?.items?.length > 0) {
         // 1017直播 8196热点 4525518866820370中国梦
-        compactInPlace(card.items, (i) => !["1017", "8196", "4525518866820370"]?.includes(i?._id));
+        compactInPlace(card.items, (i) => !(i?._id === "1017" || i?._id === "8196" || i?._id === "4525518866820370"));
         for (let i = 0; i < card.items.length; i++) {
           setIfDifferent(card.items[i], "show_order", i + 1);
         }
@@ -341,7 +342,7 @@ if (isIQY) {
       // loon-change: iQIYI category nested stable in-place compaction v1
       compactInPlace(obj.cards, (card) => {
         if (card?.blocks?.length > 0) compactInPlace(card.blocks, (item) =>
-          !["block_321", "block_415", "block_416"]?.includes(item?.block_name) &&
+          !(item?.block_name === "block_321" || item?.block_name === "block_415" || item?.block_name === "block_416") &&
           item?.buttons?.[0]?.id !== "ad"
         );
         return true;
@@ -352,7 +353,7 @@ if (isIQY) {
     if (obj?.cards?.length > 0) {
       // 评论资源位 无alias_name字段的为广告
       compactInPlace(obj.cards, 
-        (i) => i.hasOwnProperty("alias_name") && !["comment_resource_card", "comment_resource_convention_card"]?.includes(i?.alias_name)
+        (i) => i.hasOwnProperty("alias_name") && !(i?.alias_name === "comment_resource_card" || i?.alias_name === "comment_resource_convention_card")
       );
     }
   } else if (url.includes("/views_home/")) {
@@ -364,7 +365,7 @@ if (isIQY) {
       // loon-change: iQIYI home cards allocation-free traversal v1
       compactInPlace(obj.cards, (card) => {
         // ad_mobile_flow信息流广告 ad_trueview信息流广告 focus顶部横版广告 qy_home_vip_opr_banner会员营销banner
-        if (["ad_mobile_flow", "ad_trueview", "focus", "qy_home_vip_opr_banner"]?.includes(card?.alias_name)) return false;
+        if ((card?.alias_name === "ad_mobile_flow" || card?.alias_name === "ad_trueview" || card?.alias_name === "focus" || card?.alias_name === "qy_home_vip_opr_banner")) return false;
         if (card?.top_banner?.l_blocks?.length > 0) {
           // 模块右边文字按钮
           for (let item of card.top_banner.l_blocks) {
@@ -431,10 +432,10 @@ if (isIQY) {
     if (obj?.cards?.length > 0) {
       // loon-change: iQIYI search nested stable in-place compaction v1
       compactInPlace(obj.cards, (card) => {
-        if (["ad_mobile_flow","hot_query_bottom","hot_query_search_top_ad","search_com_related_query","search_intent_detail_onesearch","search_mid_text_ad","search_onebox_v2","search_small_card_ad","search_topbanner_text","search_vip_banner"]?.includes(card?.strategy_com_id)) return false;
+        if ((card?.strategy_com_id === "ad_mobile_flow" || card?.strategy_com_id === "hot_query_bottom" || card?.strategy_com_id === "hot_query_search_top_ad" || card?.strategy_com_id === "search_com_related_query" || card?.strategy_com_id === "search_intent_detail_onesearch" || card?.strategy_com_id === "search_mid_text_ad" || card?.strategy_com_id === "search_onebox_v2" || card?.strategy_com_id === "search_small_card_ad" || card?.strategy_com_id === "search_topbanner_text" || card?.strategy_com_id === "search_vip_banner")) return false;
         if (card?.blocks?.length > 0) compactInPlace(card.blocks, (item) =>
           item.hasOwnProperty("block_name") ||
-          (item.hasOwnProperty("block_type") && ![861,959]?.includes(item?.block_type))
+          (item.hasOwnProperty("block_type") && !(item?.block_type === 861 || item?.block_type === 959))
         );
         return true;
       });
@@ -464,11 +465,11 @@ if (isIQY) {
     if (obj?.data?.length > 0) {
       // loon-change: Mango dynamic channel nested stable in-place compaction v1
       compactInPlace(obj.data, (item) => {
-        if (["842","2237","5418"]?.includes(item?.moduleEntityId)) return false;
+        if ((item?.moduleEntityId === "842" || item?.moduleEntityId === "2237" || item?.moduleEntityId === "5418")) return false;
         if (item?.moduleEntityId === "91" && item?.DSLList?.length > 0) {
           compactInPlace(item.DSLList, (list) => {
             if (list?.data?.items?.length > 0) compactInPlace(list.data.items, (entry) =>
-              entry?.id !== 0 && !["热门","推荐"]?.includes(entry?.cornerTitle)
+              entry?.id !== 0 && !(entry?.cornerTitle === "热门" || entry?.cornerTitle === "推荐")
             );
             return true;
           });
@@ -477,7 +478,7 @@ if (isIQY) {
       });
     }
     if (obj?.moduleIDS?.length > 0) {
-      compactInPlace(obj.moduleIDS, (i) => !["842", "2237", "5418"]?.includes(i?.moduleEntityId));
+      compactInPlace(obj.moduleIDS, (i) => !(i?.moduleEntityId === "842" || i?.moduleEntityId === "2237" || i?.moduleEntityId === "5418"));
     }
   } else if (url.includes("/dynamic/v1/channel/vrsList/")) {
     // 芒果 顶部tab
@@ -536,7 +537,7 @@ if (isIQY) {
     }
     if (obj?.data?.tabs?.length > 0) {
       // 播放标签页 1视频 2讨论
-      compactInPlace(obj.data.tabs, (i) => ["1", "2"]?.includes(i?.type));
+      compactInPlace(obj.data.tabs, (i) => (i?.type === "1" || i?.type === "2"));
     }
     if (obj?.data?.template?.modules?.length > 0) {
       // 播放页组件
@@ -544,7 +545,7 @@ if (isIQY) {
       // 202精彩短片 203精选特辑 301热门内容 601周边大放送 701通栏广告 702大风车浮层广告
       // loon-change: Mango player modules stable in-place compaction v1
       compactInPlace(obj.data.template.modules, (item) => {
-        if ([202, 203, 301, 601, 701, 702]?.includes(item?.dataType)) return false;
+        if ((item?.dataType === 202 || item?.dataType === 203 || item?.dataType === 301 || item?.dataType === 601 || item?.dataType === 701 || item?.dataType === 702)) return false;
         if (item?.clipInfo?.rcInfo) {
           // 播放界面推荐语
           deleteIfPresent(item.clipInfo, "rcInfo");
@@ -561,14 +562,14 @@ if (isIQY) {
     if (obj?.data?.list?.length > 0) {
       // loon-change: Mango personal center nested stable in-place compaction v1
       compactInPlace(obj.data.list, (item) => {
-        if ([3, 5, 6, 8]?.includes(item?.moduleType)) return false;
+        if ((item?.moduleType === 3 || item?.moduleType === 5 || item?.moduleType === 6 || item?.moduleType === 8)) return false;
         if (item?.moduleType === 2 && item?.title === "用户信息模块" && item?.data?.length > 0) {
           compactInPlace(item.data, (entry) =>
-            !["领取芒果卡权益", "签到赢积分"]?.includes(entry?.title)
+            !(entry?.title === "领取芒果卡权益" || entry?.title === "签到赢积分")
           );
         } else if (item?.moduleType === 7 && item?.title === "我的服务" && item?.data?.length > 0) {
           compactInPlace(item.data, (entry) =>
-            !["功能实验室", "芒果壁纸", "我的音乐"]?.includes(entry?.title)
+            !(entry?.title === "功能实验室" || entry?.title === "芒果壁纸" || entry?.title === "我的音乐")
           );
         }
         return true;
@@ -580,7 +581,7 @@ if (isIQY) {
       // 1正片 2花絮片段 6设备信息 7未知 8看了还会看 9精华打包 10未知 14vip
       // 15未知 17周边大放送 18未知 20出品人 22未知 30未知 31系列推荐
       // 35音乐fm入口 36为你推荐 37音乐fm入口
-      compactInPlace(obj.data.categoryList, (i) => ![2, 8, 9, 14, 17]?.includes(i?.dataType));
+      compactInPlace(obj.data.categoryList, (i) => !(i?.dataType === 2 || i?.dataType === 8 || i?.dataType === 9 || i?.dataType === 14 || i?.dataType === 17));
     }
   }
 } else if (isYK) {
@@ -601,7 +602,7 @@ if (isIQY) {
         if (config?.PHONE_DETAIL_TOP_TAB?.pageTabs?.length > 0) {
           // detail视频 list热门 planet讨论
           compactInPlace(config.PHONE_DETAIL_TOP_TAB.pageTabs, (i) =>
-            ["detail", "planet"]?.includes(i?.code)
+            (i?.code === "detail" || i?.code === "planet")
           );
         }
       }
@@ -685,14 +686,14 @@ if (isIQY) {
         if (objNodes?.nodes?.length > 0) {
           // loon-change: Youku personal center nested stable in-place compaction v1
           compactInPlace(objNodes.nodes, (item) => {
-            if ([32133, 32775, 22570, 35942, 36014, 38466]?.includes(item?.id)) return false;
+            if ((item?.id === 32133 || item?.id === 32775 || item?.id === 22570 || item?.id === 35942 || item?.id === 36014 || item?.id === 38466)) return false;
             if (item?.id === 28912 && item?.nodes?.length > 0) {
               compactInPlace(item.nodes, (ii) => ii?.id !== 110429);
             } else if (item?.id === 36015 && item?.nodes?.length > 0) {
               const node0 = item.nodes[0];
               if (node0?.nodes?.length > 0) {
                 compactInPlace(node0.nodes, (ii) =>
-                  [683367, 683368, 683372, 683502]?.includes(ii?.id)
+                  (ii?.id === 683367 || ii?.id === 683368 || ii?.id === 683372 || ii?.id === 683502)
                 );
               }
             }
@@ -731,7 +732,7 @@ if (isIQY) {
       if (bottom?.data?.bottomTabList?.length > 0) {
         // HOME首页 DONGTAI短视频 SEARCH淘好片 VIP_MEMBER会员 NEW_UCENTER我的
         compactInPlace(bottom.data.bottomTabList, (i) =>
-          ["HOME", "NEW_UCENTER", "VIP_MEMBER"]?.includes(i?.type)
+          (i?.type === "HOME" || i?.type === "NEW_UCENTER" || i?.type === "VIP_MEMBER")
         );
         // 修复位置
         for (let i = 0; i < bottom.data.bottomTabList.length; i++) {
