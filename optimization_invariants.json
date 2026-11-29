@@ -847,37 +847,38 @@
     {
       "path": "scripts/spotify/spot-NoSearchAd.js",
       "required": [
-        "// loon-change: Spotify Search protobuf no-ad allocation preflight v1",
-        "function hasTargetField(buf, depth, start, end)",
         "payloadEnd - payloadStart > MIN_AD_SIZE",
-        "const out = hasTargetField(bytes, 0) ? renameField(bytes, 0,",
         "// loon-change: Spotify nested protobuf allocation-light rewrite v2",
         "function renameField(buf, depth, start, end, kind)",
-        "function replaceRange(buf, start, end, fieldStart, fieldEnd, replacement)"
+        "function replaceRange(buf, start, end, fieldStart, fieldEnd, replacement)",
+        "const out = renameField(bytes, 0, 0, bytes.length, \"search\");"
       ],
       "forbidden": [
         "function parseFields(",
         "function concat(parts)",
         "fields.map(",
-        "parts.reduce("
+        "parts.reduce(",
+        "function hasTargetField(buf, depth, start, end)",
+        "no-ad allocation preflight v1",
+        "const out = hasTargetField(bytes, 0) ? renameField(bytes, 0,"
       ]
     },
     {
       "path": "scripts/spotify/spot-NoScrollAd.js",
       "required": [
-        "// loon-change: Spotify Scroll protobuf no-ad allocation preflight v1",
-        "function hasTargetField(buf, depth, start, end)",
-        "if (no === AD_FIELD) return true;",
-        "const out = hasTargetField(bytes, 0) ? renameField(bytes, 0,",
         "// loon-change: Spotify nested protobuf allocation-light rewrite v2",
         "function renameField(buf, depth, start, end, kind)",
-        "function replaceRange(buf, start, end, fieldStart, fieldEnd, replacement)"
+        "function replaceRange(buf, start, end, fieldStart, fieldEnd, replacement)",
+        "const out = renameField(bytes, 0, 0, bytes.length, \"scroll\");"
       ],
       "forbidden": [
         "function parseFields(",
         "function concat(parts)",
         "fields.map(",
-        "parts.reduce("
+        "parts.reduce(",
+        "function hasTargetField(buf, depth, start, end)",
+        "no-ad allocation preflight v1",
+        "const out = hasTargetField(bytes, 0) ? renameField(bytes, 0,"
       ]
     },
     {
