@@ -11,6 +11,7 @@ const MIN_AD_SIZE = 12000;
 const UNKNOWN_FIELD = 1000;
 const MAX_DEPTH = 3;
 
+// loon-change: Spotify nested protobuf scalar varint cursor v1
 function readVarint(buf, pos) {
   let value = 0;
   let shift = 0;
@@ -18,7 +19,10 @@ function readVarint(buf, pos) {
     if (pos >= buf.length) throw new Error("truncated varint");
     const byte = buf[pos++];
     value += (byte & 0x7f) * Math.pow(2, shift);
-    if ((byte & 0x80) === 0) return { value, pos };
+    if ((byte & 0x80) === 0) {
+      readVarint.pos = pos;
+      return value;
+    }
     shift += 7;
   }
 }
@@ -64,19 +68,22 @@ function renameField(buf, depth, start, end, kind) {
   while (pos < end) {
     const fieldStart = pos;
     const key = readVarint(buf, pos);
-    const no = Math.floor(key.value / 8);
-    const wire = key.value % 8;
-    pos = key.pos;
+    pos = readVarint.pos;
+    const no = Math.floor(key / 8);
+    const wire = key % 8;
     let payloadStart = -1;
     let payloadEnd = -1;
 
-    if (wire === 0) pos = readVarint(buf, pos).pos;
+    if (wire === 0) {
+      readVarint(buf, pos);
+      pos = readVarint.pos;
+    }
     else if (wire === 1) pos += 8;
     else if (wire === 5) pos += 4;
     else if (wire === 2) {
       const len = readVarint(buf, pos);
-      payloadStart = len.pos;
-      payloadEnd = len.pos + len.value;
+      payloadStart = readVarint.pos;
+      payloadEnd = payloadStart + len;
       pos = payloadEnd;
     } else throw new Error("unsupported wire type " + wire);
 
