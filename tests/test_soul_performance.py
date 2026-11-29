@@ -129,13 +129,16 @@ process.stdout.write(stringify({
         body = {
             "data": {
                 "gameInfo": {"gameCards": [
-                    {"title": "异世界回响"}, {"title": "ordinary"}
+                    {"title": "异世界回响"}, {"title": "ordinary"},
+                    {"title": "梦想海岛王"}, {"title": "幻想星球"}
                 ]},
                 "coreCards": [
                     {"title": "狼人魅影", "style": 2},
                     {"title": "ordinary", "style": 2, "secondCards": [
-                        {"title": "群聊派对"}, {"title": "keep"}
+                        {"title": "群聊派对"}, {"title": "keep"},
+                        {"title": "爆弹喵"}, {"title": "星球实验室"}
                     ]},
+                    {"title": "兴趣群组"}, {"title": "梦想海岛王"}
                 ],
             }
         }
