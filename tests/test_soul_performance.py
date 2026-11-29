@@ -40,8 +40,9 @@ class SoulOptimizerTests(unittest.TestCase):
         self.assertEqual(migrated.count(LOCAL), EXPECTED_TRIGGERS)
         self.assertNotIn(REMOTE, migrated)
         qx_result = [line for line in migrated.splitlines() if "ishowshu_soul_qx.js" in line]
-        self.assertEqual(len(qx_result), 2)
-        self.assertTrue(all("\\/snapchat\\/url" in line for line in qx_result))
+        self.assertEqual(len(qx_result), 1)
+        self.assertIn("\\/snapchat\\/url", qx_result[0])
+        self.assertNotIn("\\/chat\\/limitInfo", migrated)
         self.assertEqual(rewrite_plugin(migrated), migrated)
         with self.assertRaisesRegex(ValueError, "expected 9"):
             rewrite_plugin(fixture.rsplit("\n", 1)[0])
