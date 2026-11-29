@@ -126,8 +126,10 @@
     if (!isObj(data) || !Array.isArray(data.segmentsV2)) return false;
     let changed = false;
     const segments = data.segmentsV2;
+    // loon-change: Meituan hot-recommend segment length cache v1
+    const segmentLength = segments.length;
     let segmentWrite = 0;
-    for (let segmentRead = 0; segmentRead < segments.length; segmentRead++) {
+    for (let segmentRead = 0; segmentRead < segmentLength; segmentRead++) {
       const segment = segments[segmentRead];
       if (isObj(segment) && Array.isArray(segment.hotwordSegments)) {
         const hotwords = segment.hotwordSegments;
@@ -150,7 +152,7 @@
       if (segmentWrite !== segmentRead) segments[segmentWrite] = segment;
       segmentWrite++;
     }
-    if (segmentWrite !== segments.length) {
+    if (segmentWrite !== segmentLength) {
       segments.length = segmentWrite;
       changed = true;
     }
