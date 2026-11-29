@@ -46,7 +46,10 @@ function main() {
       const node = stack.pop();
       if (!node || typeof node !== "object") continue;
       if (Array.isArray(node)) {
-        for (let i = 0; i < node.length; i++) stack.push(node[i]);
+        for (let i = 0; i < node.length; i++) {
+          const child = node[i];
+          if (child !== null && typeof child === "object") stack.push(child);
+        }
         continue;
       }
       for (const key in node) {
@@ -55,7 +58,7 @@ function main() {
         if (key === "realTimeAd" && child && typeof child === "object") {
           delete node[key];
           removed++;
-        } else {
+        } else if (child !== null && typeof child === "object") {
           stack.push(child);
         }
       }
