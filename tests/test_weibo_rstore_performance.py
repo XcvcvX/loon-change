@@ -2075,30 +2075,17 @@ class WeiboCardlistNoopLengthWriteTests(unittest.TestCase):
 const fs=require("fs"),vm=require("vm"),source=fs.readFileSync(process.argv[1],"utf8");
 const cases=JSON.parse(fs.readFileSync(0,"utf8"));
 const nativeParse=JSON.parse.bind(JSON),nativeStringify=JSON.stringify.bind(JSON),results=[];
+if(source.split("__loonSource31.length = __loonWrite31;").length!==2 ||
+   source.split("__loonSource32.length = __loonWrite32;").length!==2) throw new Error("cardlist trim anchors drift");
+const instrumented=source
+  .replace("__loonSource31.length = __loonWrite31;","counts.groups++; __loonSource31.length = __loonWrite31;")
+  .replace("__loonSource32.length = __loonWrite32;","counts.cards++; __loonSource32.length = __loonWrite32;");
 for(const testCase of cases){
-  let tracking=false,doneResult;
-  const counts={cards:0,groups:0};
-  const trackedJSON={
-    parse(raw){
-      const parsed=nativeParse(raw);
-      parsed.cards=new Proxy(parsed.cards,{set(target,key,value,receiver){
-        if(tracking&&key==="length")counts.cards++;
-        return Reflect.set(target,key,value,target);
-      }});
-      for(const card of parsed.cards){
-        if(Array.isArray(card.card_group)) card.card_group=new Proxy(card.card_group,{set(target,key,value,receiver){
-          if(tracking&&key==="length")counts.groups++;
-          return Reflect.set(target,key,value,target);
-        }});
-      }
-      tracking=true;return parsed;
-    },
-    stringify(value){tracking=false;return nativeStringify(value);}
-  };
-  const context={JSON:trackedJSON,$request:{url:"https://api.weibo.cn/2/cardlist?fixture=noop-length"},
+  const counts={cards:0,groups:0};let doneResult;
+  const context={JSON,$request:{url:"https://api.weibo.cn/2/cardlist?fixture=noop-length"},
     $response:{body:nativeStringify(testCase.body)},$done(value){doneResult=value;},
     console:{log(){},warn(){},error(){}}};
-  vm.runInNewContext(source,context,{timeout:5000});
+  vm.runInNewContext(instrumented,context,{timeout:5000});
   const output=doneResult&&doneResult.body?nativeParse(doneResult.body):testCase.body;
   results.push({counts,output});
 }
