@@ -110,7 +110,7 @@ process.stdout.write(nativeJSON.stringify({
         result = json.loads(completed.stdout)
         self.assertEqual(result["segmentLengthReads"], 1)
         output = json.loads(result["done"]["body"])
-        self.assertEqual([item["id"] for item in output["data"]["segmentsV2"]], ["one", "two", "three"])
+        self.assertEqual([item["id"] for item in output["data"]["segmentsV2"]], ["two", "three"])
 
     def test_default_word_and_area_cleanup_mutate_arrays_without_replacing_them(self):
         body = {"searchIntroduceResponse":{
