@@ -1148,8 +1148,21 @@ def optimize_feed_nested_loop_property_cache(src):
 
 
 
+HOMEFEED_COMPACTION_MARKER = "// loon-change: Xiaohongshu homefeed callback-free in-place compaction v1;"
+
+def optimize_homefeed_inline_compaction(src):
+    if HOMEFEED_COMPACTION_MARKER in src:
+        start = src.index("if (url.includes(\"/v6/homefeed\")) {")
+        end = src.index("\\n\\n// 加载评论区", start)
+        block = src[start:end]
+        required = (HOMEFEED_COMPACTION_MARKER, "const homefeedLength = homefeedItems.length;", "for (let read = 0; read < homefeedLength; read++)")
+        if any(token not in block for token in required) or "compactInPlace(" in block or "item =>" in block:
+            raise ValueError("Xiaohongshu homefeed inline-compaction marker is stale")
+        return src
+    raise ValueError("Xiaohongshu homefeed callback compaction anchor drift")
 def optimize_source(src,commit="unknown"):
     if MARKER in src:
+        src = optimize_homefeed_inline_compaction(src)
         if "Object.keys(current)" in src: raise ValueError("Xiaohongshu traversal optimization is stale")
         has_comment_processor = "function processCommentTree(data, livePhotos, commentVideos, noteId)" in src
         has_no_visited_set = "const visited = new WeakSet()" not in src and "visited.has(current)" not in src
@@ -1249,15 +1262,7 @@ def optimize_source(src,commit="unknown"):
       }
     }
     obj.data = newItems;'''
-    home_new='''    compactInPlace(obj.data, item => {
-      if (!item) return true;
-      if (item.model_type === "live_v2" ||
-          Object.prototype.hasOwnProperty.call(item, "ads_info") ||
-          Object.prototype.hasOwnProperty.call(item, "card_icon") ||
-          item.note_attributes?.includes("goods")) return false;
-      if (item.related_ques) delete item.related_ques;
-      return true;
-    });'''
+    home_new="const homefeedItems = obj?.data;\nif (Array.isArray(homefeedItems) && homefeedItems.length > 0) {\n  // loon-change: Xiaohongshu homefeed callback-free in-place compaction v1;\n  const homefeedLength = homefeedItems.length;\n  let write = 0;\n  for (let read = 0; read < homefeedLength; read++) {\n    const item = homefeedItems[read];\n    if (item && (item.model_type === \"live_v2\" ||\n        Object.prototype.hasOwnProperty.call(item, \"ads_info\") ||\n        Object.prototype.hasOwnProperty.call(item, \"card_icon\") ||\n        item.note_attributes?.includes(\"goods\"))) continue;\n    if (item?.related_ques) delete item.related_ques;\n    if (write !== read) homefeedItems[write] = item;\n    write++;\n  }\n  if (write !== homefeedLength) homefeedItems.length = write;\n}"
     src=once(src,home_old,home_new,"homefeed")
     src=optimize_imagefeed_single_traversal(src)
     src=between(src,"function replaceUrlContent(collectionA, collectionB) {","\nfunction deduplicateLivePhotos(",URLMAP,"live-photo URL lookup")
