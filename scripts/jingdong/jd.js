@@ -18,15 +18,17 @@ https://raw.githubusercontent.com/zirawell/R-Store/main/Rule/Surge/Adblock/App/J
     argument && typeof argument === "object" && argument.jkds_enable === true
   );
 
-  const shouldProcess =
-    url.includes("functionId=start") ||
-    url.includes("functionId=welcomeHome") ||
-    url.includes("functionId=readCustomSurfaceList") ||
-    url.includes("functionId=deliverLayer") ||
-    url.includes("functionId=orderTrackBusiness") ||
-    url.includes("functionId=getTabHomeInfo") ||
-    url.includes("functionId=myOrderInfo") ||
-    url.includes("functionId=personinfoBusiness");
+  // loon-change: Jingdong single-pass route classification v1
+  const route =
+    url.includes("functionId=start") ? "start" :
+    url.includes("functionId=welcomeHome") ? "welcomeHome" :
+    url.includes("functionId=readCustomSurfaceList") ? "readCustomSurfaceList" :
+    url.includes("functionId=deliverLayer") ? "deliverLayer" :
+    url.includes("functionId=orderTrackBusiness") ? "orderTrackBusiness" :
+    url.includes("functionId=getTabHomeInfo") ? "getTabHomeInfo" :
+    url.includes("functionId=myOrderInfo") ? "myOrderInfo" :
+    url.includes("functionId=personinfoBusiness") ? "personinfoBusiness" : "";
+  const shouldProcess = route !== "";
   if (!shouldProcess || typeof body !== "string" || !body) {
     $done({});
     return;
@@ -159,7 +161,7 @@ https://raw.githubusercontent.com/zirawell/R-Store/main/Rule/Surge/Adblock/App/J
 
 
 // 开屏广告
-if (url.includes("functionId=start")) {
+if (route === "start") {
   if (obj?.images?.length > 0) {
     obj.images = [];
     modified = true;
@@ -168,7 +170,7 @@ if (url.includes("functionId=start")) {
     obj.showTimesDaily = 0;
     modified = true;
   }
-} else if (url.includes("functionId=welcomeHome")) {
+} else if (route === "welcomeHome") {
   // 首页配置
   if (obj?.floorList?.length > 0) {
     // 首页 图层列表
@@ -182,7 +184,7 @@ if (url.includes("functionId=start")) {
   if (obj?.promotionTabs) {
     deleteIfPresent(obj, "promotionTabs");
   }
-} else if (url.includes("functionId=readCustomSurfaceList")) {
+} else if (route === "readCustomSurfaceList") {
   const modeMap = obj.result && obj.result.modeMap;
   const darkNavigation = modeMap && modeMap.dark && modeMap.dark.navigationAll;
   if (Array.isArray(darkNavigation) && darkNavigation.length > 0) {
@@ -192,7 +194,7 @@ if (url.includes("functionId=start")) {
   if (Array.isArray(normalNavigation) && normalNavigation.length > 0) {
     compactJdInPlace(normalNavigation, "custom");
   }
-} else if (url.includes("functionId=deliverLayer") || url.includes("functionId=orderTrackBusiness")) {
+} else if (route === "deliverLayer" || route === "orderTrackBusiness") {
   // 物流页面
   if (obj?.bannerInfo) {
     // 收货时寄快递享八折 享受条件苛刻 故移除
@@ -202,7 +204,7 @@ if (url.includes("functionId=start")) {
     // 运费八折
     compactJdInPlace(obj.floors, "delivery");
   }
-} else if (url.includes("functionId=getTabHomeInfo")) {
+} else if (route === "getTabHomeInfo") {
   // 新品页面
   if (obj?.result?.iconInfo) {
     // 新品页 悬浮动图
@@ -212,11 +214,11 @@ if (url.includes("functionId=start")) {
     // 新品页 下拉二楼
     deleteIfPresent(obj.result, "roofTop");
   }
-} else if (url.includes("functionId=myOrderInfo")) {
+} else if (route === "myOrderInfo") {
   if (Array.isArray(obj.floors) && obj.floors.length > 0) {
     compactJdInPlace(obj.floors, "order");
   }
-} else if (url.includes("functionId=personinfoBusiness")) {
+} else if (route === "personinfoBusiness") {
   if (obj?.floors?.length > 0) {
     obj.floors = processFloors(obj.floors);
   }
