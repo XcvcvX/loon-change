@@ -142,8 +142,10 @@ if (url.includes("/interface/sdk/sdkad.php")) {
             }
             __loonSource31[__loonWrite31++] = group;
           }
-          __loonSource31.length = __loonWrite31;
-          if (__loonWrite31 !== __loonLength31) modified = true;
+          if (__loonWrite31 !== __loonLength31) {
+            __loonSource31.length = __loonWrite31;
+            modified = true;
+          }
           __loonSource32[__loonWrite32++] = card;
         } else {
           let cardType = card.card_type;
@@ -159,8 +161,10 @@ if (url.includes("/interface/sdk/sdkad.php")) {
           __loonSource32[__loonWrite32++] = card;
         }
       }
-      __loonSource32.length = __loonWrite32;
-      if (__loonWrite32 !== __loonLength32) modified = true;
+      if (__loonWrite32 !== __loonLength32) {
+        __loonSource32.length = __loonWrite32;
+        modified = true;
+      }
     }
   } else if (url.includes("/2/checkin/show")) {
     // 首页签到
