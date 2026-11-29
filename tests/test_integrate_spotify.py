@@ -226,6 +226,11 @@ process.stdout.write(JSON.stringify({
             self.assertNotIn("fields.map(", optimized)
             self.assertNotIn("parts.reduce(", optimized)
             self.assertIn("function replaceRange(buf, start, end, fieldStart, fieldEnd, replacement)", optimized)
+            self.assertIn("readVarint.pos = pos;", optimized)
+            self.assertIn("const key = readVarint(buf, pos);", optimized)
+            self.assertNotIn("return { value, pos }", optimized)
+            self.assertNotIn("key.value", optimized)
+            self.assertNotIn("key.pos", optimized)
             self.assertEqual(optimize_spotify_nested_script(optimized, kind), optimized)
 
     @unittest.skipUnless(shutil.which("node"), "Node.js is required for Spotify binary runtime tests")
