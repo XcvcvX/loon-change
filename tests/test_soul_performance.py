@@ -44,8 +44,9 @@ class SoulOptimizerTests(unittest.TestCase):
         self.assertIn("\\/snapchat\\/url", qx_result[0])
         self.assertNotIn("\\/chat\\/limitInfo", migrated)
         self.assertEqual(rewrite_plugin(migrated), migrated)
+        partial = "\n".join(line for line in fixture.splitlines() if "tag=SOUL-8" not in line)
         with self.assertRaisesRegex(ValueError, "expected 9"):
-            rewrite_plugin(fixture.rsplit("\n", 1)[0])
+            rewrite_plugin(partial)
         mixed = fixture + "\nhttp-response ^https://soul.local/api script-path=" + LOCAL
         with self.assertRaisesRegex(ValueError, "mixed local and remote"):
             rewrite_plugin(mixed)
