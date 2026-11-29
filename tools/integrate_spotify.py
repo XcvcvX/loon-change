@@ -128,7 +128,6 @@ function isAdSection(body, start, end) {
 }
 
 function stripAds(body) {
-  // Top level: field 1 (key 0x0a) wrapping the section list.
   let r = readVarint(body, 0);
   if (r.value !== 0x0a) return null;
   r = readVarint(body, r.pos);
@@ -136,8 +135,8 @@ function stripAds(body) {
   const listEnd = listStart + r.value;
   if (listEnd > body.length) return null;
 
-  // First pass validates the complete section list and detects whether any
-  // section needs removal. Clean responses return without allocating views/arrays.
+  // Validate and classify once. The common no-ad path allocates no range list.
+  let removedRanges = null;
   let removed = 0;
   let keptLength = 0;
   let pos = listStart;
@@ -152,6 +151,8 @@ function stripAds(body) {
     if (key.value === 0x0a) {
       const adName = isAdSection(body, dataStart, itemEnd);
       if (adName !== false) {
+        if (removedRanges === null) removedRanges = [];
+        removedRanges.push(itemStart, itemEnd);
         removed++;
         console.log(`Spotify Home: removed section ${adName.slice(adName.indexOf("|") + 1)}`);
       } else {
@@ -170,22 +171,22 @@ function stripAds(body) {
   out.set(prefix, 0);
   let off = prefix.length;
 
-  // Second pass copies retained wire ranges directly into the final buffer.
-  pos = listStart;
-  while (pos < listEnd) {
-    const itemStart = pos;
-    const key = readVarint(body, pos);
-    const len = readVarint(body, key.pos);
-    const dataStart = len.pos;
-    const itemEnd = dataStart + len.value;
-    const adName = key.value === 0x0a ? isAdSection(body, dataStart, itemEnd) : false;
-    if (adName === false) {
-      out.set(body.subarray(itemStart, itemEnd), off);
-      off += itemEnd - itemStart;
+  // Copy retained ranges from recorded offsets; do not reparse or rematch sections.
+  let copyStart = listStart;
+  for (let i = 0; i < removedRanges.length; i += 2) {
+    const removeStart = removedRanges[i];
+    const removeEnd = removedRanges[i + 1];
+    if (removeStart > copyStart) {
+      out.set(body.subarray(copyStart, removeStart), off);
+      off += removeStart - copyStart;
     }
-    pos = itemEnd;
+    copyStart = removeEnd;
   }
-  out.set(body.subarray(listEnd), off);
+  if (copyStart < listEnd) {
+    out.set(body.subarray(copyStart, listEnd), off);
+    off += listEnd - copyStart;
+  }
+  if (tailLength > 0) out.set(body.subarray(listEnd), off);
   return out;
 }
 """
@@ -195,8 +196,11 @@ def optimize_spotify_home_script(source):
     if HOME_FAST_PATH_MARKER in source:
         if source.count(HOME_FAST_PATH_MARKER) != 1 or "const kept = []" in source:
             raise ValueError("Spotify Home optimized marker/structure drift")
-        if "function isAdSection(body, start, end)" not in source:
-            raise ValueError("Spotify Home optimized helper missing")
+        if ("function isAdSection(body, start, end)" not in source
+                or "let removedRanges = null;" not in source
+                or "for (let i = 0; i < removedRanges.length; i += 2)" not in source
+                or "const adName = key.value === 0x0a ? isAdSection" in source):
+            raise ValueError("Spotify Home single-classification copy path drift")
         return source
     start = source.find("// Reads the header name and the content field number of a section message.")
     end = source.find("\ntry {", start)
