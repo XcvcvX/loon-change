@@ -48,16 +48,27 @@ def validate_optimized_source(source: str) -> str:
 
 def optimize_object_only_traversal_stack(source: str) -> str:
     marker = "// loon-change: Goofish object-only traversal stack v1"
+    guarded_push = 'if (child !== null && typeof child === "object") stack.push(child);'
     if marker in source:
         if source.count(marker) != 1:
             raise ValueError("Goofish object-only traversal marker count drift")
-        guarded_push = 'if (child !== null && typeof child === "object") stack.push(child);'
         remaining_push_source = source.replace(guarded_push, "")
         if "stack.push(node[i])" in source or "stack.push(child);" in remaining_push_source:
             raise ValueError("Goofish primitive traversal stack push remains")
         if source.count(guarded_push) != 2:
             raise ValueError("Goofish guarded traversal push count drift")
         return source
+
+    # Some checked-in mirrors already contain the guarded implementation but
+    # predate its marker. Recognize that exact shape and mark it idempotently.
+    remaining_push_source = source.replace(guarded_push, "")
+    if source.count(guarded_push) == 2 and "stack.push(node[i])" not in source and "stack.push(child);" not in remaining_push_source:
+        return replace_once(
+            source,
+            "  const stack = [splash];",
+            marker + "\\n  const stack = [splash];",
+            "pre-optimized object-only traversal marker",
+        )
 
     source = replace_once(
         source,
