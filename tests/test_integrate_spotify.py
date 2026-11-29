@@ -116,6 +116,14 @@ hostname = api.example.com, *spotify.com, spclient.wg.spotify.com
         upstream = Path(__file__).parent / "scripts" / "spotify" / "spot-NoHomeAd.js"
         optimized = optimize_spotify_home_script(upstream.read_text(encoding="utf-8"))
         self.assertIn(HOME_FAST_PATH_MARKER, optimized)
+        from integrate_spotify import HOME_VARINT_MARKER
+        self.assertIn(HOME_VARINT_MARKER, optimized)
+        self.assertIn("readVarint.pos = pos;", optimized)
+        self.assertNotIn("return { value, pos }", optimized)
+        self.assertNotIn("r.value", optimized)
+        self.assertNotIn("r.pos", optimized)
+        self.assertNotIn("key.value", optimized)
+        self.assertNotIn("key.pos", optimized)
         self.assertNotIn("const kept = []", optimized)
         self.assertEqual(optimize_spotify_home_script(optimized), optimized)
 
