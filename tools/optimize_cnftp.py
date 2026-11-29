@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import argparse
+import ast
+import json
 import re
 from pathlib import Path
 
@@ -10,6 +12,7 @@ REMOTE_URL = "https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts
 LOCAL_URL = "https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/cnftp/cnftp.js"
 EXPECTED_TRIGGER_COUNT = 10
 SOURCE_MARKER = "// loon-change: Youku home.query in-place compaction v1"
+LITERAL_MEMBERSHIP_MARKER = "// loon-change: CNFTP literal membership scalar comparisons v1"
 
 FILTER_MARKER = "// loon-change: CNFTP response filter in-place compaction v1"
 FILTER_ASSIGNMENT_RE = re.compile(
@@ -465,11 +468,45 @@ def ensure_youku_home_feed_callback_free(source: str) -> str:
     return source[:left] + HOME_FEED_BRANCH + source[right:]
 
 
+
+LITERAL_MEMBERSHIP_RE = re.compile(
+    r"(?P<neg>!?)[[](?P<values>(?:\s*(?:\"[^\"]*\"|'[^']*'|-?\d+)\s*,?)+)\s*[]]\?\.includes\((?P<expr>[^()\n]+)\)"
+)
+
+
+def optimize_literal_membership(source: str) -> str:
+    """Replace per-item literal-array includes calls with scalar comparisons."""
+    if LITERAL_MEMBERSHIP_MARKER in source:
+        if source.count(LITERAL_MEMBERSHIP_MARKER) != 1 or LITERAL_MEMBERSHIP_RE.search(source):
+            raise ValueError("CNFTP literal membership marker/structure drift")
+        return source
+
+    def replace(match: re.Match[str]) -> str:
+        raw_values = match.group("values").strip().rstrip(",")
+        values = ast.literal_eval("[" + raw_values + "]")
+        if not values:
+            raise ValueError("CNFTP empty literal membership list")
+        expression = match.group("expr").strip()
+        comparisons = " || ".join(
+            expression + " === " + (json.dumps(value, ensure_ascii=False) if isinstance(value, str) else repr(value))
+            for value in values
+        )
+        return "!(" + comparisons + ")" if match.group("neg") else "(" + comparisons + ")"
+
+    optimized, count = LITERAL_MEMBERSHIP_RE.subn(replace, source)
+    if count < 12:
+        raise ValueError("CNFTP literal membership inventory changed; expected at least 12, got %d" % count)
+    if LITERAL_MEMBERSHIP_RE.search(optimized):
+        raise ValueError("CNFTP per-item literal array membership remains")
+    return LITERAL_MEMBERSHIP_MARKER + "\n" + optimized
+
+
 def finalize_youku_home_query_optimization(source: str) -> str:
     source = ensure_youku_home_query_helper(source)
     source = ensure_youku_home_query_callback_free(source)
     source = ensure_youku_home_feed_helper(source)
-    return ensure_youku_home_feed_callback_free(source)
+    source = ensure_youku_home_feed_callback_free(source)
+    return optimize_literal_membership(source)
 
 
 MANGO_VRSLIST_OLD = """      let newItems = [];
