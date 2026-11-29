@@ -113,6 +113,7 @@ function stripAds(body) {
   if (tailLength > 0) out.set(body.subarray(listEnd), off);
   return out;
 }
+
 try {
   const body = $response.body;
   const bytes = body instanceof Uint8Array ? body : new Uint8Array(body);
