@@ -802,7 +802,8 @@ vm.runInNewContext(source,ctx,{timeout:5000});process.stdout.write(JSON.stringif
         start=source.index('if (url.includes("/v6/homefeed")) {')
         end=source.index("// 加载评论区",start)
         block=source[start:end]
-        self.assertIn("const homefeedLength = homefeedItems.length;",block)
+        self.assertIn("const homefeedLength = Array.isArray(homefeedItems) ? homefeedItems.length : 0;",block)
+        self.assertEqual(block.count("homefeedItems.length"),1)
         self.assertNotIn("compactInPlace(",block)
         self.assertNotIn("item =>",block)
 
