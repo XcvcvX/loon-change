@@ -851,7 +851,9 @@
         "// loon-change: Spotify nested protobuf allocation-light rewrite v2",
         "function renameField(buf, depth, start, end, kind)",
         "function replaceRange(buf, start, end, fieldStart, fieldEnd, replacement)",
-        "const out = renameField(bytes, 0, 0, bytes.length, \"search\");"
+        "const out = renameField(bytes, 0, 0, bytes.length, \"search\");",
+        "// loon-change: Spotify nested protobuf scalar varint cursor v1",
+        "readVarint.pos = pos;"
       ],
       "forbidden": [
         "function parseFields(",
@@ -860,7 +862,12 @@
         "parts.reduce(",
         "function hasTargetField(buf, depth, start, end)",
         "no-ad allocation preflight v1",
-        "const out = hasTargetField(bytes, 0) ? renameField(bytes, 0,"
+        "const out = hasTargetField(bytes, 0) ? renameField(bytes, 0,",
+        "return { value, pos }",
+        "key.value",
+        "key.pos",
+        "len.value",
+        "len.pos"
       ]
     },
     {
@@ -869,7 +876,9 @@
         "// loon-change: Spotify nested protobuf allocation-light rewrite v2",
         "function renameField(buf, depth, start, end, kind)",
         "function replaceRange(buf, start, end, fieldStart, fieldEnd, replacement)",
-        "const out = renameField(bytes, 0, 0, bytes.length, \"scroll\");"
+        "const out = renameField(bytes, 0, 0, bytes.length, \"scroll\");",
+        "// loon-change: Spotify nested protobuf scalar varint cursor v1",
+        "readVarint.pos = pos;"
       ],
       "forbidden": [
         "function parseFields(",
@@ -878,7 +887,12 @@
         "parts.reduce(",
         "function hasTargetField(buf, depth, start, end)",
         "no-ad allocation preflight v1",
-        "const out = hasTargetField(bytes, 0) ? renameField(bytes, 0,"
+        "const out = hasTargetField(bytes, 0) ? renameField(bytes, 0,",
+        "return { value, pos }",
+        "key.value",
+        "key.pos",
+        "len.value",
+        "len.pos"
       ]
     },
     {
