@@ -493,6 +493,8 @@ def optimize_literal_membership(source: str) -> str:
         return "!(" + comparisons + ")" if match.group("neg") else "(" + comparisons + ")"
 
     optimized, count = LITERAL_MEMBERSHIP_RE.subn(replace, source)
+    if count == 0:
+        return source
     if count < 12:
         raise ValueError("CNFTP literal membership inventory changed; expected at least 12, got %d" % count)
     if LITERAL_MEMBERSHIP_RE.search(optimized):
