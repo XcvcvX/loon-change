@@ -863,8 +863,7 @@ def apply_cache_miss_fast_exit(source):
         return source
     old = "let rsp_body = $response.body;\nlet obj = JSON.parse(rsp_body);"
     snippet = '''let rsp_body = $response.body;
-'''
-    snippet = snippet.replace('', """// loon-change: Xiaohongshu cache-miss response fast exit v1
+// loon-change: Xiaohongshu cache-miss response fast exit v1
 const livePhotoSaveCache = url.includes("/note/live_photo/save") ? $.getdata("redBookLivePhoto") : null;
 const commentVideoCache = url.includes("/interaction/comment/video/download") ? $.getdata("xiaohongshu.comments.rsp") : null;
 const cacheMiss = (url.includes("/note/live_photo/save") && (livePhotoSaveCache == null || livePhotoSaveCache.length === 0)) ||
@@ -872,7 +871,7 @@ const cacheMiss = (url.includes("/note/live_photo/save") && (livePhotoSaveCache 
 if (cacheMiss) {
   $done({body: rsp_body});
 } else {
-""") + "let obj = JSON.parse(rsp_body);"
+let obj = JSON.parse(rsp_body);'''
     source = once(source, old, snippet, "cache-miss response fast exit")
     source = once(source, 'let rsp = $.getdata("redBookLivePhoto");', "let rsp = livePhotoSaveCache;", "live-photo cache reuse")
     branch = '} else if (url.includes("/interaction/comment/video/download")) {'
