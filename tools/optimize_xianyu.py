@@ -66,7 +66,7 @@ def optimize_object_only_traversal_stack(source: str) -> str:
         return replace_once(
             source,
             "  const stack = [splash];",
-            marker + "\\n  const stack = [splash];",
+            marker + "\n  const stack = [splash];",
             "pre-optimized object-only traversal marker",
         )
 
