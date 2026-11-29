@@ -21,7 +21,10 @@ class SoulOptimizerTests(unittest.TestCase):
         self.assertNotIn("new Env(", source)
         self.assertNotIn(".filter(", source)
         self.assertNotIn(".map(", source)
-        self.assertIn("function compactInPlace(items, keep)", source)
+        self.assertIn("function compactSoulGameCards(items)", source)
+        self.assertIn("function isSoulGameTitleToRemove(title)", source)
+        self.assertNotIn("compactInPlace(", source)
+        self.assertNotIn("GAME_TITLES_TO_REMOVE.indexOf(", source)
         self.assertIn("if (modified)", source)
 
     def test_nine_triggers_migrate_and_fail_closed(self):
@@ -62,7 +65,8 @@ vm.runInContext(
   "JSON.parse=function(v){parseCount++;return parse(v)};" +
   "JSON.stringify=function(v){stringifyCount++;return stringify(v)};" +
   "Array.prototype.filter=function(){throw new Error('Array.filter must not be used')};" +
-  "Array.prototype.map=function(){throw new Error('Array.map must not be used')};",
+  "Array.prototype.map=function(){throw new Error('Array.map must not be used')};" +
+  "Array.prototype.indexOf=function(){throw new Error('Array.indexOf must not be used')};",
   c
 );
 vm.runInContext(source, c, {timeout:5000});
