@@ -172,12 +172,25 @@ def rewrite_plugin(plugin: str) -> str:
     if local_count:
         if local_count != EXPECTED_TRIGGERS:
             raise ValueError("Soul local trigger inventory changed: expected %d, got %d" % (EXPECTED_TRIGGERS, local_count))
-        return plugin
-    if remote_count != EXPECTED_TRIGGERS:
-        raise ValueError("Soul trigger inventory changed: expected %d, got %d" % (EXPECTED_TRIGGERS, remote_count))
-    result = plugin.replace(REMOTE, LOCAL)
-    if REMOTE in result or result.count(LOCAL) != EXPECTED_TRIGGERS:
-        raise ValueError("Soul local trigger migration incomplete")
+        result = plugin
+    else:
+        if remote_count != EXPECTED_TRIGGERS:
+            raise ValueError("Soul trigger inventory changed: expected %d, got %d" % (EXPECTED_TRIGGERS, remote_count))
+        result = plugin.replace(REMOTE, LOCAL)
+        if REMOTE in result or result.count(LOCAL) != EXPECTED_TRIGGERS:
+            raise ValueError("Soul local trigger migration incomplete")
+
+    # Romeo's helper also handled /chat/limitInfo, duplicating the local Soul
+    # response handler. Keep its independent /snapchat/url notification route.
+    qx_lines = [line for line in result.splitlines() if "ishowshu_soul_qx.js" in line]
+    if len(qx_lines) != 2:
+        raise ValueError("Soul QX helper trigger inventory changed")
+    limit_lines = [line for line in qx_lines if "\\/chat\\/limitInfo" in line]
+    snapchat_lines = [line for line in qx_lines if "\\/snapchat\\/url" in line]
+    if len(limit_lines) == 1 and len(snapchat_lines) == 1:
+        result = result.replace(limit_lines[0], limit_lines[0].replace("\\/chat\\/limitInfo", "\\/snapchat\\/url"), 1)
+    elif len(limit_lines) != 0 or len(snapchat_lines) != 2:
+        raise ValueError("Soul QX route inventory changed; refusing partial consolidation")
     return result
 
 
