@@ -216,8 +216,6 @@ process.stdout.write(JSON.stringify({
         ):
             upstream = (root / filename).read_text(encoding="utf-8")
             optimized = optimize_spotify_nested_script(upstream, kind)
-            from integrate_spotify import NESTED_REWRITE_MARKER
-            self.assertIn(NESTED_REWRITE_MARKER, optimized)
             self.assertIn(NESTED_REWRITE_MARKER, optimized)
             self.assertNotIn("function hasTargetField(buf, depth, start, end)", optimized)
             self.assertIn("function renameField(buf, depth, start, end, kind)", optimized)
@@ -253,7 +251,7 @@ process.stdout.write(JSON.stringify({
         runner = r"""
 const fs = require("fs"), vm = require("vm"), payload = JSON.parse(fs.readFileSync(0, "utf8"));
 let source = fs.readFileSync(process.argv[1], "utf8");
-let result, subarrayCount = 0, varintCount = 0;
+let result, subarrayCount = 0;
 source = source.replace("function readVarint(buf, pos) {", "function readVarint(buf, pos) { globalThis.__varintCount = (globalThis.__varintCount || 0) + 1;");
 const native = Uint8Array.prototype.subarray;
 Uint8Array.prototype.subarray = function(...args) { subarrayCount++; return native.apply(this,args); };
