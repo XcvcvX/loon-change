@@ -27,6 +27,9 @@ class SMZDMOptimizerTests(unittest.TestCase):
         self.assertNotIn(".map(", source)
         self.assertIn("function compactInPlace(items, keep)", source)
         self.assertIn("function deleteIfPresent(target, key)", source)
+        self.assertIn("const length = data.length;", source)
+        self.assertIn("if (write !== length) {", source)
+        self.assertNotIn("compactInPlace(data, item => Boolean(recursivelyFilterByCellType(item)))", source)
         self.assertIn("if (!$response.body) {", source)
         self.assertIn("if (modified) {", source)
 
@@ -136,6 +139,10 @@ process.stdout.write(nativeStringify({
                         {"id": "keep-child"},
                     ]},
                     {"cell_type": "23024", "id": "drop-c"},
+                    0,
+                    false,
+                    "",
+                    null,
                 ],
                 "widget": {"ad": True},
                 "operation_float_screen": {"ad": True},
