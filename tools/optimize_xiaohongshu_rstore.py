@@ -856,34 +856,37 @@ def optimize_callback_free_compaction(source):
     return source
 
 
-def optimize_source(source, commit="unknown"):
-
 def apply_cache_miss_fast_exit(source):
     if CACHE_MISS_FAST_EXIT_MARKER in source:
         if source.count(CACHE_MISS_FAST_EXIT_MARKER) != 1:
             raise ValueError("Xiaohongshu cache-miss fast-exit marker duplicated")
         return source
-    old = "let rsp_body = $response.body;\\nlet obj = JSON.parse(rsp_body);"
+    old = "let rsp_body = $response.body;\nlet obj = JSON.parse(rsp_body);"
     snippet = '''let rsp_body = $response.body;
-// loon-change: Xiaohongshu cache-miss response fast exit v1
+'''
+    snippet = snippet.replace('', """// loon-change: Xiaohongshu cache-miss response fast exit v1
 const livePhotoSaveCache = url.includes("/note/live_photo/save") ? $.getdata("redBookLivePhoto") : null;
-if (url.includes("/note/live_photo/save") && (livePhotoSaveCache == null || livePhotoSaveCache.length === 0)) {
-  $done({body: rsp_body});
-  return;
-}
 const commentVideoCache = url.includes("/interaction/comment/video/download") ? $.getdata("xiaohongshu.comments.rsp") : null;
-if (url.includes("/interaction/comment/video/download") && !commentVideoCache) {
+const cacheMiss = (url.includes("/note/live_photo/save") && (livePhotoSaveCache == null || livePhotoSaveCache.length === 0)) ||
+  (url.includes("/interaction/comment/video/download") && !commentVideoCache);
+if (cacheMiss) {
   $done({body: rsp_body});
-  return;
-}
-let obj = JSON.parse(rsp_body);'''
+} else {
+""") + "let obj = JSON.parse(rsp_body);"
     source = once(source, old, snippet, "cache-miss response fast exit")
-    source = once(source, '} else if (url.includes("/note/live_photo/save")) {\\n  let livePhoto;\\n  let newDatas = [];\\n  let rsp = $.getdata("redBookLivePhoto");',
-                  '} else if (url.includes("/note/live_photo/save")) {\\n  let livePhoto;\\n  let newDatas = [];\\n  let rsp = livePhotoSaveCache;', "live-photo cache reuse")
-    source = once(source, '} else if (url.includes("/interaction/comment/video/download")) {\\n  const commitsCache = $.getdata("xiaohongshu.comments.rsp");',
-                  '} else if (url.includes("/interaction/comment/video/download")) {\\n  const commitsCache = commentVideoCache;', "comment cache reuse")
+    source = once(source, 'let rsp = $.getdata("redBookLivePhoto");', "let rsp = livePhotoSaveCache;", "live-photo cache reuse")
+    branch = '} else if (url.includes("/interaction/comment/video/download")) {'
+    start = source.index(branch)
+    prefix, tail = source[:start], source[start:]
+    tail = once(tail, 'const commitsCache = $.getdata("xiaohongshu.comments.rsp");',
+                 "const commitsCache = commentVideoCache;", "comment cache reuse")
+    source = prefix + tail
+    source = once(source, "\n}\n\n// 小红书画质增强：加载2K分辨率的图片",
+                  "\n}\n}\n\n// 小红书画质增强：加载2K分辨率的图片", "close cache guard")
     return source
 
+
+def optimize_source(source, commit="unknown"):
     COMMENT_BRANCH = r"""} else if (url.includes("/note/comment")) {
   const commentData = obj.data;
   const livePhotos = cleanCommentsAndCollectLivePhotos(commentData);
@@ -936,6 +939,7 @@ let obj = JSON.parse(rsp_body);'''
             source = once(source, "\n\n// 小红书画质增强：加载2K分辨率的图片",
                           "\n}\n\n// 小红书画质增强：加载2K分辨率的图片",
                           "terminal empty-body guard close")
+        source = apply_cache_miss_fast_exit(source)
         source = apply_cache_miss_fast_exit(source)
         return source
     source = once(source, "const url = $request.url;",
