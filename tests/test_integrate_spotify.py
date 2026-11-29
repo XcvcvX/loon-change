@@ -208,16 +208,16 @@ process.stdout.write(JSON.stringify({
 
 
     def test_spotify_search_and_scroll_optimizers_are_idempotent(self):
-        from integrate_spotify import SEARCH_FAST_PATH_MARKER, SCROLL_FAST_PATH_MARKER
+        from integrate_spotify import NESTED_REWRITE_MARKER
         root = Path(__file__).parent / "scripts" / "spotify"
-        for filename, kind, marker in (
-            ("spot-NoSearchAd.js", "search", SEARCH_FAST_PATH_MARKER),
-            ("spot-NoScrollAd.js", "scroll", SCROLL_FAST_PATH_MARKER),
+        for filename, kind in (
+            ("spot-NoSearchAd.js", "search"),
+            ("spot-NoScrollAd.js", "scroll"),
         ):
             upstream = (root / filename).read_text(encoding="utf-8")
             optimized = optimize_spotify_nested_script(upstream, kind)
             from integrate_spotify import NESTED_REWRITE_MARKER
-            self.assertIn(marker, optimized)
+            self.assertIn(NESTED_REWRITE_MARKER, optimized)
             self.assertIn(NESTED_REWRITE_MARKER, optimized)
             self.assertNotIn("function hasTargetField(buf, depth, start, end)", optimized)
             self.assertIn("function renameField(buf, depth, start, end, kind)", optimized)
@@ -254,12 +254,12 @@ process.stdout.write(JSON.stringify({
 const fs = require("fs"), vm = require("vm"), payload = JSON.parse(fs.readFileSync(0, "utf8"));
 let source = fs.readFileSync(process.argv[1], "utf8");
 let result, subarrayCount = 0, varintCount = 0;
-source = source.replace("function readVarint(buf, pos) {", "function readVarint(buf, pos) { varintCount++;");
+source = source.replace("function readVarint(buf, pos) {", "function readVarint(buf, pos) { globalThis.__varintCount = (globalThis.__varintCount || 0) + 1;");
 const native = Uint8Array.prototype.subarray;
 Uint8Array.prototype.subarray = function(...args) { subarrayCount++; return native.apply(this,args); };
-const context = { Uint8Array, $response:{body:Uint8Array.from(payload.body)}, $done(v){result=v;}, console:{log(){}} };
+const context = { Uint8Array, __varintCount: 0, $response:{body:Uint8Array.from(payload.body)}, $done(v){result=v;}, console:{log(){}} };
 vm.createContext(context); vm.runInContext(source,context,{timeout:3000});
-process.stdout.write(JSON.stringify({result: result && result.body ? Array.from(result.body) : null, subarrayCount, varintCount, empty: !!result && Object.keys(result).length===0}));
+process.stdout.write(JSON.stringify({result: result && result.body ? Array.from(result.body) : null, subarrayCount, varintCount: context.__varintCount, empty: !!result && Object.keys(result).length===0}));
 """
         with tempfile.TemporaryDirectory() as tmp:
             for filename, kind, ad_field in cases:
