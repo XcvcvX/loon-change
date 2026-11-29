@@ -9,7 +9,7 @@ from pathlib import Path
 REMOTE = "https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/soul.js"
 LOCAL = "https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/soul/soul.js"
 EXPECTED_TRIGGERS = 9
-MARKER = "// loon-change: Soul lightweight response runtime and in-place cleanup v1; upstream zirawell/R-Store@"
+MARKER = "// loon-change: Soul lightweight response runtime and in-place cleanup v2; upstream zirawell/R-Store@"
 
 HANDLER = r'''function isSoulGameTitleToRemove(title) {
   return title === "异世界回响" || title === "狼人魅影" ||
