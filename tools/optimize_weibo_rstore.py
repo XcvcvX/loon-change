@@ -308,7 +308,12 @@ def add_lazy_serialization_guard(source):
     if LAZY_MARKER in source:
         if GUARD_DECLARATION not in source or '$done(modified ? {body: JSON.stringify(obj)} : {});' not in source:
             raise ValueError('marked Weibo lazy-serialization guard is incomplete')
-        loop_markers = re.findall(r'if \(__loonWrite\d+ !== __loonLength\d+\) modified = true;', source)
+        inline_loop_markers = re.findall(r'if \(__loonWrite\d+ !== __loonLength\d+\) modified = true;', source)
+        guarded_loop_markers = re.findall(
+            r'if \(__loonWrite\d+ !== __loonLength\d+\) \{\n[ \t]*__loonSource\d+\.length = __loonWrite\d+;\n[ \t]*modified = true;\n[ \t]*\}',
+            source,
+        )
+        loop_markers = inline_loop_markers + guarded_loop_markers
         allowed_loop_counts = {EXPECTED}
         if TOPIC_GROUP_MARKER in source:
             allowed_loop_counts.add(EXPECTED - 1)
@@ -788,7 +793,8 @@ def optimize_cardlist_array_reference_length_cache(source):
         )
         if block.count(CARDLIST_ARRAY_CACHE_MARKER) != 1 or any(token not in block for token in required) or any(token in block for token in forbidden):
             raise ValueError("Weibo cardlist array-cache marker/structure drift")
-        return source
+        block = guard_cardlist_noop_length_writes(block)
+        return source[:left] + block + source[right:]
 
     changes = (
         (
@@ -827,7 +833,23 @@ def optimize_cardlist_array_reference_length_cache(source):
         block = block.replace(old, new, 1)
     if any(token not in block for token in required):
         raise ValueError("Weibo cardlist array-cache postcondition failed")
+    block = guard_cardlist_noop_length_writes(block)
     return source[:left] + block + source[right:]
+
+def guard_cardlist_noop_length_writes(block):
+    """Avoid writing array lengths when /2/cardlist filtering removes nothing."""
+    for index, indent in ((31, "          "), (32, "      ")):
+        assignment = indent + "__loonSource%d.length = __loonWrite%d;" % (index, index)
+        guarded = (indent + "if (__loonWrite%d !== __loonLength%d) {\n" % (index, index) +
+                   indent + "  __loonSource%d.length = __loonWrite%d;\n" % (index, index) +
+                   indent + "  modified = true;\n" + indent + "}")
+        legacy_tracking = indent + "if (__loonWrite%d !== __loonLength%d) modified = true;" % (index, index)
+        if block.count(assignment) == 1:
+            block = block.replace(assignment + "\n" + legacy_tracking, guarded, 1)
+        elif block.count(guarded) != 1:
+            raise ValueError("Weibo cardlist no-op length-write anchor drift for array %d" % index)
+    return block
+
 
 
 
