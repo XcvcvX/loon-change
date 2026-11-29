@@ -800,7 +800,7 @@ vm.runInNewContext(source,ctx,{timeout:5000});process.stdout.write(JSON.stringif
         self.assertIn(HOMEFEED_COMPACTION_MARKER,source)
         self.assertEqual(optimize_homefeed_inline_compaction(source),source)
         start=source.index('if (url.includes("/v6/homefeed")) {')
-        end=source.index("\\n\\n// 加载评论区",start)
+        end=source.index("// 加载评论区",start)
         block=source[start:end]
         self.assertIn("const homefeedLength = homefeedItems.length;",block)
         self.assertNotIn("compactInPlace(",block)
