@@ -474,7 +474,11 @@ const shouldProcess =
   url.includes("/shield/search/common/coupon/info") ||
   url.includes("/shield/search/poi/detail") ||
   url.includes("/shield/search_business/process/marketingOperationStructured") ||
-  url.includes("/shield/search_poi/") ||
+  url.includes("/shield/search_poi/homepage") ||
+  url.includes("/shield/search_poi/search/sp") ||
+  url.includes("/shield/search_poi/mps") ||
+  url.includes("/shield/search_poi/sug") ||
+  url.includes("/shield/search_poi/tips_operation_location") ||
   url.includes("/faas/amap-navigation/card-service-plan-home") ||
   url.includes("/faas/amap-navigation/main-page") ||
   url.includes("/shield/frogserver/aocs/updatable/1") ||

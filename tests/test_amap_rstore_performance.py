@@ -198,7 +198,10 @@ class AmapRStoreOptimizerTests(unittest.TestCase):
             "/perception/drive/routeInfo", "/perception/drive/routePlan",
             "/shield/search/common/coupon/info", "/shield/search/poi/detail",
             "/shield/search_business/process/marketingOperationStructured",
-            "/shield/search_poi/", "/faas/amap-navigation/card-service-plan-home",
+            "/shield/search_poi/homepage", "/shield/search_poi/search/sp",
+            "/shield/search_poi/mps", "/shield/search_poi/sug",
+            "/shield/search_poi/tips_operation_location",
+            "/faas/amap-navigation/card-service-plan-home",
             "/faas/amap-navigation/main-page", "/shield/frogserver/aocs/updatable/1",
             "/shield/dsp/profile/index/nodefaasv", "/shield/search/nearbyrec_smart",
             "/boss/car/order/content_info", "/boss/order_web/friendly_information",
@@ -245,6 +248,10 @@ process.stdout.write(nativeJSON.stringify({doneResult, parseCount, stringifyCoun
         self.assertEqual(unmatched["doneResult"], {})
         self.assertEqual(unmatched["parseCount"], 0)
         self.assertEqual(unmatched["stringifyCount"], 0)
+        unsupported_search_poi = self.run_script("https://m1.amap.com/ws/shield/search_poi/unused/large", '{"payload":1}')
+        self.assertEqual(unsupported_search_poi["doneResult"], {})
+        self.assertEqual(unsupported_search_poi["parseCount"], 0)
+        self.assertEqual(unsupported_search_poi["stringifyCount"], 0)
 
     def test_scalar_membership_hot_loops_use_direct_comparisons(self):
         source = SOURCE.read_text(encoding="utf-8")
