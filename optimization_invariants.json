@@ -225,7 +225,7 @@
         "// loon-change: R-Store Weibo in-place response compaction v1;",
         "// loon-change: Weibo feed and comment lazy serialization v1",
         "let modified = !url.includes(\"/2/cardlist\") && !url.includes(\"/2/comments/build_comments\");",
-        "if (__loonWrite32 !== __loonLength32) modified = true;",
+        "if (__loonWrite32 !== __loonLength32) {",
         "$done(modified ? {body: JSON.stringify(obj)} : {});",
         "// loon-change: Weibo hot-loop scalar membership v1",
         "cardType === 120 || cardType === 145 || cardType === 192",
@@ -298,7 +298,8 @@
         "const pageCardGroup = firstPageCard?.card_group;",
         "const pageCardGroupLength = pageCardGroup?.length || 0;",
         "const topicCardGroup = obj?.card_group;",
-        "const topicCardGroupLength = topicCardGroup?.length || 0;"
+        "const topicCardGroupLength = topicCardGroup?.length || 0;",
+        "if (__loonWrite31 !== __loonLength31) {"
       ],
       "forbidden": [
         "[120, 145, 192]?.includes(cardType)",
