@@ -166,6 +166,10 @@ if (!$response.body) {
     return count;
   }
 
+// loon-change: Bilibili profile URI regex cache v1
+  const USER_CENTER_FEEDBACK_URI_RE = /user_center\/feedback/;
+  const USER_CENTER_SETTING_URI_RE = /user_center\/setting/;
+
 // loon-change: Bilibili hot-loop scalar membership v1
 if (url.includes("/x/resource/show/tab/")) {
   // 底部选项卡
@@ -210,11 +214,11 @@ if (url.includes("/x/resource/show/tab/")) {
                 let itemWrite = 0;
                 for (let itemRead = 0, itemLength = originalItemsLength; itemRead < itemLength; itemRead++) {
                   const i = items[itemRead];
-                  if (/user_center\/feedback/g.test(i?.uri)) {
+                  if (USER_CENTER_FEEDBACK_URI_RE.test(i?.uri)) {
                     // 联系客服
                     if (itemWrite !== itemRead) items[itemWrite] = i;
                     itemWrite++;
-                  } else if (/user_center\/setting/g.test(i?.uri)) {
+                  } else if (USER_CENTER_SETTING_URI_RE.test(i?.uri)) {
                     // 设置
                     if (itemWrite !== itemRead) items[itemWrite] = i;
                     itemWrite++;

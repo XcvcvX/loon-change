@@ -5,6 +5,7 @@ import argparse
 from pathlib import Path
 
 MARKER = "// loon-change: Bilibili callback-free response list compaction v1"
+PROFILE_REGEX_MARKER = "// loon-change: Bilibili profile URI regex cache v1"
 
 HELPER = "  // loon-change: Bilibili callback-free response list compaction v1\n  function bilibiliTabRank(name, mode) {\n    if (mode === \"bottomTab\") {\n      if (name === \"首页\") return 0;\n      if (name === \"动态\") return 1;\n      if (name === \"关注\") return 2;\n      if (name === \"我的\") return 3;\n    } else {\n      if (name === \"推荐\") return 0;\n      if (name === \"热门\") return 1;\n      if (name === \"影视\") return 2;\n      if (name === \"动画\") return 3;\n    }\n    return -1;\n  }\n\n  function compactBilibiliList(items, mode) {\n    const length = items.length;\n    let write = 0;\n\n    if (mode === \"bottomTab\") {\n      for (let read = 0; read < length; read++) {\n        const item = items[read];\n        const name = item?.name;\n        if (name === \"首页\" || name === \"动态\" || name === \"关注\" || name === \"我的\") {\n          if (write !== read) items[write] = item;\n          write++;\n        }\n      }\n    } else if (mode === \"homeTab\") {\n      for (let read = 0; read < length; read++) {\n        const item = items[read];\n        const name = item?.name;\n        if (name === \"推荐\" || name === \"热门\" || name === \"影视\" || name === \"动画\") {\n          if (write !== read) items[write] = item;\n          write++;\n        }\n      }\n    } else if (mode === \"topMessage\") {\n      for (let read = 0; read < length; read++) {\n        const item = items[read];\n        if (item?.name === \"消息\") {\n          if (write !== read) items[write] = item;\n          write++;\n        }\n      }\n    } else if (mode === \"ipadRecommend\") {\n      for (let read = 0; read < length; read++) {\n        const item = items[read];\n        const id = item.id;\n        if (id === 789 || id === 790) {\n          if (write !== read) items[write] = item;\n          write++;\n        }\n      }\n    } else if (mode === \"ipadMore\") {\n      for (let read = 0; read < length; read++) {\n        const item = items[read];\n        const id = item.id;\n        if (id === 797 || id === 798) {\n          if (write !== read) items[write] = item;\n          write++;\n        }\n      }\n    } else if (mode === \"feedAv\") {\n      for (let read = 0; read < length; read++) {\n        const item = items[read];\n        if (item?.card_goto === \"av\") {\n          if (write !== read) items[write] = item;\n          write++;\n        }\n      }\n    } else if (mode === \"pgcBanner\") {\n      for (let read = 0; read < length; read++) {\n        const item = items[read];\n        if (item?.link?.includes(\"play\")) {\n          if (write !== read) items[write] = item;\n          write++;\n        }\n      }\n    } else if (mode === \"pgcFunction\") {\n      for (let read = 0; read < length; read++) {\n        const item = items[read];\n        if (item?.blink?.startsWith(\"bilibili\")) {\n          if (write !== read) items[write] = item;\n          write++;\n        }\n      }\n    } else if (mode === \"liveOuterList\") {\n      for (let read = 0; read < length; read++) {\n        const item = items[read];\n        if (item?.biz_id !== 33) {\n          if (write !== read) items[write] = item;\n          write++;\n        }\n      }\n    } else {\n      return items;\n    }\n\n    if (write !== length) {\n      items.length = write;\n      modified = true;\n    }\n\n    if (mode === \"bottomTab\" || mode === \"homeTab\") {\n      let needsSort = false;\n      for (let read = 1; read < write; read++) {\n        if (bilibiliTabRank(items[read - 1]?.name, mode) >\n            bilibiliTabRank(items[read]?.name, mode)) {\n          needsSort = true;\n          break;\n        }\n      }\n      if (needsSort) {\n        modified = true;\n        for (let read = 1; read < write; read++) {\n          const item = items[read];\n          const rank = bilibiliTabRank(item?.name, mode);\n          let insert = read - 1;\n          while (insert >= 0 && bilibiliTabRank(items[insert]?.name, mode) > rank) {\n            items[insert + 1] = items[insert];\n            insert--;\n          }\n          if (insert + 1 !== read) items[insert + 1] = item;\n        }\n      }\n    }\n    return items;\n  }\n\n"
 
@@ -39,9 +40,50 @@ def validate(source: str) -> str:
     return source
 
 
+def optimize_profile_uri_regexes(source: str) -> str:
+    if PROFILE_REGEX_MARKER in source:
+        required = (
+            r"const USER_CENTER_FEEDBACK_URI_RE = /user_center\/feedback/;",
+            r"const USER_CENTER_SETTING_URI_RE = /user_center\/setting/;",
+            "USER_CENTER_FEEDBACK_URI_RE.test(i?.uri)",
+            "USER_CENTER_SETTING_URI_RE.test(i?.uri)",
+        )
+        if source.count(PROFILE_REGEX_MARKER) != 1 or any(token not in source for token in required):
+            raise ValueError("Bilibili profile URI regex cache drift")
+        story = source.split('url.includes("/account/mine?")', 1)[1].split('url.includes("/account/mine/ipad")', 1)[0]
+        if r"/user_center\/feedback/g.test" in story or r"/user_center\/setting/g.test" in story:
+            raise ValueError("Bilibili profile URI regex literals remain in item loop")
+        return source
+
+    anchor = "// loon-change: Bilibili hot-loop scalar membership v1\n"
+    if source.count(anchor) != 1:
+        raise ValueError("Bilibili profile URI regex insertion anchor drift")
+    source = source.replace(
+        anchor,
+        PROFILE_REGEX_MARKER + "\n"
+        r"  const USER_CENTER_FEEDBACK_URI_RE = /user_center\/feedback/;" + "\n"
+        r"  const USER_CENTER_SETTING_URI_RE = /user_center\/setting/;" + "\n\n"
+        + anchor,
+        1,
+    )
+    source = replace_once(
+        source,
+        r"if (/user_center\/feedback/g.test(i?.uri)) {",
+        "if (USER_CENTER_FEEDBACK_URI_RE.test(i?.uri)) {",
+        "story feedback URI regex",
+    )
+    source = replace_once(
+        source,
+        r"} else if (/user_center\/setting/g.test(i?.uri)) {",
+        "} else if (USER_CENTER_SETTING_URI_RE.test(i?.uri)) {",
+        "story setting URI regex",
+    )
+    return source
+
+
 def optimize_source(source: str) -> str:
     if MARKER in source:
-        return validate(source)
+        return optimize_profile_uri_regexes(validate(source))
 
     start_token = "  function filterInPlace(items, predicate) {"
     end_token = "  function deleteTracked(target, key) {"
@@ -97,7 +139,7 @@ def optimize_source(source: str) -> str:
     )
     pgc = replace_once(pgc, "    });\n  }\n", "    }\n  }\n", "PGC module loop close")
     source = source[:pgc_start] + pgc + source[pgc_end:]
-    return validate(source)
+    return optimize_profile_uri_regexes(validate(source))
 
 
 def main() -> None:
