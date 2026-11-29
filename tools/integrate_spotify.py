@@ -228,7 +228,7 @@ def optimize_spotify_home_script(source):
         if ("function isAdSection(body, start, end)" not in source
                 or "let removedRanges = null;" not in source
                 or "for (let i = 0; i < removedRanges.length; i += 2)" not in source
-                or "const adName = key.value === 0x0a ? isAdSection" in source):
+                or "if (key === 0x0a)" in source):
             raise ValueError("Spotify Home single-classification copy path drift")
         return optimize_spotify_home_varints(source)
     start = source.find("// Reads the header name and the content field number of a section message.")
