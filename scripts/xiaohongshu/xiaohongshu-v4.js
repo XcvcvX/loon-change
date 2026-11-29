@@ -200,8 +200,10 @@ if (url.includes("/v4/note/videofeed")) {
     // This replaces filter()+a second traversal with one stable O(n) pass and
     // avoids allocating a second array for large video feeds.
     const items = obj.data;
+    // loon-change: Xiaohongshu v4 video-feed length snapshot and conditional trim v1
+    const itemsLength = items.length;
     let write = 0;
-    for (let read = 0; read < items.length; read++) {
+    for (let read = 0; read < itemsLength; read++) {
       const item = items[read];
       const keepNote = item && typeof item === "object" &&
         item.model_type === "note" &&
@@ -210,7 +212,7 @@ if (url.includes("/v4/note/videofeed")) {
       items[write++] = item;
       processVideoFeedItem(item, videoData);
     }
-    items.length = write;
+    if (write !== itemsLength) items.length = write;
     // Empty feeds also clear stale IDs from the previous response.
     $.setdata(JSON.stringify(videoData), "redBookVideoFeed");
   } else if (obj.data?.length > 0) {
