@@ -803,7 +803,7 @@ vm.runInNewContext(source,ctx,{timeout:5000});process.stdout.write(JSON.stringif
         end=source.index("// 加载评论区",start)
         block=source[start:end]
         self.assertIn("const homefeedLength = Array.isArray(homefeedItems) ? homefeedItems.length : 0;",block)
-        self.assertEqual(block.count("homefeedItems.length"),1)
+        self.assertEqual(block.count("homefeedItems.length"),2)  # one read and one conditional length write
         self.assertNotIn("compactInPlace(",block)
         self.assertNotIn("item =>",block)
 
