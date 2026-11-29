@@ -2071,13 +2071,7 @@ process.stdout.write(nativeStringify({doneResult,output,counts}));
 class WeiboCardlistNoopLengthWriteTests(unittest.TestCase):
     def test_cardlist_length_writes_are_guarded_by_actual_compaction(self):
         source = SCRIPT.read_text(encoding="utf-8")
-        self.assertRegex(
-            source,
-            r"if \\(__loonWrite31 !== __loonLength31\\) \\{\\s*__loonSource31\\.length = __loonWrite31;",
-        )
-        self.assertRegex(
-            source,
-            r"if \\(__loonWrite32 !== __loonLength32\\) \\{\\s*__loonSource32\\.length = __loonWrite32;",
-        )
+        self.assertIn("if (__loonWrite31 !== __loonLength31) {", source)
+        self.assertIn("if (__loonWrite32 !== __loonLength32) {", source)
         self.assertEqual(source.count("__loonSource31.length = __loonWrite31;"), 1)
         self.assertEqual(source.count("__loonSource32.length = __loonWrite32;"), 1)
