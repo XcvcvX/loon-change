@@ -1153,7 +1153,7 @@ HOMEFEED_COMPACTION_MARKER = "// loon-change: Xiaohongshu homefeed callback-free
 def optimize_homefeed_inline_compaction(src):
     if HOMEFEED_COMPACTION_MARKER in src:
         start = src.index("if (url.includes(\"/v6/homefeed\")) {")
-        end = src.index("\\n\\n// 加载评论区", start)
+        end = src.index("// 加载评论区", start)
         block = src[start:end]
         required = (HOMEFEED_COMPACTION_MARKER, "const homefeedLength = homefeedItems.length;", "for (let read = 0; read < homefeedLength; read++)")
         if any(token not in block for token in required) or "compactInPlace(" in block or "item =>" in block:
