@@ -41,6 +41,7 @@ function main() {
       return $done({});
     }
     let removed = 0;
+    // loon-change: Goofish object-only traversal stack v1
     const stack = [splash];
     while (stack.length) {
       const node = stack.pop();
