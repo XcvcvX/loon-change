@@ -219,9 +219,10 @@ process.stdout.write(JSON.stringify({
             from integrate_spotify import NESTED_REWRITE_MARKER
             self.assertIn(marker, optimized)
             self.assertIn(NESTED_REWRITE_MARKER, optimized)
-            self.assertIn("function hasTargetField(buf, depth, start, end)", optimized)
+            self.assertNotIn("function hasTargetField(buf, depth, start, end)", optimized)
             self.assertIn("function renameField(buf, depth, start, end, kind)", optimized)
-            self.assertIn('renameField(bytes, 0, 0, bytes.length, "' + kind + '")', optimized)
+            self.assertIn('const out = renameField(bytes, 0, 0, bytes.length, "' + kind + '");', optimized)
+            self.assertNotIn("preflight v1", optimized)
             self.assertNotIn("function parseFields(", optimized)
             self.assertNotIn("function concat(parts)", optimized)
             self.assertNotIn("fields.map(", optimized)
@@ -230,7 +231,7 @@ process.stdout.write(JSON.stringify({
             self.assertEqual(optimize_spotify_nested_script(optimized, kind), optimized)
 
     @unittest.skipUnless(shutil.which("node"), "Node.js is required for Spotify binary runtime tests")
-    def test_spotify_search_and_scroll_noop_preflight_avoids_subarray_views(self):
+    def test_spotify_search_and_scroll_noop_uses_one_lazy_scan_without_subarray_views(self):
         import json
         import subprocess
         import tempfile
@@ -251,13 +252,14 @@ process.stdout.write(JSON.stringify({
         )
         runner = r"""
 const fs = require("fs"), vm = require("vm"), payload = JSON.parse(fs.readFileSync(0, "utf8"));
-const source = fs.readFileSync(process.argv[1], "utf8");
-let result, subarrayCount = 0;
+let source = fs.readFileSync(process.argv[1], "utf8");
+let result, subarrayCount = 0, varintCount = 0;
+source = source.replace("function readVarint(buf, pos) {", "function readVarint(buf, pos) { varintCount++;");
 const native = Uint8Array.prototype.subarray;
 Uint8Array.prototype.subarray = function(...args) { subarrayCount++; return native.apply(this,args); };
 const context = { Uint8Array, $response:{body:Uint8Array.from(payload.body)}, $done(v){result=v;}, console:{log(){}} };
 vm.createContext(context); vm.runInContext(source,context,{timeout:3000});
-process.stdout.write(JSON.stringify({result: result && result.body ? Array.from(result.body) : null, subarrayCount, empty: !!result && Object.keys(result).length===0}));
+process.stdout.write(JSON.stringify({result: result && result.body ? Array.from(result.body) : null, subarrayCount, varintCount, empty: !!result && Object.keys(result).length===0}));
 """
         with tempfile.TemporaryDirectory() as tmp:
             for filename, kind, ad_field in cases:
@@ -269,6 +271,9 @@ process.stdout.write(JSON.stringify({result: result && result.body ? Array.from(
                 no_op = json.loads(completed.stdout)
                 self.assertTrue(no_op["empty"])
                 self.assertEqual(no_op["subarrayCount"], 0)
+                # Two fields (outer + inner), each with key and length varints:
+                # a single traversal performs exactly four reads.
+                self.assertEqual(no_op["varintCount"], 4)
                 changed = field(1, ad_field)
                 completed = subprocess.run([shutil.which("node"), "-e", runner, str(script)],
                     input=json.dumps({"body": list(changed)}), text=True, capture_output=True, check=True, timeout=10)
