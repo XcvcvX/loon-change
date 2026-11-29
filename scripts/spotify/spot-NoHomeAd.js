@@ -72,7 +72,7 @@ function stripAds(body) {
   // section needs removal. Clean responses return without allocating views/arrays.
   let removed = 0;
   let keptLength = 0;
-  let pos = listStart;
+  pos = listStart;
   while (pos < listEnd) {
     const itemStart = pos;
     const key = readVarint(body, pos);
