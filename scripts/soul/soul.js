@@ -1,8 +1,10 @@
 // loon-change: Soul lightweight response runtime and in-place cleanup v1; upstream zirawell/R-Store@5bc9c10345dd037830a26f84d60414d71b24a291
-const GAME_TITLES_TO_REMOVE = [
-  "异世界回响", "狼人魅影", "梦想海岛王", "幻想星球",
-  "爆弹喵", "星球实验室", "兴趣群组", "群聊派对"
-];
+function isSoulGameTitleToRemove(title) {
+  return title === "异世界回响" || title === "狼人魅影" ||
+    title === "梦想海岛王" || title === "幻想星球" ||
+    title === "爆弹喵" || title === "星球实验室" ||
+    title === "兴趣群组" || title === "群聊派对";
+}
 
 (function () {
   const request = typeof $request !== "undefined" && $request ? $request : {};
@@ -54,22 +56,16 @@ const GAME_TITLES_TO_REMOVE = [
     if (req_url.includes("/v6/planet/config") && mod_rsp && mod_rsp.data) {
       const data = mod_rsp.data;
       if (data.gameInfo && Array.isArray(data.gameInfo.gameCards)) {
-        modified = compactInPlace(data.gameInfo.gameCards, card =>
-          GAME_TITLES_TO_REMOVE.indexOf(card.title) === -1
-        ) || modified;
+        modified = compactSoulGameCards(data.gameInfo.gameCards) || modified;
       }
 
       if (Array.isArray(data.coreCards)) {
-        modified = compactInPlace(data.coreCards, card =>
-          GAME_TITLES_TO_REMOVE.indexOf(card.title) === -1
-        ) || modified;
+        modified = compactSoulGameCards(data.coreCards) || modified;
 
         for (let i = 0; i < data.coreCards.length; i++) {
           const card = data.coreCards[i];
           if (card && Array.isArray(card.secondCards)) {
-            modified = compactInPlace(card.secondCards, item =>
-              GAME_TITLES_TO_REMOVE.indexOf(item.title) === -1
-            ) || modified;
+            modified = compactSoulGameCards(card.secondCards) || modified;
           }
         }
       }
@@ -97,12 +93,12 @@ const GAME_TITLES_TO_REMOVE = [
   }
 })();
 
-function compactInPlace(items, keep) {
+function compactSoulGameCards(items) {
   const length = items.length;
   let write = 0;
   for (let read = 0; read < length; read++) {
     const item = items[read];
-    if (keep(item)) {
+    if (!isSoulGameTitleToRemove(item.title)) {
       if (write !== read) items[write] = item;
       write++;
     }
