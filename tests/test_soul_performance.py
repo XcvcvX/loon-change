@@ -35,7 +35,7 @@ class SoulOptimizerTests(unittest.TestCase):
         )
         qx = 'response if ${url} ~= /^https:\\/\\/api-chat\\.soulapp\\.cn\\/chat\\/limitInfo/i then script("https://raw.githubusercontent.com/ifflagged/Romeo/abc/ishowshu_soul_qx.js") with tag="soul_qx", requires_body=true'
         snap = qx.replace("\\/chat\\/limitInfo", "\\/snapchat\\/url")
-        fixture += "\\n" + qx + "\\n" + snap
+        fixture += "\n" + qx + "\n" + snap
         migrated = rewrite_plugin(fixture)
         self.assertEqual(migrated.count(LOCAL), EXPECTED_TRIGGERS)
         self.assertNotIn(REMOTE, migrated)
