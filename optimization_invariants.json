@@ -661,7 +661,9 @@
         "compactJdInPlace(obj.floors, \"delivery\");",
         "compactJdInPlace(obj.floors, \"order\");",
         "compactJdServiceList(serviceList);",
-        "function processFloors(floors)"
+        "function processFloors(floors)",
+        "// loon-change: Jingdong single-pass route classification v1",
+        "const route ="
       ],
       "forbidden": [
         ".filter(",
@@ -670,7 +672,8 @@
         "newFloors = []",
         "newItems = []",
         "newCards = []",
-        "compactInPlace("
+        "compactInPlace(",
+        "if (url.includes(\"functionId=start\"))"
       ]
     },
     {
