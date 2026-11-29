@@ -48,53 +48,64 @@ def validate_optimized_source(source: str) -> str:
 
 def optimize_object_only_traversal_stack(source: str) -> str:
     marker = "// loon-change: Goofish object-only traversal stack v1"
-    guarded_push = 'if (child !== null && typeof child === "object") stack.push(child);'
+    array_guard = 'if (child !== null && typeof child === "object") stack.push(child);'
+    object_guard = '} else if (child !== null && typeof child === "object") {'
+
     if marker in source:
         if source.count(marker) != 1:
             raise ValueError("Goofish object-only traversal marker count drift")
-        remaining_push_source = source.replace(guarded_push, "")
-        if "stack.push(node[i])" in source or "stack.push(child);" in remaining_push_source:
-            raise ValueError("Goofish primitive traversal stack push remains")
-        if source.count(guarded_push) != 2:
+        if "stack.push(node[i])" in source:
+            raise ValueError("Goofish primitive array traversal push remains")
+        if source.count(array_guard) != 2:
             raise ValueError("Goofish guarded traversal push count drift")
+        remaining = source.replace(array_guard, "")
+        if "stack.push(child);" in remaining:
+            raise ValueError("Goofish primitive object traversal push remains")
         return source
 
-    # Some checked-in mirrors already contain the guarded implementation but
-    # predate its marker. Recognize that exact shape and mark it idempotently.
-    remaining_push_source = source.replace(guarded_push, "")
-    if source.count(guarded_push) == 2 and "stack.push(node[i])" not in source and "stack.push(child);" not in remaining_push_source:
-        return replace_once(
-            source,
-            "  const stack = [splash];",
-            marker + "\n  const stack = [splash];",
-            "pre-optimized object-only traversal marker",
-        )
-
+    # Mark the optimization even when one half of the guarded traversal was
+    # already applied by an older mirror/sync result.
     source = replace_once(
         source,
         "  const stack = [splash];",
         marker + "\n  const stack = [splash];",
         "object-only traversal marker",
     )
-    source = replace_once(
-        source,
-        "        for (let i = 0; i < node.length; i++) stack.push(node[i]);",
-        '''        for (let i = 0; i < node.length; i++) {
+
+    array_anchor = "        for (let i = 0; i < node.length; i++) stack.push(node[i]);"
+    if array_anchor in source:
+        source = replace_once(
+            source,
+            array_anchor,
+            '''        for (let i = 0; i < node.length; i++) {
           const child = node[i];
           if (child !== null && typeof child === "object") stack.push(child);
         }''',
-        "array traversal queue",
-    )
-    source = replace_once(
-        source,
-        '''        } else {
+            "array traversal queue",
+        )
+    elif "const child = node[i];" not in source or array_guard not in source:
+        raise ValueError("Goofish array traversal queue anchor changed")
+
+    object_anchor = '''        } else {
+          stack.push(child);
+        }'''
+    if object_anchor in source:
+        source = replace_once(
+            source,
+            object_anchor,
+            '''        } else if (child !== null && typeof child === "object") {
           stack.push(child);
         }''',
-        '''        } else if (child !== null && typeof child === "object") {
-          stack.push(child);
-        }''',
-        "object traversal queue",
-    )
+            "object traversal queue",
+        )
+    elif object_guard not in source:
+        raise ValueError("Goofish object traversal queue anchor changed")
+
+    if source.count(array_guard) != 2:
+        raise ValueError("Goofish guarded traversal push count drift")
+    remaining = source.replace(array_guard, "")
+    if "stack.push(child);" in remaining or "stack.push(node[i])" in source:
+        raise ValueError("Goofish primitive traversal stack push remains")
     return source
 
 
