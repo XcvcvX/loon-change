@@ -25,7 +25,9 @@ class GoofishAllocationOptimizerTests(unittest.TestCase):
         self.assertNotIn("const adTemplate =", source)
         self.assertIn("// loon-change: Goofish object-only traversal stack v1", source)
         self.assertNotIn("stack.push(node[i])", source)
-        self.assertEqual(source.count('if (child !== null && typeof child === "object") stack.push(child);'), 2)
+        self.assertEqual(source.count('if (child !== null && typeof child === "object") stack.push(child);'), 1)
+        self.assertIn('} else if (child !== null && typeof child === "object") {', source)
+        self.assertIn("stack.push(child);", source)
 
     def test_unreviewed_source_drift_fails_closed(self):
         source = SOURCE.read_text(encoding="utf-8").replace(
