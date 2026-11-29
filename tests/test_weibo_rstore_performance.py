@@ -2083,12 +2083,12 @@ for(const testCase of cases){
       const parsed=nativeParse(raw);
       parsed.cards=new Proxy(parsed.cards,{set(target,key,value,receiver){
         if(tracking&&key==="length")counts.cards++;
-        return Reflect.set(target,key,value,receiver);
+        return Reflect.set(target,key,value,target);
       }});
       for(const card of parsed.cards){
         if(Array.isArray(card.card_group)) card.card_group=new Proxy(card.card_group,{set(target,key,value,receiver){
           if(tracking&&key==="length")counts.groups++;
-          return Reflect.set(target,key,value,receiver);
+          return Reflect.set(target,key,value,target);
         }});
       }
       tracking=true;return parsed;
