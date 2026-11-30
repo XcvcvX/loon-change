@@ -49303,17 +49303,6 @@
       ]
     },
     {
-      "output_line": "http-response ^https?:\\/\\/post\\.m\\.smzdm\\.com\\/ajax_app\\/ajax_get_footer_list script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/smzdm/smzdm.js,tag=SMZDM-9,requires-body=true",
-      "provenance_kind": "post_merge_transform",
-      "sources": [
-        {
-          "source": "local_overrides",
-          "source_file": "apply_local_overrides.py",
-          "transform_stage": "local_overrides"
-        }
-      ]
-    },
-    {
       "canonical_key": "('guarded', '^https?://online\\\\.sptcc\\\\.com(:\\\\d+)?/handapp_update/AppInfo', ('^https?:\\\\/\\\\/online\\\\.sptcc\\\\.com', '^https?:\\\\/\\\\/online\\\\.sptcc\\\\.com(:\\\\d+)?\\\\/handapp_update\\\\/AppInfo script-path=https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/sptcc.js,tag=SPTCC,requires-body=true'))",
       "output_entry_index": 67,
       "output_line": "http-response ^https?:\\/\\/online\\.sptcc\\.com(:\\d+)?\\/handapp_update\\/AppInfo script-path=https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/sptcc.js,tag=SPTCC,requires-body=true",
@@ -53420,7 +53409,7 @@
     "rule_safety_excluded_events": 3,
     "rule_scope_adjustments": 0,
     "rule_source_events": 847,
-    "script_output_entries": 322
+    "script_output_entries": 321
   },
   "upstream_revisions": {
     "AlipayAdBlock": {
