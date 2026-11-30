@@ -172,6 +172,21 @@ process.stdout.write(nativeJSON.stringify({
         output = json.loads(result["done"]["body"])
         self.assertEqual(json.loads(output["data"]), {"skills":{},"other":True})
 
+
+
+    def test_unmatched_routes_skip_response_json_parsing_and_serialization(self):
+        result = self.run_script("/unrelated/large/response", {
+            "data": [{"payload": "x" * 1000}, {"payload": "y" * 1000}]
+        })
+        self.assertEqual(result["parseCalls"], 0)
+        self.assertEqual(result["stringifyCalls"], 0)
+        self.assertEqual(result["done"], {})
+        supported = self.run_script("/aggroup/indexTab", {
+            "data": {"resource": {"tabArea": [{"tabName": "homepage"}, {"tabName": "video"}, {"tabName": "mine"}]}}
+        })
+        self.assertEqual(supported["parseCalls"], 1)
+        self.assertEqual(supported["stringifyCalls"], 1)
+
     def test_already_clean_responses_skip_serialization(self):
         cases = [
             ("/usercenter/display", {"children":[{"name":"ordinary"}]}, 1),
