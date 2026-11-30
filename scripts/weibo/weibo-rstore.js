@@ -48,36 +48,6 @@ let body = $response.body;
 const shouldProcess = url.includes("/2/cardlist") || url.includes("/2/comments/build_comments") || url.includes("/interface/sdk/sdkad.php") || url.includes("/2/checkin/show") || url.includes("/2/client/publisher_list") || url.includes("/2/container/asyn") || url.includes("/2/direct_messages/user_list") || url.includes("/2/flowlist") || url.includes("/2/flowpage") || url.includes("/2/groups/allgroups/v2") || url.includes("/2/messageflow/notice") || url.includes("/2/page") || url.includes("/2/profile/container_timeline") || url.includes("/2/profile/dealatt") || url.includes("/2/friendships/") || url.includes("/2/profile/me") || url.includes("/2/profile/statuses/tab") || url.includes("/2/profile/userinfo") || url.includes("/2/push/active") || url.includes("/2/search/") || url.includes("container_timeline") || url.includes("finder") || url.includes("/2/searchall") || url.includes("/2/statuses/container_timeline_hot") || url.includes("/2/statuses/unread_hot_timeline") || url.includes("/2/statuses/container_timeline?") || url.includes("/2/statuses/container_timeline_unread") || url.includes("/2/statuses/container_timeline_topic") || url.includes("/2/statuses/extend") || url.includes("/2/statuses/show") || url.includes("/2/video/tiny_stream_video_list") || url.includes("/2/!/huati/discovery_home_bottom_channels") || url.includes("/aj/appicon/list") || url.includes("/v1/ad/preload") || url.includes("/v2/ad/preload") || url.includes("/wbapplua/wbpullad.lua") || url.includes("/preload/get_ad");
 if (!shouldProcess) $done({});
 
-// 微博详情页菜单配置
-const itemMenusConfig = {
-  creatortypeask: false, // 转发任务
-  mblog_menus_apeal: true, // 申诉
-  mblog_menus_avatar_widget: false, // 用此头像挂件
-  mblog_menus_bullet_shield: true, // 屏蔽弹幕
-  mblog_menus_card_bg: false, // 用此卡片背景
-  mblog_menus_comment_manager: true, // 评论管理
-  mblog_menus_copy_url: true, // 复制链接
-  mblog_menus_custom: false, // 寄微博
-  mblog_menus_delete: true, // 删除
-  mblog_menus_edit: true, // 编辑
-  mblog_menus_edit_history: true, // 编辑记录
-  mblog_menus_edit_video: true, // 编辑视频
-  mblog_menus_favorite: true, // 收藏
-  mblog_menus_follow: true, // 关注
-  mblog_menus_home: false, // 返回首页
-  mblog_menus_long_picture: true, // 生成长图
-  mblog_menus_modify_visible: true, // 设置分享范围
-  mblog_menus_novelty: false, // 新鲜事投稿
-  mblog_menus_open_reward: false, // 赞赏
-  mblog_menus_popularize: false,
-  mblog_menus_promote: false, // 推广
-  mblog_menus_report: true, // 投诉
-  mblog_menus_shield: true, // 屏蔽
-  mblog_menus_sticking: true, // 置顶
-  mblog_menus_video_feedback: false, // 播放反馈
-  mblog_menus_video_later: false // 可能是稍后再看
-};
-
 if (url.includes("/interface/sdk/sdkad.php")) {
   // 开屏广告
   let obj = JSON.parse(body.substring(0, body.length - 2));
@@ -1425,6 +1395,36 @@ if (url.includes("/interface/sdk/sdkad.php")) {
       if (__loonWrite1 !== __loonLength1) modified = true;
     }
   } else if (url.includes("/2/statuses/extend")) {
+    // loon-change: Weibo lazy status-extend menu config v1
+    // 微博详情页菜单配置
+    const itemMenusConfig = {
+      creatortypeask: false, // 转发任务
+      mblog_menus_apeal: true, // 申诉
+      mblog_menus_avatar_widget: false, // 用此头像挂件
+      mblog_menus_bullet_shield: true, // 屏蔽弹幕
+      mblog_menus_card_bg: false, // 用此卡片背景
+      mblog_menus_comment_manager: true, // 评论管理
+      mblog_menus_copy_url: true, // 复制链接
+      mblog_menus_custom: false, // 寄微博
+      mblog_menus_delete: true, // 删除
+      mblog_menus_edit: true, // 编辑
+      mblog_menus_edit_history: true, // 编辑记录
+      mblog_menus_edit_video: true, // 编辑视频
+      mblog_menus_favorite: true, // 收藏
+      mblog_menus_follow: true, // 关注
+      mblog_menus_home: false, // 返回首页
+      mblog_menus_long_picture: true, // 生成长图
+      mblog_menus_modify_visible: true, // 设置分享范围
+      mblog_menus_novelty: false, // 新鲜事投稿
+      mblog_menus_open_reward: false, // 赞赏
+      mblog_menus_popularize: false,
+      mblog_menus_promote: false, // 推广
+      mblog_menus_report: true, // 投诉
+      mblog_menus_shield: true, // 屏蔽
+      mblog_menus_sticking: true, // 置顶
+      mblog_menus_video_feedback: false, // 播放反馈
+      mblog_menus_video_later: false // 可能是稍后再看
+    };
     // 微博详情页
     if (obj?.trend?.extra_struct?.extBtnInfo?.btn_picurl?.includes("ad")) {
       delete obj.trend;

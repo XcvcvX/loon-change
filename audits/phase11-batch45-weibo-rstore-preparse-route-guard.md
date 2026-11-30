@@ -1,18 +1,13 @@
-# Phase 11 Batch 45 — Weibo R-Store pre-parse route guard
+# Phase 11 Batch 45 — Weibo R-Store lazy status-extend menu configuration
 
 ## Scope
-Add a fail-closed route preflight to `scripts/weibo/weibo-rstore.js` before the response body is parsed or the status-extend menu configuration is allocated.
+Move the static status-extend menu allowlist object into the only response route that consumes it.
 
 ## Change
-- Enumerate every URL substring currently used by the Weibo response handler, including the dedicated splash-ad endpoint and all ordinary response branches.
-- Call `$done({})` for unrelated routes before `JSON.parse`, avoiding needless parsing and subsequent serialization work.
-- Preserve all existing route handlers, route matching semantics, body transformations, and the existing modified-response serialization behavior.
-- Extend `tools/optimize_weibo_rstore.py` so both fresh upstream generation and already-marked script regeneration retain and validate the guard.
-- Add invariant checks and Node VM regression coverage for unmatched and supported routes.
+- The `itemMenusConfig` object was previously created for every supported Weibo response, although only `/2/statuses/extend` reads it.
+- The object is now initialized inside the `/2/statuses/extend` branch immediately before the menu-action compaction.
+- All keys, boolean values, action ordering, filtering behavior, and the existing callback-free in-place menu compaction remain unchanged.
+- The generator applies the move to fresh upstream source and validates the marker and route boundary on already-optimized source.
 
 ## Validation
-The runtime regression test instruments JSON operations and asserts:
-- Unmatched URL: 0 parses, 0 stringifications, and an unchanged-response `$done({})`.
-- Supported `/2/statuses/show` URL: exactly 1 parse and 1 stringify.
-
-This is a deterministic operation-count regression test, not a physical iPhone battery or thermal benchmark.
+Static regression checks ensure there is exactly one declaration and that it is scoped to the status-extend branch. Existing Node VM menu-order tests continue to exercise the route's filtering and ordering behavior. This removes one short-lived object allocation from every other supported response; it is not a device-level battery or thermal benchmark.
