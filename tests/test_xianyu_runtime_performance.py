@@ -86,7 +86,8 @@ const output = doneResult && typeof doneResult.body === "string"
 process.stdout.write(nativeJSON.stringify({
   done: doneResult || null, body: output, parseCalls, stringifyCalls, objectKeysCalls,
   traversalPushCalls: context.__traversalPushCalls,
-  primitiveTraversalPushCalls: context.__primitiveTraversalPushCalls
+  primitiveTraversalPushCalls: context.__primitiveTraversalPushCalls,
+  urlIncludesCalls: context.__urlIncludesCalls
 }));
 """
 
