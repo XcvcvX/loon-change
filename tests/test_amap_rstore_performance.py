@@ -4,7 +4,7 @@ import subprocess
 import unittest
 from pathlib import Path
 
-from optimize_amap import ARRAY_MARKER, LOCAL, REMOTE, TRACKING_MARKER, SCALAR_MARKER, DYNAMIC_MATCHER_MARKER, COMPACTION_MARKER, NODEFAAS_MARKER, NODEFAAS_SINGLE_PASS_MARKER, NODEFAAS_PROFILE_ARRAY_MARKER, hoist_static_arrays, optimize_nodefaasv3_profile_cleanup, optimize_source, rewrite_plugin
+from optimize_amap import ARRAY_MARKER, LOCAL, REMOTE, TRACKING_MARKER, SCALAR_MARKER, DYNAMIC_MATCHER_MARKER, COMPACTION_MARKER, NODEFAAS_MARKER, NODEFAAS_SINGLE_PASS_MARKER, NODEFAAS_PROFILE_ARRAY_MARKER, hoist_static_arrays, optimize_nodefaasv3_profile_cleanup, restore_cached_route_dispatch, optimize_source, rewrite_plugin
 
 ROOT = Path(__file__).resolve().parent
 SOURCE = ROOT / "scripts" / "amap" / "amap.js"
@@ -12,6 +12,19 @@ NODE = shutil.which("node")
 
 
 class AmapRStoreOptimizerTests(unittest.TestCase):
+
+    def test_route_dispatch_caches_url_substrings_once_and_is_idempotent(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        marker = "// loon-change: Amap cached route dispatch v1"
+        self.assertIn(marker, source)
+        start = source.index(marker)
+        guard = source.index("// loon-change: Amap R-Store supported-route guard v1", start)
+        declarations = source[start:guard]
+        self.assertGreaterEqual(declarations.count("url.includes("), 20)
+        handler = source[source.index("let obj = JSON.parse($response.body);", guard):]
+        self.assertNotIn("url.includes(", handler)
+        self.assertEqual(optimize_source(source), source)
+
     def test_hoister_repairs_a_partially_optimized_snapshot(self):
         partial = (
             ARRAY_MARKER + "\n"
@@ -54,7 +67,7 @@ class AmapRStoreOptimizerTests(unittest.TestCase):
         self.assertEqual(optimize_source(repaired), repaired)
 
     def test_route_info_caches_nested_response_references_and_optimizer_repairs_upstream_form(self):
-        source = SOURCE.read_text(encoding="utf-8")
+        source = restore_cached_route_dispatch(SOURCE.read_text(encoding="utf-8"))
         start = '} else if (url.includes("/perception/drive/routeInfo")) {'
         end = '} else if (url.includes("/perception/drive/routePlan")) {'
         i = source.index(start)
@@ -70,7 +83,7 @@ class AmapRStoreOptimizerTests(unittest.TestCase):
             self.assertIn(declaration, block)
         self.assertNotIn("obj?.data?.front_end", block)
         self.assertNotIn("obj?.data?.tbt?.event", block)
-        self.assertEqual(optimize_source(source), source)
+        self.assertEqual(optimize_source(source), SOURCE.read_text(encoding="utf-8"))
 
         damaged = source.replace(
             "  // loon-change: Amap routeInfo cached nested references v1\n"
@@ -110,7 +123,7 @@ class AmapRStoreOptimizerTests(unittest.TestCase):
         self.assertEqual(result["stringifyCount"], 1)
 
     def test_route_plan_caches_nested_references_and_optimizer_repairs_upstream_form(self):
-        source = SOURCE.read_text(encoding="utf-8")
+        source = restore_cached_route_dispatch(SOURCE.read_text(encoding="utf-8"))
         start = '} else if (url.includes("/perception/drive/routePlan")) {'
         end = '} else if (url.includes("/promotion-web/resource")) {'
         i = source.index(start)
@@ -125,7 +138,7 @@ class AmapRStoreOptimizerTests(unittest.TestCase):
             self.assertIn(declaration, block)
         self.assertNotIn("obj?.data?.front_end", block)
         self.assertNotIn("obj?.data?.tbt?.event", block)
-        self.assertEqual(optimize_source(source), source)
+        self.assertEqual(optimize_source(source), SOURCE.read_text(encoding="utf-8"))
 
         damaged = source.replace(
             "  // loon-change: Amap routePlan cached nested references v1\n"
@@ -191,7 +204,7 @@ class AmapRStoreOptimizerTests(unittest.TestCase):
             rewrite_plugin(partial)
 
     def test_route_guard_covers_all_fourteen_upstream_endpoint_families(self):
-        source = SOURCE.read_text(encoding="utf-8")
+        source = restore_cached_route_dispatch(SOURCE.read_text(encoding="utf-8"))
         expected = [
             "/aos/perception/publicTravel/beforeNavi", "/bus/plan/integrate",
             "/c3frontend/af-hotel/page/main", "/c3frontend/af-launch/page/main",
@@ -463,7 +476,7 @@ process.stdout.write(nativeJSON.stringify({output, metrics, stringifyCount}));
         self.assertEqual(result["stringifyCount"], 1)
 
     def test_scalar_membership_hot_loops_use_direct_comparisons(self):
-        source = SOURCE.read_text(encoding="utf-8")
+        source = restore_cached_route_dispatch(SOURCE.read_text(encoding="utf-8"))
         self.assertIn(SCALAR_MARKER, source)
         for stale in (
             "AMAP_STATIC_ITEMS_06", "AMAP_STATIC_ITEMS_09",
@@ -479,7 +492,7 @@ process.stdout.write(nativeJSON.stringify({output, metrics, stringifyCount}));
         self.assertEqual(nearby.count("if (obj?.data?.modules?.length > 0)"), 0)
         self.assertIn('compactInPlace(obj.data.modules, "nearbyModules")', nearby)
         self.assertIn('item === "head" || item === "search_hot_words" || item === "feed_rec"', source)
-        self.assertEqual(optimize_source(source), source)
+        self.assertEqual(optimize_source(source), SOURCE.read_text(encoding="utf-8"))
 
     def test_nearby_module_scalar_filter_preserves_order_and_values(self):
         body = {"data": {"modules": [
@@ -628,7 +641,7 @@ process.stdout.write(nativeJSON.stringify({output, metrics, stringifyCount}));
         self.assertEqual(result["stringifyCount"], 1)
 
     def test_optimizer_repairs_missing_supported_routes_after_upstream_refresh(self):
-        source = SOURCE.read_text(encoding="utf-8")
+        source = restore_cached_route_dispatch(SOURCE.read_text(encoding="utf-8"))
         damaged = source.replace('  url.includes("/shield/search_bff/hotword") ||\n', "", 1)
         self.assertNotEqual(damaged, source)
         repaired = optimize_source(damaged)
@@ -685,12 +698,12 @@ process.stdout.write(nativeJSON.stringify({output, metrics, stringifyCount}));
         self.assertEqual(result["stringifyCount"], 1)
 
     def test_search_card_filter_uses_specialized_direct_loop_and_optimizer_repairs_upstream_form(self):
-        source = SOURCE.read_text(encoding="utf-8")
+        source = restore_cached_route_dispatch(SOURCE.read_text(encoding="utf-8"))
         self.assertIn(COMPACTION_MARKER, source)
         self.assertIn('compactInPlace(list.content, "searchContent")', source)
         self.assertIn('const itemType = item?.item_type;', source)
         self.assertNotIn('compactInPlace(list.content, (', source)
-        self.assertEqual(optimize_source(source), source)
+        self.assertEqual(optimize_source(source), SOURCE.read_text(encoding="utf-8"))
 
         damaged = source.replace(
             'compactInPlace(list.content, "searchContent")',
@@ -703,7 +716,7 @@ process.stdout.write(nativeJSON.stringify({output, metrics, stringifyCount}));
         self.assertEqual(optimize_source(repaired), repaired)
 
     def test_search_suggestion_modes_cache_tip_reference_in_direct_loops(self):
-        source = SOURCE.read_text(encoding="utf-8")
+        source = restore_cached_route_dispatch(SOURCE.read_text(encoding="utf-8"))
         start = 'if (url.includes("/shield/search_poi/sug")) {'
         end = '} else if (url.includes("/shield/search_poi/tips_operation_location")) {'
         i = source.index(start)
@@ -719,7 +732,7 @@ process.stdout.write(nativeJSON.stringify({output, metrics, stringifyCount}));
         self.assertEqual(source.count("const taskTag = tip?.task_tag;"), 1)
         self.assertNotIn("tip?.result_type !==", source)
         self.assertNotIn("tip?.task_tag !==", source)
-        self.assertEqual(optimize_source(source), source)
+        self.assertEqual(optimize_source(source), SOURCE.read_text(encoding="utf-8"))
 
         upstream_block = """if (url.includes("/shield/search_poi/sug")) {
   if (Array.isArray(obj?.tip_list) && obj.tip_list.length > 0) {
@@ -753,7 +766,7 @@ process.stdout.write(nativeJSON.stringify({output, metrics, stringifyCount}));
         self.assertEqual(optimize_source(repaired), repaired)
 
     def test_search_suggestion_filters_use_in_place_compaction(self):
-        source = SOURCE.read_text(encoding="utf-8")
+        source = restore_cached_route_dispatch(SOURCE.read_text(encoding="utf-8"))
         start = source.index('if (url.includes("/shield/search_poi/sug")) {')
         end = source.index('} else if (url.includes("/shield/search_poi/tips_operation_location")) {', start)
         block = source[start:end]
@@ -761,7 +774,7 @@ process.stdout.write(nativeJSON.stringify({output, metrics, stringifyCount}));
         self.assertIn('compactInPlace(city.tip_list, "citySuggestions")', block)
         self.assertNotIn("newLists", block)
         self.assertNotIn("newTips", block)
-        self.assertEqual(optimize_source(source), source)
+        self.assertEqual(optimize_source(source), SOURCE.read_text(encoding="utf-8"))
 
     def test_city_search_suggestion_filter_preserves_city_and_tip_order(self):
         body = {"city_list": [

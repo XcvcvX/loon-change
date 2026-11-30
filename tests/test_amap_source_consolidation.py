@@ -12,7 +12,7 @@ SCRIPT = (ROOT / "scripts" / "amap" / "amap.js").read_text(encoding="utf-8")
 
 class AmapCanonicalScriptTests(unittest.TestCase):
     def test_canonical_script_covers_rucu6_nearby_route(self):
-        self.assertIn('url.includes("/c3frontend/af-nearby/nearby")', SCRIPT)
+        self.assertIn('const isAmapRoute05 = url.includes("/c3frontend/af-nearby/nearby")', SCRIPT)
         self.assertIn('setIfDifferent(obj.data.modules, "banner", {})', SCRIPT)
         self.assertIn('setIfDifferent(obj.data.modules, "contentPoster", {})', SCRIPT)
         self.assertIn('bus_plan_bottom_tips', SCRIPT)
@@ -22,7 +22,7 @@ class AmapCanonicalScriptTests(unittest.TestCase):
             self.assertIn(route, AMAP_CANONICAL_RULE)
 
     def test_canonical_script_preserves_ishowshu_hotword_cleanup(self):
-        self.assertIn('url.includes("/shield/search_bff/hotword")', SCRIPT)
+        self.assertIn('const isAmapRoute25 = url.includes("/shield/search_bff/hotword")', SCRIPT)
         self.assertIn('setIfDifferent(obj.data, "headerHotWord", [])', SCRIPT)
         self.assertIn('setIfDifferent(obj.data, "hotWordWithIcon", [])', SCRIPT)
 

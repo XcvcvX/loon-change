@@ -475,40 +475,69 @@ function compactInPlace(items, mode) {
 if (!$response.body) {
   $done({});
 } else {
+// loon-change: Amap cached route dispatch v1
+const isAmapRoute01 = url.includes("/aos/perception/publicTravel/beforeNavi");
+const isAmapRoute02 = url.includes("/bus/plan/integrate");
+const isAmapRoute03 = url.includes("/c3frontend/af-hotel/page/main");
+const isAmapRoute04 = url.includes("/c3frontend/af-launch/page/main");
+const isAmapRoute05 = url.includes("/c3frontend/af-nearby/nearby");
+const isAmapRoute06 = url.includes("/perception/drive/routeInfo");
+const isAmapRoute07 = url.includes("/perception/drive/routePlan");
+const isAmapRoute08 = url.includes("/shield/search/common/coupon/info");
+const isAmapRoute09 = url.includes("/shield/search/poi/detail");
+const isAmapRoute10 = url.includes("/shield/search_business/process/marketingOperationStructured");
+const isAmapRoute11 = url.includes("/shield/search_poi/homepage");
+const isAmapRoute12 = url.includes("/shield/search_poi/search/sp");
+const isAmapRoute13 = url.includes("/shield/search_poi/mps");
+const isAmapRoute14 = url.includes("/shield/search_poi/sug");
+const isAmapRoute15 = url.includes("/shield/search_poi/tips_operation_location");
+const isAmapRoute16 = url.includes("/faas/amap-navigation/card-service-plan-home");
+const isAmapRoute17 = url.includes("/faas/amap-navigation/main-page");
+const isAmapRoute18 = url.includes("/shield/frogserver/aocs/updatable/1");
+const isAmapRoute19 = url.includes("/shield/dsp/profile/index/nodefaasv");
+const isAmapRoute20 = url.includes("/shield/search/nearbyrec_smart");
+const isAmapRoute21 = url.includes("/boss/car/order/content_info");
+const isAmapRoute22 = url.includes("/boss/order_web/friendly_information");
+const isAmapRoute23 = url.includes("/promotion-web/resource");
+const isAmapRoute24 = url.includes("/sharedtrip/taxi/order_detail_car_tips");
+const isAmapRoute25 = url.includes("/shield/search_bff/hotword");
+const isAmapRoute26 = url.includes("/valueadded/alimama/splash_screen");
+const isAmapRoute27 = url.includes("/shield/dsp/profile/index/nodefaasv3");
+const isAmapRoute28 = url.includes("/shield/frogserver/aocs/updatable/");
 // loon-change: Amap R-Store supported-route guard v1
 const shouldProcess =
-  url.includes("/aos/perception/publicTravel/beforeNavi") ||
-  url.includes("/bus/plan/integrate") ||
-  url.includes("/c3frontend/af-hotel/page/main") ||
-  url.includes("/c3frontend/af-launch/page/main") ||
-  url.includes("/c3frontend/af-nearby/nearby") ||
-  url.includes("/perception/drive/routeInfo") ||
-  url.includes("/perception/drive/routePlan") ||
-  url.includes("/shield/search/common/coupon/info") ||
-  url.includes("/shield/search/poi/detail") ||
-  url.includes("/shield/search_business/process/marketingOperationStructured") ||
-  url.includes("/shield/search_poi/homepage") ||
-  url.includes("/shield/search_poi/search/sp") ||
-  url.includes("/shield/search_poi/mps") ||
-  url.includes("/shield/search_poi/sug") ||
-  url.includes("/shield/search_poi/tips_operation_location") ||
-  url.includes("/faas/amap-navigation/card-service-plan-home") ||
-  url.includes("/faas/amap-navigation/main-page") ||
-  url.includes("/shield/frogserver/aocs/updatable/1") ||
-  url.includes("/shield/dsp/profile/index/nodefaasv") ||
-  url.includes("/shield/search/nearbyrec_smart") ||
-  url.includes("/boss/car/order/content_info") ||
-  url.includes("/boss/order_web/friendly_information") ||
-  url.includes("/promotion-web/resource") ||
-  url.includes("/sharedtrip/taxi/order_detail_car_tips") ||
-  url.includes("/shield/search_bff/hotword") ||
-  url.includes("/valueadded/alimama/splash_screen");
+  isAmapRoute01 ||
+  isAmapRoute02 ||
+  isAmapRoute03 ||
+  isAmapRoute04 ||
+  isAmapRoute05 ||
+  isAmapRoute06 ||
+  isAmapRoute07 ||
+  isAmapRoute08 ||
+  isAmapRoute09 ||
+  isAmapRoute10 ||
+  isAmapRoute11 ||
+  isAmapRoute12 ||
+  isAmapRoute13 ||
+  isAmapRoute14 ||
+  isAmapRoute15 ||
+  isAmapRoute16 ||
+  isAmapRoute17 ||
+  isAmapRoute18 ||
+  isAmapRoute19 ||
+  isAmapRoute20 ||
+  isAmapRoute21 ||
+  isAmapRoute22 ||
+  isAmapRoute23 ||
+  isAmapRoute24 ||
+  isAmapRoute25 ||
+  isAmapRoute26;
 if (!shouldProcess) {
   $done({});
 } else {
 let obj = JSON.parse($response.body);
 
-if (url.includes("/aos/perception/publicTravel/beforeNavi")) {
+if (isAmapRoute01) {
   if (obj?.data?.common_data?.bus_plan_bottom_event?.data?.length > 0) {
     // 公交出行 底部卡路里数值
     setIfDifferent(obj.data.common_data.bus_plan_bottom_event, "data", []);
@@ -525,13 +554,13 @@ if (url.includes("/aos/perception/publicTravel/beforeNavi")) {
   if (obj?.data?.front_end?.assistant?.length > 0) {
     setIfDifferent(obj.data.front_end, "assistant", []);
   }
-} else if (url.includes("/boss/car/order/content_info")) {
+} else if (isAmapRoute21) {
   // 打车页面
   if (obj?.data?.lubanData?.skin?.dataList?.length > 0) {
     // oss营销皮肤
     setIfDifferent(obj.data.lubanData.skin, "dataList", []);
   }
-} else if (url.includes("/boss/order_web/friendly_information")) {
+} else if (isAmapRoute22) {
   // 打车页面
   const items = AMAP_STATIC_ITEMS_01;
   if (obj?.data?.["105"]) {
@@ -539,7 +568,7 @@ if (url.includes("/aos/perception/publicTravel/beforeNavi")) {
       deleteIfPresent(obj.data["105"], i);
     }
   }
-} else if (url.includes("/bus/plan/integrate")) {
+} else if (isAmapRoute02) {
   // 公交列表
   if (obj?.data?.banner_lists?.data?.length > 0) {
     // 公交列表 顶部滚动横图
@@ -552,7 +581,7 @@ if (url.includes("/aos/perception/publicTravel/beforeNavi")) {
     // 公交列表 推广打车出行
     setIfDifferent(obj.data.mixed_plans.data, "taxiPlans", []);
   }
-} else if (url.includes("/c3frontend/af-hotel/page/main")) {
+} else if (isAmapRoute03) {
   // 酒店/民宿 景区门票 火车/飞机
   if (obj?.data?.modules?.CouponPortalCard) {
     // 横幅推广
@@ -578,12 +607,12 @@ if (url.includes("/aos/perception/publicTravel/beforeNavi")) {
       }
     }
   }
-} else if (url.includes("/c3frontend/af-launch/page/main")) {
+} else if (isAmapRoute04) {
   // 步行导航结束推广卡片
   if (obj?.data?.modules?.C1EndNaviEngine?.data) {
     setIfDifferent(obj.data.modules.C1EndNaviEngine, "data", {});
   }
-} else if (url.includes("/c3frontend/af-nearby/nearby")) {
+} else if (isAmapRoute05) {
   // loon-change: Amap af-nearby promotion cleanup v1
   if (obj?.data?.modules?.banner) {
     setIfDifferent(obj.data.modules, "banner", {});
@@ -591,13 +620,13 @@ if (url.includes("/aos/perception/publicTravel/beforeNavi")) {
   if (obj?.data?.modules?.contentPoster) {
     setIfDifferent(obj.data.modules, "contentPoster", {});
   }
-} else if (url.includes("/faas/amap-navigation/card-service-plan-home")) {
+} else if (isAmapRoute16) {
   // 路线规划页
   if (obj?.data?.children?.length > 0) {
     // 有schema参数的为推广
     compactInPlace(obj.data.children, "withoutSchema");
   }
-} else if (url.includes("/faas/amap-navigation/main-page")) {
+} else if (isAmapRoute17) {
   // 首页底部卡片
   if (obj?.data?.cardList?.length > 0) {
     compactInPlace(obj.data.cardList, "homeCards");
@@ -605,7 +634,7 @@ if (url.includes("/aos/perception/publicTravel/beforeNavi")) {
   if (obj?.data?.mapBizList?.length > 0) {
     compactInPlace(obj.data.mapBizList, "findCar");
   }
-} else if (url.includes("/perception/drive/routeInfo")) {
+} else if (isAmapRoute06) {
   // 导航详情页
   // loon-change: Amap routeInfo cached nested references v1
   const routeInfoData = obj?.data;
@@ -630,7 +659,7 @@ if (url.includes("/aos/perception/publicTravel/beforeNavi")) {
       compactInPlace(routeInfoDownloads, "dynamicAds");
     }
   }
-} else if (url.includes("/perception/drive/routePlan")) {
+} else if (isAmapRoute07) {
   // 路线规划页
   // loon-change: Amap routePlan cached nested references v1
   const routePlanData = obj?.data;
@@ -651,7 +680,7 @@ if (url.includes("/aos/perception/publicTravel/beforeNavi")) {
     // 导航插播语音广告
     compactInPlace(routePlanDownloads, "dynamicAds");
   }
-} else if (url.includes("/promotion-web/resource")) {
+} else if (isAmapRoute23) {
   // 打车页面
   const items = AMAP_STATIC_ITEMS_04;
   if (obj?.data) {
@@ -659,12 +688,12 @@ if (url.includes("/aos/perception/publicTravel/beforeNavi")) {
       deleteIfPresent(obj.data, i);
     }
   }
-} else if (url.includes("/sharedtrip/taxi/order_detail_car_tips")) {
+} else if (isAmapRoute24) {
   // 打车页
   if (obj.data?.carTips?.data?.popupInfo) {
     deleteIfPresent(obj.data.carTips.data, "popupInfo");
   }
-} else if (url.includes("/shield/dsp/profile/index/nodefaasv3")) {
+} else if (isAmapRoute27) {
   // 我的页面
   // loon-change: Amap nodefaasv3 profile card-list reference cache v1
   const profileCards = obj?.data?.cardList;
@@ -689,7 +718,7 @@ if (url.includes("/aos/perception/publicTravel/beforeNavi")) {
     // 顶部足迹、贡献卡片
     deleteIfPresent(obj.data, "topMixedCard");
   }
-} else if (url.includes("/shield/frogserver/aocs/updatable/")) {
+} else if (isAmapRoute28) {
   // 整体图层
   const items = AMAP_STATIC_ITEMS_05;
   if (obj?.data) {
@@ -699,16 +728,16 @@ if (url.includes("/aos/perception/publicTravel/beforeNavi")) {
       }
     }
   }
-} else if (url.includes("/shield/search/common/coupon/info")) {
+} else if (isAmapRoute08) {
   if (obj?.data) {
     setIfDifferent(obj, "data", {});
   }
-} else if (url.includes("/shield/search/nearbyrec_smart")) {
+} else if (isAmapRoute20) {
   // 附近页面
   if (Array.isArray(obj?.data?.modules) && obj.data.modules.length > 0) {
     compactInPlace(obj.data.modules, "nearbyModules");
   }
-} else if (url.includes("/shield/search/poi/detail")) {
+} else if (isAmapRoute09) {
   // 搜索结果 模块详情
   const items = AMAP_STATIC_ITEMS_07;
   if (obj?.data?.modules) {
@@ -716,7 +745,7 @@ if (url.includes("/aos/perception/publicTravel/beforeNavi")) {
       deleteIfPresent(obj.data.modules, i);
     }
   }
-} else if (url.includes("/shield/search_bff/hotword")) {
+} else if (isAmapRoute25) {
   // 搜索框 热榜logo
   if (obj?.data?.headerHotWord?.length > 0) {
     setIfDifferent(obj.data, "headerHotWord", []);
@@ -725,7 +754,7 @@ if (url.includes("/aos/perception/publicTravel/beforeNavi")) {
   if (obj?.data?.hotWordWithIcon?.length > 0) {
     setIfDifferent(obj.data, "hotWordWithIcon", []);
   }
-} else if (url.includes("/shield/search_business/process/marketingOperationStructured")) {
+} else if (isAmapRoute10) {
   // 详情页 顶部优惠横幅
   if (obj?.data?.tipsOperationLocation) {
     deleteIfPresent(obj.data, "tipsOperationLocation");
@@ -733,12 +762,12 @@ if (url.includes("/aos/perception/publicTravel/beforeNavi")) {
   if (obj?.data?.resourcePlacement) {
     deleteIfPresent(obj.data, "resourcePlacement");
   }
-} else if (url.includes("/shield/search_poi/homepage")) {
+} else if (isAmapRoute11) {
   // 首页 搜索框历史记录 推广标签
   if (obj?.history_tags) {
     deleteIfPresent(obj, "history_tags");
   }
-} else if (url.includes("/shield/search_poi/search/sp") || url.includes("/shield/search_poi/mps")) {
+} else if (isAmapRoute12 || isAmapRoute13) {
   if (obj?.data?.list_data) {
     let list = obj.data.list_data.content[0];
     // 详情页 底部 房产推广
@@ -831,7 +860,7 @@ if (url.includes("/aos/perception/publicTravel/beforeNavi")) {
     }
   }
 } else // loon-change: Amap cached suggestion tip access v1
-if (url.includes("/shield/search_poi/sug")) {
+if (isAmapRoute14) {
   if (Array.isArray(obj?.tip_list) && obj.tip_list.length > 0) {
     compactInPlace(obj.tip_list, "suggestions");
   } else if (Array.isArray(obj?.city_list) && obj.city_list.length > 0) {
@@ -841,7 +870,7 @@ if (url.includes("/shield/search_poi/sug")) {
       }
     }
   }
-} else if (url.includes("/shield/search_poi/tips_operation_location")) {
+} else if (isAmapRoute15) {
   // 搜索页面 底部结果上方窄横幅
   if (obj?.data?.coupon) {
     deleteIfPresent(obj.data, "coupon");
@@ -852,7 +881,7 @@ if (url.includes("/shield/search_poi/sug")) {
       deleteIfPresent(obj.data.modules, i);
     }
   }
-} else if (url.includes("/valueadded/alimama/splash_screen")) {
+} else if (isAmapRoute26) {
   // 开屏广告
   if (obj?.data?.ad?.length > 0) {
     for (let item of obj.data.ad) {
