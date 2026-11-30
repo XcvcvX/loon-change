@@ -839,7 +839,17 @@
         "// loon-change: Bilibili pre-parse supported-route guard v1",
         "const isSupportedRoute =",
         "if (!isSupportedRoute || !$response.body)",
-        "url.includes(\"/index/getInfoByRoom\")"
+        "url.includes(\"/index/getInfoByRoom\")",
+        "// loon-change: Bilibili profile compaction array length snapshot v1",
+        "const sections = obj?.data?.sections_v2;",
+        "const originalSectionLength = sections?.length || 0;",
+        "for (let sectionRead = 0; sectionRead < originalSectionLength; sectionRead++)",
+        "const items = item?.items;",
+        "const originalItemsLength = items?.length || 0;",
+        "if (itemWrite !== originalItemsLength) {",
+        "if (sectionWrite !== originalSectionLength) {",
+        "items.length = itemWrite;",
+        "sections.length = sectionWrite;"
       ],
       "forbidden": [
         "[\"vertical_ad_av\", \"vertical_live\", \"vertical_pgc\"]?.includes(item?.card_goto)",
@@ -851,7 +861,12 @@
         ".sort(",
         "for (let i of del)",
         "for (let i of obj.data.list)",
-        "const item = [\"account\", \"event_list\", \"preload\", \"show\"];"
+        "const item = [\"account\", \"event_list\", \"preload\", \"show\"];",
+        "for (let sectionRead = 0, sectionLength = sections.length;",
+        "if (obj?.data?.sections_v2?.length > 0) {",
+        "if (item?.items?.length > 0) {",
+        "items.length = itemWrite;\n                if (itemWrite !== originalItemsLength) modified = true;",
+        "sections.length = sectionWrite;\n    if (sectionWrite !== originalSectionLength) modified = true;"
       ]
     },
     {
