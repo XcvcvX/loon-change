@@ -497,12 +497,12 @@ process.stdout.write(NativeJSON.stringify({
         self.assertEqual(optimize_profile_compaction(source), source)
 
         legacy = source.replace(
-            "  // loon-change: Bilibili profile compaction array length snapshot v1\\n"
-            "  const sections = obj?.data?.sections_v2;\\n"
-            "  const originalSectionLength = sections?.length || 0;\\n"
+            "  // loon-change: Bilibili profile compaction array length snapshot v1\n"
+            "  const sections = obj?.data?.sections_v2;\n"
+            "  const originalSectionLength = sections?.length || 0;\n"
             "  if (originalSectionLength > 0) {",
-            "  if (obj?.data?.sections_v2?.length > 0) {\\n"
-            "    const sections = obj.data.sections_v2;\\n"
+            "  if (obj?.data?.sections_v2?.length > 0) {\n"
+            "    const sections = obj.data.sections_v2;\n"
             "    const originalSectionLength = sections.length;",
             1,
         )
@@ -512,29 +512,29 @@ process.stdout.write(NativeJSON.stringify({
             1,
         )
         legacy = legacy.replace(
-            "              const items = item?.items;\\n"
-            "              const originalItemsLength = items?.length || 0;\\n"
+            "              const items = item?.items;\n"
+            "              const originalItemsLength = items?.length || 0;\n"
             "              if (originalItemsLength > 0) {",
-            "              if (item?.items?.length > 0) {\\n"
-            "                const items = item.items;\\n"
+            "              if (item?.items?.length > 0) {\n"
+            "                const items = item.items;\n"
             "                const originalItemsLength = items.length;",
             1,
         )
         legacy = legacy.replace(
-            "                if (itemWrite !== originalItemsLength) {\\n"
-            "                  items.length = itemWrite;\\n"
-            "                  modified = true;\\n"
+            "                if (itemWrite !== originalItemsLength) {\n"
+            "                  items.length = itemWrite;\n"
+            "                  modified = true;\n"
             "                }",
-            "                items.length = itemWrite;\\n"
+            "                items.length = itemWrite;\n"
             "                if (itemWrite !== originalItemsLength) modified = true;",
             1,
         )
         legacy = legacy.replace(
-            "    if (sectionWrite !== originalSectionLength) {\\n"
-            "      sections.length = sectionWrite;\\n"
-            "      modified = true;\\n"
+            "    if (sectionWrite !== originalSectionLength) {\n"
+            "      sections.length = sectionWrite;\n"
+            "      modified = true;\n"
             "    }",
-            "    sections.length = sectionWrite;\\n"
+            "    sections.length = sectionWrite;\n"
             "    if (sectionWrite !== originalSectionLength) modified = true;",
             1,
         )
