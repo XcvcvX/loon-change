@@ -48,7 +48,11 @@ class RStoreWeiboOptimizerTests(unittest.TestCase):
         source = SCRIPT.read_text(encoding="utf-8")
         self.assertIn(MARKER, source)
         self.assertIn(LAZY_MARKER, source)
-        self.assertIn('let modified = !url.includes("/2/cardlist") && !url.includes("/2/comments/build_comments");', source)
+        self.assertIn("// loon-change: Weibo pre-parse route guard v1", source)
+        self.assertIn("const shouldProcess = ", source)
+        self.assertIn('let modified = shouldProcess && !url.includes("/2/cardlist") && !url.includes("/2/comments/build_comments");', source)
+        self.assertIn("let obj = shouldProcess ? JSON.parse(body) : null;", source)
+        self.assertNotIn("let obj = JSON.parse(body);", source)
         self.assertIn('$done(modified ? {body: JSON.stringify(obj)} : {});', source)
         self.assertEqual(optimize_source(source), source)
         self.assertEqual(len(re.findall(r"const __loonSource\d+ =", source)), 31)
@@ -71,6 +75,32 @@ class RStoreWeiboOptimizerTests(unittest.TestCase):
         self.assertNotIn("obj.elements = obj.elements.filter(", source)
         self.assertNotIn("obj.user_list = obj.user_list.filter(", source)
         self.assertNotIn("obj.channelInfo.channel_list = obj.channelInfo.channel_list.filter(", source)
+
+    @unittest.skipUnless(NODE, "Node.js is required for Weibo runtime regression tests")
+    def test_unmatched_routes_skip_json_parse_and_supported_routes_still_parse(self):
+        runner = r"""
+const fs=require("fs"),vm=require("vm"),source=fs.readFileSync(process.argv[1],"utf8");
+function run(url,body){
+  let parseCount=0,doneValue;
+  const json={parse(value){parseCount++;return JSON.parse(value);},stringify(value){return JSON.stringify(value);}};
+  const context={$request:{url},$response:{body},JSON:json,$done(value){doneValue=value;}};
+  vm.runInNewContext(source,context,{timeout:5000});
+  return {parseCount,doneValue};
+}
+const unmatched=run("https://api.weibo.cn/2/unrelated/large_payload",'{"untouched":true}');
+const matched=run("https://api.weibo.cn/2/checkin/show",'{"show":1,"show_time":2}');
+process.stdout.write(JSON.stringify({unmatched,matched}));
+"""
+        completed = subprocess.run(
+            [NODE, "-e", runner, str(SCRIPT)],
+            capture_output=True, text=True, check=False, timeout=10
+        )
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        result = json.loads(completed.stdout)
+        self.assertEqual(result["unmatched"]["parseCount"], 0)
+        self.assertEqual(result["unmatched"]["doneValue"], {})
+        self.assertEqual(result["matched"]["parseCount"], 1)
+        self.assertEqual(json.loads(result["matched"]["doneValue"]["body"]), {"show": 0, "show_time": 0})
 
     def test_status_extend_menu_compaction_is_idempotent_and_fails_closed(self):
         source = SCRIPT.read_text(encoding="utf-8")
