@@ -330,7 +330,12 @@
         "if (!shouldProcess) { $done({}); } else {",
         "url.includes(\"/interface/sdk/sdkad.php\")",
         "url.includes(\"/2/statuses/container_timeline_topic\")",
-        "url.includes(\"/2/video/tiny_stream_video_list\")"
+        "url.includes(\"/2/video/tiny_stream_video_list\")",
+        "// loon-change: Weibo hot-loop literal substring checks v1",
+        "itemId?.includes(\"infeed_may_interest_in\")",
+        "flowId?.includes(\"_selfrecomm\")",
+        "flowId?.includes(\"_chaohua\")",
+        "i?.data?.pic?.includes(\"_img_search_stick\")"
       ],
       "forbidden": [
         "[120, 145, 192]?.includes(cardType)",
@@ -384,7 +389,12 @@
         "item.forEach((i) => {",
         "let newActions = [];",
         "newActions.unshift(item);",
-        "obj.custom_action_list = newActions;"
+        "obj.custom_action_list = newActions;",
+        "/infeed_may_interest_in/.test(itemId)",
+        "/_selfrecomm/.test(flowId)",
+        "/_chaohua/.test(flowId)",
+        "/_img_search_stick/.test(i?.data?.pic)",
+        "/reward_/.test(item?.identifier)"
       ]
     },
     {
