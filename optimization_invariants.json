@@ -826,7 +826,11 @@
         "compactBilibiliList(obj.data.bottom, \"bottomTab\");",
         "compactBilibiliList(obj.data.tab, \"homeTab\");",
         "compactBilibiliList(obj.data.items, \"feedAv\");",
-        "compactBilibiliList(obj.data.new_tab_info.outer_list, \"liveOuterList\");"
+        "compactBilibiliList(obj.data.new_tab_info.outer_list, \"liveOuterList\");",
+        "// loon-change: Bilibili pre-parse supported-route guard v1",
+        "const isSupportedRoute =",
+        "if (!isSupportedRoute || !$response.body)",
+        "url.includes(\"/index/getInfoByRoom\")"
       ],
       "forbidden": [
         "[\"vertical_ad_av\", \"vertical_live\", \"vertical_pgc\"]?.includes(item?.card_goto)",

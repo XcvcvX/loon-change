@@ -11,7 +11,19 @@ https://raw.githubusercontent.com/zirawell/R-Store/main/Rule/Surge/Adblock/App/B
 ********************************/
 
 const url = $request.url;
-if (!$response.body) {
+// loon-change: Bilibili pre-parse supported-route guard v1
+const isSupportedRoute =
+  url.includes("/x/resource/show/tab/") ||
+  url.includes("/account/mine?") ||
+  url.includes("/account/mine/ipad") ||
+  url.includes("/account/myinfo") ||
+  url.includes("/feed/index?") ||
+  url.includes("/feed/index/story") ||
+  url.includes("/search/square") ||
+  url.includes("/splash") ||
+  url.includes("/pgc/page/") ||
+  url.includes("/index/getInfoByRoom");
+if (!isSupportedRoute || !$response.body) {
   $done({});
 } else {
   let obj = JSON.parse($response.body);
