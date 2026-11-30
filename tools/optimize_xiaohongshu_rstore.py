@@ -570,8 +570,12 @@ VIDEO_FEED_HOTPATH_MARKER = "// loon-change: Xiaohongshu V3/V4 video-feed hot-pa
 
 def optimize_videofeed_hotpath_references(source):
     """Cache V3/V4 video-feed arrays, per-item nested references, and H.265 stream fields."""
-    start = '} else if (url.includes("/note/videofeed")) {'
-    end = '// 视频保存请求\n} else if (url.includes("/note/video/save")) {'
+    if CACHED_ROUTE_DISPATCH_MARKER in source:
+        start = "} else if (isVideoFeedRoute) {"
+        end = "} else if (isVideoSaveRoute) {"
+    else:
+        start = '} else if (url.includes("/note/videofeed")) {'
+        end = '// 视频保存请求\n} else if (url.includes("/note/video/save")) {'
     if source.count(start) != 1 or source.count(end) != 1:
         raise ValueError("Xiaohongshu video-feed route boundary drift")
     left = source.index(start)
@@ -1001,6 +1005,96 @@ const cacheMiss = !shouldProcess ||
   (isCommentVideoDownloadRoute && !commentVideoCache);'''
     return once(source, old, new, "pre-parse supported-route guard")
 
+
+CACHED_ROUTE_DISPATCH_MARKER = "// loon-change: R-Store Xiaohongshu cached route dispatch v1"
+CACHED_VIDEO_ROUTE_MARKER = "// loon-change: R-Store Xiaohongshu cached video-feed version routes v1"
+
+def optimize_cached_route_dispatch(source):
+    if CACHED_ROUTE_DISPATCH_MARKER in source:
+        required = (
+            CACHED_ROUTE_DISPATCH_MARKER,
+            "const isSearchBannerRoute = url.includes(\"/search/banner_list\");",
+            "const isOtherFollowFeedRoute = url.includes(\"/followfeed\") && !url.includes(\"/user/followings\");",
+            "const isNoteCommentRoute = url.includes(\"/note/comment\");",
+            CACHED_VIDEO_ROUTE_MARKER,
+            "const isVideoFeedV3Route = isVideoFeedRoute && url.includes(\"/v3/\");",
+            "const isVideoFeedV4Route = isVideoFeedRoute && url.includes(\"/v4/\");",
+            "if (isSearchHotListRoute) {",
+            "} else if (isOtherFollowFeedRoute) {",
+            "if (isVideoFeedV3Route) {",
+            "} else if (isVideoFeedV4Route) {",
+        )
+        if any(token not in source for token in required):
+            raise ValueError("R-Store Xiaohongshu cached route dispatch marker/structure drift")
+        return source
+
+    declarations = (
+        CACHED_ROUTE_DISPATCH_MARKER + "\n"
+        "const isSearchBannerRoute = url.includes(\"/search/banner_list\");\n"
+        "const isSearchHotListRoute = url.includes(\"/search/hot_list\");\n"
+        "const isSystemConfigRoute = url.includes(\"/system_service/config\");\n"
+        "const isNoteWidgetsRoute = url.includes(\"/note/widgets\");\n"
+        "const isFollowingsFeedRoute = url.includes(\"/user/followings/followfeed\");\n"
+        "const isVideoFeedRoute = url.includes(\"/note/videofeed\");\n"
+        "const isVideoSaveRoute = url.includes(\"/note/video/save\");\n"
+        "const isOtherFollowFeedRoute = url.includes(\"/followfeed\") && !url.includes(\"/user/followings\");\n"
+        "const isSearchHintRoute = url.includes(\"/search/hint\");\n"
+        "const isSearchTrendingRoute = url.includes(\"/search/trending\");\n"
+        "const isFollowRecommendRoute = url.includes(\"/recommend/user/follow_recommend\");\n"
+        "const isHomeFeedRoute = url.includes(\"/homefeed\");\n"
+        "const isSearchNotesRoute = url.includes(\"/search/notes\");\n"
+        "const isNoteCommentRoute = url.includes(\"/note/comment\");\n"
+        + CACHED_VIDEO_ROUTE_MARKER + "\n"
+        "const isVideoFeedV3Route = isVideoFeedRoute && url.includes(\"/v3/\");\n"
+        "const isVideoFeedV4Route = isVideoFeedRoute && url.includes(\"/v4/\");"
+    )
+    anchor = 'const isCommentVideoDownloadRoute = url.includes("/interaction/comment/video/download");\n'
+    source = once(source, anchor, anchor + declarations + "\n", "cached route declarations")
+
+    guard_replacements = (
+        ('  url.includes("/search/banner_list") ||', "  isSearchBannerRoute ||"),
+        ('  url.includes("/search/hot_list") ||', "  isSearchHotListRoute ||"),
+        ('  url.includes("/system_service/config") ||', "  isSystemConfigRoute ||"),
+        ('  url.includes("/note/widgets") ||', "  isNoteWidgetsRoute ||"),
+        ('  url.includes("/user/followings/followfeed") ||', "  isFollowingsFeedRoute ||"),
+        ('  url.includes("/note/videofeed") ||', "  isVideoFeedRoute ||"),
+        ('  url.includes("/note/video/save") ||', "  isVideoSaveRoute ||"),
+        ('  (url.includes("/followfeed") && !url.includes("/user/followings")) ||', "  isOtherFollowFeedRoute ||"),
+        ('  url.includes("/search/hint") ||', "  isSearchHintRoute ||"),
+        ('  url.includes("/search/trending") ||', "  isSearchTrendingRoute ||"),
+        ('  url.includes("/recommend/user/follow_recommend") ||', "  isFollowRecommendRoute ||"),
+        ('  url.includes("/homefeed") ||', "  isHomeFeedRoute ||"),
+        ('  url.includes("/search/notes") ||', "  isSearchNotesRoute ||"),
+        ('  url.includes("/note/comment");', "  isNoteCommentRoute;"),
+    )
+    for old, new in guard_replacements:
+        source = once(source, old, new, "cached shouldProcess route")
+
+    branch_replacements = (
+        ('if (url.includes("/note/imagefeed") || url.includes("/note/feed")) {', "if (isImageFeedRoute) {"),
+        ('} else if (url.includes("/note/live_photo/save")) {', "} else if (isLivePhotoSaveRoute) {"),
+        ('} else if (url.includes("/search/banner_list")) {', "} else if (isSearchBannerRoute) {"),
+        ('} else if (url.includes("/search/hot_list")) {', "} else if (isSearchHotListRoute) {"),
+        ('} else if (url.includes("/system_service/config")) {', "} else if (isSystemConfigRoute) {"),
+        ('} else if (url.includes("/note/widgets")) {', "} else if (isNoteWidgetsRoute) {"),
+        ('} else if (url.includes("/user/followings/followfeed")) {', "} else if (isFollowingsFeedRoute) {"),
+        ('} else if (url.includes("/note/videofeed")) {', "} else if (isVideoFeedRoute) {"),
+        ('if (url.includes("/v3/")) {', "if (isVideoFeedV3Route) {"),
+        ('} else if (url.includes("/v4/")) {', "} else if (isVideoFeedV4Route) {"),
+        ('} else if (url.includes("/note/video/save")) {', "} else if (isVideoSaveRoute) {"),
+        ('} else if (url.includes("/followfeed") && !url.includes("/user/followings")) {', "} else if (isOtherFollowFeedRoute) {"),
+        ('} else if (url.includes("/search/hint")) {', "} else if (isSearchHintRoute) {"),
+        ('} else if (url.includes("/search/trending")) {', "} else if (isSearchTrendingRoute) {"),
+        ('} else if (url.includes("/recommend/user/follow_recommend")) {', "} else if (isFollowRecommendRoute) {"),
+        ('} else if (url.includes("/homefeed")) {', "} else if (isHomeFeedRoute) {"),
+        ('} else if (url.includes("/search/notes")) {', "} else if (isSearchNotesRoute) {"),
+        ('} else if (url.includes("/note/comment")) {', "} else if (isNoteCommentRoute) {"),
+        ('} else if (url.includes("/interaction/comment/video/download")) {', "} else if (isCommentVideoDownloadRoute) {"),
+    )
+    for old, new in branch_replacements:
+        source = once(source, old, new, "cached route branch")
+    return source
+
 def optimize_source(source, commit="unknown"):
     COMMENT_BRANCH = r"""} else if (url.includes("/note/comment")) {
   const commentData = obj.data;
@@ -1039,9 +1133,12 @@ def optimize_source(source, commit="unknown"):
                              "function Env(", COMMENT_HELPER, "comment helper refresh")
         else:
             raise ValueError("R-Store comment traversal helper anchor missing; refusing upgrade")
-        source = between(source, '} else if (url.includes("/note/comment")) {',
-                         '} else if (url.includes("/interaction/comment/video/download")) {',
-                         COMMENT_BRANCH, "comment branch")
+        if '} else if (url.includes("/note/comment")) {' in source:
+            source = between(source, '} else if (url.includes("/note/comment")) {',
+                             '} else if (url.includes("/interaction/comment/video/download")) {',
+                             COMMENT_BRANCH, "comment branch")
+        elif '} else if (isNoteCommentRoute) {' not in source:
+            raise ValueError("R-Store comment dispatch route anchor missing; refusing upgrade")
         source = apply_live_photo_cache_optimization(source)
         source = optimize_imagefeed_single_traversal(source)
         source = optimize_callback_free_compaction(source)
@@ -1058,6 +1155,7 @@ def optimize_source(source, commit="unknown"):
         source = apply_cache_miss_fast_exit(source)
         source = apply_cache_miss_fast_exit(source)
         source = apply_preparse_route_guard(source)
+        source = optimize_cached_route_dispatch(source)
         return source
     source = once(source, "const url = $request.url;",
                   "const url = $request.url;\n" + HELPERS.strip(), "array helpers")
@@ -1158,6 +1256,7 @@ def optimize_source(source, commit="unknown"):
     source = optimize_callback_free_compaction(source)
     source = apply_cache_miss_fast_exit(source)
     source = apply_preparse_route_guard(source)
+    source = optimize_cached_route_dispatch(source)
     result = MARKER + commit + "\n" + source
     invariants = (
         PRE_PARSE_ROUTE_GUARD_MARKER, "const shouldProcess = isImageFeedRoute ||", "const cacheMiss = !shouldProcess ||",

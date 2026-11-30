@@ -209,7 +209,12 @@
         "// loon-change: Xiaohongshu video-save lazy cache load v1",
         "if (noteId !== \"\") {",
         "if (videoFeedLength > 0) {",
-        "if (noteId !== \"\") {\n    // loon-change: Xiaohongshu video-save lazy cache load v1\n    const videoFeed = JSON.parse($.getdata(\"redBookVideoFeed\"));"
+        "if (noteId !== \"\") {\n    // loon-change: Xiaohongshu video-save lazy cache load v1\n    const videoFeed = JSON.parse($.getdata(\"redBookVideoFeed\"));",
+        "// loon-change: R-Store Xiaohongshu cached route dispatch v1",
+        "// loon-change: R-Store Xiaohongshu cached video-feed version routes v1",
+        "const isSearchBannerRoute = url.includes(\"/search/banner_list\");",
+        "const isVideoFeedV3Route = isVideoFeedRoute && url.includes(\"/v3/\");",
+        "if (isOtherFollowFeedRoute) {"
       ],
       "forbidden": [
         "JSON.stringify(images_list), \"redBookLivePhoto\"",
@@ -224,7 +229,10 @@
         "stack.push([commentFrameTag, subComment, false])",
         "function compactInPlace(",
         "compactInPlace(",
-        "const noteId = saveData?.note_id;\n  const videoFeed = JSON.parse($.getdata(\"redBookVideoFeed\"));"
+        "const noteId = saveData?.note_id;\n  const videoFeed = JSON.parse($.getdata(\"redBookVideoFeed\"));",
+        "} else if (url.includes(\"/search/hot_list\")) {",
+        "} else if (url.includes(\"/note/comment\")) {",
+        "} else if (url.includes(\"/followfeed\") && !url.includes(\"/user/followings\")) {"
       ]
     },
     {
