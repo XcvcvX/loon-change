@@ -176,6 +176,9 @@
     {
       "path": "scripts/xiaohongshu/xiaohongshu-rstore.js",
       "required": [
+        "// loon-change: R-Store Xiaohongshu pre-parse supported-route guard v1",
+        "const shouldProcess = isImageFeedRoute ||",
+        "const cacheMiss = !shouldProcess ||",
         "// loon-change: R-Store Xiaohongshu hot-path optimization v1;",
         "// loon-change: Xiaohongshu callback-free mode-dispatched compaction v1",
         "function compactXhsInPlace(items, mode, seen)",
