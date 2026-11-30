@@ -81,11 +81,11 @@ class RStoreWeiboOptimizerTests(unittest.TestCase):
         runner = r"""
 const fs=require("fs"),vm=require("vm"),source=fs.readFileSync(process.argv[1],"utf8");
 function run(url,body){
-  let parseCount=0,doneValue;
-  const json={parse(value){parseCount++;return JSON.parse(value);},stringify(value){return JSON.stringify(value);}};
+  let parseCount=0,stringifyCount=0,doneValue;
+  const json={parse(value){parseCount++;return JSON.parse(value);},stringify(value){stringifyCount++;return JSON.stringify(value);}};
   const context={$request:{url},$response:{body},JSON:json,$done(value){doneValue=value;}};
   vm.runInNewContext(source,context,{timeout:5000});
-  return {parseCount,doneValue};
+  return {parseCount,stringifyCount,doneValue};
 }
 const unmatched=run("https://api.weibo.cn/2/unrelated/large_payload",'{"untouched":true}');
 const matched=run("https://api.weibo.cn/2/checkin/show",'{"show":1,"show_time":2}');
@@ -98,8 +98,10 @@ process.stdout.write(JSON.stringify({unmatched,matched}));
         self.assertEqual(completed.returncode, 0, completed.stderr)
         result = json.loads(completed.stdout)
         self.assertEqual(result["unmatched"]["parseCount"], 0)
+        self.assertEqual(result["unmatched"]["stringifyCount"], 0)
         self.assertEqual(result["unmatched"]["doneValue"], {})
         self.assertEqual(result["matched"]["parseCount"], 1)
+        self.assertEqual(result["matched"]["stringifyCount"], 1)
         self.assertEqual(json.loads(result["matched"]["doneValue"]["body"]), {"show": 0, "show_time": 0})
 
     def test_status_extend_menu_compaction_is_idempotent_and_fails_closed(self):
