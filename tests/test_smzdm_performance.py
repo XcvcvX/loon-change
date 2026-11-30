@@ -72,7 +72,7 @@ class SMZDMOptimizerTests(unittest.TestCase):
         script_lines.append(
             "http-response ^https://post.m.smzdm.com/ajax_app/ajax_get_footer_list script-path=%s,tag=SMZDM-9,requires-body=true" % REMOTE
         )
-        fixture = "[Rewrite]\\n" + rewrite_line + "\\n[Script]\\n" + "\\n".join(script_lines) + "\\n[MITM]\\nhostname = smzdm.example\\n"
+        fixture = "[Rewrite]\n" + rewrite_line + "\n[Script]\n" + "\n".join(script_lines) + "\n[MITM]\nhostname = smzdm.example\n"
         migrated = rewrite_plugin(fixture)
         self.assertEqual(migrated.count(LOCAL), ACTIVE_TRIGGERS)
         self.assertNotIn(REMOTE, migrated)
