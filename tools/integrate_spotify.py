@@ -111,7 +111,7 @@ VARINT_MULTIPLIER_MARKER = "// loon-change: Spotify varint base-128 multiplier v
 
 def optimize_spotify_varint_multiplier(source):
     start = source.find("function readVarint(buf, pos) {")
-    end = source.find("\\n}", start)
+    end = source.find("\n}", start)
     if start < 0 or end < 0:
         raise ValueError("Spotify varint helper anchor changed; refusing multiplier optimization")
     end += 2
@@ -134,7 +134,7 @@ def optimize_spotify_varint_multiplier(source):
         raise ValueError("Spotify varint shift-based helper drift; refusing multiplier optimization")
     function = function.replace(
         "  let shift = 0;",
-        "  " + VARINT_MULTIPLIER_MARKER + "\\n  let multiplier = 1;",
+        "  " + VARINT_MULTIPLIER_MARKER + "\n  let multiplier = 1;",
         1,
     )
     function = function.replace(
