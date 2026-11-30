@@ -548,7 +548,7 @@ def optimize_nodefaasv3_profile_cleanup(source):
     # Older local snapshots are migrated by replacing their former myOrder branch.
     if NODEFAAS_SINGLE_PASS_MARKER in source:
         if source.count(NODEFAAS_SINGLE_PASS_MARKER) != 1 or any(token not in source for token in helper_required):
-            raise ValueError("Amap nodefaasv3 single-pass helper drift")
+            raise ValueError("Amap nodefaasv3 single-pass profile cleanup drift")
         if helper_old in source:
             raise ValueError("Amap nodefaasv3 legacy myOrder helper remains")
     else:
