@@ -18,6 +18,7 @@ const vm = require("vm");
 const source = fs.readFileSync("scripts/xiaohongshu/xiaohongshu-v4.js", "utf8");
 const payload = JSON.parse(fs.readFileSync(0, "utf8"));
 const store = new Map(Object.entries(payload.store || {}));
+const storeReadCounts = { redBookVideoFeed: 0 };
 const nativeJSON = JSON;
 const trackedVideoInfo = new Set(payload.videoInfoValues || []);
 const videoInfoParseCounts = Object.create(null);
@@ -50,7 +51,7 @@ const context = {
   // into the GitHub Actions workspace.
   $loon: {},
   $persistentStore: {
-    read(key) { return store.has(key) ? store.get(key) : null; },
+    read(key) { if (key === "redBookVideoFeed") storeReadCounts.redBookVideoFeed++; return store.has(key) ? store.get(key) : null; },
     write(value, key) { store.set(key, value); return true; }
   },
   $request: { url: payload.url },
@@ -170,6 +171,7 @@ const result = {
   done: Boolean(doneResult),
   body: doneResult && typeof doneResult.body === "string" ? JSON.parse(doneResult.body) : null,
   store: Object.fromEntries(store),
+  storeReadCounts,
   feedLengthStats,
   imageAccessStats,
   commentArrayStats,
@@ -642,6 +644,48 @@ process.stdout.write(JSON.stringify(result));
         self.assertNotIn("JSON.parse(child.video_info)", helper)
         self.assertNotIn("JSON.parse(videoInfo)", helper)
 
+
+
+class XiaohongshuV4VideoSaveLazyCacheTests(unittest.TestCase):
+    def test_empty_note_id_skips_persistent_video_cache_read_and_parse(self):
+        result = XiaohongshuV4SinglePassTests().run_script(
+            "https://edith.xiaohongshu.com/api/sns/v10/note/video/save",
+            {"data": {"note_id": "", "disable": True, "msg": "restricted"}},
+            initial_store={"redBookVideoFeed": "not-json"},
+        )
+        self.assertEqual(result["storeReadCounts"]["redBookVideoFeed"], 0)
+        self.assertEqual(result["body"]["data"]["note_id"], "")
+        self.assertEqual(result["body"]["data"]["status"], 2)
+        self.assertNotIn("disable", result["body"]["data"])
+        self.assertNotIn("msg", result["body"]["data"])
+        self.assertNotIn("download_url", result["body"]["data"])
+
+    def test_nonempty_note_id_still_reads_cache_and_adds_matching_download_url(self):
+        cache = [{"id": "note-1", "url": "https://video.example/note-1.mp4"}]
+        result = XiaohongshuV4SinglePassTests().run_script(
+            "https://edith.xiaohongshu.com/api/sns/v10/note/video/save",
+            {"data": {"note_id": "note-1", "disable": True, "msg": "restricted"}},
+            initial_store={"redBookVideoFeed": json.dumps(cache)},
+        )
+        self.assertEqual(result["storeReadCounts"]["redBookVideoFeed"], 1)
+        self.assertEqual(result["body"]["data"]["download_url"], "https://video.example/note-1.mp4")
+        self.assertEqual(result["body"]["data"]["status"], 2)
+        self.assertNotIn("disable", result["body"]["data"])
+        self.assertNotIn("msg", result["body"]["data"])
+
+    def test_video_save_lazy_cache_guard_is_present_and_outside_restriction_cleanup(self):
+        source = (ROOT / "scripts/xiaohongshu/xiaohongshu-v4.js").read_text(encoding="utf-8")
+        start = source.index('if (url.includes("/v10/note/video/save")) {')
+        end = source.index("// 关注列表", start)
+        block = source[start:end]
+        marker = "// loon-change: Xiaohongshu v4 video-save lazy cache read v1"
+        guard = 'if (noteId !== "") {'
+        parse = 'const videoFeed = JSON.parse($.getdata("redBookVideoFeed"));'
+        self.assertEqual(block.count(marker), 1)
+        self.assertLess(block.index(guard), block.index(marker))
+        self.assertLess(block.index(marker), block.index(parse))
+        self.assertLess(block.index(parse), block.index("// 解除下载限制"))
+        self.assertEqual(block.count("// 解除下载限制"), 1)
 
 
 if __name__ == "__main__":
