@@ -131,12 +131,13 @@ process.stdout.write(NativeJSON.stringify({
     def test_story_and_pgc_hot_loops_use_scalar_membership(self):
         source = SOURCE.read_text(encoding="utf-8")
         self.assertIn("// loon-change: Bilibili hot-loop scalar membership v1", source)
-        story = source.split('url.includes("/feed/index/story")', 1)[1].split('url.includes("/search/square")', 1)[0]
+        dispatch = source.split("// loon-change: Bilibili hot-loop scalar membership v1", 1)[1]
+        story = dispatch.split('url.includes("/feed/index/story")', 1)[1].split('url.includes("/search/square")', 1)[0]
         self.assertIn('cardGoto === "vertical_ad_av"', story)
         self.assertIn('cardGoto === "vertical_live"', story)
         self.assertIn('cardGoto === "vertical_pgc"', story)
         self.assertNotIn('["vertical_ad_av", "vertical_live", "vertical_pgc"]', story)
-        pgc = source.split('url.includes("/pgc/page/")', 1)[1].split('url.includes("/index/getInfoByRoom")', 1)[0]
+        pgc = dispatch.split('url.includes("/pgc/page/")', 1)[1].split('url.includes("/index/getInfoByRoom")', 1)[0]
         for module_id in (241, 1283, 1284, 1441):
             self.assertIn(f"i?.module_id === {module_id}", pgc)
         self.assertNotIn("[241, 1283, 1284, 1441]", pgc)
