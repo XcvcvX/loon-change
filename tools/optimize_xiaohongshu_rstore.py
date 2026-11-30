@@ -941,7 +941,22 @@ def apply_preparse_route_guard(source):
             "const shouldProcess = isImageFeedRoute ||",
             "const cacheMiss = !shouldProcess ||",
             'url.includes("/interaction/comment/video/download")',
+            'url.includes("/note/imagefeed")',
+            'url.includes("/note/feed")',
+            'url.includes("/search/banner_list")',
+            'url.includes("/search/hot_list")',
+            'url.includes("/system_service/config")',
+            'url.includes("/note/widgets")',
+            'url.includes("/user/followings/followfeed")',
+            'url.includes("/note/videofeed")',
+            'url.includes("/note/video/save")',
+            'url.includes("/followfeed")',
+            'url.includes("/search/hint")',
+            'url.includes("/search/trending")',
             'url.includes("/recommend/user/follow_recommend")',
+            'url.includes("/homefeed")',
+            'url.includes("/search/notes")',
+            'url.includes("/note/comment")',
         )
         if source.count(PRE_PARSE_ROUTE_GUARD_MARKER) != 1 or any(token not in source for token in required):
             raise ValueError("R-Store Xiaohongshu pre-parse route guard marker/structure drift")
