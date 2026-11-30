@@ -1053,7 +1053,7 @@ def optimize_source(source, commit="unknown"):
         if "__loonSource32" not in source or not any(signature in source for signature in ("compactWeiboInPlace(items, mode)", "compactWeiboInPlace(items, mode, knownLength")):
             raise ValueError("marked Weibo script is incomplete")
         optimized = optimize_comment_status_page_info_cache(optimize_vote_info_nested_reference_cache(optimize_shared_feed_cleanup_cache(optimize_is_ad_property_cache(optimize_profile_timeline_property_cache(optimize_search_timeline_nested_reference_cache(optimize_flowlist_asyn_nested_reference_cache(optimize_hot_timeline_data_cache(optimize_following_timeline_data_cache(optimize_comment_array_reference_cache(optimize_profile_timeline_data_cache(optimize_comment_decoration_single_read(optimize_remove_avatar_property_cache(optimize_comment_user_reference_cache(optimize_comment_data_reference_cache(optimize_root_comment_user_cache(optimize_topic_group_nested_data_cache(optimize_topic_group_in_place(optimize_page_filter_cached_itemid(optimize_scalar_membership(add_lazy_serialization_guard(source))))))))))))))))) ))))
-        return optimize_hot_loop_substring_checks(optimize_preparse_route_guard(optimize_status_extend_menu_compaction(optimize_cardlist_mblog_reference_cache(optimize_page_route_array_reference_cache(optimize_cardlist_array_reference_length_cache(optimize_callback_free_compaction(optimize_profile_statuses_tab_array_cache(optimize_profile_me_array_cache(optimize_reply_comment_noop_compaction(optimize_comment_array_length_cache(optimized)))))))))))
+        return optimize_cached_route_dispatch(optimize_hot_loop_substring_checks(optimize_preparse_route_guard(optimize_status_extend_menu_compaction(optimize_cardlist_mblog_reference_cache(optimize_page_route_array_reference_cache(optimize_cardlist_array_reference_length_cache(optimize_callback_free_compaction(optimize_profile_statuses_tab_array_cache(optimize_profile_me_array_cache(optimize_reply_comment_noop_compaction(optimize_comment_array_length_cache(optimized))))))))))))
     source = source.replace("const url = $request.url;", "const url = $request.url;\n" + GUARD_DECLARATION + "\n\n" + HELPER, 1)
     if source.count(HELPER) != 1:
         raise ValueError("Weibo helper insertion failed")
@@ -1066,7 +1066,7 @@ def optimize_source(source, commit="unknown"):
     if sorted(remaining) != ["newActions", "newII"]:
         raise ValueError("unexpected remaining Weibo temporary arrays: " + repr(remaining))
     optimized = optimize_comment_status_page_info_cache(optimize_vote_info_nested_reference_cache(optimize_shared_feed_cleanup_cache(optimize_is_ad_property_cache(optimize_profile_timeline_property_cache(optimize_search_timeline_nested_reference_cache(optimize_flowlist_asyn_nested_reference_cache(optimize_hot_timeline_data_cache(optimize_following_timeline_data_cache(optimize_comment_array_reference_cache(optimize_profile_timeline_data_cache(optimize_comment_decoration_single_read(optimize_remove_avatar_property_cache(optimize_comment_user_reference_cache(optimize_comment_data_reference_cache(optimize_root_comment_user_cache(optimize_topic_group_nested_data_cache(optimize_topic_group_in_place(optimize_page_filter_cached_itemid(optimize_scalar_membership(add_lazy_serialization_guard(MARKER + commit + "\n" + source))))))))))))))))) ))))
-    return optimize_hot_loop_substring_checks(optimize_preparse_route_guard(optimize_status_extend_menu_compaction(optimize_cardlist_mblog_reference_cache(optimize_page_route_array_reference_cache(optimize_cardlist_array_reference_length_cache(optimize_callback_free_compaction(optimize_profile_statuses_tab_array_cache(optimize_profile_me_array_cache(optimize_reply_comment_noop_compaction(optimize_comment_array_length_cache(optimized)))))))))))
+    return optimize_cached_route_dispatch(optimize_hot_loop_substring_checks(optimize_preparse_route_guard(optimize_status_extend_menu_compaction(optimize_cardlist_mblog_reference_cache(optimize_page_route_array_reference_cache(optimize_cardlist_array_reference_length_cache(optimize_callback_free_compaction(optimize_profile_statuses_tab_array_cache(optimize_profile_me_array_cache(optimize_reply_comment_noop_compaction(optimize_comment_array_length_cache(optimized))))))))))))
 
 SCALAR_MEMBERSHIP_MARKER = "// loon-change: Weibo hot-loop scalar membership v1"
 SCALAR_MEMBERSHIP_REWRITES = [
@@ -2766,6 +2766,84 @@ def optimize_status_extend_menu_compaction(source):
         raise ValueError("Weibo status-extend menu-compaction postcondition failed")
     return source[:left] + block + source[right:]
 
+
+
+CACHED_ROUTE_DISPATCH_MARKER = "// loon-change: Weibo cached route dispatch v1"
+CACHED_ROUTE_CONDITIONS = (
+    ("url.includes(\"/interface/sdk/sdkad.php\")", "sdkad"),
+    ("url.includes(\"/2/cardlist\")", "cardlist"),
+    ("url.includes(\"/2/checkin/show\")", "checkin"),
+    ("url.includes(\"/2/client/publisher_list\")", "publisherList"),
+    ("url.includes(\"/2/comments/build_comments\")", "comments"),
+    ("url.includes(\"/2/container/asyn\")", "containerAsyn"),
+    ("url.includes(\"/2/direct_messages/user_list\")", "directMessages"),
+    ("url.includes(\"/2/flowlist\")", "flowlist"),
+    ("url.includes(\"/2/flowpage\")", "flowpage"),
+    ("url.includes(\"/2/groups/allgroups/v2\")", "groups"),
+    ("url.includes(\"/2/messageflow/notice\")", "messageNotice"),
+    ("url.includes(\"/2/page\")", "page"),
+    ("url.includes(\"/2/profile/container_timeline\")", "profileTimeline"),
+    ("url.includes(\"/2/profile/dealatt\") || url.includes(\"/2/friendships/\")", "profileDealFriends"),
+    ("url.includes(\"/2/profile/me\")", "profileMe"),
+    ("url.includes(\"/2/profile/statuses/tab\")", "profileStatusesTab"),
+    ("url.includes(\"/2/profile/userinfo\")", "profileUserinfo"),
+    ("url.includes(\"/2/push/active\")", "pushActive"),
+    ("url.includes(\"/2/search/\")", "search"),
+    ("url.includes(\"container_timeline\")", "searchTimeline"),
+    ("url.includes(\"finder\")", "finder"),
+    ("url.includes(\"/2/searchall\")", "searchAll"),
+    ("url.includes(\"/2/statuses/container_timeline_hot\") || url.includes(\"/2/statuses/unread_hot_timeline\")", "hotTimeline"),
+    ("url.includes(\"/2/statuses/container_timeline?\") || url.includes(\"/2/statuses/container_timeline_unread\")", "homeTimeline"),
+    ("url.includes(\"/2/statuses/container_timeline_topic\")", "topicTimeline"),
+    ("url.includes(\"/2/statuses/extend\")", "statusExtend"),
+    ("url.includes(\"/2/statuses/show\")", "statusShow"),
+    ("url.includes(\"/2/video/tiny_stream_video_list\")", "tinyVideo"),
+    ("url.includes(\"/2/!/huati/discovery_home_bottom_channels\")", "huatiChannels"),
+    ("url.includes(\"/aj/appicon/list\")", "appicon"),
+    ("url.includes(\"/v1/ad/preload\") || url.includes(\"/v2/ad/preload\")", "adPreload"),
+    ("url.includes(\"/wbapplua/wbpullad.lua\") || url.includes(\"/preload/get_ad\")", "cachedAd"),
+)
+
+
+def optimize_cached_route_dispatch(source):
+    """Classify supported Weibo URLs once and reuse the result for dispatch."""
+    marker = CACHED_ROUTE_DISPATCH_MARKER
+    if marker in source:
+        if source.count(marker) != 1 or 'const shouldProcess = route !== "";' not in source:
+            raise ValueError("Weibo cached-route marker/guard drift")
+        for _, route_name in CACHED_ROUTE_CONDITIONS:
+            if source.count('route === "' + route_name + '"') != 1:
+                raise ValueError("Weibo cached-route dispatch drift: " + route_name)
+        dispatch_start = source.index("let obj = JSON.parse(body);")
+        dispatch_end = source.index("$done(modified ? {body: JSON.stringify(obj)} : {});", dispatch_start)
+        if "url.includes(" in source[dispatch_start:dispatch_end]:
+            raise ValueError("Weibo dispatch still rescans URL")
+        return source
+    guard_start = source.find("const shouldProcess = ")
+    guard_end = source.find("\nif (!shouldProcess)", guard_start)
+    if guard_start < 0 or guard_end < 0:
+        raise ValueError("Weibo cached-route guard anchors missing")
+    route_lines = [marker, "const route ="]
+    for index, (condition, route_name) in enumerate(CACHED_ROUTE_CONDITIONS):
+        suffix = " :" if index < len(CACHED_ROUTE_CONDITIONS) - 1 else ' : ""'
+        route_lines.append("  " + condition + ' ? "' + route_name + '"' + suffix)
+    route_lines.append('const shouldProcess = route !== "";')
+    source = source[:guard_start] + "\n".join(route_lines) + source[guard_end:]
+    splash_old = 'if (url.includes("/interface/sdk/sdkad.php")) {'
+    if source.count(splash_old) != 1:
+        raise ValueError("Weibo splash route anchor drift")
+    source = source.replace(splash_old, 'if (route === "sdkad") {', 1)
+    dispatch_start = source.find("let obj = JSON.parse(body);")
+    dispatch_end = source.find("$done(modified ? {body: JSON.stringify(obj)} : {});", dispatch_start)
+    if dispatch_start < 0 or dispatch_end < 0:
+        raise ValueError("Weibo dispatch boundaries missing")
+    block = source[dispatch_start:dispatch_end]
+    for condition, route_name in CACHED_ROUTE_CONDITIONS[1:]:
+        if block.count(condition) != 1:
+            raise ValueError("Weibo route condition drift: " + route_name)
+        block = block.replace(condition, 'route === "' + route_name + '"', 1)
+    source = source[:dispatch_start] + block + source[dispatch_end:]
+    return optimize_cached_route_dispatch(source))
 
 if __name__ == "__main__":
     main()
