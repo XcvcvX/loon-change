@@ -202,7 +202,11 @@
         "const commentFrameTag = {};",
         "stack.push(comment, commentFrameTag, true)",
         "stack.push(subComment, commentFrameTag, false)",
-        "if (isCommentFrame && key === \"pictures\") continue;"
+        "if (isCommentFrame && key === \"pictures\") continue;",
+        "// loon-change: Xiaohongshu video-save lazy cache load v1",
+        "if (noteId !== \"\") {",
+        "if (videoFeedLength > 0) {",
+        "if (noteId !== \"\") {\n    // loon-change: Xiaohongshu video-save lazy cache load v1\n    const videoFeed = JSON.parse($.getdata(\"redBookVideoFeed\"));"
       ],
       "forbidden": [
         "JSON.stringify(images_list), \"redBookLivePhoto\"",
@@ -216,7 +220,8 @@
         "stack.push([commentFrameTag, comment, true])",
         "stack.push([commentFrameTag, subComment, false])",
         "function compactInPlace(",
-        "compactInPlace("
+        "compactInPlace(",
+        "const noteId = saveData?.note_id;\n  const videoFeed = JSON.parse($.getdata(\"redBookVideoFeed\"));"
       ]
     },
     {
