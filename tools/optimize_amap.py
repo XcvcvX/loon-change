@@ -2,6 +2,7 @@
 # -*- coding: utf-8 -*-
 """Generate a guarded, in-place local Amap R-Store response handler."""
 import argparse
+import json
 import re
 from pathlib import Path
 
@@ -987,7 +988,7 @@ def optimize_cached_route_dispatch(source):
     source = pattern.sub(lambda match: names[match.group(1)], source)
     declarations = [ROUTE_CACHE_MARKER]
     declarations.extend(
-        "const %s = url.includes(%r);" % (names[path], path)
+        "const %s = url.includes(%s);" % (names[path], json.dumps(path))
         for path in paths
     )
     source = source.replace(guard, "\n".join(declarations) + "\n" + guard, 1)
