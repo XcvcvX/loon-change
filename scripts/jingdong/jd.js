@@ -141,8 +141,11 @@ https://raw.githubusercontent.com/zirawell/R-Store/main/Rule/Surge/Adblock/App/J
     }
   }
 
+  // loon-change: Jingdong clear-array property single-read cache v1
   function clearArrayIfNeeded(target, key) {
-    if (target && Array.isArray(target[key]) && target[key].length > 0) {
+    if (!target) return;
+    const current = target[key];
+    if (Array.isArray(current) && current.length > 0) {
       target[key] = [];
       modified = true;
     }
