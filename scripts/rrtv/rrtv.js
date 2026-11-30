@@ -29,18 +29,20 @@ function createLoonRuntime(name) {
   };
 }
 
-function compactInPlace(items, keep) {
+// loon-change: RRTV homepage callback-free section compaction v1
+function compactRrtvHomeSections(sections) {
   let write = 0;
-  const length = items.length;
+  const length = sections.length;
   for (let read = 0; read < length; read++) {
-    const item = items[read];
-    if (keep(item)) {
-      if (write !== read) items[write] = item;
+    const section = sections[read];
+    const sectionType = section.sectionType;
+    if (sectionType !== "AD" && sectionType !== "SINGLE_IMAGE" && sectionType !== "SHORT_VIDEO") {
+      if (write !== read) sections[write] = section;
       write++;
     }
   }
   if (write === length) return false;
-  items.length = write;
+  sections.length = write;
   return true;
 }
 
@@ -77,11 +79,7 @@ const rrtv_watch_v4 = /.*\/watch\/v4/;
         try {
           let obj = JSON.parse(magicJS.response.body);
           //delete obj.data.bannerTop;
-          const sectionsChanged = compactInPlace(obj.data.sections, section =>
-            section.sectionType !== "AD" &&
-            section.sectionType !== "SINGLE_IMAGE" &&
-            section.sectionType !== "SHORT_VIDEO"
-          );
+          const sectionsChanged = compactRrtvHomeSections(obj.data.sections);
           if (sectionsChanged) body = JSON.stringify(obj);
         } catch (err) {
           magicJS.logError(`首页去广告出现异常：${err}`);
@@ -197,8 +195,12 @@ const rrtv_watch_v4 = /.*\/watch\/v4/;
       case rrtv_ad_getall.test(magicJS.request.url):
         try {
           let obj = JSON.parse(magicJS.response.body);
-          if (obj.data.adList.length !== 0) {
-            obj.data.adList = [];
+          // loon-change: RRTV ad-list in-place clearing v1
+          const adList = obj.data.adList;
+          const adListLength = adList.length;
+          if (adListLength !== 0) {
+            if (Array.isArray(adList)) adList.length = 0;
+            else obj.data.adList = [];
             body = JSON.stringify(obj);
           }
         } catch (err) {
