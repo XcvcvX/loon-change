@@ -214,6 +214,10 @@ process.stdout.write(nativeJSON.stringify({
 class MeituanSourceInvariantTests(unittest.TestCase):
     def test_hot_paths_avoid_replacement_arrays_and_callback_array_methods(self):
         source = SCRIPT.read_text(encoding="utf-8")
+        route_start = source.index("const route =")
+        dispatch_start = source.index("let changed = false;", route_start)
+        self.assertNotIn(".test(url)", source[dispatch_start:])
+        self.assertIn("// loon-change: Meituan cached route dispatch v1", source)
         self.assertIn("// loon-change: Meituan allocation-light response cleanup v1", source)
         self.assertNotIn(".filter(", source)
         self.assertNotIn(".map(", source)
