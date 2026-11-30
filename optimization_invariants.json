@@ -1235,8 +1235,7 @@
         "commitsRsp.livePhotos = deduplicateLivePhotos",
         "videosCache.videos = deduplicateLivePhotos",
         "for (const item of livePhotos) commitsRsp.livePhotos.push(item)",
-        "for (const item of commentVideos) videosCache.videos.push(item)",
-        "let obj = JSON.parse(rsp_body);\n\nif (url.includes"
+        "for (const item of commentVideos) videosCache.videos.push(item)"
       ]
     }
   ]
