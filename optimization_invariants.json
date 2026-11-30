@@ -663,7 +663,9 @@
         "compactJdServiceList(serviceList);",
         "function processFloors(floors)",
         "// loon-change: Jingdong single-pass route classification v1",
-        "const route ="
+        "const route =",
+        "// loon-change: Jingdong clear-array property single-read cache v1",
+        "const current = target[key];"
       ],
       "forbidden": [
         ".filter(",
