@@ -75,6 +75,7 @@ const context = {
   __primitiveTraversalPushCalls: 0
 };
 vm.createContext(context);
+vm.runInContext("const nativeIncludes = String.prototype.includes; String.prototype.includes = function(search, position) { if (String(this) === $request.url) __urlIncludesCalls++; return nativeIncludes.call(this, search, position); };", context);
 vm.runInContext("const nativePush = Array.prototype.push; Array.prototype.push = function(value) { __traversalPushCalls++; if (value === null || typeof value !== 'object') __primitiveTraversalPushCalls++; return nativePush.call(this, value); };", context);
 vm.runInContext(source, context, {timeout: 5000});
 const output = doneResult && typeof doneResult.body === "string"
