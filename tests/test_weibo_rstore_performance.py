@@ -5,7 +5,7 @@ import subprocess
 import unittest
 from pathlib import Path
 
-from optimize_weibo_rstore import LOCAL, REMOTE, MARKER, LAZY_MARKER, GUARD_DECLARATION, HELPER, LEGACY_HELPER, optimize_source, rewrite_plugin, optimize_page_filter_cached_itemid, TOPIC_GROUP_MARKER, optimize_topic_group_in_place, COMMENT_DATA_CACHE_MARKER, COMMENT_DATA_CACHE_OLD, COMMENT_DATA_CACHE_NEW, optimize_comment_data_reference_cache, REMOVE_AVATAR_USER_CACHE_MARKER, COMMENT_USER_CACHE_MARKER, COMMENT_USER_CACHE_OLD, COMMENT_USER_CACHE_NEW, optimize_comment_user_reference_cache, TOPIC_GROUP_NESTED_DATA_MARKER, optimize_topic_group_nested_data_cache, ROOT_COMMENT_USER_CACHE_MARKER, optimize_root_comment_user_cache, REMOVE_AVATAR_PROPERTY_CACHE_MARKER, REMOVE_AVATAR_HELPER_NEW, optimize_remove_avatar_property_cache, COMMENT_DECORATION_SINGLE_READ_MARKER, ROOT_COMMENT_DECORATION_SINGLE_READ_MARKER, REPLY_DECORATION_SINGLE_READ_MARKER, ROOT_COMMENT_BUBBLE_SINGLE_READ_MARKER, optimize_comment_decoration_single_read, COMMENT_ARRAY_REFERENCE_CACHE_MARKER, optimize_comment_array_reference_cache, FOLLOWING_TIMELINE_DATA_CACHE_MARKER, optimize_following_timeline_data_cache, HOT_TIMELINE_DATA_CACHE_MARKER, optimize_hot_timeline_data_cache, FLOWLIST_ASYN_REFERENCE_CACHE_MARKER, optimize_flowlist_asyn_nested_reference_cache, SEARCH_TIMELINE_REFERENCE_CACHE_MARKER, optimize_search_timeline_nested_reference_cache, PROFILE_TIMELINE_PROPERTY_CACHE_MARKER, optimize_profile_timeline_property_cache, IS_AD_PROPERTY_CACHE_MARKER, optimize_is_ad_property_cache, REMOVE_FEED_AD_CACHE_MARKER, optimize_shared_feed_cleanup_cache, VOTE_INFO_NESTED_REFERENCE_CACHE_MARKER, optimize_vote_info_nested_reference_cache, CARDLIST_ARRAY_CACHE_MARKER, optimize_cardlist_array_reference_length_cache, CARDLIST_MBLOG_REFERENCE_CACHE_MARKER, optimize_cardlist_mblog_reference_cache, PAGE_ROUTE_ARRAY_CACHE_MARKER, optimize_page_route_array_reference_cache, STATUS_EXTEND_MENU_COMPACTION_MARKER, optimize_status_extend_menu_compaction
+from optimize_weibo_rstore import LOCAL, REMOTE, MARKER, LAZY_MARKER, GUARD_DECLARATION, HELPER, LEGACY_HELPER, optimize_source, HOT_LOOP_SUBSTRING_MARKER, optimize_hot_loop_substring_checks, rewrite_plugin, optimize_page_filter_cached_itemid, TOPIC_GROUP_MARKER, optimize_topic_group_in_place, COMMENT_DATA_CACHE_MARKER, COMMENT_DATA_CACHE_OLD, COMMENT_DATA_CACHE_NEW, optimize_comment_data_reference_cache, REMOVE_AVATAR_USER_CACHE_MARKER, COMMENT_USER_CACHE_MARKER, COMMENT_USER_CACHE_OLD, COMMENT_USER_CACHE_NEW, optimize_comment_user_reference_cache, TOPIC_GROUP_NESTED_DATA_MARKER, optimize_topic_group_nested_data_cache, ROOT_COMMENT_USER_CACHE_MARKER, optimize_root_comment_user_cache, REMOVE_AVATAR_PROPERTY_CACHE_MARKER, REMOVE_AVATAR_HELPER_NEW, optimize_remove_avatar_property_cache, COMMENT_DECORATION_SINGLE_READ_MARKER, ROOT_COMMENT_DECORATION_SINGLE_READ_MARKER, REPLY_DECORATION_SINGLE_READ_MARKER, ROOT_COMMENT_BUBBLE_SINGLE_READ_MARKER, optimize_comment_decoration_single_read, COMMENT_ARRAY_REFERENCE_CACHE_MARKER, optimize_comment_array_reference_cache, FOLLOWING_TIMELINE_DATA_CACHE_MARKER, optimize_following_timeline_data_cache, HOT_TIMELINE_DATA_CACHE_MARKER, optimize_hot_timeline_data_cache, FLOWLIST_ASYN_REFERENCE_CACHE_MARKER, optimize_flowlist_asyn_nested_reference_cache, SEARCH_TIMELINE_REFERENCE_CACHE_MARKER, optimize_search_timeline_nested_reference_cache, PROFILE_TIMELINE_PROPERTY_CACHE_MARKER, optimize_profile_timeline_property_cache, IS_AD_PROPERTY_CACHE_MARKER, optimize_is_ad_property_cache, REMOVE_FEED_AD_CACHE_MARKER, optimize_shared_feed_cleanup_cache, VOTE_INFO_NESTED_REFERENCE_CACHE_MARKER, optimize_vote_info_nested_reference_cache, CARDLIST_ARRAY_CACHE_MARKER, optimize_cardlist_array_reference_length_cache, CARDLIST_MBLOG_REFERENCE_CACHE_MARKER, optimize_cardlist_mblog_reference_cache, PAGE_ROUTE_ARRAY_CACHE_MARKER, optimize_page_route_array_reference_cache, STATUS_EXTEND_MENU_COMPACTION_MARKER, optimize_status_extend_menu_compaction
 
 ROOT = Path(__file__).resolve().parent
 SCRIPT = ROOT.parent / "scripts/weibo/weibo-rstore.js"
@@ -13,6 +13,29 @@ NODE = shutil.which("node")
 
 
 class RStoreWeiboOptimizerTests(unittest.TestCase):
+
+    def test_hot_loop_literal_substring_checks_are_allocation_free_and_idempotent(self):
+        source = "\\n".join([
+            '/infeed_may_interest_in/.test(itemId)',
+            '        if (itemId?.includes("infeed_may_interest_in"))',
+            '/_selfrecomm/.test(flowId)',
+            '/_chaohua/.test(flowId)',
+            '/_img_search_stick/.test(i?.data?.pic)',
+            '/reward_/.test(item?.identifier)',
+            '/reward_/.test(item?.identifier)',
+        ])
+        optimized = optimize_hot_loop_substring_checks(source)
+        self.assertEqual(optimized.count(HOT_LOOP_SUBSTRING_MARKER), 1)
+        self.assertIn('itemId?.includes("infeed_may_interest_in")', optimized)
+        self.assertIn('flowId?.includes("_selfrecomm")', optimized)
+        self.assertIn('flowId?.includes("_chaohua")', optimized)
+        self.assertIn('i?.data?.pic?.includes("_img_search_stick")', optimized)
+        self.assertEqual(optimized.count('item?.identifier?.includes("reward_")'), 2)
+        self.assertEqual(optimize_hot_loop_substring_checks(optimized), optimized)
+        with self.assertRaises(ValueError):
+            optimize_hot_loop_substring_checks('/reward_/.test(item?.identifier)')
+
+
     def test_vote_info_nested_reference_cache_is_idempotent_and_fails_closed(self):
         source = """function removeVoteInfo(item) {
   if (item?.page_info?.media_info?.vote_info) {

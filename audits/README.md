@@ -163,3 +163,5 @@
 - [2026-11-26 冗余文件审计](redundancy-audit-2026-11-26.md)：记录审计范围、引用核验、保留理由与孤立脚本清理结果。
 - [phase11 batch33 SMZDM shadowed footer script trigger removal](phase11-batch33-smzdm-shadowed-footer-trigger-removal.md)
 - [phase11 batch34 Pinduoduo duplicate mrk matcher removal](phase11-batch34-pinduoduo-duplicate-mrk-matcher-removal.md)
+
+- [phase11 Weibo hot-loop literal substring checks](phase11-weibo-hot-loop-literal-substring-checks.md)
