@@ -342,15 +342,22 @@ function renameField(buf, depth, start, end, kind) {
       return replaceRange(buf, start, end, fieldStart, pos, replacement);
     }
 
-    if (depth < MAX_DEPTH) {
-      let inner = null;
-      try {
-        inner = renameField(buf, depth + 1, payloadStart, payloadEnd, kind);
-      } catch (e) {
-        // Non-message strings/bytes are expected; preserve the original payload.
-      }
-      if (inner) {
-        return replaceRange(buf, start, end, fieldStart, pos, wrap(no, inner));
+    if (depth < MAX_DEPTH && payloadStart < payloadEnd) {
+      // loon-change: Spotify nested protobuf message-start preflight v1
+      // Valid protobuf messages cannot start with field number 0 or group wire types.
+      // Skip obvious non-message payloads before the recursive scanner can throw.
+      const firstByte = buf[payloadStart];
+      const firstWire = firstByte & 7;
+      if (firstByte !== 0 && firstWire !== 3 && firstWire !== 4 && firstWire !== 6 && firstWire !== 7) {
+        let inner = null;
+        try {
+          inner = renameField(buf, depth + 1, payloadStart, payloadEnd, kind);
+        } catch (e) {
+          // Non-message strings/bytes are expected; preserve the original payload.
+        }
+        if (inner) {
+          return replaceRange(buf, start, end, fieldStart, pos, wrap(no, inner));
+        }
       }
     }
   }
@@ -460,6 +467,7 @@ def optimize_spotify_nested_script(source, kind):
                 or "function hasTargetField(buf, depth, start, end)" in source
                 or "preflight v1" in source
                 or "function renameField(buf, depth, start, end, kind)" not in source
+                or "// loon-change: Spotify nested protobuf message-start preflight v1" not in source
                 or "function replaceRange(buf, start, end, fieldStart, fieldEnd, replacement)" not in source
                 or "function parseFields(" in source
                 or "function concat(parts)" in source
