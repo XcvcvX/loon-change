@@ -132,6 +132,7 @@
 - [phase11 batch39 RRTV callback-free home compaction and in-place ad-list clearing](phase11-batch39-rrtv-callback-free-home-adlist-clear.md)
 - [phase11 batch40 Xiaohongshu R-Store video-save lazy cache loading](phase11-batch40-xiaohongshu-rstore-video-save-lazy-cache-load.md)
 - [phase11 batch41 Xiaohongshu v4 video-save lazy cache read](phase11-batch41-xiaohongshu-v4-video-save-lazy-cache-read.md)
+- [phase11 batch42 Xiaohongshu v4 comment cache unique append](phase11-batch42-xiaohongshu-v4-comment-cache-unique-append.md)
 
 ## 其他专项审计
 

@@ -646,6 +646,59 @@ process.stdout.write(JSON.stringify(result));
 
 
 
+    def test_comment_cache_merges_only_new_video_ids_without_append_then_compact(self):
+        video_info = json.dumps({"stream": {"h265": [{
+            "master_url": "https://video.example/new.mp4",
+            "width": 1080, "height": 1920, "video_bitrate": 1000,
+        }], "h264": []}})
+        photo_cache = {
+            "noteId": "note-1",
+            "livePhotos": [
+                {"videId": "duplicate-photo", "videoUrl": "old-photo-url"},
+            ],
+        }
+        video_cache = {
+            "noteId": "note-1",
+            "videos": [
+                {"videId": "duplicate-video", "videoUrl": "old-video-url"},
+            ],
+        }
+        result = self.run_script(
+            "https://edith.xiaohongshu.com/api/sns/v5/note/comment/list?note_id=note-1",
+            {"data": {"comments": [{
+                "id": "comment-1", "note_id": "note-1",
+                "pictures": [
+                    {"video_id": "duplicate-photo", "video_info": video_info},
+                    {"video_id": "new-photo", "video_info": video_info},
+                ],
+                "videos": [
+                    {"video_id": "duplicate-video", "video_info": video_info},
+                    {"video_id": "new-video", "video_info": video_info},
+                ],
+            }]}},
+            initial_store={
+                "fmz200.xiaohongshu.comments.rsp": json.dumps(photo_cache),
+                "fmz200.xiaohongshu.comments.videos.rsp": json.dumps(video_cache),
+            },
+        )
+        stored_photos = json.loads(result["store"]["fmz200.xiaohongshu.comments.rsp"])["livePhotos"]
+        stored_videos = json.loads(result["store"]["fmz200.xiaohongshu.comments.videos.rsp"])["videos"]
+        self.assertEqual([item["videId"] for item in stored_photos], ["duplicate-photo", "new-photo"])
+        self.assertEqual([item["videoUrl"] for item in stored_photos], ["old-photo-url", "https://video.example/new.mp4"])
+        self.assertEqual([item["videId"] for item in stored_videos], ["duplicate-video", "new-video"])
+        self.assertEqual([item["videoUrl"] for item in stored_videos], ["old-video-url", "https://video.example/new.mp4"])
+
+    def test_comment_cache_merge_uses_single_pass_append_without_compaction_helper(self):
+        source = (ROOT / "scripts/xiaohongshu/xiaohongshu-v4.js").read_text(encoding="utf-8")
+        self.assertIn("function appendUniqueByVideoId(existing, incoming)", source)
+        self.assertIn("const seen = new Set();", source)
+        self.assertIn("appendUniqueByVideoId(commitsRsp.livePhotos, livePhotos)", source)
+        self.assertIn("appendUniqueByVideoId(videosCache.videos, commentVideos)", source)
+        self.assertNotIn("function deduplicateLivePhotos(", source)
+        self.assertNotIn("commitsRsp.livePhotos = deduplicateLivePhotos", source)
+        self.assertNotIn("videosCache.videos = deduplicateLivePhotos", source)
+
+
 class XiaohongshuV4VideoSaveLazyCacheTests(unittest.TestCase):
     def test_empty_note_id_skips_persistent_video_cache_read_and_parse(self):
         result = XiaohongshuV4SinglePassTests().run_script(
