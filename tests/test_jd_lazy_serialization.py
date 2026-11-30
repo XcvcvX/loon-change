@@ -18,16 +18,29 @@ class JingdongLazySerializationTests(unittest.TestCase):
         self.assertEqual(plugin.count("script-path=" + LOCAL), 1)
         self.assertNotIn("script-path=" + REMOTE, plugin)
 
-    def run_script(self, url, body, argument=None):
+    def run_script(self, url, body, argument=None, track_array_property=False):
         runner = r"""
 const fs = require("fs");
 const vm = require("vm");
 const payload = JSON.parse(fs.readFileSync(0, "utf8"));
 const source = fs.readFileSync(process.argv[1], "utf8");
 let doneResult, parseCalls = 0, stringifyCalls = 0, routeIncludes = 0;
+let propertyReads = 0, propertyWrites = 0;
 const nativeJSON = JSON;
 const trackedJSON = {
-  parse(value) { parseCalls++; return nativeJSON.parse(value); },
+  parse(value) {
+    parseCalls++;
+    const parsed = nativeJSON.parse(value);
+    if (payload.trackArrayProperty) {
+      let current = parsed.webViewFloorList;
+      Object.defineProperty(parsed, "webViewFloorList", {
+        configurable: true,
+        get() { propertyReads++; return current; },
+        set(value) { propertyWrites++; current = value; }
+      });
+    }
+    return parsed;
+  },
   stringify(value) { stringifyCalls++; return nativeJSON.stringify(value); }
 };
 vm.runInNewContext(source, {
@@ -40,15 +53,26 @@ vm.runInNewContext(source, {
 const output = doneResult && typeof doneResult.body === "string"
   ? nativeJSON.parse(doneResult.body) : null;
 process.stdout.write(nativeJSON.stringify({
-  done: doneResult || null, body: output, parseCalls, stringifyCalls, routeIncludes
+  done: doneResult || null, body: output, parseCalls, stringifyCalls, routeIncludes,
+  propertyReads, propertyWrites
 }));
 """
         completed = subprocess.run(
             [NODE, "-e", runner, str(ROOT / "scripts/jingdong/jd.js")],
-            input=json.dumps({"url": url, "body": body, "argument": argument}),
+            input=json.dumps({"url": url, "body": body, "argument": argument, "trackArrayProperty": track_array_property}),
             capture_output=True, text=True, check=True, timeout=10,
         )
         return json.loads(completed.stdout)
+
+    def test_clear_array_helper_reads_dynamic_property_once(self):
+        result = self.run_script(
+            "https://api.m.jd.com/client.action?functionId=welcomeHome",
+            {"webViewFloorList": [1, 2]},
+            track_array_property=True,
+        )
+        self.assertEqual(result["propertyReads"], 2)  # helper once + JSON.stringify once
+        self.assertEqual(result["propertyWrites"], 1)
+        self.assertEqual(result["body"]["webViewFloorList"], [])
 
     def test_route_classification_scans_url_once_and_dispatch_reuses_cached_route(self):
         cases = [
