@@ -19,7 +19,8 @@ def replace_once(source: str, old: str, new: str, label: str) -> str:
 def validate_optimized_source(source: str) -> str:
     required = (
         MARKER,
-        "const isSupportedPath =",
+        "// loon-change: Goofish cached route dispatch v1",
+        "const route =",
         "let hasKeys = false",
         "for (const key in node)",
         "const stack = [splash];",
@@ -31,6 +32,7 @@ def validate_optimized_source(source: str) -> str:
     )
     forbidden = (
         "const supportedPaths = [",
+        "const isSupportedPath =",
         "supportedPaths.some(",
         "Object.keys(node)",
         "Object.keys(current)",
@@ -99,11 +101,65 @@ def optimize_object_only_traversal_stack(source: str) -> str:
     return validate_stack(source)
 
 
+
+ROUTE_DISPATCH_MARKER = "// loon-change: Goofish cached route dispatch v1"
+ROUTE_DISPATCH = (
+    ("/mtop.taobao.idlehome.home.nextfresh", "nextfresh"),
+    ("/mtop.taobao.idle.local.home", "localHome"),
+    ("/mtop.taobao.idle.home.whale.modulet", "whaleModule"),
+    ("/mtop.idle.user.page.my.adapter", "userAdapter"),
+    ("/mtop.taobao.idlehome.home.circle.list", "circleList"),
+    ("/mtop.taobao.idle.local.nearby.itemdetail.enter", "nearbyDetail"),
+    ("/mtop.taobao.idlemtopsearch.search", "search"),
+    ("/mtop.taobao.idle.local.flow.plat.section", "flowSection"),
+)
+
+def optimize_cached_route_dispatch(source: str) -> str:
+    if ROUTE_DISPATCH_MARKER in source:
+        if source.count(ROUTE_DISPATCH_MARKER) != 1:
+            raise ValueError("Goofish cached route marker count drift")
+        for path, name in ROUTE_DISPATCH:
+            if 'url.includes("%s") ? "%s"' % (path, name) not in source:
+                raise ValueError("Goofish cached route classifier drift: " + name)
+            if 'if (url.includes("%s"))' % path in source:
+                raise ValueError("Goofish repeated route dispatch scan remains: " + name)
+            if 'if (route === "%s")' % name not in source:
+                raise ValueError("Goofish cached route dispatch branch missing: " + name)
+        if "const isSupportedPath =" in source or "supportedPaths.some(" in source:
+            raise ValueError("Goofish legacy supported-path guard remains")
+        return source
+
+    old_guard_start = "  const isSupportedPath ="
+    old_guard_end = "  if (!isSupportedPath) return $done({});"
+    if source.count(old_guard_start) != 1 or source.count(old_guard_end) != 1:
+        raise ValueError("Goofish supported-route guard anchor drift")
+    start = source.index(old_guard_start)
+    end = source.index(old_guard_end, start) + len(old_guard_end)
+    classifier = [ROUTE_DISPATCH_MARKER, "  const route ="]
+    for index, (path, name) in enumerate(ROUTE_DISPATCH):
+        prefix = "    " if index == 0 else "    "
+        suffix = " :" if index < len(ROUTE_DISPATCH) - 1 else " :"
+        classifier.append(prefix + 'url.includes("%s") ? "%s"' % (path, name) + suffix)
+    classifier.append('    "";')
+    classifier.append('  if (route === "") return $done({});')
+    source = source[:start] + "\n".join(classifier) + source[end:]
+
+    for path, name in ROUTE_DISPATCH:
+        old = 'if (url.includes("%s")) {' % path
+        new = 'if (route === "%s") {' % name
+        if source.count(old) != 1:
+            raise ValueError("Goofish route dispatch branch anchor drift: " + name)
+        source = source.replace(old, new, 1)
+
+    if source.count(ROUTE_DISPATCH_MARKER) != 1:
+        raise ValueError("Goofish cached route dispatch postcondition failed")
+    return source
+
 def optimize_source(source: str) -> str:
     if MARKER in source:
         if source.count(MARKER) != 1:
             raise ValueError("Goofish optimization marker count drift")
-        return validate_optimized_source(optimize_object_only_traversal_stack(source))
+        return validate_optimized_source(optimize_object_only_traversal_stack(optimize_cached_route_dispatch(source)))
 
     source = replace_once(
         source,
@@ -235,7 +291,7 @@ def optimize_source(source: str) -> str:
         '          templateName !== "idlefish_search_spu_market_publish";',
         "search Set lookup",
     )
-    return validate_optimized_source(optimize_object_only_traversal_stack(MARKER + "\n" + source))
+    return validate_optimized_source(optimize_object_only_traversal_stack(optimize_cached_route_dispatch(MARKER + "\n" + source)))
 
 
 def main() -> None:
