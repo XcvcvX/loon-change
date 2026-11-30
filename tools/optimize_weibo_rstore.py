@@ -995,8 +995,8 @@ def optimize_preparse_route_guard(source):
     if PRE_PARSE_ROUTE_GUARD_MARKER in source:
         if source.count(PRE_PARSE_ROUTE_GUARD_MARKER) != 1 or source.count(PRE_PARSE_ROUTE_GUARD) != 1:
             raise ValueError("Weibo pre-parse route-guard marker/structure drift")
-        guarded_routes = set(re.findall(r"url\.includes\(["']([^"']+)["']\)", PRE_PARSE_ROUTE_GUARD))
-        source_routes = set(re.findall(r"url\.includes\(["']([^"']+)["']\)", source))
+        guarded_routes = set(re.findall(r"url\.includes\(['\"]([^'\"]+)['\"]\)", PRE_PARSE_ROUTE_GUARD))
+        source_routes = set(re.findall(r"url\.includes\(['\"]([^'\"]+)['\"]\)", source))
         if not source_routes.issubset(guarded_routes):
             raise ValueError("Weibo pre-parse route-guard route inventory drift")
         return source
