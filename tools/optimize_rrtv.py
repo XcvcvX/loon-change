@@ -75,6 +75,11 @@ def optimize_source(source: str, commit: str = "unknown") -> str:
             raise ValueError("RRTV optimized snapshot still contains the unused MagicJS framework")
         if source.count("function createLoonRuntime(name)") != 1:
             raise ValueError("RRTV lightweight runtime helper count drift")
+        if source.count("// loon-change: RRTV cached substring route dispatch v1") != 1 or ".test(magicJS.request.url)" in source:
+            raise ValueError("RRTV cached substring route dispatch is missing")
+        for route_name in ("rrtv_tab_home", "rrtv_tab_my", "rrtv_tab_cfg", "rrtv_drama_detail", "rrtv_user_info", "rrtv_level", "rrtv_ad_getall", "rrtv_watch_v4"):
+            if source.count("requestUrl.includes(" + route_name + ")") != 1:
+                raise ValueError("RRTV route matcher count drift: " + route_name)
         if source.count("function rewritePlaybackFlags(body)") != 1:
             raise ValueError("RRTV playback rewrite helper count drift")
         if source.count(HOME_SECTIONS_MARKER) != 1 or source.count("function compactRrtvHomeSections(sections)") != 1:
@@ -148,6 +153,27 @@ def optimize_source(source: str, commit: str = "unknown") -> str:
     if source.count(helper_anchor) != 1:
         raise ValueError("RRTV MagicJS framework boundary changed")
     source = source.split(helper_anchor, 1)[0].rstrip() + "\n}\n"
+    route_start = source.find("const rrtv_tab_home = ")
+    route_end_start = source.find("const rrtv_watch_v4 = ", route_start)
+    route_end = source.find(";", route_end_start) + 1 if route_end_start >= 0 else -1
+    if route_start < 0 or route_end_start < 0 or route_end <= route_end_start:
+        raise ValueError("RRTV upstream route declaration inventory changed")
+    route_block = """// loon-change: RRTV cached substring route dispatch v1
+const requestUrl = magicJS.request.url || "";
+const rrtv_tab_home = "/v3plus/index/channel?pageNum=1&position=CHANNEL_INDEX";
+const rrtv_tab_my = "/v3plus/index/channel?pageNum=1&position=CHANNEL_MY";
+const rrtv_tab_cfg = "/app/config/h5NativeBar";
+const rrtv_drama_detail = "/drama/detail?";
+const rrtv_user_info = "/user/personal";
+const rrtv_level = "/level/info";
+const rrtv_ad_getall = "/ad/getAll";
+const rrtv_watch_v4 = "/watch/v4";"""
+    source = source[:route_start] + route_block + source[route_end:]
+    for route_name in ("rrtv_tab_home", "rrtv_tab_my", "rrtv_tab_cfg", "rrtv_drama_detail", "rrtv_user_info", "rrtv_level", "rrtv_ad_getall", "rrtv_watch_v4"):
+        old_match = route_name + ".test(magicJS.request.url)"
+        if source.count(old_match) != 1:
+            raise ValueError("RRTV upstream route matcher changed: " + route_name)
+        source = source.replace(old_match, "requestUrl.includes(" + route_name + ")")
     source = MARKER + commit + "\n" + source
 
     if "function MagicJS(" in source or "new MagicJS(" in source:
