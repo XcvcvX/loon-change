@@ -143,6 +143,8 @@
 
 - [phase11 batch47 Zhihu pre-parse route guard](phase11-batch47-zhihu-preparse-route-guard.md)
 
+- [phase11 RRTV cached substring route dispatch](phase11-rrtv-cached-substring-route-dispatch.md)
+
 ## 其他专项审计
 
 - [amap rstore runtime optimization](amap-rstore-runtime-optimization.md)
