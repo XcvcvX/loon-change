@@ -613,7 +613,23 @@
       "path": "scripts/xmly/xmly.js",
       "required": [
         "// loon-change: Ximalaya in-place filters and lazy response serialization v1;",
-        "function compactInPlace("
+        "// loon-change: Ximalaya callback-free specialized compaction v1",
+        "function compactXimalaya(items, mode)",
+        "mode === \"category\"",
+        "mode === \"openNonAd\"",
+        "mode === \"feed\"",
+        "mode === \"entrance\"",
+        "const length = items.length;",
+        "if (write !== read) items[write] = item;",
+        "if (write === length) return false;"
+      ],
+      "forbidden": [
+        "function compactInPlace(",
+        "compactInPlace(",
+        "new Set(",
+        "KEEP_CATEGORY_TYPES",
+        "KEEP_HOME_ENTRANCE_IDS",
+        "=>"
       ]
     },
     {

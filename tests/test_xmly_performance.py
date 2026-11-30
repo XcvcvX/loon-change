@@ -18,9 +18,13 @@ class XimalayaOptimizerTests(unittest.TestCase):
         self.assertEqual(optimize_source(source), source)
         self.assertNotIn(".filter(", source)
         self.assertNotIn(".map(", source)
-        self.assertIn("function compactInPlace(items, keep)", source)
-        self.assertEqual(source.count("const KEEP_CATEGORY_TYPES ="), 1)
-        self.assertEqual(source.count("const KEEP_HOME_ENTRANCE_IDS ="), 1)
+        self.assertIn("function compactXimalaya(items, mode)", source)
+        self.assertIn("Ximalaya callback-free specialized compaction v1", source)
+        self.assertNotIn("compactInPlace(", source)
+        self.assertNotIn("new Set(", source)
+        self.assertNotIn("KEEP_CATEGORY_TYPES", source)
+        self.assertNotIn("KEEP_HOME_ENTRANCE_IDS", source)
+        self.assertNotIn("=>", source)
         self.assertEqual(source.count("JSON.parse(body)"), 1)
         self.assertIn("if (modified)", source)
 
@@ -54,7 +58,8 @@ const c = {
   $request: {url: input.url},
   $response: {body: input.body === null ? "" : (typeof input.body === "string" ? input.body : JSON.stringify(input.body))},
   $done(value) { doneResult = value; doneCount++; },
-  console: {log() {}, warn() {}, error() {}}
+  console: {log() {}, warn() {}, error() {}},
+  Set() { throw new Error("Ximalaya runtime must not allocate lookup Sets"); }
 };
 vm.createContext(c);
 vm.runInContext(
