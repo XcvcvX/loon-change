@@ -10,10 +10,7 @@ REMOTE = "https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/An
 LOCAL = "https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xmly/xmly.js"
 EXPECTED_TRIGGERS = 5
 MARKER = "// loon-change: Ximalaya in-place filters and lazy response serialization v1; upstream zirawell/R-Store@"
-HANDLER = r'''const KEEP_CATEGORY_TYPES = new Set(["recommend", "template_category", "single_category"]);
-const KEEP_HOME_ENTRANCE_IDS = new Set([210, 213, 215]);
-
-const url = typeof $request !== "undefined" && $request ? ($request.url || "") : "";
+HANDLER = r'''const url = typeof $request !== "undefined" && $request ? ($request.url || "") : "";
 const body = typeof $response !== "undefined" && $response ? $response.body : "";
 
 if (typeof body !== "string" || body.length === 0) {
@@ -21,10 +18,10 @@ if (typeof body !== "string" || body.length === 0) {
 } else {
   let route = 0;
   if (url.includes("/discovery-category/customCategories")) route = 1;
-  else if (/\/discovery-category\/v\d\/category/.test(url)) route = 2;
+  else if (/\\/discovery-category\\/v\\d\\/category/.test(url)) route = 2;
   else if (url.includes("/focus-mobile/focusPic")) route = 3;
-  else if (/\/discovery-feed\/v\d\/mix/.test(url)) route = 4;
-  else if (/\/mobile-user\/v\d\/homePage/.test(url)) route = 5;
+  else if (/\\/discovery-feed\\/v\\d\\/mix/.test(url)) route = 4;
+  else if (/\\/mobile-user\\/v\\d\\/homePage/.test(url)) route = 5;
 
   if (route === 0) {
     $done({});
@@ -36,30 +33,22 @@ if (typeof body !== "string" || body.length === 0) {
       switch (route) {
         case 1:
           if (obj.customCategoryList) {
-            modified = compactInPlace(obj.customCategoryList, item =>
-              KEEP_CATEGORY_TYPES.has(item.itemType) && item.categoryId !== 1005
-            ) || modified;
+            modified = compactXimalaya(obj.customCategoryList, "category") || modified;
           }
           if (obj.defaultTabList) {
-            modified = compactInPlace(obj.defaultTabList, item =>
-              KEEP_CATEGORY_TYPES.has(item.itemType) && item.categoryId !== 1005
-            ) || modified;
+            modified = compactXimalaya(obj.defaultTabList, "category") || modified;
           }
           break;
 
         case 2:
           if (obj.focusImages && obj.focusImages.data) {
-            modified = compactInPlace(obj.focusImages.data, item =>
-              item.realLink.indexOf("open") !== -1 && !item.isAd
-            ) || modified;
+            modified = compactXimalaya(obj.focusImages.data, "openNonAd") || modified;
           }
           break;
 
         case 3:
           if (obj.header && obj.header.length <= 1) {
-            modified = compactInPlace(obj.header[0].item.list[0].data, item =>
-              item.realLink.indexOf("open") !== -1 && !item.isAd
-            ) || modified;
+            modified = compactXimalaya(obj.header[0].item.list[0].data, "openNonAd") || modified;
           }
           break;
 
@@ -68,16 +57,12 @@ if (typeof body !== "string" || body.length === 0) {
             delete obj.header[0];
             modified = true;
           }
-          modified = compactInPlace(obj.body, item =>
-            !(item.item?.adInfo || item.item?.moduleType == "mix_ad" || "bigCard" == item.displayClass)
-          ) || modified;
+          modified = compactXimalaya(obj.body, "feed") || modified;
           break;
 
         case 5:
           if (obj.data.serviceModule.entrances) {
-            modified = compactInPlace(obj.data.serviceModule.entrances, item =>
-              KEEP_HOME_ENTRANCE_IDS.has(item.id)
-            ) || modified;
+            modified = compactXimalaya(obj.data.serviceModule.entrances, "entrance") || modified;
           }
           break;
       }
@@ -94,23 +79,58 @@ if (typeof body !== "string" || body.length === 0) {
   }
 }
 
-function compactInPlace(items, keep) {
+// loon-change: Ximalaya callback-free specialized compaction v1
+function compactXimalaya(items, mode) {
   if (!Array.isArray(items)) {
     throw new TypeError("Expected an array for Ximalaya response cleanup");
   }
   const length = items.length;
   let write = 0;
-  for (let read = 0; read < length; read++) {
-    const item = items[read];
-    if (keep(item, read)) {
-      if (write !== read) items[write] = item;
-      write++;
+
+  if (mode === "category") {
+    for (let read = 0; read < length; read++) {
+      const item = items[read];
+      const type = item.itemType;
+      if ((type === "recommend" || type === "template_category" || type === "single_category") &&
+          item.categoryId !== 1005) {
+        if (write !== read) items[write] = item;
+        write++;
+      }
     }
+  } else if (mode === "openNonAd") {
+    for (let read = 0; read < length; read++) {
+      const item = items[read];
+      if (item.realLink.indexOf("open") !== -1 && !item.isAd) {
+        if (write !== read) items[write] = item;
+        write++;
+      }
+    }
+  } else if (mode === "feed") {
+    for (let read = 0; read < length; read++) {
+      const item = items[read];
+      if (!(item.item?.adInfo || item.item?.moduleType == "mix_ad" || "bigCard" == item.displayClass)) {
+        if (write !== read) items[write] = item;
+        write++;
+      }
+    }
+  } else if (mode === "entrance") {
+    for (let read = 0; read < length; read++) {
+      const item = items[read];
+      const id = item.id;
+      if (id === 210 || id === 213 || id === 215) {
+        if (write !== read) items[write] = item;
+        write++;
+      }
+    }
+  } else {
+    throw new TypeError("Unknown Ximalaya compaction mode: " + mode);
   }
+
   if (write === length) return false;
   items.length = write;
   return true;
 }
+
 
 '''
 
@@ -121,10 +141,15 @@ def optimize_source(source: str, commit: str = "unknown") -> str:
             raise ValueError("Ximalaya optimization marker count drift")
         if ".filter(" in source or ".map(" in source:
             raise ValueError("Ximalaya allocating Array.filter/map call remains")
-        if source.count("function compactInPlace(items, keep)") != 1:
-            raise ValueError("Ximalaya in-place compaction helper count drift")
-        if source.count("const KEEP_CATEGORY_TYPES =") != 1 or source.count("const KEEP_HOME_ENTRANCE_IDS =") != 1:
-            raise ValueError("Ximalaya shared lookup constants must be initialized exactly once")
+        if source.count("function compactXimalaya(items, mode)") != 1:
+            raise ValueError("Ximalaya specialized compaction helper count drift")
+        if "function compactInPlace(" in source or "compactInPlace(" in source:
+            raise ValueError("Ximalaya callback-based compaction remains")
+        if "new Set(" in source or "KEEP_CATEGORY_TYPES" in source or "KEEP_HOME_ENTRANCE_IDS" in source:
+            raise ValueError("Ximalaya per-execution lookup Set allocation remains")
+        for mode in ("category", "openNonAd", "feed", "entrance"):
+            if 'compactXimalaya(' not in source or ('mode === "' + mode + '"') not in source:
+                raise ValueError("Ximalaya specialized mode missing: " + mode)
         if source.count("$done(") != 5:
             raise ValueError("Ximalaya completion path count drift")
         return source
