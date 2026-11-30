@@ -7,7 +7,7 @@ import unittest
 sys.setrecursionlimit(10000)
 from pathlib import Path
 
-from optimize_xiaohongshu_rstore import LOCAL, REMOTE, MARKER, optimize_source, rewrite_plugin, XIAOHONGSHU_V4_FUNCTION_ENTRY_MARKER, optimize_v4_function_entry_scan, VIDEO_FEED_HOTPATH_MARKER, optimize_videofeed_hotpath_references, VIDEO_SAVE_LOOKUP_MARKER, optimize_video_save_lookup, COMPACTION_MARKER, optimize_callback_free_compaction, IMAGE_ARRAY_CLASSIFICATION_MARKER, optimize_imagefeed_single_traversal
+from optimize_xiaohongshu_rstore import LOCAL, REMOTE, MARKER, optimize_source, rewrite_plugin, XIAOHONGSHU_V4_FUNCTION_ENTRY_MARKER, optimize_v4_function_entry_scan, VIDEO_FEED_HOTPATH_MARKER, optimize_videofeed_hotpath_references, VIDEO_SAVE_LOOKUP_MARKER, optimize_video_save_lookup, VIDEO_SAVE_LAZY_CACHE_LOAD_MARKER, optimize_video_save_lazy_cache_load, COMPACTION_MARKER, optimize_callback_free_compaction, IMAGE_ARRAY_CLASSIFICATION_MARKER, optimize_imagefeed_single_traversal
 
 ROOT = Path(__file__).resolve().parent
 SCRIPT = ROOT / "scripts/xiaohongshu/xiaohongshu-rstore.js"
@@ -56,6 +56,19 @@ class RStoreXiaohongshuOptimizerTests(unittest.TestCase):
         self.assertNotIn("compactInPlace(", source)
         self.assertIn('compactXhsInPlace(item.hash_tag, "removeVoteTags");', source)
         self.assertIn('compactXhsInPlace(obj.data, "removeHomefeedAds");', source)
+
+    def test_video_save_lazy_cache_load_optimizer_is_idempotent_and_fails_closed(self):
+        source = SCRIPT.read_text(encoding="utf-8")
+        self.assertEqual(source.count(VIDEO_SAVE_LAZY_CACHE_LOAD_MARKER), 1)
+        self.assertEqual(optimize_video_save_lazy_cache_load(source), source)
+        self.assertEqual(optimize_source(source), source)
+        guard = 'if (noteId !== "") {'
+        parse = 'const videoFeed = JSON.parse($.getdata("redBookVideoFeed"));'
+        self.assertLess(source.index(guard), source.index(VIDEO_SAVE_LAZY_CACHE_LOAD_MARKER))
+        self.assertLess(source.index(VIDEO_SAVE_LAZY_CACHE_LOAD_MARKER), source.index(parse))
+        damaged = source.replace(guard, 'if (noteId === "") {', 1)
+        with self.assertRaisesRegex(ValueError, "lazy cache load structure drift"):
+            optimize_video_save_lazy_cache_load(damaged)
 
     def test_exactly_ten_live_rstore_triggers_are_routed_to_local_script(self):
         plugin = (ROOT / "allAdRewrite.plugin").read_text(encoding="utf-8")
@@ -305,6 +318,7 @@ let videoDataReads = 0;
 let videoNoteIdReads = 0;
 let videoFeedLengthReads = 0;
 let videoFeedIndexReads = 0;
+let videoFeedStoreReads = 0;
 let trackVideoSaveReads = false;
 const NativeMap = Map;
 class CountedMap extends NativeMap {
@@ -327,7 +341,7 @@ class CountedWeakSet extends NativeWeakSet {
 const context = {
   $loon: {},
   $persistentStore: {
-    read(key) { return store.has(key) ? store.get(key) : null; },
+    read(key) { if (key === "redBookVideoFeed") videoFeedStoreReads++; return store.has(key) ? store.get(key) : null; },
     write(value, key) { store.set(key, value); return true; }
   },
   $request: {url: payload.url},
@@ -407,6 +421,7 @@ process.stdout.write(JSON.stringify({
   videoNoteIdReads,
   videoFeedLengthReads,
   videoFeedIndexReads,
+  videoFeedStoreReads,
   store: Object.fromEntries(store)
 }));
 """
@@ -623,8 +638,29 @@ process.stdout.write(JSON.stringify({
         self.assertEqual(result["videoNoteIdReads"], 1)
         self.assertEqual(result["videoFeedLengthReads"], 1)
         self.assertEqual(result["videoFeedIndexReads"], 2)
+        self.assertEqual(result["videoFeedStoreReads"], 1)
+        self.assertEqual(result["parseCount"], 2)
         self.assertEqual(output["data"]["download_url"], "https://video.example/target.mp4")
         self.assertEqual(output["data"]["status"], 2)
+        self.assertNotIn("disable", output["data"])
+        self.assertNotIn("msg", output["data"])
+
+    def test_video_save_empty_note_id_skips_cache_read_and_json_parse(self):
+        body = {"data": {"note_id": "", "disable": True, "msg": "disabled"}}
+        result = self.run_script(
+            "https://edith.xiaohongshu.com/api/sns/v1/note/video/save?fixture=empty-note-id",
+            body,
+            store={"redBookVideoFeed": "not-json"},
+            track_video_save_lookup_reads=True,
+        )
+        output = json.loads(result["doneResult"]["body"])
+        self.assertEqual(result["videoFeedStoreReads"], 0)
+        self.assertEqual(result["parseCount"], 1)
+        self.assertEqual(result["videoFeedLengthReads"], 0)
+        self.assertEqual(result["videoFeedIndexReads"], 0)
+        self.assertEqual(output["data"]["note_id"], "")
+        self.assertEqual(output["data"]["status"], 2)
+        self.assertNotIn("download_url", output["data"])
         self.assertNotIn("disable", output["data"])
         self.assertNotIn("msg", output["data"])
 
