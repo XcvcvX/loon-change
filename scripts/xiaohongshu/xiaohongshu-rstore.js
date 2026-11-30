@@ -125,20 +125,20 @@ const isVideoFeedV4Route = isVideoFeedRoute && url.includes("/v4/");
 const shouldProcess = isImageFeedRoute ||
   isLivePhotoSaveRoute ||
   isCommentVideoDownloadRoute ||
-  url.includes("/search/banner_list") ||
-  url.includes("/search/hot_list") ||
-  url.includes("/system_service/config") ||
-  url.includes("/note/widgets") ||
-  url.includes("/user/followings/followfeed") ||
-  url.includes("/note/videofeed") ||
-  url.includes("/note/video/save") ||
-  (url.includes("/followfeed") && !url.includes("/user/followings")) ||
-  url.includes("/search/hint") ||
-  url.includes("/search/trending") ||
-  url.includes("/recommend/user/follow_recommend") ||
-  url.includes("/homefeed") ||
-  url.includes("/search/notes") ||
-  url.includes("/note/comment");
+  isSearchBannerRoute ||
+  isSearchHotListRoute ||
+  isSystemConfigRoute ||
+  isNoteWidgetsRoute ||
+  isFollowingsFeedRoute ||
+  isVideoFeedRoute ||
+  isVideoSaveRoute ||
+  isOtherFollowFeedRoute ||
+  isSearchHintRoute ||
+  isSearchTrendingRoute ||
+  isFollowRecommendRoute ||
+  isHomeFeedRoute ||
+  isSearchNotesRoute ||
+  isNoteCommentRoute;
 // loon-change: Xiaohongshu cache-miss response fast exit v1
 const livePhotoSaveCache = isLivePhotoSaveRoute ? $.getdata("redBookLivePhoto") : null;
 const commentVideoCache = isCommentVideoDownloadRoute ? $.getdata("xiaohongshu.comments.rsp") : null;
@@ -357,7 +357,7 @@ if (isImageFeedRoute) {
     saveData.status = 2;
   }
 // 关注列表
-} else if (url.includes("/followfeed") && !url.includes("/user/followings")) {
+} else if (isOtherFollowFeedRoute) {
   if (obj?.data?.items?.length > 0) {
     // recommend_user可能感兴趣的人
     compactXhsInPlace(obj.data.items, "removeRecommendUsers");
