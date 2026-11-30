@@ -9,6 +9,8 @@ MEITUAN_TAG = 'tag="MT"'
 MEITUAN_MARKER = "# loon-change: Meituan legacy trigger consolidation v1"
 PDD_MARKER = "# loon-change: Pinduoduo mrk matcher consolidation v1"
 PDD_RULE = r'request if ${url} ~= /^https:\/\/(?:t-dsp\.pinduoduo\.com\/dspcb\/i\/mrk_|images\.pinduoduo\.com\/(?:mrk|marketing_api)\/)/i then reject(404)'
+PDD_DEDUP_MARKER = "# loon-change: Pinduoduo duplicate mrk matcher removal v1"
+PDD_LEGACY_NARROW_RULE = r'request if ${url} ~= /^https?:\/\/images\.pinduoduo\.com\/(mrk|marketing_api)\// then reject(404)'
 
 def _meituan_legacy(line):
     return MEITUAN_SCRIPT in line and MEITUAN_TAG in line and line.lstrip().startswith(("response if ", "http-response "))
@@ -53,23 +55,45 @@ def consolidate_pinduoduo_mrk(text):
         r'request if ${url} ~= /^https:\/\/images\.pinduoduo\.com\/mrk\//i then reject(404)',
         r'request if ${url} ~= /^https:\/\/images\.pinduoduo\.com\/marketing_api\//i then reject(404)',
     ]
-    count = [text.count(x) for x in old]
+    count = [text.count(rule) for rule in old]
     if PDD_MARKER in text:
         if text.count(PDD_MARKER) != 1 or any(count):
             raise ValueError("Pinduoduo mrk marker/inventory drift")
         if text.count(PDD_RULE) != 1:
             raise ValueError("Pinduoduo canonical mrk matcher missing or duplicated")
+        narrow_count = text.count(PDD_LEGACY_NARROW_RULE)
+        if narrow_count > 1:
+            raise ValueError("Pinduoduo legacy narrow mrk matcher duplicated")
+        if PDD_DEDUP_MARKER not in text:
+            output = []
+            for line in lines:
+                if line == PDD_LEGACY_NARROW_RULE:
+                    continue
+                output.append(line)
+                if line == PDD_MARKER:
+                    output.append(PDD_DEDUP_MARKER)
+            text = "\\n".join(output) + ("\\n" if text.endswith("\\n") else "")
+        if text.count(PDD_DEDUP_MARKER) != 1 or PDD_LEGACY_NARROW_RULE in text:
+            raise ValueError("Pinduoduo duplicate mrk matcher marker/inventory drift")
         return text
     if count != [1, 1, 1]:
         raise ValueError("Pinduoduo mrk rule inventory changed; expected one of each host/path matcher")
-    for rule in old:
-        text = text.replace(rule + "\n", "", 1) if rule + "\n" in text else text.replace(rule, "", 1)
+    if text.count(PDD_LEGACY_NARROW_RULE) > 1:
+        raise ValueError("Pinduoduo legacy narrow mrk matcher duplicated")
+    output = []
+    for line in lines:
+        if line in old or line == PDD_LEGACY_NARROW_RULE:
+            continue
+        output.append(line)
     anchor = "[Rewrite]"
-    if text.count(anchor) != 1:
+    if output.count(anchor) != 1:
         raise ValueError("expected one Rewrite section for Pinduoduo matcher insertion")
-    text = text.replace(anchor, anchor + "\n" + PDD_MARKER + "\n" + PDD_RULE, 1)
+    index = output.index(anchor)
+    output[index + 1:index + 1] = [PDD_MARKER, PDD_DEDUP_MARKER, PDD_RULE]
+    text = "\\n".join(output) + ("\\n" if text.endswith("\\n") else "")
+    if PDD_LEGACY_NARROW_RULE in text:
+        raise ValueError("Pinduoduo legacy narrow mrk matcher remains after consolidation")
     return text
-
 
 
 
