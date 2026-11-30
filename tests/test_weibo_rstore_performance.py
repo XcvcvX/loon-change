@@ -2172,3 +2172,63 @@ process.stdout.write(nativeStringify({doneResult,output,counts}));
         self.assertEqual([item["id"] for item in result["output"]["comments"]], [1, 2, 3])
         self.assertNotIn("icons", result["output"]["comments"][0]["user"])
         self.assertNotIn("comment_badge", result["output"]["comments"][0]["reply_comment"])
+
+class WeiboPreParseRouteGuardTests(unittest.TestCase):
+    def test_preparse_route_guard_is_idempotent_and_fails_closed(self):
+        from optimize_weibo_rstore import (
+            PRE_PARSE_ROUTE_GUARD_MARKER,
+            optimize_preparse_route_guard,
+        )
+        source = SCRIPT.read_text(encoding="utf-8")
+        self.assertEqual(source.count(PRE_PARSE_ROUTE_GUARD_MARKER), 1)
+        self.assertEqual(optimize_preparse_route_guard(source), source)
+        self.assertIn("const shouldProcess = ", source)
+        self.assertIn('url.includes("/interface/sdk/sdkad.php")', source)
+        self.assertIn('url.includes("/2/statuses/container_timeline_topic")', source)
+        damaged = source.replace(
+            'url.includes("/interface/sdk/sdkad.php")',
+            'url.includes("/interface/sdk/sdkad-disabled.php")',
+            1,
+        )
+        with self.assertRaisesRegex(ValueError, "route-guard marker/structure drift"):
+            optimize_preparse_route_guard(damaged)
+
+    @unittest.skipUnless(NODE, "Node.js is required for Weibo pre-parse route-guard tests")
+    def test_unmatched_routes_skip_json_parse_and_stringify(self):
+        runner = r"""
+const fs=require("fs"),vm=require("vm"),source=fs.readFileSync(process.argv[1],"utf8");
+const nativeParse=JSON.parse.bind(JSON),nativeStringify=JSON.stringify.bind(JSON);
+function run(url,body){
+  let doneResult,parseCount=0,stringifyCount=0;
+  const trackedJSON={
+    parse(raw){parseCount++;return nativeParse(raw);},
+    stringify(value){stringifyCount++;return nativeStringify(value);}
+  };
+  const stop={};
+  const context={
+    JSON:trackedJSON,
+    $request:{url},
+    $response:{body:nativeStringify(body)},
+    $done(value){doneResult=value;throw stop;},
+    console:{log(){},warn(){},error(){}}
+  };
+  try{vm.runInNewContext(source,context,{timeout:5000});}
+  catch(error){if(error!==stop)throw error;}
+  return {doneResult,parseCount,stringifyCount};
+}
+process.stdout.write(nativeStringify({
+  unmatched:run("https://api.weibo.cn/2/unrelated/large-response",{items:[{x:1}]}),
+  matched:run("https://api.weibo.cn/2/statuses/show",{id:1})
+}));
+"""
+        completed = subprocess.run(
+            [NODE, "-e", runner, str(SCRIPT)],
+            capture_output=True, text=True, check=False, timeout=10,
+        )
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        result = json.loads(completed.stdout)
+        self.assertEqual(result["unmatched"]["parseCount"], 0)
+        self.assertEqual(result["unmatched"]["stringifyCount"], 0)
+        self.assertEqual(result["unmatched"]["doneResult"], {})
+        self.assertEqual(result["matched"]["parseCount"], 1)
+        self.assertEqual(result["matched"]["stringifyCount"], 1)
