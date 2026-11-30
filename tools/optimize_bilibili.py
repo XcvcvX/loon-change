@@ -6,6 +6,24 @@ from pathlib import Path
 
 MARKER = "// loon-change: Bilibili callback-free response list compaction v1"
 PROFILE_REGEX_MARKER = "// loon-change: Bilibili profile URI regex cache v1"
+ROUTE_GUARD_MARKER = "// loon-change: Bilibili pre-parse supported-route guard v1"
+ROUTE_GUARD = """const url = $request.url;
+// loon-change: Bilibili pre-parse supported-route guard v1
+const isSupportedRoute =
+  url.includes("/x/resource/show/tab/") ||
+  url.includes("/account/mine?") ||
+  url.includes("/account/mine/ipad") ||
+  url.includes("/account/myinfo") ||
+  url.includes("/feed/index?") ||
+  url.includes("/feed/index/story") ||
+  url.includes("/search/square") ||
+  url.includes("/splash") ||
+  url.includes("/pgc/page/") ||
+  url.includes("/index/getInfoByRoom");
+if (!isSupportedRoute || !$response.body) {
+  $done({});
+} else {
+  let obj = JSON.parse($response.body);"""
 
 HELPER = "  // loon-change: Bilibili callback-free response list compaction v1\n  function bilibiliTabRank(name, mode) {\n    if (mode === \"bottomTab\") {\n      if (name === \"首页\") return 0;\n      if (name === \"动态\") return 1;\n      if (name === \"关注\") return 2;\n      if (name === \"我的\") return 3;\n    } else {\n      if (name === \"推荐\") return 0;\n      if (name === \"热门\") return 1;\n      if (name === \"影视\") return 2;\n      if (name === \"动画\") return 3;\n    }\n    return -1;\n  }\n\n  function compactBilibiliList(items, mode) {\n    const length = items.length;\n    let write = 0;\n\n    if (mode === \"bottomTab\") {\n      for (let read = 0; read < length; read++) {\n        const item = items[read];\n        const name = item?.name;\n        if (name === \"首页\" || name === \"动态\" || name === \"关注\" || name === \"我的\") {\n          if (write !== read) items[write] = item;\n          write++;\n        }\n      }\n    } else if (mode === \"homeTab\") {\n      for (let read = 0; read < length; read++) {\n        const item = items[read];\n        const name = item?.name;\n        if (name === \"推荐\" || name === \"热门\" || name === \"影视\" || name === \"动画\") {\n          if (write !== read) items[write] = item;\n          write++;\n        }\n      }\n    } else if (mode === \"topMessage\") {\n      for (let read = 0; read < length; read++) {\n        const item = items[read];\n        if (item?.name === \"消息\") {\n          if (write !== read) items[write] = item;\n          write++;\n        }\n      }\n    } else if (mode === \"ipadRecommend\") {\n      for (let read = 0; read < length; read++) {\n        const item = items[read];\n        const id = item.id;\n        if (id === 789 || id === 790) {\n          if (write !== read) items[write] = item;\n          write++;\n        }\n      }\n    } else if (mode === \"ipadMore\") {\n      for (let read = 0; read < length; read++) {\n        const item = items[read];\n        const id = item.id;\n        if (id === 797 || id === 798) {\n          if (write !== read) items[write] = item;\n          write++;\n        }\n      }\n    } else if (mode === \"feedAv\") {\n      for (let read = 0; read < length; read++) {\n        const item = items[read];\n        if (item?.card_goto === \"av\") {\n          if (write !== read) items[write] = item;\n          write++;\n        }\n      }\n    } else if (mode === \"pgcBanner\") {\n      for (let read = 0; read < length; read++) {\n        const item = items[read];\n        if (item?.link?.includes(\"play\")) {\n          if (write !== read) items[write] = item;\n          write++;\n        }\n      }\n    } else if (mode === \"pgcFunction\") {\n      for (let read = 0; read < length; read++) {\n        const item = items[read];\n        if (item?.blink?.startsWith(\"bilibili\")) {\n          if (write !== read) items[write] = item;\n          write++;\n        }\n      }\n    } else if (mode === \"liveOuterList\") {\n      for (let read = 0; read < length; read++) {\n        const item = items[read];\n        if (item?.biz_id !== 33) {\n          if (write !== read) items[write] = item;\n          write++;\n        }\n      }\n    } else {\n      return items;\n    }\n\n    if (write !== length) {\n      items.length = write;\n      modified = true;\n    }\n\n    if (mode === \"bottomTab\" || mode === \"homeTab\") {\n      let needsSort = false;\n      for (let read = 1; read < write; read++) {\n        if (bilibiliTabRank(items[read - 1]?.name, mode) >\n            bilibiliTabRank(items[read]?.name, mode)) {\n          needsSort = true;\n          break;\n        }\n      }\n      if (needsSort) {\n        modified = true;\n        for (let read = 1; read < write; read++) {\n          const item = items[read];\n          const rank = bilibiliTabRank(item?.name, mode);\n          let insert = read - 1;\n          while (insert >= 0 && bilibiliTabRank(items[insert]?.name, mode) > rank) {\n            items[insert + 1] = items[insert];\n            insert--;\n          }\n          if (insert + 1 !== read) items[insert + 1] = item;\n        }\n      }\n    }\n    return items;\n  }\n\n"
 
@@ -81,9 +99,28 @@ def optimize_profile_uri_regexes(source: str) -> str:
     return source
 
 
+def optimize_preparse_route_guard(source: str) -> str:
+    routes = (
+        '/x/resource/show/tab/', '/account/mine?', '/account/mine/ipad',
+        '/account/myinfo', '/feed/index?', '/feed/index/story', '/search/square',
+        '/splash', '/pgc/page/', '/index/getInfoByRoom',
+    )
+    if ROUTE_GUARD_MARKER in source:
+        guard = source.split(ROUTE_GUARD_MARKER, 1)[1].split("if (!isSupportedRoute", 1)[0]
+        if source.count(ROUTE_GUARD_MARKER) != 1 or any(f'url.includes("{route}")' not in guard for route in routes):
+            raise ValueError("Bilibili pre-parse route guard drift")
+        if "if (!isSupportedRoute || !$response.body)" not in source:
+            raise ValueError("Bilibili pre-parse route guard is not before JSON.parse")
+        return source
+    anchor = "const url = $request.url;\nif (!$response.body) {\n  $done({});\n} else {\n  let obj = JSON.parse($response.body);"
+    if source.count(anchor) != 1:
+        raise ValueError("Bilibili pre-parse route guard insertion anchor drift")
+    return source.replace(anchor, ROUTE_GUARD, 1)
+
+
 def optimize_source(source: str) -> str:
     if MARKER in source:
-        return optimize_profile_uri_regexes(validate(source))
+        return optimize_preparse_route_guard(optimize_profile_uri_regexes(validate(source)))
 
     start_token = "  function filterInPlace(items, predicate) {"
     end_token = "  function deleteTracked(target, key) {"
@@ -139,7 +176,7 @@ def optimize_source(source: str) -> str:
     )
     pgc = replace_once(pgc, "    });\n  }\n", "    }\n  }\n", "PGC module loop close")
     source = source[:pgc_start] + pgc + source[pgc_end:]
-    return optimize_profile_uri_regexes(validate(source))
+    return optimize_preparse_route_guard(optimize_profile_uri_regexes(validate(source)))
 
 
 def main() -> None:
