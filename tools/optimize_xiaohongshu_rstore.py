@@ -1129,9 +1129,12 @@ def optimize_source(source, commit="unknown"):
                              "function Env(", COMMENT_HELPER, "comment helper refresh")
         else:
             raise ValueError("R-Store comment traversal helper anchor missing; refusing upgrade")
-        source = between(source, '} else if (url.includes("/note/comment")) {',
-                         '} else if (url.includes("/interaction/comment/video/download")) {',
-                         COMMENT_BRANCH, "comment branch")
+        if '} else if (url.includes("/note/comment")) {' in source:
+            source = between(source, '} else if (url.includes("/note/comment")) {',
+                             '} else if (url.includes("/interaction/comment/video/download")) {',
+                             COMMENT_BRANCH, "comment branch")
+        elif '} else if (isNoteCommentRoute) {' not in source:
+            raise ValueError("R-Store comment dispatch route anchor missing; refusing upgrade")
         source = apply_live_photo_cache_optimization(source)
         source = optimize_imagefeed_single_traversal(source)
         source = optimize_callback_free_compaction(source)
