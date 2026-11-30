@@ -486,9 +486,10 @@ def optimize_nodefaasv3_profile_cleanup(source):
       }
     }
   } else if (mode === "myOrderEntrance1") {'''
-    route_old = '''  if (obj?.data?.cardList?.length > 0) {
+    route_anchor = '''  if (obj?.data?.cardList?.length > 0) {
     compactInPlace(obj.data.cardList, "myOrder");
-  }
+  }'''
+    route_old = route_anchor + '''
   // loon-change: Amap nodefaasv3 merged profile cleanup v1
   for (let i = 0; i < obj.data.cardList.length; i++) {
     const card = obj.data.cardList[i];
@@ -528,6 +529,7 @@ def optimize_nodefaasv3_profile_cleanup(source):
                 or source.count('compactInPlace(entranceList1, "myOrderEntrance1");') != 1
                 or source.count('compactInPlace(entranceList2, "myOrderEntrance2");') != 1
                 or "for (let i = 0; i < obj.data.cardList.length; i++)" in source
+                or route_anchor in source
                 or route_old in source
                 or helper_old in source):
             raise ValueError("Amap nodefaasv3 single-pass profile cleanup drift")
@@ -535,14 +537,19 @@ def optimize_nodefaasv3_profile_cleanup(source):
 
     if source.count(helper_old) != 1:
         raise ValueError("Amap nodefaasv3 myOrder helper anchor changed")
-    if source.count(route_old) != 1:
+    if source.count(route_old) == 1:
+        source = source.replace(route_old, route_new, 1)
+    elif source.count(route_anchor) == 1:
+        source = source.replace(route_anchor, route_new, 1)
+    else:
         raise ValueError("Amap nodefaasv3 profile route cleanup anchor changed")
     source = source.replace(helper_old, helper_new, 1)
-    source = source.replace(route_old, route_new, 1)
     if (source.count(NODEFAAS_SINGLE_PASS_MARKER) != 1
             or source.count(NODEFAAS_MARKER) != 1
             or source.count(NODEFAAS_PROFILE_ARRAY_MARKER) != 1
             or any(token not in source for token in required)
+            or source.count('compactInPlace(entranceList1, "myOrderEntrance1");') != 1
+            or source.count('compactInPlace(entranceList2, "myOrderEntrance2");') != 1
             or "for (let i = 0; i < obj.data.cardList.length; i++)" in source):
         raise ValueError("Amap nodefaasv3 single-pass profile cleanup postcondition failed")
     return source
