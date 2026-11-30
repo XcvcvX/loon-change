@@ -296,15 +296,18 @@ if (url.includes("/note/imagefeed") || url.includes("/note/feed")) {
   // loon-change: Xiaohongshu video-save cached response and note ID v1
   const saveData = obj.data;
   const noteId = saveData?.note_id;
-  const videoFeed = JSON.parse($.getdata("redBookVideoFeed"));
-  const videoFeedLength = videoFeed?.length || 0;
-  if (noteId !== "" && videoFeedLength > 0) {
+  if (noteId !== "") {
+    // loon-change: Xiaohongshu video-save lazy cache load v1
+    const videoFeed = JSON.parse($.getdata("redBookVideoFeed"));
+    const videoFeedLength = videoFeed?.length || 0;
+    if (videoFeedLength > 0) {
     for (let read = 0; read < videoFeedLength; read++) {
       const item = videoFeed[read];
       if (item.id === noteId) {
         saveData.download_url = item.url;
         break;
       }
+    }
     }
   }
   // 解除下载限制
