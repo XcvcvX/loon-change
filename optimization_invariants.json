@@ -572,7 +572,9 @@
         "if (normalizeCoreCardStyle && item.style === 2)",
         "let coreCardsStylesNormalized = false;",
         "if (!coreCardsStylesNormalized && mod_rsp && mod_rsp.data && Array.isArray(mod_rsp.data.coreCards))",
-        "if (modified)"
+        "if (modified)",
+        "// loon-change: Soul pre-parse supported-route guard v1",
+        "if (!isSupportedRoute)"
       ],
       "forbidden": [
         "function compactInPlace(",

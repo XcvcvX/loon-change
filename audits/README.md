@@ -95,6 +95,7 @@
 ## 第十一阶段专项记录
 
 - [phase11 batch45 Weibo R-Store pre-parse route guard](phase11-batch45-weibo-rstore-preparse-route-guard.md)
+- [phase11 Soul pre-parse supported-route guard](phase11-soul-pre-parse-supported-route-guard.md)
 
 - [phase11 batch29 soul limitinfo single handler](phase11-batch29-soul-limitinfo-single-handler.md)
 
