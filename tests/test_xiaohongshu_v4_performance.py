@@ -11,7 +11,7 @@ NODE = shutil.which("node")
 
 @unittest.skipUnless(NODE, "Node.js is required for the Xiaohongshu runtime regression tests")
 class XiaohongshuV4SinglePassTests(unittest.TestCase):
-    def run_script(self, url, body, disable_filter=False, initial_store=None, track_feed_length=False, track_image_access=False):
+    def run_script(self, url, body, disable_filter=False, initial_store=None, track_feed_length=False, track_image_access=False, track_comment_arrays=False):
         runner = r"""
 const fs = require("fs");
 const vm = require("vm");
@@ -24,8 +24,24 @@ const imageAccessStats = {
   livePhoto: 0, livePhotoFileId: 0, media: 0, stream: 0,
   h265: 0, firstStream: 0, videoId: 0, masterUrl: 0
 };
+const commentArrayStats = Object.create(null);
 let trackFeedLengthReads = true;
 let trackImageAccessReads = true;
+let trackCommentArrayReads = true;
+function instrumentCommentArray(owner, key, label) {
+  const values = owner && owner[key];
+  if (!Array.isArray(values)) return values;
+  const stats = commentArrayStats[label] || { lengthReads: 0, indexReads: 0 };
+  commentArrayStats[label] = stats;
+  owner[key] = new Proxy(values, {
+    get(target, property, receiver) {
+      if (trackCommentArrayReads && property === "length") stats.lengthReads++;
+      else if (trackCommentArrayReads && /^(0|[1-9]\d*)$/.test(String(property))) stats.indexReads++;
+      return Reflect.get(target, property, receiver);
+    }
+  });
+  return values;
+}
 let doneResult;
 const context = {
   // Make the bundled Env helper select Loon storage rather than writing box.dat
@@ -42,6 +58,28 @@ const context = {
   JSON: {
     parse(text) {
       const parsed = nativeJSON.parse(text);
+      if (payload.trackCommentArrays) {
+        const data = parsed?.data;
+        const comments = data?.comments;
+        if (Array.isArray(comments)) {
+          instrumentCommentArray(data, "comments", "comments");
+          for (let commentIndex = 0; commentIndex < comments.length; commentIndex++) {
+            const comment = comments[commentIndex];
+            if (!comment || typeof comment !== "object") continue;
+            instrumentCommentArray(comment, "pictures", "topPictures");
+            const subComments = instrumentCommentArray(comment, "sub_comments", "subComments");
+            instrumentCommentArray(comment, "videos", "topVideos");
+            if (Array.isArray(subComments)) {
+              for (let subIndex = 0; subIndex < subComments.length; subIndex++) {
+                const subComment = subComments[subIndex];
+                if (subComment && typeof subComment === "object") {
+                  instrumentCommentArray(subComment, "pictures", "subPictures");
+                }
+              }
+            }
+          }
+        }
+      }
       if (payload.trackImageAccess) {
         const images = parsed?.data?.[0]?.note_list?.[0]?.images_list;
         const image = Array.isArray(images) ? images[0] : null;
@@ -106,12 +144,15 @@ const context = {
     stringify(value) {
       const previousLengthTracking = trackFeedLengthReads;
       const previousImageTracking = trackImageAccessReads;
+      const previousCommentTracking = trackCommentArrayReads;
       trackFeedLengthReads = false;
       trackImageAccessReads = false;
+      trackCommentArrayReads = false;
       try { return nativeJSON.stringify(value); }
       finally {
         trackFeedLengthReads = previousLengthTracking;
         trackImageAccessReads = previousImageTracking;
+        trackCommentArrayReads = previousCommentTracking;
       }
     }
   }
@@ -125,13 +166,14 @@ const result = {
   body: doneResult && typeof doneResult.body === "string" ? JSON.parse(doneResult.body) : null,
   store: Object.fromEntries(store),
   feedLengthStats,
-  imageAccessStats
+  imageAccessStats,
+  commentArrayStats
 };
 process.stdout.write(JSON.stringify(result));
 """
         result = subprocess.run(
             [NODE, "-e", runner],
-            input=json.dumps({"url": url, "body": body, "disableFilter": disable_filter, "store": initial_store or {}, "trackFeedLength": track_feed_length, "trackImageAccess": track_image_access}),
+            input=json.dumps({"url": url, "body": body, "disableFilter": disable_filter, "store": initial_store or {}, "trackFeedLength": track_feed_length, "trackImageAccess": track_image_access, "trackCommentArrays": track_comment_arrays}),
             cwd=ROOT,
             capture_output=True,
             text=True,
@@ -461,7 +503,7 @@ process.stdout.write(JSON.stringify(result));
 
     def test_comment_red_id_walk_avoids_per_object_keys_arrays(self):
         source = (ROOT / "scripts/xiaohongshu/xiaohongshu-v4.js").read_text(encoding="utf-8")
-        start = source.index("function replaceRedIdWithFmz200(obj) {")
+        start = source.index("function replaceRedIdWithFmz200(obj, commentContext) {")
         end = source.index("function selectBestStream", start)
         block = source[start:end]
         self.assertNotIn("Object.keys(current)", block)
@@ -490,6 +532,104 @@ process.stdout.write(JSON.stringify(result));
         self.assertEqual(comment["fmz200"], "comment-id")
         self.assertEqual(comment["nested"]["fmz200"], "nested-id")
         self.assertEqual(comment["nested"]["items"][0]["fmz200"], "array-item-id")
+
+
+    def test_comment_metadata_and_red_id_are_collected_in_one_tree_walk(self):
+        picture_info = json.dumps({"stream": {"h265": [{
+            "master_url": "https://video.example/picture.mp4",
+            "width": 1080, "height": 1920, "avg_bitrate": 3500000,
+        }], "h264": []}})
+        video_info = json.dumps({"stream": {"h265": [{
+            "master_url": "https://video.example/comment.mp4",
+            "width": 1440, "height": 2560, "video_bitrate": 5200000, "hdr_type": 1,
+        }], "h264": []}})
+        body = {
+            "data": {
+                "red_id": "root-red-id",
+                "comments": [
+                    {
+                        "id": "comment-1", "note_id": "note-1",
+                        "comment_type": 3, "media_source_type": 1, "red_id": "comment-red-id",
+                        "pictures": [{"video_id": "picture-1", "video_info": picture_info, "red_id": "picture-red-id"}],
+                        "sub_comments": [{
+                            "id": "sub-1", "comment_type": 3, "media_source_type": 1,
+                            "red_id": "sub-red-id",
+                            "pictures": [{"video_id": "picture-2", "video_info": picture_info}],
+                        }],
+                        "videos": [{"video_id": "video-1", "video_info": video_info, "red_id": "video-red-id"}],
+                    },
+                    {
+                        "id": "comment-2", "note_id": "note-2", "comment_type": 0, "media_source_type": 0,
+                        "pictures": [], "sub_comments": [], "videos": [],
+                    },
+                ],
+            }
+        }
+
+        result = self.run_script(
+            "https://edith.xiaohongshu.com/api/sns/v5/note/comment/list?note_id=note-1",
+            body,
+            track_comment_arrays=True,
+        )
+        self.assertTrue(result["done"])
+        data = result["body"]["data"]
+        self.assertEqual(data["fmz200"], "root-red-id")
+        self.assertNotIn("red_id", data)
+        first = data["comments"][0]
+        self.assertEqual(first["fmz200"], "comment-red-id")
+        self.assertNotIn("red_id", first)
+        self.assertEqual((first["comment_type"], first["media_source_type"]), (2, 0))
+        self.assertEqual(first["pictures"][0]["fmz200"], "picture-red-id")
+        self.assertEqual((first["sub_comments"][0]["comment_type"], first["sub_comments"][0]["media_source_type"]), (2, 0))
+        self.assertEqual(first["sub_comments"][0]["fmz200"], "sub-red-id")
+        self.assertEqual(data["comments"][1]["note_id"], "note-2")
+        self.assertEqual(first["videos"][0]["fmz200"], "video-red-id")
+
+        photo_cache = json.loads(result["store"]["fmz200.xiaohongshu.comments.rsp"])
+        self.assertEqual(
+            [item["videId"] for item in photo_cache["livePhotos"]],
+            ["picture-1", "picture-2"],
+        )
+        self.assertEqual(
+            [item["videoUrl"] for item in photo_cache["livePhotos"]],
+            ["https://video.example/picture.mp4", "https://video.example/picture.mp4"],
+        )
+        video_cache = json.loads(result["store"]["fmz200.xiaohongshu.comments.videos.rsp"])
+        self.assertEqual(video_cache["noteId"], "note-1")
+        self.assertEqual(video_cache["videos"], [{
+            "videId": "video-1",
+            "videoUrl": "https://video.example/comment.mp4",
+            "commentId": "comment-1",
+            "noteId": "note-1",
+            "width": 1440,
+            "height": 2560,
+            "bitrate": 5200000,
+            "hdr": True,
+        }])
+        self.assertEqual(
+            result["commentArrayStats"],
+            {
+                "comments": {"lengthReads": 1, "indexReads": 2},
+                "topPictures": {"lengthReads": 2, "indexReads": 1},
+                "subComments": {"lengthReads": 2, "indexReads": 1},
+                "topVideos": {"lengthReads": 2, "indexReads": 1},
+                "subPictures": {"lengthReads": 1, "indexReads": 1},
+            },
+        )
+
+    def test_comment_red_id_walker_uses_the_fused_context_when_available(self):
+        source = (ROOT / "scripts/xiaohongshu/xiaohongshu-v4.js").read_text(encoding="utf-8")
+        self.assertIn("// loon-change: Xiaohongshu v4 comment and red-id single traversal v1", source)
+        self.assertIn("replaceRedIdWithFmz200(obj.data, commentContext)", source)
+        self.assertIn("function replaceRedIdWithFmz200(obj, commentContext)", source)
+        helper_start = source.index("function replaceRedIdWithFmz200(obj, commentContext)")
+        helper_end = source.index("function selectBestStream", helper_start)
+        helper = source[helper_start:helper_end]
+        self.assertIn('pushFrame(pictures, "pictures", picturesLength)', helper)
+        self.assertIn('pushFrame(subComments, "subComments", subCommentsLength)', helper)
+        self.assertIn('pushFrame(videos, "videos", videosLength, current.id)', helper)
+        self.assertIn("Object.prototype.hasOwnProperty.call(current, key)", helper)
+
 
 
 if __name__ == "__main__":

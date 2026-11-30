@@ -270,11 +270,19 @@ if (url.includes("/v6/homefeed")) {
 
 // 加载评论区
 if (url.includes("/api/sns/v5/note/comment/list?") || url.includes("/api/sns/v3/note/comment/sub_comments?")) {
-  replaceRedIdWithFmz200(obj.data);
+  // loon-change: Xiaohongshu v4 comment and red-id single traversal v1
   let livePhotos = [];
   let commentVideos = [];
   let note_id = "";
-  if (obj.data?.comments?.length > 0) {
+  const commentItems = obj.data?.comments;
+  const commentItemsLength = Array.isArray(commentItems) ? commentItems.length : 0;
+  const commentContext = Array.isArray(commentItems)
+    ? { data: obj.data, comments: commentItems, commentsLength: commentItemsLength, livePhotos, commentVideos, noteId: "" }
+    : null;
+  replaceRedIdWithFmz200(obj.data, commentContext);
+  if (commentContext) {
+    note_id = commentContext.noteId;
+  } else if (obj.data?.comments?.length > 0) {
     note_id = obj.data.comments[0].note_id;
     for (const comment of obj.data.comments) {
       // comment_type: 0-文字，2-图片/live，3-表情包，5-视频
@@ -553,27 +561,138 @@ function deduplicateLivePhotos(livePhotos) {
   return livePhotos;
 }
 
-function replaceRedIdWithFmz200(obj) {
-  // Parsed API payloads can be deeply nested; use an explicit stack to avoid
-  // recursive call overhead and call-stack limits.
+function replaceRedIdWithFmz200(obj, commentContext) {
+  // Fuse comment metadata extraction/type fixes into the existing iterative red_id walk.
   const stack = [obj];
+  const frameTag = {};
+  const pushFrame = (value, role, length, commentId) => {
+    stack.push({ tag: frameTag, value, role, index: 0, length, commentId });
+  };
+
   while (stack.length > 0) {
-    const current = stack.pop();
+    const entry = stack.pop();
+    if (entry && entry.tag === frameTag) {
+      if (entry.role === "topComment" || entry.role === "subComment") {
+        const current = entry.value;
+        if (current && typeof current === "object" && "red_id" in current) {
+          current.fmz200 = current.red_id;
+          delete current.red_id;
+        }
+        fixCommentType(current);
+
+        if (current && typeof current === "object") {
+          const isTopComment = entry.role === "topComment";
+          const pictures = current.pictures;
+          const picturesLength = Array.isArray(pictures) ? pictures.length : 0;
+          const subComments = isTopComment ? current.sub_comments : null;
+          const subCommentsLength = Array.isArray(subComments) ? subComments.length : 0;
+          const videos = isTopComment ? current.videos : null;
+          const videosLength = Array.isArray(videos) ? videos.length : 0;
+
+          const childStart = stack.length;
+          for (const key in current) {
+            if (!Object.prototype.hasOwnProperty.call(current, key)) continue;
+            if (key === "pictures") {
+              if (!Array.isArray(pictures) && pictures && typeof pictures === "object") stack.push(pictures);
+              continue;
+            }
+            if (isTopComment && key === "sub_comments") {
+              if (!Array.isArray(subComments) && subComments && typeof subComments === "object") stack.push(subComments);
+              continue;
+            }
+            if (isTopComment && key === "videos") {
+              if (!Array.isArray(videos) && videos && typeof videos === "object") stack.push(videos);
+              continue;
+            }
+            const child = current[key];
+            if (child && typeof child === "object") stack.push(child);
+          }
+          // Preserve the normal depth-first child order for all non-specialized properties.
+          for (let left = childStart, right = stack.length - 1; left < right; left++, right--) {
+            const child = stack[left];
+            stack[left] = stack[right];
+            stack[right] = child;
+          }
+
+          // LIFO order preserves the previous extraction sequence:
+          // comment pictures -> each sub-comment's pictures -> comment videos.
+          if (videosLength > 0) pushFrame(videos, "videos", videosLength, current.id);
+          if (subCommentsLength > 0) pushFrame(subComments, "subComments", subCommentsLength);
+          if (picturesLength > 0) pushFrame(pictures, "pictures", picturesLength);
+        }
+        continue;
+      }
+
+      if (entry.index >= entry.length) continue;
+      const index = entry.index++;
+      const child = entry.value[index];
+      stack.push(entry);
+
+      if (entry.role === "comments") {
+        if (index === 0) commentContext.noteId = child.note_id;
+        stack.push({ tag: frameTag, value: child, role: "topComment" });
+      } else if (entry.role === "subComments") {
+        stack.push({ tag: frameTag, value: child, role: "subComment" });
+      } else if (entry.role === "pictures") {
+        // Match extractLivePhotos: malformed/null picture entries remain errors.
+        const videoId = child.video_id;
+        if (videoId) {
+          const pictureObject = JSON.parse(child.video_info);
+          const pictureStream = pictureObject.stream;
+          const bestStream = selectBestStream(pictureStream?.h265, pictureStream?.h264);
+          if (bestStream?.master_url) {
+            commentContext.livePhotos.push({ videId: videoId, videoUrl: bestStream.master_url });
+          }
+        }
+        if (child && typeof child === "object") stack.push(child);
+      } else if (entry.role === "videos") {
+        const videoId = child?.video_id;
+        const videoInfo = child?.video_info;
+        if (videoId && videoInfo) {
+          try {
+            const videoObject = JSON.parse(videoInfo);
+            const videoStream = videoObject?.stream;
+            const streams = selectBestStream(videoStream?.h265, videoStream?.h264);
+            if (streams?.master_url) {
+              commentContext.commentVideos.push({
+                videId: videoId,
+                videoUrl: streams.master_url,
+                commentId: entry.commentId,
+                noteId: commentContext.noteId,
+                width: streams.width,
+                height: streams.height,
+                bitrate: streams.video_bitrate,
+                hdr: streams.hdr_type === 1
+              });
+            }
+          } catch (e) {
+            console.log("评论视频处理出错", e);
+          }
+        }
+        if (child && typeof child === "object") stack.push(child);
+      }
+      continue;
+    }
+
+    const current = entry;
+    if (!current || typeof current !== "object") continue;
     if (Array.isArray(current)) {
       for (let i = current.length - 1; i >= 0; i--) {
         const child = current[i];
         if (child && typeof child === "object") stack.push(child);
       }
-    } else if (current && typeof current === "object") {
+    } else {
       if ("red_id" in current) {
         current.fmz200 = current.red_id;
         delete current.red_id;
       }
-      // Avoid allocating Object.keys() for every object in large comment trees.
-      // Reverse only the newly pushed child segment so DFS visitation order stays the same.
       const childStart = stack.length;
       for (const key in current) {
         if (!Object.prototype.hasOwnProperty.call(current, key)) continue;
+        if (commentContext && current === commentContext.data && key === "comments") {
+          pushFrame(commentContext.comments, "comments", commentContext.commentsLength);
+          continue;
+        }
         const child = current[key];
         if (child && typeof child === "object") stack.push(child);
       }
@@ -585,7 +704,6 @@ function replaceRedIdWithFmz200(obj) {
     }
   }
 }
-
 /**
  * 从流列表中选择最佳流（优先 H265，降级 H264）
  * @param {Array} h265List - H265 流列表

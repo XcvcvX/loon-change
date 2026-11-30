@@ -1068,14 +1068,25 @@
         "const videoId = media?.video_id;",
         "const masterUrl = firstStream?.master_url;",
         "livePhotoTarget.push({",
-        "imageEnhance(images_list, livePhotoCache)"
+        "imageEnhance(images_list, livePhotoCache)",
+        "// loon-change: Xiaohongshu v4 comment and red-id single traversal v1",
+        "const commentItemsLength = Array.isArray(commentItems) ? commentItems.length : 0;",
+        "replaceRedIdWithFmz200(obj.data, commentContext)",
+        "function replaceRedIdWithFmz200(obj, commentContext)",
+        "pushFrame(pictures, \"pictures\", picturesLength)",
+        "pushFrame(subComments, \"subComments\", subCommentsLength)",
+        "pushFrame(videos, \"videos\", videosLength, current.id)",
+        "commentContext.livePhotos.push({ videId: videoId, videoUrl: bestStream.master_url })",
+        "commentContext.commentVideos.push({"
       ],
       "forbidden": [
         "for (const image of images_list)",
         "const stream = image?.live_photo?.media?.stream?.h265?.[0];",
         "const videoId = image?.live_photo?.media?.video_id;",
         "imageEnhance(images_list);",
-        "const stack = [{ value: images, index: 0, keys: null }];"
+        "const stack = [{ value: images, index: 0, keys: null }];",
+        "function replaceRedIdWithFmz200(obj) {",
+        "replaceRedIdWithFmz200(obj.data);"
       ]
     }
   ]
