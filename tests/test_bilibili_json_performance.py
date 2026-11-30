@@ -14,7 +14,7 @@ SOURCE = ROOT / "scripts" / "bilibili" / "bilibili-json.js"
 
 @unittest.skipUnless(NODE, "Node.js is required for Bilibili response runtime tests")
 class BilibiliResponseCompactionTests(unittest.TestCase):
-    def run_body(self, url, body, guard_object_keys=False, guard_array_callbacks=False):
+    def run_body(self, url, body, guard_object_keys=False, guard_array_callbacks=False, track_profile_array_lengths=False):
         runner = r"""
 const fs = require("fs");
 const vm = require("vm");
@@ -22,6 +22,11 @@ const source = fs.readFileSync(process.argv[1], "utf8");
 const payload = JSON.parse(fs.readFileSync(0, "utf8"));
 const NativeJSON = JSON;
 let numericWrites = 0, parseCalls = 0, stringifyCalls = 0;
+const profileLengthMetrics = {
+  sections: { reads: 0, writes: 0 },
+  items: { reads: 0, writes: 0 }
+};
+let trackProfileLengths = true;
 const instrumentedJSON = {
   parse(text) {
     parseCalls++;
@@ -35,10 +40,42 @@ const instrumentedJSON = {
         }
       });
     }
+    if (payload.trackProfileArrayLengths) {
+      const sections = value?.data?.sections_v2;
+      if (Array.isArray(sections)) {
+        for (let index = 0; index < sections.length; index++) {
+          const section = sections[index];
+          const items = section?.items;
+          if (Array.isArray(items)) {
+            section.items = new Proxy(items, {
+              get(target, key, receiver) {
+                if (trackProfileLengths && key === "length") profileLengthMetrics.items.reads++;
+                return Reflect.get(target, key, receiver);
+              },
+              set(target, key, next, receiver) {
+                if (trackProfileLengths && key === "length") profileLengthMetrics.items.writes++;
+                return Reflect.set(target, key, next, receiver);
+              }
+            });
+          }
+        }
+        value.data.sections_v2 = new Proxy(sections, {
+          get(target, key, receiver) {
+            if (trackProfileLengths && key === "length") profileLengthMetrics.sections.reads++;
+            return Reflect.get(target, key, receiver);
+          },
+          set(target, key, next, receiver) {
+            if (trackProfileLengths && key === "length") profileLengthMetrics.sections.writes++;
+            return Reflect.set(target, key, next, receiver);
+          }
+        });
+      }
+    }
     return value;
   },
   stringify(value) {
     stringifyCalls++;
+    trackProfileLengths = false;
     return NativeJSON.stringify(value);
   }
 };
@@ -62,12 +99,14 @@ if (!doneResult) throw new Error("script did not call $done");
 const hasBody = typeof doneResult.body === "string";
 const output = hasBody ? NativeJSON.parse(doneResult.body) : payload.body;
 process.stdout.write(NativeJSON.stringify({
-  output, numericWrites, parseCalls, stringifyCalls, hasBody
+  output, numericWrites, parseCalls, stringifyCalls, hasBody, profileLengthMetrics
 }));
 """
         completed = subprocess.run(
             [NODE, "-e", runner, str(SOURCE)],
-            input=json.dumps({"url": url, "body": body, "guardObjectKeys": guard_object_keys, "guardArrayCallbacks": guard_array_callbacks}),
+            input=json.dumps({"url": url, "body": body, "guardObjectKeys": guard_object_keys,
+                              "guardArrayCallbacks": guard_array_callbacks,
+                              "trackProfileArrayLengths": track_profile_array_lengths}),
             capture_output=True, text=True, check=True, timeout=10,
         )
         return json.loads(completed.stdout)
@@ -286,6 +325,51 @@ process.stdout.write(NativeJSON.stringify({
         self.assertEqual([x["uri"] for x in data["sections_v2"][0]["items"]],
                          ["user_center/setting", "user_center/feedback"])
         self.assertEqual(data["vip"]["status"], 1)
+
+    def test_profile_compaction_reads_lengths_once_and_only_writes_when_shrinking(self):
+        url = "https://app.bilibili.com/x/v2/account/mine?build=1"
+        unchanged_lengths = self.run_body(
+            url,
+            {"data": {"sections_v2": [
+                {"style": 1, "title": "更多服务", "items": [
+                    {"uri": "user_center/feedback"},
+                    {"uri": "user_center/setting"},
+                ]},
+                {"style": 1, "title": "其他服务"},
+            ]}},
+            track_profile_array_lengths=True,
+        )
+        metrics = unchanged_lengths["profileLengthMetrics"]
+        self.assertEqual(metrics["sections"], {"reads": 1, "writes": 0})
+        self.assertEqual(metrics["items"], {"reads": 1, "writes": 0})
+        self.assertEqual(
+            [item["uri"] for item in unchanged_lengths["output"]["data"]["sections_v2"][0]["items"]],
+            ["user_center/feedback", "user_center/setting"],
+        )
+        self.assertEqual(unchanged_lengths["stringifyCalls"], 1)
+
+        compacted = self.run_body(
+            url,
+            {"data": {"sections_v2": [
+                {"style": 1, "title": "更多服务", "items": [
+                    {"uri": "user_center/setting"},
+                    {"uri": "user_center/other"},
+                    {"uri": "user_center/feedback"},
+                ]},
+                {"style": 4, "title": "隐藏区"},
+            ]}},
+            track_profile_array_lengths=True,
+        )
+        metrics = compacted["profileLengthMetrics"]
+        self.assertEqual(metrics["sections"], {"reads": 1, "writes": 1})
+        self.assertEqual(metrics["items"], {"reads": 1, "writes": 1})
+        data = compacted["output"]["data"]
+        self.assertEqual(len(data["sections_v2"]), 1)
+        self.assertEqual(
+            [item["uri"] for item in data["sections_v2"][0]["items"]],
+            ["user_center/setting", "user_center/feedback"],
+        )
+        self.assertEqual(compacted["stringifyCalls"], 1)
 
     def test_search_square_and_live_room_key_checks_do_not_allocate_object_keys(self):
         search = self.run_body(
