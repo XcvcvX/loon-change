@@ -5,7 +5,7 @@ import re
 import unittest
 from pathlib import Path
 
-from optimize_pinduoduo import (MARKER, ORDER_RULE, QUERY_MATCHER_MARKER, SHIPPING_RULE, MRK_MATCHER_MARKER, MRK_MATCHER_MARKER_V1, MRK_BROAD_RULE, MRK_NARROW_RULE, optimize_plugin)
+from optimize_pinduoduo import (MARKER, ORDER_RULE, QUERY_MATCHER_MARKER, SHIPPING_RULE, MRK_MATCHER_MARKER, MRK_MATCHER_MARKER, MRK_DEDUP_MARKER, MRK_BROAD_RULE, MRK_NARROW_RULE, optimize_plugin)
 
 ROOT = Path(__file__).resolve().parent
 PLUGIN = ROOT / "allAdRewrite.plugin"
@@ -34,7 +34,7 @@ class PinduoduoOrderOptimizationTests(unittest.TestCase):
             broad, narrow = request_rules(path)
             rules.extend((broad, narrow))
         return ("[Rewrite]\n" + SHIPPING_RULE + "\n" + ORDER_RULE + "\n"
-                + MRK_MATCHER_MARKER_V1 + "\n" + MRK_BROAD_RULE + "\n" + MRK_NARROW_RULE + "\n"
+                + MRK_MATCHER_MARKER + "\n" + MRK_BROAD_RULE + "\n" + MRK_NARROW_RULE + "\n"
                 + "\n".join(rules) + "\n[MITM]\nhostname = api.pinduoduo.com\n")
 
     def test_order_response_cleanup(self):
@@ -67,7 +67,7 @@ class PinduoduoOrderOptimizationTests(unittest.TestCase):
     def test_mrk_matcher_consolidation_preserves_both_hosts_and_marketing_paths(self):
         result = optimize_plugin(self.fixture())
         self.assertEqual(result.count(MRK_MATCHER_MARKER), 1)
-        self.assertNotIn(MRK_MATCHER_MARKER_V1, result)
+        self.assertEqual(result.count(MRK_DEDUP_MARKER), 1)
         self.assertEqual(result.count(MRK_BROAD_RULE), 1)
         self.assertNotIn(MRK_NARROW_RULE, result)
         pattern = MRK_BROAD_RULE.split("~= /", 1)[1].rsplit("/i then", 1)[0]
@@ -93,6 +93,7 @@ class PinduoduoOrderOptimizationTests(unittest.TestCase):
         self.assertEqual(result.count(MARKER), 1)
         self.assertEqual(result.count(QUERY_MATCHER_MARKER), 1)
         self.assertEqual(result.count(MRK_MATCHER_MARKER), 1)
+        self.assertEqual(result.count(MRK_DEDUP_MARKER), 1)
         self.assertNotIn(MRK_NARROW_RULE, result)
         self.assertNotIn(SHIPPING_RULE, result)
         self.assertEqual(result.count(ORDER_RULE), 1)
