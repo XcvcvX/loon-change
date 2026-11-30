@@ -19,6 +19,8 @@ AF_NEARBY_MARKER = "// loon-change: Amap af-nearby promotion cleanup v1"
 HOTWORD_MARKER = "// loon-change: Amap hotWordWithIcon cleanup v1"
 BEFORENAVI_MARKER = "// loon-change: Amap beforeNavi bottom-tip cleanup v1"
 NODEFAAS_MARKER = "// loon-change: Amap nodefaasv3 merged profile cleanup v1"
+NODEFAAS_SINGLE_PASS_MARKER = "// loon-change: Amap nodefaasv3 single-pass profile cleanup v1"
+NODEFAAS_PROFILE_ARRAY_MARKER = "// loon-change: Amap nodefaasv3 profile card-list reference cache v1"
 DYNAMIC_MATCHER_LITERAL = "/ads-\\d+/.test(i?.dynamic_id_s)"
 DYNAMIC_MATCHER_CALL = "AMAP_AD_DYNAMIC_ID.test(i?.dynamic_id_s)"
 DYNAMIC_MATCHER_ITEM_LITERAL = "/ads-\\d+/.test(item?.dynamic_id_s)"
@@ -451,25 +453,42 @@ def optimize_before_navi_tips(source):
 
 
 def optimize_nodefaasv3_profile_cleanup(source):
-    anchor = '''if (obj?.data?.cardList?.length > 0) {
+    helper_old = '''  } else if (mode === "myOrder") {
+    for (let read = 0; read < length; read++) {
+      const item = items[read];
+      const key = item?.dataKey;
+      if (key === "MyOrderCard" || key === "MineNewFootprintCard" || key === "MineNewBEntranceCardV4") {
+        if (write !== read) items[write] = item;
+        write++;
+      }
+    }
+  } else if (mode === "myOrderEntrance1") {'''
+    helper_new = '''  } else if (mode === "myOrder") {
+    for (let read = 0; read < length; read++) {
+      const item = items[read];
+      const key = item?.dataKey;
+      if (key === "MyOrderCard" || key === "MineNewFootprintCard" || key === "MineNewBEntranceCardV4") {
+        if (key === "MineNewBEntranceCardV4") {
+          // loon-change: Amap nodefaasv3 single-pass profile cleanup v1
+          // loon-change: Amap nodefaasv3 merged profile cleanup v1
+          const content = item.content;
+          const entranceList1 = content?.entranceList_1;
+          if (Array.isArray(entranceList1)) {
+            compactInPlace(entranceList1, "myOrderEntrance1");
+          }
+          const entranceList2 = content?.entranceList_2;
+          if (Array.isArray(entranceList2)) {
+            compactInPlace(entranceList2, "myOrderEntrance2");
+          }
+        }
+        if (write !== read) items[write] = item;
+        write++;
+      }
+    }
+  } else if (mode === "myOrderEntrance1") {'''
+    route_old = '''  if (obj?.data?.cardList?.length > 0) {
     compactInPlace(obj.data.cardList, "myOrder");
-  }'''
-    if source.count(NODEFAAS_MARKER) > 1:
-        raise ValueError("Amap nodefaasv3 merge marker is duplicated")
-    if NODEFAAS_MARKER in source:
-        required = (
-            'compactInPlace(content.entranceList_1, "myOrderEntrance1")',
-            'compactInPlace(content.entranceList_2, "myOrderEntrance2")',
-            'deleteIfPresent(obj.data, "wallet")',
-            "MineNewFootprintCard",
-            "MineNewBEntranceCardV4",
-        )
-        if any(token not in source for token in required):
-            raise ValueError("Amap nodefaasv3 merged profile cleanup drift")
-        return source
-    if source.count(anchor) != 1:
-        raise ValueError("Amap nodefaasv3 profile insertion anchor changed")
-    replacement = anchor + '''
+  }
   // loon-change: Amap nodefaasv3 merged profile cleanup v1
   for (let i = 0; i < obj.data.cardList.length; i++) {
     const card = obj.data.cardList[i];
@@ -482,11 +501,48 @@ def optimize_nodefaasv3_profile_cleanup(source):
         compactInPlace(content.entranceList_2, "myOrderEntrance2");
       }
     }
-  }
-  if (obj?.data?.wallet) {
-    deleteIfPresent(obj.data, "wallet");
   }'''
-    return source.replace(anchor, replacement, 1)
+    route_new = '''  // loon-change: Amap nodefaasv3 profile card-list reference cache v1
+  const profileCards = obj?.data?.cardList;
+  if (Array.isArray(profileCards)) {
+    compactInPlace(profileCards, "myOrder");
+  }'''
+    required = (
+        NODEFAAS_MARKER,
+        NODEFAAS_SINGLE_PASS_MARKER,
+        NODEFAAS_PROFILE_ARRAY_MARKER,
+        "const profileCards = obj?.data?.cardList;",
+        'compactInPlace(profileCards, "myOrder");',
+        "const content = item.content;",
+        "const entranceList1 = content?.entranceList_1;",
+        'compactInPlace(entranceList1, "myOrderEntrance1");',
+        "const entranceList2 = content?.entranceList_2;",
+        'compactInPlace(entranceList2, "myOrderEntrance2");',
+    )
+    if NODEFAAS_SINGLE_PASS_MARKER in source:
+        if (source.count(NODEFAAS_SINGLE_PASS_MARKER) != 1
+                or source.count(NODEFAAS_MARKER) != 1
+                or source.count(NODEFAAS_PROFILE_ARRAY_MARKER) != 1
+                or any(token not in source for token in required)
+                or "for (let i = 0; i < obj.data.cardList.length; i++)" in source
+                or route_old in source
+                or helper_old in source):
+            raise ValueError("Amap nodefaasv3 single-pass profile cleanup drift")
+        return source
+
+    if source.count(helper_old) != 1:
+        raise ValueError("Amap nodefaasv3 myOrder helper anchor changed")
+    if source.count(route_old) != 1:
+        raise ValueError("Amap nodefaasv3 profile route cleanup anchor changed")
+    source = source.replace(helper_old, helper_new, 1)
+    source = source.replace(route_old, route_new, 1)
+    if (source.count(NODEFAAS_SINGLE_PASS_MARKER) != 1
+            or source.count(NODEFAAS_MARKER) != 1
+            or source.count(NODEFAAS_PROFILE_ARRAY_MARKER) != 1
+            or any(token not in source for token in required)
+            or "for (let i = 0; i < obj.data.cardList.length; i++)" in source):
+        raise ValueError("Amap nodefaasv3 single-pass profile cleanup postcondition failed")
+    return source
 
 
 def optimize_af_nearby(source):
