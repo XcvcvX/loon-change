@@ -958,7 +958,10 @@ def apply_preparse_route_guard(source):
             'url.includes("/search/notes")',
             'url.includes("/note/comment")',
         )
-        if source.count(PRE_PARSE_ROUTE_GUARD_MARKER) != 1 or any(token not in source for token in required):
+        guard_start = source.index(PRE_PARSE_ROUTE_GUARD_MARKER)
+        guard_end = source.index(CACHE_MISS_FAST_EXIT_MARKER, guard_start)
+        guard_block = source[guard_start:guard_end]
+        if source.count(PRE_PARSE_ROUTE_GUARD_MARKER) != 1 or any(token not in guard_block for token in required):
             raise ValueError("R-Store Xiaohongshu pre-parse route guard marker/structure drift")
         return source
 
