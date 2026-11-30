@@ -444,7 +444,8 @@
         "const entranceList2 = content?.entranceList_2;",
         "compactInPlace(entranceList1, \"myOrderEntrance1\");",
         "compactInPlace(entranceList2, \"myOrderEntrance2\");",
-        "if (profileCards != null)"
+        "if (profileCards != null)",
+        "deleteIfPresent(obj.data, \"wallet\");"
       ],
       "forbidden": [
         "AMAP_STATIC_ITEMS_06",
@@ -465,11 +466,11 @@
         "compactInPlace(city.tip_list, item =>",
         "url.includes(\"/shield/search_poi/\") ||",
         "for (let i = 0; i < obj.data.cardList.length; i++)",
-        "if (obj?.data?.cardList?.length > 0) {",
         "compactInPlace(obj.data.cardList, \"myOrder\");",
         "compactInPlace(content.entranceList_1,",
         "compactInPlace(content.entranceList_2,",
-        "if (Array.isArray(profileCards))"
+        "if (Array.isArray(profileCards))",
+        "if (obj?.data?.cardList?.length > 0) {\n    compactInPlace(obj.data.cardList, \"myOrder\");"
       ]
     },
     {
