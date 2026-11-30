@@ -153,7 +153,7 @@ process.stdout.write(nativeStringify({
         self.assertEqual(result["doneCount"], 1)
 
     def test_unsupported_route_skips_json_parse_and_supported_route_parses_once(self):
-        unsupported = self.run_script("https://homepage-api.smzdm.com/v1/unrelated", "not-json")
+        unsupported = self.run_script("https://api.smzdm.com/v1/unrelated", {"data": {}})
         self.assertEqual(unsupported["done"], {})
         self.assertEqual(unsupported["parseCount"], 0)
         self.assertEqual(unsupported["stringifyCount"], 0)
