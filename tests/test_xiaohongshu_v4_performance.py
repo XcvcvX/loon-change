@@ -655,12 +655,14 @@ process.stdout.write(JSON.stringify(result));
             "noteId": "note-1",
             "livePhotos": [
                 {"videId": "duplicate-photo", "videoUrl": "old-photo-url"},
+                {"videId": "duplicate-photo", "videoUrl": "stale-duplicate-photo-url"},
             ],
         }
         video_cache = {
             "noteId": "note-1",
             "videos": [
                 {"videId": "duplicate-video", "videoUrl": "old-video-url"},
+                {"videId": "duplicate-video", "videoUrl": "stale-duplicate-video-url"},
             ],
         }
         result = self.run_script(
@@ -692,6 +694,9 @@ process.stdout.write(JSON.stringify(result));
         source = (ROOT / "scripts/xiaohongshu/xiaohongshu-v4.js").read_text(encoding="utf-8")
         self.assertIn("function appendUniqueByVideoId(existing, incoming)", source)
         self.assertIn("const seen = new Set();", source)
+        self.assertIn("let write = 0;", source)
+        self.assertIn("if (write !== read) existing[write] = item;", source)
+        self.assertIn("if (write !== length) existing.length = write;", source)
         self.assertIn("appendUniqueByVideoId(commitsRsp.livePhotos, livePhotos)", source)
         self.assertIn("appendUniqueByVideoId(videosCache.videos, commentVideos)", source)
         self.assertNotIn("function deduplicateLivePhotos(", source)
