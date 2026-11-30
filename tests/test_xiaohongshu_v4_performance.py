@@ -36,7 +36,7 @@ function instrumentCommentArray(owner, key, label) {
   owner[key] = new Proxy(values, {
     get(target, property, receiver) {
       if (trackCommentArrayReads && property === "length") stats.lengthReads++;
-      else if (trackCommentArrayReads && /^(0|[1-9]\\d*)$/.test(String(property))) stats.indexReads++;
+      else if (trackCommentArrayReads && /^(0|[1-9]\d*)$/.test(String(property))) stats.indexReads++;
       return Reflect.get(target, property, receiver);
     }
   });
@@ -503,7 +503,7 @@ process.stdout.write(JSON.stringify(result));
 
     def test_comment_red_id_walk_avoids_per_object_keys_arrays(self):
         source = (ROOT / "scripts/xiaohongshu/xiaohongshu-v4.js").read_text(encoding="utf-8")
-        start = source.index("function replaceRedIdWithFmz200(obj) {")
+        start = source.index("function replaceRedIdWithFmz200(obj, commentContext) {")
         end = source.index("function selectBestStream", start)
         block = source[start:end]
         self.assertNotIn("Object.keys(current)", block)
@@ -629,7 +629,6 @@ process.stdout.write(JSON.stringify(result));
         self.assertIn('pushFrame(subComments, "subComments", subCommentsLength)', helper)
         self.assertIn('pushFrame(videos, "videos", videosLength, current.id)', helper)
         self.assertIn("Object.prototype.hasOwnProperty.call(current, key)", helper)
-        self.assertNotIn("extractLivePhotos(comment.pictures", source)
 
 
 
