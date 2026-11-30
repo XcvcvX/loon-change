@@ -16,7 +16,7 @@ const fs = require("fs");
 const vm = require("vm");
 const source = fs.readFileSync(process.argv[1], "utf8");
 const input = JSON.parse(fs.readFileSync(0, "utf8"));
-let doneResult, parseCalls = 0, stringifyCalls = 0, segmentLengthReads = 0;
+let doneResult, parseCalls = 0, stringifyCalls = 0, segmentLengthReads = 0, urlIncludesCalls = 0;
 let areaPropertyReads = 0;
 let trackSegmentLength = false, trackAreaProperty = false;
 const nativeJSON = JSON;
@@ -57,15 +57,21 @@ const trackedJSON = {
     return nativeJSON.stringify(value);
   }
 };
+const requestUrl = {
+  toString() { return input.url; },
+  includes(value) { urlIncludesCalls++; return input.url.includes(value); },
+  match(value) { return input.url.match(value); },
+  endsWith(value) { return input.url.endsWith(value); }
+};
 const context = {
   JSON: trackedJSON,
-  $request: { url: input.url, headers: input.headers || {} },
+  $request: { url: requestUrl, headers: input.headers || {} },
   $response: { body: nativeJSON.stringify(input.body) },
   $done(value) { doneResult = value; }
 };
 vm.runInNewContext(source, context, { timeout: 5000 });
 process.stdout.write(nativeJSON.stringify({
-  done: doneResult || null, parseCalls, stringifyCalls, segmentLengthReads, areaPropertyReads
+  done: doneResult || null, parseCalls, stringifyCalls, segmentLengthReads, areaPropertyReads, urlIncludesCalls
 }));
 """
 
@@ -85,6 +91,7 @@ process.stdout.write(nativeJSON.stringify({
         result = self.run_script("/aggroup/indexTab", body)
         self.assertEqual(result["parseCalls"], 1)
         self.assertEqual(result["stringifyCalls"], 1)
+        self.assertEqual(result["urlIncludesCalls"], 2)
         tabs = json.loads(result["done"]["body"])["data"]["resource"]["tabArea"]
         self.assertEqual([x["tabName"] for x in tabs], ["homepage", "mine", "other"])
 
@@ -207,6 +214,10 @@ process.stdout.write(nativeJSON.stringify({
 class MeituanSourceInvariantTests(unittest.TestCase):
     def test_hot_paths_avoid_replacement_arrays_and_callback_array_methods(self):
         source = SCRIPT.read_text(encoding="utf-8")
+        route_start = source.index("const route =")
+        dispatch_start = source.index("let changed = false;", route_start)
+        self.assertNotIn(".test(url)", source[dispatch_start:])
+        self.assertIn("// loon-change: Meituan cached route dispatch v1", source)
         self.assertIn("// loon-change: Meituan allocation-light response cleanup v1", source)
         self.assertNotIn(".filter(", source)
         self.assertNotIn(".map(", source)

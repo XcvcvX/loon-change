@@ -235,18 +235,18 @@
     return;
   }
 
-  // loon-change: Meituan pre-parse supported-route guard v1
-  const shouldProcess =
-    url.includes("/api/miniprogram/") ||
-    url.includes("/aggroup/indexTab") ||
-    url.includes("/lycoris/scene/gwc_feed1_2265") ||
-    url.includes("/lycoris/scene/personalcenter_2154") ||
-    url.includes("/usercenter/display") ||
-    url.includes("/searchpage/defaultword") ||
-    url.includes("/searchpage/hotword/city/divide/hotrecommend/") ||
-    url.includes("/assistant/getAppClientHornConfig") ||
-    url.includes("/mop/entry/shoppingCartEntry") ||
-    url.includes("/entryModule/startupPicture");
+  // loon-change: Meituan cached route dispatch v1
+  const route =
+    url.includes("/api/miniprogram/") ? "miniProgram" :
+    url.includes("/aggroup/indexTab") ? "tabArea" :
+    url.includes("/lycoris/scene/") ? "feed" :
+    url.includes("/usercenter/display") ? "mine" :
+    url.includes("/searchpage/defaultword") ? "defaultWord" :
+    url.includes("/searchpage/hotword/city/divide/hotrecommend/") ? "hotRecommend" :
+    url.includes("/assistant/getAppClientHornConfig") ? "aiSkill" :
+    url.includes("/mop/entry/shoppingCartEntry") ? "shoppingCart" :
+    url.includes("/entryModule/startupPicture") ? "startupPicture" : "";
+  const shouldProcess = route !== "";
   if (!shouldProcess) {
     $done({});
     return;
@@ -267,15 +267,15 @@
 
   let changed = false;
   try {
-    if (/\/api\/miniprogram\//.test(url)) changed = cleanMiniProgram(obj);
-    else if (/\/aggroup\/indexTab/.test(url)) changed = cleanTabArea(obj);
-    else if (/\/lycoris\/scene\//.test(url)) changed = cleanFeed(obj);
-    else if (/\/usercenter\/display/.test(url)) changed = cleanMine(obj);
-    else if (/\/searchpage\/defaultword/.test(url)) changed = cleanDefaultWord(obj);
-    else if (/\/searchpage\/hotword\/city\/divide\/hotrecommend\//.test(url)) changed = cleanHotRecommend(obj);
-    else if (/\/assistant\/getAppClientHornConfig/.test(url)) changed = cleanAiSkill(obj);
-    else if (/\/mop\/entry\/shoppingCartEntry/.test(url)) changed = clearArea(obj, "topBannerArea");
-    else if (/\/entryModule\/startupPicture/.test(url)) changed = clearArea(obj, "startupPicArea");
+    if (route === "miniProgram") changed = cleanMiniProgram(obj);
+    else if (route === "tabArea") changed = cleanTabArea(obj);
+    else if (route === "feed") changed = cleanFeed(obj);
+    else if (route === "mine") changed = cleanMine(obj);
+    else if (route === "defaultWord") changed = cleanDefaultWord(obj);
+    else if (route === "hotRecommend") changed = cleanHotRecommend(obj);
+    else if (route === "aiSkill") changed = cleanAiSkill(obj);
+    else if (route === "shoppingCart") changed = clearArea(obj, "topBannerArea");
+    else if (route === "startupPicture") changed = clearArea(obj, "startupPicArea");
   } catch (_) {
     changed = false;
   }
