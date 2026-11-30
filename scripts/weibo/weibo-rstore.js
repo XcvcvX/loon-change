@@ -45,12 +45,46 @@ if (!$response.body) $done({});
 let body = $response.body;
 
 // loon-change: Weibo pre-parse supported-route guard v1
-const shouldProcess = url.includes("/2/cardlist") || url.includes("/2/comments/build_comments") || url.includes("/interface/sdk/sdkad.php") || url.includes("/2/checkin/show") || url.includes("/2/client/publisher_list") || url.includes("/2/container/asyn") || url.includes("/2/direct_messages/user_list") || url.includes("/2/flowlist") || url.includes("/2/flowpage") || url.includes("/2/groups/allgroups/v2") || url.includes("/2/messageflow/notice") || url.includes("/2/page") || url.includes("/2/profile/container_timeline") || url.includes("/2/profile/dealatt") || url.includes("/2/friendships/") || url.includes("/2/profile/me") || url.includes("/2/profile/statuses/tab") || url.includes("/2/profile/userinfo") || url.includes("/2/push/active") || url.includes("/2/search/") || url.includes("container_timeline") || url.includes("finder") || url.includes("/2/searchall") || url.includes("/2/statuses/container_timeline_hot") || url.includes("/2/statuses/unread_hot_timeline") || url.includes("/2/statuses/container_timeline?") || url.includes("/2/statuses/container_timeline_unread") || url.includes("/2/statuses/container_timeline_topic") || url.includes("/2/statuses/extend") || url.includes("/2/statuses/show") || url.includes("/2/video/tiny_stream_video_list") || url.includes("/2/!/huati/discovery_home_bottom_channels") || url.includes("/aj/appicon/list") || url.includes("/v1/ad/preload") || url.includes("/v2/ad/preload") || url.includes("/wbapplua/wbpullad.lua") || url.includes("/preload/get_ad");
+// loon-change: Weibo cached route dispatch v1
+const route =
+  url.includes("/interface/sdk/sdkad.php") ? "sdkad" :
+  url.includes("/2/cardlist") ? "cardlist" :
+  url.includes("/2/checkin/show") ? "checkin" :
+  url.includes("/2/client/publisher_list") ? "publisherList" :
+  url.includes("/2/comments/build_comments") ? "comments" :
+  url.includes("/2/container/asyn") ? "containerAsyn" :
+  url.includes("/2/direct_messages/user_list") ? "directMessages" :
+  url.includes("/2/flowlist") ? "flowlist" :
+  url.includes("/2/flowpage") ? "flowpage" :
+  url.includes("/2/groups/allgroups/v2") ? "groups" :
+  url.includes("/2/messageflow/notice") ? "messageNotice" :
+  url.includes("/2/page") ? "page" :
+  url.includes("/2/profile/container_timeline") ? "profileTimeline" :
+  url.includes("/2/profile/dealatt") || url.includes("/2/friendships/") ? "profileDealFriends" :
+  url.includes("/2/profile/me") ? "profileMe" :
+  url.includes("/2/profile/statuses/tab") ? "profileStatusesTab" :
+  url.includes("/2/profile/userinfo") ? "profileUserinfo" :
+  url.includes("/2/push/active") ? "pushActive" :
+  url.includes("/2/search/") ? "search" :
+  url.includes("container_timeline") ? "searchTimeline" :
+  url.includes("finder") ? "finder" :
+  url.includes("/2/searchall") ? "searchAll" :
+  url.includes("/2/statuses/container_timeline_hot") || url.includes("/2/statuses/unread_hot_timeline") ? "hotTimeline" :
+  url.includes("/2/statuses/container_timeline?") || url.includes("/2/statuses/container_timeline_unread") ? "homeTimeline" :
+  url.includes("/2/statuses/container_timeline_topic") ? "topicTimeline" :
+  url.includes("/2/statuses/extend") ? "statusExtend" :
+  url.includes("/2/statuses/show") ? "statusShow" :
+  url.includes("/2/video/tiny_stream_video_list") ? "tinyVideo" :
+  url.includes("/2/!/huati/discovery_home_bottom_channels") ? "huatiChannels" :
+  url.includes("/aj/appicon/list") ? "appicon" :
+  url.includes("/v1/ad/preload") || url.includes("/v2/ad/preload") ? "adPreload" :
+  url.includes("/wbapplua/wbpullad.lua") || url.includes("/preload/get_ad") ? "cachedAd" : "";
+const shouldProcess = route !== "";
 if (!shouldProcess) { $done({}); } else {
 
 
 
-if (url.includes("/interface/sdk/sdkad.php")) {
+if (route === "sdkad") {
   // 开屏广告
   let obj = JSON.parse(body.substring(0, body.length - 2));
   if (obj?.needlocation) {
@@ -83,7 +117,7 @@ if (url.includes("/interface/sdk/sdkad.php")) {
   $done({body: JSON.stringify(obj) + "OK"});
 } else {
   let obj = JSON.parse(body);
-  if (url.includes("/2/cardlist")) {
+  if (route === "cardlist") {
     // loon-change: Weibo cardlist array references and lengths cached v1
     // loon-change: Weibo cardlist mblog reference cache v1
     const cardlistCards = obj?.cards;
@@ -142,7 +176,7 @@ if (url.includes("/interface/sdk/sdkad.php")) {
         modified = true;
       }
     }
-  } else if (url.includes("/2/checkin/show")) {
+  } else if (route === "checkin") {
     // 首页签到
     if (obj?.show) {
       obj.show = 0;
@@ -150,12 +184,12 @@ if (url.includes("/interface/sdk/sdkad.php")) {
     if (obj?.show_time) {
       obj.show_time = 0;
     }
-  } else if (url.includes("/2/client/publisher_list")) {
+  } else if (route === "publisherList") {
     // 首页右上角按钮
     if (obj?.elements?.length > 0) {
       compactWeiboInPlace(obj.elements, "publisher");
     }
-  } else if (url.includes("/2/comments/build_comments")) {
+  } else if (route === "comments") {
     // 评论区
     // loon-change: Weibo comment top-level array reference cache v1
     const commentDatas = obj?.datas;
@@ -307,7 +341,7 @@ if (url.includes("/interface/sdk/sdkad.php")) {
     if (commentStatusPageInfo) {
       removeVoteInfo(commentStatus, commentStatusPageInfo, true);
     }
-  } else if (url.includes("/2/container/asyn")) {
+  } else if (route === "containerAsyn") {
     // loon-change: Weibo container/asyn nested reference cache v1
     const asynItems = obj?.items;
     const asynItemsLength = asynItems?.length || 0;
@@ -347,11 +381,11 @@ if (url.includes("/interface/sdk/sdkad.php")) {
       __loonSource27.length = __loonWrite27;
       if (__loonWrite27 !== __loonLength27) modified = true;
     }
-  } else if (url.includes("/2/direct_messages/user_list")) {
+  } else if (route === "directMessages") {
     if (obj?.user_list?.length > 0) {
       compactWeiboInPlace(obj.user_list, "directMessages");
     }
-  } else if (url.includes("/2/flowlist")) {
+  } else if (route === "flowlist") {
     // loon-change: Weibo flowlist nested reference cache v1
     // 关注列表
     const flowItems = obj?.items;
@@ -396,7 +430,7 @@ if (url.includes("/interface/sdk/sdkad.php")) {
       __loonSource26.length = __loonWrite26;
       if (__loonWrite26 !== __loonLength26) modified = true;
     }
-  } else if (url.includes("/2/flowpage")) {
+  } else if (route === "flowpage") {
     // 热搜列表
     if (obj?.items?.length > 0) {
       const __loonSource25 = obj.items;
@@ -432,7 +466,7 @@ if (url.includes("/interface/sdk/sdkad.php")) {
       __loonSource25.length = __loonWrite25;
       if (__loonWrite25 !== __loonLength25) modified = true;
     }
-  } else if (url.includes("/2/groups/allgroups/v2")) {
+  } else if (route === "groups") {
     // 顶部tab
     if (obj?.pageDatas?.length > 0) {
       // homeFeed关注 homeHot推荐
@@ -483,7 +517,7 @@ if (url.includes("/interface/sdk/sdkad.php")) {
       __loonSource23.length = __loonWrite23;
       if (__loonWrite23 !== __loonLength23) modified = true;
     }
-  } else if (url.includes("/2/messageflow/notice")) {
+  } else if (route === "messageNotice") {
     // 消息动态页
     if (obj?.messages?.length > 0) {
       const __loonSource20 = obj.messages;
@@ -500,7 +534,7 @@ if (url.includes("/interface/sdk/sdkad.php")) {
       __loonSource20.length = __loonWrite20;
       if (__loonWrite20 !== __loonLength20) modified = true;
     }
-  } else if (url.includes("/2/page")) {
+  } else if (route === "page") {
     // 搜索页列表,超话
     // loon-change: Weibo /2/page array references and lengths cached v1
     const pageCards = obj?.cards;
@@ -520,7 +554,7 @@ if (url.includes("/interface/sdk/sdkad.php")) {
         compactWeiboInPlace(topicCardGroup, "topicCardGroup", topicCardGroupLength);
       }
     }
-  } else if (url.includes("/2/profile/container_timeline")) {
+  } else if (route === "profileTimeline") {
     // loon-change: Weibo profile timeline hot-property cache v1
     // loon-change: Weibo profile timeline cached nested data v1
     // 个人主页关注弹窗
@@ -643,7 +677,7 @@ if (url.includes("/interface/sdk/sdkad.php")) {
       __loonSource19.length = __loonWrite19;
       if (__loonWrite19 !== __loonLength19) modified = true;
     }
-  } else if (url.includes("/2/profile/dealatt") || url.includes("/2/friendships/")) {
+  } else if (route === "profileDealFriends") {
     // 个人主页点击关注后展示菜单
     if (obj?.cards?.length > 0) {
       // 相关推荐卡片
@@ -670,7 +704,7 @@ if (url.includes("/interface/sdk/sdkad.php")) {
       __loonSource17.length = __loonWrite17;
       if (__loonWrite17 !== __loonLength17) modified = true;
     }
-  } else if (url.includes("/2/profile/me")) {
+  } else if (route === "profileMe") {
      // loon-change: Weibo profile/me nested array cache v1
     // 我的页面
     if (obj?.vipHeaderBgImage) {
@@ -751,7 +785,7 @@ if (url.includes("/interface/sdk/sdkad.php")) {
       __loonSource16.length = __loonWrite16;
       if (__loonWrite16 !== __loonLength16) modified = true;
     }
-  } else if (url.includes("/2/profile/statuses/tab")) {
+  } else if (route === "profileStatusesTab") {
      // loon-change: Weibo profile/statuses tab array cache v1
     const profileStatusCards = obj?.cards;
     const profileStatusCardsLength = profileStatusCards?.length || 0;
@@ -804,7 +838,7 @@ if (url.includes("/interface/sdk/sdkad.php")) {
     if (obj?.cardlistInfo?.page_type === "08") {
       delete obj.cardlistInfo;
     }
-  } else if (url.includes("/2/profile/userinfo")) {
+  } else if (route === "profileUserinfo") {
     // 个人详情页
     if (obj?.footer?.data) {
       let toolbar = obj.footer.data.toolbar_menus_new;
@@ -852,16 +886,16 @@ if (url.includes("/interface/sdk/sdkad.php")) {
     if (obj?.profileSkin?.data) {
       delete obj.profileSkin.data;
     }
-  } else if (url.includes("/2/push/active")) {
+  } else if (route === "pushActive") {
     // 首页右上角红包图标
     if (obj?.feed_redpacket) {
       obj.feed_redpacket.starttime = "2208960000";
       obj.feed_redpacket.interval = "31536000";
       obj.feed_redpacket.endtime = "2209046399";
     }
-  } else if (url.includes("/2/search/")) {
+  } else if (route === "search") {
     // 搜索页信息流
-    if (url.includes("container_timeline")) {
+    if (route === "searchTimeline") {
       // loon-change: Weibo search timeline nested reference cache v1
       const searchItems = obj?.items;
       const searchItemsLength = searchItems?.length || 0;
@@ -926,7 +960,7 @@ if (url.includes("/interface/sdk/sdkad.php")) {
       if (obj?.loadedInfo) {
         delete obj?.loadedInfo;
       }
-    } else if (url.includes("finder")) {
+    } else if (route === "finder") {
       let channels = obj.channelInfo.channels;
       if (channels?.length > 0) {
         for (let channel of channels) {
@@ -1001,7 +1035,7 @@ if (url.includes("/interface/sdk/sdkad.php")) {
         }
       }
     }
-  } else if (url.includes("/2/searchall")) {
+  } else if (route === "searchAll") {
     if (obj?.header?.data) {
       // 商品推广头部淘宝跳转
       const items = ["bg_img", "background_scheme", "background_url"];
@@ -1173,7 +1207,7 @@ if (url.includes("/interface/sdk/sdkad.php")) {
       __loonSource6.length = __loonWrite6;
       if (__loonWrite6 !== __loonLength6) modified = true;
     }
-  } else if (url.includes("/2/statuses/container_timeline_hot") || url.includes("/2/statuses/unread_hot_timeline")) {
+  } else if (route === "hotTimeline") {
     // loon-change: Weibo hot timeline nested reference cache v1
     // 首页推荐tab信息流
     for (let s of ["ad", "advertises", "trends", "headers"]) {
@@ -1223,7 +1257,7 @@ if (url.includes("/interface/sdk/sdkad.php")) {
       __loonSource3.length = __loonWrite3;
       if (__loonWrite3 !== __loonLength3) modified = true;
     }
-  } else if (url.includes("/2/statuses/container_timeline?") || url.includes("/2/statuses/container_timeline_unread")) {
+  } else if (route === "homeTimeline") {
     // loon-change: Weibo following timeline nested reference cache v1
     // 首页关注tab信息流
     if (obj?.loadedInfo?.headers) {
@@ -1294,7 +1328,7 @@ if (url.includes("/interface/sdk/sdkad.php")) {
       __loonSource2.length = __loonWrite2;
       if (__loonWrite2 !== __loonLength2) modified = true;
     }
-  } else if (url.includes("/2/statuses/container_timeline_topic")) {
+  } else if (route === "topicTimeline") {
     // 超话信息流
     if (obj?.header?.data?.follow_guide_info) {
       // 底部弹出的关注按钮
@@ -1397,7 +1431,7 @@ if (url.includes("/interface/sdk/sdkad.php")) {
       __loonSource1.length = __loonWrite1;
       if (__loonWrite1 !== __loonLength1) modified = true;
     }
-  } else if (url.includes("/2/statuses/extend")) {
+  } else if (route === "statusExtend") {
     // loon-change: Weibo lazy status-extend menu config v1
     // 微博详情页菜单配置
     const itemMenusConfig = {
@@ -1490,7 +1524,7 @@ if (url.includes("/interface/sdk/sdkad.php")) {
     if (obj?.enable_comment_guide) {
       obj.enable_comment_guide = false;
     }
-  } else if (url.includes("/2/statuses/show")) {
+  } else if (route === "statusShow") {
     // 信息流推广
     removeFeedAd(obj);
     // 循环引用中的商品橱窗
@@ -1504,7 +1538,7 @@ if (url.includes("/interface/sdk/sdkad.php")) {
     }
     // 投票窗口
     removeVoteInfo(obj);
-  } else if (url.includes("/2/video/tiny_stream_video_list")) {
+  } else if (route === "tinyVideo") {
     if (obj?.statuses?.length > 0) {
       // 移除视频自动连播
       obj.statuses = [];
@@ -1513,7 +1547,7 @@ if (url.includes("/interface/sdk/sdkad.php")) {
     if (obj?.tab_list?.length > 0) {
       obj.tab_list = [];
     }
-  } else if (url.includes("/2/!/huati/discovery_home_bottom_channels")) {
+  } else if (route === "huatiChannels") {
     // 超话左上角,右上角图标
     if (obj?.button_configs) {
       delete obj.button_configs;
@@ -1522,7 +1556,7 @@ if (url.includes("/interface/sdk/sdkad.php")) {
     if (obj?.channelInfo?.channel_list?.length > 0) {
       compactWeiboInPlace(obj.channelInfo.channel_list, "channelList");
     }
-  } else if (url.includes("/aj/appicon/list")) {
+  } else if (route === "appicon") {
     if (obj?.data?.list?.length > 0) {
       for (let item of obj.data.list) {
         if (item?.cardType) {
@@ -1530,7 +1564,7 @@ if (url.includes("/interface/sdk/sdkad.php")) {
         }
       }
     }
-  } else if (url.includes("/v1/ad/preload") || url.includes("/v2/ad/preload")) {
+  } else if (route === "adPreload") {
     // 开屏广告
     if (obj?.ads?.length > 0) {
       for (let item of obj.ads) {
@@ -1548,7 +1582,7 @@ if (url.includes("/interface/sdk/sdkad.php")) {
         }
       }
     }
-  } else if (url.includes("/wbapplua/wbpullad.lua") || url.includes("/preload/get_ad")) {
+  } else if (route === "cachedAd") {
     // 开屏广告
     if (obj?.cached_ad?.ads?.length > 0) {
       for (let item of obj.cached_ad.ads) {
