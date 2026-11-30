@@ -31,6 +31,8 @@ class SoulOptimizerTests(unittest.TestCase):
         self.assertNotIn("compactInPlace(", source)
         self.assertNotIn("GAME_TITLES_TO_REMOVE.indexOf(", source)
         self.assertIn("if (modified)", source)
+        self.assertIn("Soul pre-parse supported-route guard v1", source)
+        self.assertIn("if (!isSupportedRoute)", source)
 
     def test_nine_triggers_migrate_and_fail_closed(self):
         fixture = "[Script]\n" + "\n".join(
@@ -96,6 +98,15 @@ process.stdout.write(stringify({
             capture_output=True, text=True, check=True, timeout=10,
         )
         return json.loads(result.stdout)
+
+    def test_unrelated_routes_skip_json_parse_and_serialization(self):
+        result = self.run_script(
+            "https://api-a.soulapp.cn/v9/feed/recommend",
+            json.dumps({"data": {"items": [{"payload": "x" * 2000}]}}),
+        )
+        self.assertEqual(result["done"], {})
+        self.assertEqual(result["parseCount"], 0)
+        self.assertEqual(result["stringifyCount"], 0)
 
     def test_empty_and_invalid_bodies_pass_through_without_serialization(self):
         empty = self.run_script("https://api-a.soulapp.cn/v1/post/gift/list", "")
