@@ -205,11 +205,12 @@ if (url.includes("/x/resource/show/tab/")) {
   deleteTracked(obj.data, "rework_v1");
   deleteTracked(obj.data, "vip_section");
   deleteTracked(obj.data, "vip_section_v2");
-  if (obj?.data?.sections_v2?.length > 0) {
-    const sections = obj.data.sections_v2;
-    const originalSectionLength = sections.length;
+  // loon-change: Bilibili profile compaction array length snapshot v1
+  const sections = obj?.data?.sections_v2;
+  const originalSectionLength = sections?.length || 0;
+  if (originalSectionLength > 0) {
     let sectionWrite = 0;
-    for (let sectionRead = 0, sectionLength = sections.length; sectionRead < sectionLength; sectionRead++) {
+    for (let sectionRead = 0; sectionRead < originalSectionLength; sectionRead++) {
       let item = sections[sectionRead];
       deleteTracked(item, "button");
       if (item?.style) {
@@ -220,11 +221,11 @@ if (url.includes("/x/resource/show/tab/")) {
               continue;
             } else if (item?.title === "更多服务") {
               deleteTracked(item, "title");
-              if (item?.items?.length > 0) {
-                const items = item.items;
-                const originalItemsLength = items.length;
+              const items = item?.items;
+              const originalItemsLength = items?.length || 0;
+              if (originalItemsLength > 0) {
                 let itemWrite = 0;
-                for (let itemRead = 0, itemLength = originalItemsLength; itemRead < itemLength; itemRead++) {
+                for (let itemRead = 0; itemRead < originalItemsLength; itemRead++) {
                   const i = items[itemRead];
                   if (USER_CENTER_FEEDBACK_URI_RE.test(i?.uri)) {
                     // 联系客服
@@ -238,8 +239,10 @@ if (url.includes("/x/resource/show/tab/")) {
                     continue;
                   }
                 }
-                items.length = itemWrite;
-                if (itemWrite !== originalItemsLength) modified = true;
+                if (itemWrite !== originalItemsLength) {
+                  items.length = itemWrite;
+                  modified = true;
+                }
               }
             }
           }
@@ -251,8 +254,10 @@ if (url.includes("/x/resource/show/tab/")) {
       if (sectionWrite !== sectionRead) sections[sectionWrite] = item;
       sectionWrite++;
     }
-    sections.length = sectionWrite;
-    if (sectionWrite !== originalSectionLength) modified = true;
+    if (sectionWrite !== originalSectionLength) {
+      sections.length = sectionWrite;
+      modified = true;
+    }
   }
   // 非会员开启本地会员标识
   if (obj?.data?.vip) {
