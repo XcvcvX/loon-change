@@ -303,6 +303,9 @@ process.stdout.write(nativeJSON.stringify({doneResult, parseCount, stringifyCoun
   const profileCards = obj?.data?.cardList;
   if (profileCards != null) {
     compactInPlace(profileCards, "myOrder");
+  }
+  if (obj?.data?.wallet) {
+    deleteIfPresent(obj.data, "wallet");
   }'''
         route_old = '''  // loon-change: Amap nodefaasv3 profile card-list reference cache v1
   const profileCards = obj?.data?.cardList;
@@ -327,6 +330,9 @@ process.stdout.write(nativeJSON.stringify({doneResult, parseCount, stringifyCoun
         compactInPlace(content.entranceList_2, "myOrderEntrance2");
       }
     }
+  }
+  if (obj?.data?.wallet) {
+    deleteIfPresent(obj.data, "wallet");
   }''',
             1,
         )
