@@ -799,9 +799,12 @@
         "defaultWord.defaultWordItems.length = 0;",
         "response.HotWordInfos.length = 0;",
         "function clearArea(root, key)",
-        "resourcesMap[key].length = 0;",
-        "resource[key].length = 0;",
-        "delete data.skills[key];"
+        "delete data.skills[key];",
+        "// loon-change: Meituan area array property single-read cache v1",
+        "const mappedArea = resourcesMap[key];",
+        "const directArea = resource[key];",
+        "mappedArea.length = 0;",
+        "directArea.length = 0;"
       ],
       "forbidden": [
         ".filter(",
@@ -809,7 +812,9 @@
         ".forEach(",
         "Object.keys(data.skills)",
         "const kept = [];",
-        "compactInPlace("
+        "compactInPlace(",
+        "resourcesMap[key].length",
+        "resource[key].length"
       ]
     },
     {
