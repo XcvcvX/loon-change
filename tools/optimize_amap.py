@@ -963,7 +963,7 @@ def optimize_cached_route_dispatch(source):
         if end < 0:
             raise ValueError("Amap cached route dispatch block boundary drift")
         source = source[:start] + source[end:]
-    pattern = re.compile(r'url\\.includes\\("([^"]+)"\\)')
+    pattern = re.compile(r'url\.includes\("([^"]+)"\)')
     paths = list(dict.fromkeys(match.group(1) for match in pattern.finditer(source)))
     if len(paths) < 20:
         raise ValueError("Amap route inventory unexpectedly small: %d" % len(paths))
@@ -974,7 +974,7 @@ def optimize_cached_route_dispatch(source):
         "const %s = url.includes(%r);" % (names[path], path)
         for path in paths
     )
-    source = source.replace(guard, "\\n".join(declarations) + "\\n" + guard, 1)
+    source = source.replace(guard, "\n".join(declarations) + "\n" + guard, 1)
     if source.count(ROUTE_CACHE_MARKER) != 1:
         raise ValueError("Amap cached route dispatch marker count drift")
     block_start = source.index(ROUTE_CACHE_MARKER)
