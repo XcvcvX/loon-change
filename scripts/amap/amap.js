@@ -674,6 +674,9 @@ if (url.includes("/aos/perception/publicTravel/beforeNavi")) {
   if (obj?.data?.wallet) {
     deleteIfPresent(obj.data, "wallet");
   }
+  if (obj?.data?.wallet) {
+    deleteIfPresent(obj.data, "wallet");
+  }
   if (obj?.data?.tipData) {
     deleteIfPresent(obj.data, "tipData");
   }
