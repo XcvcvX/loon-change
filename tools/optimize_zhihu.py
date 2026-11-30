@@ -133,10 +133,10 @@ def optimize_zhihu_route_dispatch_cache(source):
         if source.count(needle) != 2:
             raise ValueError("Zhihu route-dispatch source inventory drift: " + path)
         source = source.replace(needle, f"isZhihu{name}")
-    declarations = "\\n".join(
+    declarations = "\n".join(
         f'const isZhihu{name} = url.includes("{path}");' for name, path in routes
     )
-    source = source.replace(anchor, marker + "\\n" + declarations + "\\n" + anchor, 1)
+    source = source.replace(anchor, marker + "\n" + declarations + "\n" + anchor, 1)
     return source
 
 
