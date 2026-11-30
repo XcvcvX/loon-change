@@ -988,22 +988,31 @@ def optimize_cardlist_mblog_reference_cache(source):
 PRE_PARSE_ROUTE_GUARD_MARKER = "// loon-change: Weibo pre-parse supported-route guard v1"
 PRE_PARSE_ROUTE_GUARD = """// loon-change: Weibo pre-parse supported-route guard v1
 const shouldProcess = url.includes("/2/cardlist") || url.includes("/2/comments/build_comments") || url.includes("/interface/sdk/sdkad.php") || url.includes("/2/checkin/show") || url.includes("/2/client/publisher_list") || url.includes("/2/container/asyn") || url.includes("/2/direct_messages/user_list") || url.includes("/2/flowlist") || url.includes("/2/flowpage") || url.includes("/2/groups/allgroups/v2") || url.includes("/2/messageflow/notice") || url.includes("/2/page") || url.includes("/2/profile/container_timeline") || url.includes("/2/profile/dealatt") || url.includes("/2/friendships/") || url.includes("/2/profile/me") || url.includes("/2/profile/statuses/tab") || url.includes("/2/profile/userinfo") || url.includes("/2/push/active") || url.includes("/2/search/") || url.includes("container_timeline") || url.includes("finder") || url.includes("/2/searchall") || url.includes("/2/statuses/container_timeline_hot") || url.includes("/2/statuses/unread_hot_timeline") || url.includes("/2/statuses/container_timeline?") || url.includes("/2/statuses/container_timeline_unread") || url.includes("/2/statuses/container_timeline_topic") || url.includes("/2/statuses/extend") || url.includes("/2/statuses/show") || url.includes("/2/video/tiny_stream_video_list") || url.includes("/2/!/huati/discovery_home_bottom_channels") || url.includes("/aj/appicon/list") || url.includes("/v1/ad/preload") || url.includes("/v2/ad/preload") || url.includes("/wbapplua/wbpullad.lua") || url.includes("/preload/get_ad");
-if (!shouldProcess) $done({});"""
+if (!shouldProcess) { $done({}); } else {"""
+
+PRE_PARSE_ROUTE_GUARD_CLOSE_MARKER = "// loon-change: Weibo pre-parse route guard scope close v1"
 
 
 def optimize_preparse_route_guard(source):
+    close_marker = PRE_PARSE_ROUTE_GUARD_CLOSE_MARKER
     if PRE_PARSE_ROUTE_GUARD_MARKER in source:
-        if source.count(PRE_PARSE_ROUTE_GUARD_MARKER) != 1 or source.count(PRE_PARSE_ROUTE_GUARD) != 1:
+        if (source.count(PRE_PARSE_ROUTE_GUARD_MARKER) != 1 or
+                source.count(PRE_PARSE_ROUTE_GUARD) != 1 or
+                source.count(close_marker) != 1 or
+                "if (!shouldProcess) { $done({}); } else {" not in source):
             raise ValueError("Weibo pre-parse route-guard marker/structure drift")
-        guarded_routes = set(re.findall(r"url\.includes\(['\"]([^'\"]+)['\"]\)", PRE_PARSE_ROUTE_GUARD))
-        source_routes = set(re.findall(r"url\.includes\(['\"]([^'\"]+)['\"]\)", source))
+        guarded_routes = set(re.findall(r"url\\.includes\\(['\\"]([^'\\"]+)['\\"]\\)", PRE_PARSE_ROUTE_GUARD))
+        source_routes = set(re.findall(r"url\\.includes\\(['\\"]([^'\\"]+)['\\"]\\)", source))
         if not source_routes.issubset(guarded_routes):
             raise ValueError("Weibo pre-parse route-guard route inventory drift")
         return source
-    anchor = "let body = $response.body;\n"
-    if source.count(anchor) != 1:
+    anchor = "let body = $response.body;\\n"
+    helper_anchor = "\\n// 判断信息流"
+    if source.count(anchor) != 1 or source.count(helper_anchor) != 1:
         raise ValueError("Weibo pre-parse route-guard insertion anchor drift")
-    return source.replace(anchor, anchor + "\n" + PRE_PARSE_ROUTE_GUARD + "\n", 1)
+    source = source.replace(anchor, anchor + "\\n" + PRE_PARSE_ROUTE_GUARD + "\\n", 1)
+    close = "}\\n\\n" + close_marker + helper_anchor
+    return source.replace(helper_anchor, "\\n" + close, 1)
 
 
 def optimize_source(source, commit="unknown"):
