@@ -992,7 +992,7 @@ def optimize_source(source, commit="unknown"):
     source = FILTER_ASSIGNMENT.sub(lambda match: "compactInPlace(%s, " % match.group(1), source)
     if re.search(r"\.filter\s*\(", source):
         raise ValueError("Amap allocating Array.filter remains")
-    if source.count("compactInPlace(") != 12:
+    if source.count("compactInPlace(") != 14:
         raise ValueError("Amap in-place compaction call inventory drift")
     source = compact_search_suggestions_in_place(hoist_static_arrays(source))
     source = optimize_scalar_membership(source)
