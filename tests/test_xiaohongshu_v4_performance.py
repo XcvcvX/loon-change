@@ -11,7 +11,7 @@ NODE = shutil.which("node")
 
 @unittest.skipUnless(NODE, "Node.js is required for the Xiaohongshu runtime regression tests")
 class XiaohongshuV4SinglePassTests(unittest.TestCase):
-    def run_script(self, url, body, disable_filter=False, initial_store=None, track_feed_length=False, track_image_access=False, track_comment_arrays=False, track_video_info_parse=False, video_info_values=None):
+    def run_script(self, url, body, disable_filter=False, initial_store=None, track_feed_length=False, track_image_access=False, track_comment_arrays=False, track_video_info_parse=False, video_info_values=None, raw_response_body=None):
         runner = r"""
 const fs = require("fs");
 const vm = require("vm");
@@ -184,9 +184,14 @@ const result = {
 };
 process.stdout.write(JSON.stringify(result));
 """
+        payload = {"url": url, "body": body, "disableFilter": disable_filter, "store": initial_store or {}, "trackFeedLength": track_feed_length, "trackImageAccess": track_image_access, "trackCommentArrays": track_comment_arrays, "trackVideoInfoParse": track_video_info_parse, "videoInfoValues": video_info_values or []}
+        if raw_response_body is None:
+            payload["responseBodyText"] = json.dumps(body, ensure_ascii=False, separators=(",", ":"))
+        else:
+            payload["rawResponseBody"] = raw_response_body
         result = subprocess.run(
             [NODE, "-e", runner],
-            input=json.dumps({"url": url, "body": body, "rawResponseBody": None, "responseBodyText": json.dumps(body, separators=(",", ":")), "disableFilter": disable_filter, "store": initial_store or {}, "trackFeedLength": track_feed_length, "trackImageAccess": track_image_access, "trackCommentArrays": track_comment_arrays, "trackVideoInfoParse": track_video_info_parse, "videoInfoValues": video_info_values or []}),
+            input=json.dumps(payload, ensure_ascii=False),
             cwd=ROOT,
             capture_output=True,
             text=True,
@@ -236,6 +241,7 @@ process.stdout.write(JSON.stringify(result));
         result = self.run_script(
             "https://edith.xiaohongshu.com/api/sns/v1/user/profile",
             {},
+            raw_response_body="{invalid-json",
         )
         self.assertTrue(result["done"])
         self.assertIsNone(result["body"])
