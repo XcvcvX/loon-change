@@ -125,6 +125,7 @@
 
 - [phase11 batch31 SMZDM callback-free fused array compaction](phase11-batch31-smzdm-callback-free-fused-compaction.md)
 - [phase11 batch32 Soul coreCards nested cleanup single pass](phase11-batch32-soul-corecards-single-pass.md)
+- [phase11 batch35 Xiaohongshu v4 imagefeed single traversal](phase11-batch35-xiaohongshu-v4-imagefeed-single-traversal.md)
 
 ## 其他专项审计
 

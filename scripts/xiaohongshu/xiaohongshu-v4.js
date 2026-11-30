@@ -112,24 +112,11 @@ if (url.includes("/note/imagefeed?") || url.includes("/note/feed?")) {
       }
 
       const images_list = obj.data[0].note_list[0].images_list;
-      // The later live-photo save handler only needs these three values.
-      // Cache a compact projection instead of serializing every image field.
+      // Cache only fields needed by the later live-photo save handler.
       const livePhotoCache = [];
-      if (Array.isArray(images_list)) {
-        for (const image of images_list) {
-          const stream = image?.live_photo?.media?.stream?.h265?.[0];
-          const videoId = image?.live_photo?.media?.video_id;
-          if (image?.live_photo_file_id && videoId && stream?.master_url) {
-            livePhotoCache.push({
-              live_photo_file_id: image.live_photo_file_id,
-              video_id: videoId,
-              url: stream.master_url
-            });
-          }
-        }
-      }
-      // 画质增强
-      obj.data[0].note_list[0].images_list = imageEnhance(images_list);
+      // loon-change: Xiaohongshu v4 imagefeed and live-photo single traversal v1
+      // Image URL enhancement also extracts live-photo metadata during its existing tree walk.
+      obj.data[0].note_list[0].images_list = imageEnhance(images_list, livePhotoCache);
       $.setdata(JSON.stringify(livePhotoCache), "fmz200.xiaohongshu.feed.rsp");
     }
   }
@@ -453,7 +440,7 @@ function processVideoFeedItem(item, videoData) {
 }
 
 // 小红书画质增强：加载2K分辨率的图片
-function imageEnhance(images) {
+function imageEnhance(images, livePhotoCache) {
   if (!images || typeof images !== "object") return [];
 
   const imageQuality = $.getdata("fmz200.xiaohongshu.imageQuality");
@@ -477,7 +464,8 @@ function imageEnhance(images) {
   }
 
   // Iterative depth-first walk preserves property/array order without recursion.
-  const stack = [{ value: images, index: 0, keys: null }];
+  const livePhotoTarget = Array.isArray(livePhotoCache) ? livePhotoCache : null;
+  const stack = [{ value: images, index: 0, keys: null, rootArray: Array.isArray(images) }];
   while (stack.length > 0) {
     const frame = stack[stack.length - 1];
     const value = frame.value;
@@ -488,10 +476,27 @@ function imageEnhance(images) {
       }
       const index = frame.index++;
       const child = value[index];
+      if (frame.rootArray && livePhotoTarget && child && typeof child === "object") {
+        // Match the former top-level images_list extraction scope and cache each nested reference once.
+        const livePhoto = child.live_photo;
+        const media = livePhoto?.media;
+        const streamList = media?.stream?.h265;
+        const firstStream = streamList?.[0];
+        const fileId = child.live_photo_file_id;
+        const videoId = media?.video_id;
+        const masterUrl = firstStream?.master_url;
+        if (fileId && videoId && masterUrl) {
+          livePhotoTarget.push({
+            live_photo_file_id: fileId,
+            video_id: videoId,
+            url: masterUrl
+          });
+        }
+      }
       if (typeof child === "string") {
         value[index] = enhanceString(child);
       } else if (child && typeof child === "object") {
-        stack.push({ value: child, index: 0, keys: null });
+        stack.push({ value: child, index: 0, keys: null, rootArray: false });
       }
     } else {
       if (frame.keys === null) frame.keys = Object.keys(value);
@@ -504,7 +509,7 @@ function imageEnhance(images) {
       if (typeof child === "string") {
         value[key] = enhanceString(child);
       } else if (child && typeof child === "object") {
-        stack.push({ value: child, index: 0, keys: null });
+        stack.push({ value: child, index: 0, keys: null, rootArray: false });
       }
     }
   }

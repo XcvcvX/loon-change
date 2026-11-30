@@ -1051,6 +1051,32 @@
         "keep(item)",
         "items[read] = item"
       ]
+    },
+    {
+      "path": "scripts/xiaohongshu/xiaohongshu-v4.js",
+      "required": [
+        "// loon-change: Xiaohongshu v4 imagefeed and live-photo single traversal v1",
+        "function imageEnhance(images, livePhotoCache)",
+        "const livePhotoTarget = Array.isArray(livePhotoCache) ? livePhotoCache : null;",
+        "const stack = [{ value: images, index: 0, keys: null, rootArray: Array.isArray(images) }];",
+        "frame.rootArray && livePhotoTarget",
+        "const livePhoto = child.live_photo;",
+        "const media = livePhoto?.media;",
+        "const streamList = media?.stream?.h265;",
+        "const firstStream = streamList?.[0];",
+        "const fileId = child.live_photo_file_id;",
+        "const videoId = media?.video_id;",
+        "const masterUrl = firstStream?.master_url;",
+        "livePhotoTarget.push({",
+        "imageEnhance(images_list, livePhotoCache)"
+      ],
+      "forbidden": [
+        "for (const image of images_list)",
+        "const stream = image?.live_photo?.media?.stream?.h265?.[0];",
+        "const videoId = image?.live_photo?.media?.video_id;",
+        "imageEnhance(images_list);",
+        "const stack = [{ value: images, index: 0, keys: null }];"
+      ]
     }
   ]
 }

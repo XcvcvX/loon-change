@@ -11,7 +11,7 @@ NODE = shutil.which("node")
 
 @unittest.skipUnless(NODE, "Node.js is required for the Xiaohongshu runtime regression tests")
 class XiaohongshuV4SinglePassTests(unittest.TestCase):
-    def run_script(self, url, body, disable_filter=False, initial_store=None, track_feed_length=False):
+    def run_script(self, url, body, disable_filter=False, initial_store=None, track_feed_length=False, track_image_access=False):
         runner = r"""
 const fs = require("fs");
 const vm = require("vm");
@@ -20,7 +20,12 @@ const payload = JSON.parse(fs.readFileSync(0, "utf8"));
 const store = new Map(Object.entries(payload.store || {}));
 const nativeJSON = JSON;
 const feedLengthStats = { reads: 0, writes: 0 };
+const imageAccessStats = {
+  livePhoto: 0, livePhotoFileId: 0, media: 0, stream: 0,
+  h265: 0, firstStream: 0, videoId: 0, masterUrl: 0
+};
 let trackFeedLengthReads = true;
+let trackImageAccessReads = true;
 let doneResult;
 const context = {
   // Make the bundled Env helper select Loon storage rather than writing box.dat
@@ -37,6 +42,53 @@ const context = {
   JSON: {
     parse(text) {
       const parsed = nativeJSON.parse(text);
+      if (payload.trackImageAccess) {
+        const images = parsed?.data?.[0]?.note_list?.[0]?.images_list;
+        const image = Array.isArray(images) ? images[0] : null;
+        const livePhoto = image?.live_photo;
+        const media = livePhoto?.media;
+        const stream = media?.stream;
+        const h265 = stream?.h265;
+        const firstStream = h265?.[0];
+        if (image && livePhoto && media && stream && h265 && firstStream) {
+          const livePhotoFileId = image.live_photo_file_id;
+          const videoId = media.video_id;
+          const masterUrl = firstStream.master_url;
+          Object.defineProperty(image, "live_photo", {
+            configurable: true, enumerable: true,
+            get() { if (trackImageAccessReads) imageAccessStats.livePhoto++; return livePhoto; }
+          });
+          Object.defineProperty(image, "live_photo_file_id", {
+            configurable: true, enumerable: true,
+            get() { if (trackImageAccessReads) imageAccessStats.livePhotoFileId++; return livePhotoFileId; }
+          });
+          Object.defineProperty(livePhoto, "media", {
+            configurable: true, enumerable: true,
+            get() { if (trackImageAccessReads) imageAccessStats.media++; return media; }
+          });
+          Object.defineProperty(media, "stream", {
+            configurable: true, enumerable: true,
+            get() { if (trackImageAccessReads) imageAccessStats.stream++; return stream; }
+          });
+          Object.defineProperty(stream, "h265", {
+            configurable: true, enumerable: true,
+            get() { if (trackImageAccessReads) imageAccessStats.h265++; return h265; }
+          });
+          Object.defineProperty(h265, "0", {
+            configurable: true, enumerable: true,
+            get() { if (trackImageAccessReads) imageAccessStats.firstStream++; return firstStream; },
+            set(value) { Object.defineProperty(h265, "0", { configurable: true, enumerable: true, writable: true, value }); }
+          });
+          Object.defineProperty(media, "video_id", {
+            configurable: true, enumerable: true,
+            get() { if (trackImageAccessReads) imageAccessStats.videoId++; return videoId; }
+          });
+          Object.defineProperty(firstStream, "master_url", {
+            configurable: true, enumerable: true,
+            get() { if (trackImageAccessReads) imageAccessStats.masterUrl++; return masterUrl; }
+          });
+        }
+      }
       if (payload.trackFeedLength && Array.isArray(parsed.data)) {
         parsed.data = new Proxy(parsed.data, {
           get(target, key, receiver) {
@@ -52,10 +104,15 @@ const context = {
       return parsed;
     },
     stringify(value) {
-      const previous = trackFeedLengthReads;
+      const previousLengthTracking = trackFeedLengthReads;
+      const previousImageTracking = trackImageAccessReads;
       trackFeedLengthReads = false;
+      trackImageAccessReads = false;
       try { return nativeJSON.stringify(value); }
-      finally { trackFeedLengthReads = previous; }
+      finally {
+        trackFeedLengthReads = previousLengthTracking;
+        trackImageAccessReads = previousImageTracking;
+      }
     }
   }
 };
@@ -67,13 +124,14 @@ const result = {
   done: Boolean(doneResult),
   body: doneResult && typeof doneResult.body === "string" ? JSON.parse(doneResult.body) : null,
   store: Object.fromEntries(store),
-  feedLengthStats
+  feedLengthStats,
+  imageAccessStats
 };
 process.stdout.write(JSON.stringify(result));
 """
         result = subprocess.run(
             [NODE, "-e", runner],
-            input=json.dumps({"url": url, "body": body, "disableFilter": disable_filter, "store": initial_store or {}, "trackFeedLength": track_feed_length}),
+            input=json.dumps({"url": url, "body": body, "disableFilter": disable_filter, "store": initial_store or {}, "trackFeedLength": track_feed_length, "trackImageAccess": track_image_access}),
             cwd=ROOT,
             capture_output=True,
             text=True,
@@ -201,6 +259,91 @@ process.stdout.write(JSON.stringify(result));
         self.assertTrue(result["done"])
         self.assertEqual(result["body"]["data"], [])
         self.assertEqual(result["store"]["redBookVideoFeed"], "[]")
+
+    def test_imagefeed_extracts_live_photos_during_the_image_enhancement_walk(self):
+        images = [
+            {
+                "live_photo_file_id": "file-1",
+                "live_photo": {
+                    "media": {
+                        "video_id": "video-1",
+                        "stream": {"h265": [{"master_url": "https://video.example/live-1.mp4"}]},
+                    }
+                },
+                "url": "https://img.example/a?imageView2/2/w/640/format",
+                "nested": [{"thumb": "https://img.example/b?imageView2/2/h/480/format"}],
+            },
+            {
+                "live_photo_file_id": "file-missing-url",
+                "live_photo": {
+                    "media": {
+                        "video_id": "video-2",
+                        "stream": {"h265": [{}]},
+                    }
+                },
+                "url": "https://img.example/c?imageView2/2/w/320/format",
+            },
+            {
+                "live_photo_file_id": "file-missing-id",
+                "live_photo": {
+                    "media": {
+                        "stream": {"h265": [{"master_url": "https://video.example/no-id.mp4"}]},
+                    }
+                },
+            },
+        ]
+        result = self.run_script(
+            "https://edith.xiaohongshu.com/api/sns/v1/note/imagefeed?cursor=test",
+            {"data": [{"note_list": [{"images_list": images}]}]},
+            initial_store={"fmz200.xiaohongshu.imageQuality": "2160"},
+            track_image_access=True,
+        )
+
+        enhanced = result["body"]["data"][0]["note_list"][0]["images_list"]
+        self.assertEqual(enhanced[0]["url"], "https://img.example/a?imageView2/2/w/2160/format")
+        self.assertEqual(
+            enhanced[0]["nested"][0]["thumb"],
+            "https://img.example/b?imageView2/2/h/2160/format",
+        )
+        self.assertEqual(enhanced[1]["url"], "https://img.example/c?imageView2/2/w/2160/format")
+        self.assertEqual(
+            json.loads(result["store"]["fmz200.xiaohongshu.feed.rsp"]),
+            [{
+                "live_photo_file_id": "file-1",
+                "video_id": "video-1",
+                "url": "https://video.example/live-1.mp4",
+            }],
+        )
+        self.assertEqual(
+            result["imageAccessStats"],
+            {
+                "livePhoto": 2,
+                "livePhotoFileId": 2,
+                "media": 2,
+                "stream": 2,
+                "h265": 2,
+                "firstStream": 2,
+                "videoId": 2,
+                "masterUrl": 2,
+            },
+        )
+
+    def test_imagefeed_live_photo_and_image_quality_work_share_one_helper(self):
+        source = (ROOT / "scripts/xiaohongshu/xiaohongshu-v4.js").read_text(encoding="utf-8")
+        start = source.index("function imageEnhance(images, livePhotoCache) {")
+        end = source.index("function replaceUrlContent", start)
+        helper = source[start:end]
+        self.assertIn(
+            "// loon-change: Xiaohongshu v4 imagefeed and live-photo single traversal v1",
+            source,
+        )
+        self.assertIn("frame.rootArray && livePhotoTarget", helper)
+        self.assertIn("const livePhoto = child.live_photo;", helper)
+        self.assertIn("const media = livePhoto?.media;", helper)
+        self.assertIn("const firstStream = streamList?.[0];", helper)
+        self.assertIn("imageEnhance(images_list, livePhotoCache)", source)
+        self.assertNotIn("for (const image of images_list)", source)
+        self.assertNotIn("imageEnhance(images_list);", source)
 
     def test_v4_feed_uses_in_place_compaction_not_filter_allocation(self):
         source = (ROOT / "scripts/xiaohongshu/xiaohongshu-v4.js").read_text(encoding="utf-8")
