@@ -155,6 +155,8 @@
 - [phase11 Weibo pre-parse guard execution fix](phase11-weibo-preparse-guard-execution-fix.md)
 - [phase11 Zhihu cached route dispatch](phase11-zhihu-cached-route-dispatch.md)
 
+- [phase11 batch52 Jingdong floor id single-read cache](phase11-batch52-jingdong-floor-id-single-read-cache.md)
+
 ## 其他专项审计
 
 - [amap rstore runtime optimization](amap-rstore-runtime-optimization.md)
