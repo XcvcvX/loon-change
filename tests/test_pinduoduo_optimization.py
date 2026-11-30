@@ -80,20 +80,23 @@ class PinduoduoOrderOptimizationTests(unittest.TestCase):
         self.assertEqual(optimize_plugin(result), result)
 
     def test_pre_cross_app_upstream_inventory_is_left_for_later_consolidation(self):
-        source = self.fixture()
-        source = source.replace(
-            MRK_MATCHER_MARKER + "\\n" + MRK_BROAD_RULE + "\\n" + MRK_NARROW_RULE + "\\n",
-            "request if ${url} ~= /^https://t-dsp\\.pinduoduo\\.com/dspcb/i/mrk_/i then reject(404)\\n"
-            "request if ${url} ~= /^https://images\\.pinduoduo\\.com/mrk//i then reject(404)\\n"
-            "request if ${url} ~= /^https://images\\.pinduoduo\\.com/marketing_api//i then reject(404)\\n"
-            + MRK_NARROW_RULE + "\\n",
-        )
+        lines = self.fixture().splitlines()
+        lines = [line for line in lines if line not in (MRK_MATCHER_MARKER, MRK_BROAD_RULE, MRK_NARROW_RULE)]
+        rewrite_index = lines.index("[Rewrite]") + 1
+        upstream_rules = [
+            r'request if ${url} ~= /^https:\/\/t-dsp\.pinduoduo\.com\/dspcb\/i\/mrk_/i then reject(404)',
+            r'request if ${url} ~= /^https:\/\/images\.pinduoduo\.com\/mrk\//i then reject(404)',
+            r'request if ${url} ~= /^https:\/\/images\.pinduoduo\.com\/marketing_api\//i then reject(404)',
+            MRK_NARROW_RULE,
+        ]
+        lines[rewrite_index:rewrite_index] = upstream_rules
+        source = "\n".join(lines) + "\n"
         result = optimize_plugin(source)
         self.assertNotIn(MRK_MATCHER_MARKER, result)
         self.assertNotIn(MRK_DEDUP_MARKER, result)
         self.assertIn(MRK_NARROW_RULE, result)
-        self.assertIn("t-dsp\\.pinduoduo", result)
-
+        for rule in upstream_rules[:3]:
+            self.assertIn(rule, result)
     def test_unrelated_app_rules_are_untouched(self):
         unrelated = r"request if ${url} ~= /^https:\/\/m5\.amap\.com\/ws\/info_bff\/rankingCard\?/i then reject_dict(200)"
         result = optimize_plugin(self.fixture() + unrelated + "\n")
