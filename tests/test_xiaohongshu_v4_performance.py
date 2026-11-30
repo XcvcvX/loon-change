@@ -11,7 +11,7 @@ NODE = shutil.which("node")
 
 @unittest.skipUnless(NODE, "Node.js is required for the Xiaohongshu runtime regression tests")
 class XiaohongshuV4SinglePassTests(unittest.TestCase):
-    def run_script(self, url, body, disable_filter=False, initial_store=None, track_feed_length=False, track_image_access=False, track_comment_arrays=False):
+    def run_script(self, url, body, disable_filter=False, initial_store=None, track_feed_length=False, track_image_access=False, track_comment_arrays=False, track_video_info_parse=False, video_info_values=None):
         runner = r"""
 const fs = require("fs");
 const vm = require("vm");
@@ -19,6 +19,8 @@ const source = fs.readFileSync("scripts/xiaohongshu/xiaohongshu-v4.js", "utf8");
 const payload = JSON.parse(fs.readFileSync(0, "utf8"));
 const store = new Map(Object.entries(payload.store || {}));
 const nativeJSON = JSON;
+const trackedVideoInfo = new Set(payload.videoInfoValues || []);
+const videoInfoParseCounts = Object.create(null);
 const feedLengthStats = { reads: 0, writes: 0 };
 const imageAccessStats = {
   livePhoto: 0, livePhotoFileId: 0, media: 0, stream: 0,
@@ -57,6 +59,9 @@ const context = {
   console: { log() {}, warn() {}, error() {} },
   JSON: {
     parse(text) {
+      if (payload.trackVideoInfoParse && trackedVideoInfo.has(text)) {
+        videoInfoParseCounts[text] = (videoInfoParseCounts[text] || 0) + 1;
+      }
       const parsed = nativeJSON.parse(text);
       if (payload.trackCommentArrays) {
         const data = parsed?.data;
@@ -167,13 +172,14 @@ const result = {
   store: Object.fromEntries(store),
   feedLengthStats,
   imageAccessStats,
-  commentArrayStats
+  commentArrayStats,
+  videoInfoParseCounts
 };
 process.stdout.write(JSON.stringify(result));
 """
         result = subprocess.run(
             [NODE, "-e", runner],
-            input=json.dumps({"url": url, "body": body, "disableFilter": disable_filter, "store": initial_store or {}, "trackFeedLength": track_feed_length, "trackImageAccess": track_image_access, "trackCommentArrays": track_comment_arrays}),
+            input=json.dumps({"url": url, "body": body, "disableFilter": disable_filter, "store": initial_store or {}, "trackFeedLength": track_feed_length, "trackImageAccess": track_image_access, "trackCommentArrays": track_comment_arrays, "trackVideoInfoParse": track_video_info_parse, "videoInfoValues": video_info_values or []}),
             cwd=ROOT,
             capture_output=True,
             text=True,
@@ -535,14 +541,12 @@ process.stdout.write(JSON.stringify(result));
 
 
     def test_comment_metadata_and_red_id_are_collected_in_one_tree_walk(self):
-        picture_info = json.dumps({"stream": {"h265": [{
-            "master_url": "https://video.example/picture.mp4",
-            "width": 1080, "height": 1920, "avg_bitrate": 3500000,
-        }], "h264": []}})
         video_info = json.dumps({"stream": {"h265": [{
             "master_url": "https://video.example/comment.mp4",
-            "width": 1440, "height": 2560, "video_bitrate": 5200000, "hdr_type": 1,
+            "width": 1440, "height": 2560, "avg_bitrate": 5200000,
+            "video_bitrate": 5200000, "hdr_type": 1,
         }], "h264": []}})
+        picture_info = video_info
         body = {
             "data": {
                 "red_id": "root-red-id",
@@ -570,6 +574,8 @@ process.stdout.write(JSON.stringify(result));
             "https://edith.xiaohongshu.com/api/sns/v5/note/comment/list?note_id=note-1",
             body,
             track_comment_arrays=True,
+            track_video_info_parse=True,
+            video_info_values=[picture_info, video_info],
         )
         self.assertTrue(result["done"])
         data = result["body"]["data"]
@@ -592,7 +598,7 @@ process.stdout.write(JSON.stringify(result));
         )
         self.assertEqual(
             [item["videoUrl"] for item in photo_cache["livePhotos"]],
-            ["https://video.example/picture.mp4", "https://video.example/picture.mp4"],
+            ["https://video.example/comment.mp4", "https://video.example/comment.mp4"],
         )
         video_cache = json.loads(result["store"]["fmz200.xiaohongshu.comments.videos.rsp"])
         self.assertEqual(video_cache["noteId"], "note-1")
@@ -606,6 +612,7 @@ process.stdout.write(JSON.stringify(result));
             "bitrate": 5200000,
             "hdr": True,
         }])
+        self.assertEqual(result["videoInfoParseCounts"], {video_info: 1})
         self.assertEqual(
             result["commentArrayStats"],
             {
@@ -629,6 +636,11 @@ process.stdout.write(JSON.stringify(result));
         self.assertIn('pushFrame(subComments, "subComments", subCommentsLength)', helper)
         self.assertIn('pushFrame(videos, "videos", videosLength, current.id)', helper)
         self.assertIn("Object.prototype.hasOwnProperty.call(current, key)", helper)
+        self.assertIn("const videoInfoCache = new Map();", helper)
+        self.assertIn("function getCommentVideoStream(raw, optionalRoot = false)", helper)
+        self.assertIn("videoInfoCache.set(raw, result)", helper)
+        self.assertNotIn("JSON.parse(child.video_info)", helper)
+        self.assertNotIn("JSON.parse(videoInfo)", helper)
 
 
 
