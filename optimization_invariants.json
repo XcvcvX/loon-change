@@ -859,11 +859,17 @@
       "required": [
         "// loon-change: Spotify Home protobuf no-ad allocation fast path v1",
         "function isAdSection(body, start, end)",
-        "if (removed === 0) return null;"
+        "if (removed === 0) return null;",
+        "// loon-change: Spotify varint base-128 multiplier v1",
+        "let multiplier = 1;",
+        "multiplier *= 128;"
       ],
       "forbidden": [
         "const kept = []",
-        "function describeSection(section)"
+        "function describeSection(section)",
+        "Math.pow(2, shift)",
+        "let shift = 0;",
+        "shift += 7;"
       ]
     },
     {
@@ -875,7 +881,10 @@
         "function replaceRange(buf, start, end, fieldStart, fieldEnd, replacement)",
         "const out = renameField(bytes, 0, 0, bytes.length, \"search\");",
         "// loon-change: Spotify nested protobuf scalar varint cursor v1",
-        "readVarint.pos = pos;"
+        "readVarint.pos = pos;",
+        "// loon-change: Spotify varint base-128 multiplier v1",
+        "let multiplier = 1;",
+        "multiplier *= 128;"
       ],
       "forbidden": [
         "function parseFields(",
@@ -889,7 +898,10 @@
         "key.value",
         "key.pos",
         "len.value",
-        "len.pos"
+        "len.pos",
+        "Math.pow(2, shift)",
+        "let shift = 0;",
+        "shift += 7;"
       ]
     },
     {
@@ -900,7 +912,10 @@
         "function replaceRange(buf, start, end, fieldStart, fieldEnd, replacement)",
         "const out = renameField(bytes, 0, 0, bytes.length, \"scroll\");",
         "// loon-change: Spotify nested protobuf scalar varint cursor v1",
-        "readVarint.pos = pos;"
+        "readVarint.pos = pos;",
+        "// loon-change: Spotify varint base-128 multiplier v1",
+        "let multiplier = 1;",
+        "multiplier *= 128;"
       ],
       "forbidden": [
         "function parseFields(",
@@ -914,7 +929,10 @@
         "key.value",
         "key.pos",
         "len.value",
-        "len.pos"
+        "len.pos",
+        "Math.pow(2, shift)",
+        "let shift = 0;",
+        "shift += 7;"
       ]
     },
     {
