@@ -9,7 +9,10 @@ REMOTE = "https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/An
 LOCAL = "https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/weibo/weibo-rstore.js"
 MARKER = "// loon-change: R-Store Weibo in-place response compaction v1; upstream zirawell/R-Store@"
 LAZY_MARKER = "// loon-change: Weibo feed and comment lazy serialization v1"
-GUARD_DECLARATION = "let modified = !url.includes(\"/2/cardlist\") && !url.includes(\"/2/comments/build_comments\");"
+LEGACY_GUARD_DECLARATION = "let modified = !url.includes(\"/2/cardlist\") && !url.includes(\"/2/comments/build_comments\");"
+ROUTE_PREFLIGHT_MARKER = "// loon-change: Weibo pre-parse route guard v1"
+ROUTE_PATHS = ["/interface/sdk/sdkad.php","/2/cardlist","/2/checkin/show","/2/client/publisher_list","/2/comments/build_comments","/2/container/asyn","/2/direct_messages/user_list","/2/flowlist","/2/flowpage","/2/groups/allgroups/v2","/2/messageflow/notice","/2/page","/2/profile/container_timeline","/2/profile/dealatt","/2/friendships/","/2/profile/me","/2/profile/statuses/tab","/2/profile/userinfo","/2/push/active","/2/search/","/2/searchall","/2/statuses/container_timeline_hot","/2/statuses/unread_hot_timeline","/2/statuses/container_timeline?","/2/statuses/container_timeline_unread","/2/statuses/container_timeline_topic","/2/statuses/extend","/2/statuses/show","/2/video/tiny_stream_video_list","/2/!/huati/discovery_home_bottom_channels","/aj/appicon/list","/v1/ad/preload","/v2/ad/preload","/wbapplua/wbpullad.lua","/preload/get_ad"]
+GUARD_DECLARATION = ROUTE_PREFLIGHT_MARKER + "\nconst shouldProcess = " + " || ".join("url.includes(" + repr(path) + ")" for path in ROUTE_PATHS) + ";\nlet modified = shouldProcess && !url.includes(\"/2/cardlist\") && !url.includes(\"/2/comments/build_comments\");"
 EXPECTED = 32
 
 LEGACY_HELPER = """function compactInPlace(items, keep) {
@@ -306,6 +309,8 @@ def add_lazy_serialization_guard(source):
         ]
 
     if LAZY_MARKER in source:
+        if LEGACY_GUARD_DECLARATION in source:
+            source = source.replace(LEGACY_GUARD_DECLARATION, GUARD_DECLARATION, 1)
         if GUARD_DECLARATION not in source or '$done(modified ? {body: JSON.stringify(obj)} : {});' not in source:
             raise ValueError('marked Weibo lazy-serialization guard is incomplete')
         inline_loop_markers = re.findall(r'if \(__loonWrite\d+ !== __loonLength\d+\) modified = true;', source)
@@ -323,9 +328,11 @@ def add_lazy_serialization_guard(source):
             pattern = re.compile(r'(?m)^([ \t]*)modified = true;\n[ \t]*delete ' + re.escape(target) + r';$')
             if not pattern.search(source):
                 raise ValueError('Weibo tracked-delete marker missing for ' + target)
-        return source
+        return optimize_preparse_route_guard(source)
 
-    if GUARD_DECLARATION not in source:
+    if LEGACY_GUARD_DECLARATION in source:
+        source = source.replace(LEGACY_GUARD_DECLARATION, GUARD_DECLARATION, 1)
+    elif GUARD_DECLARATION not in source:
         anchor = 'const url = $request.url;'
         if source.count(anchor) != 1:
             raise ValueError('Weibo URL declaration anchor drift')
@@ -359,7 +366,32 @@ def add_lazy_serialization_guard(source):
     first_line_end = source.find('\n')
     if first_line_end < 0:
         raise ValueError('Weibo header marker is missing')
-    return source[:first_line_end + 1] + LAZY_MARKER + '\n' + source[first_line_end + 1:]
+    source = source[:first_line_end + 1] + LAZY_MARKER + '\n' + source[first_line_end + 1:]
+    return optimize_preparse_route_guard(source)
+
+
+def optimize_preparse_route_guard(source):
+    if ROUTE_PREFLIGHT_MARKER not in source:
+        if LEGACY_GUARD_DECLARATION in source:
+            source = source.replace(LEGACY_GUARD_DECLARATION, GUARD_DECLARATION, 1)
+        elif GUARD_DECLARATION not in source:
+            raise ValueError('Weibo route-preflight declaration anchor drift')
+    if source.count(ROUTE_PREFLIGHT_MARKER) != 1 or source.count('const shouldProcess = ') != 1:
+        raise ValueError('Weibo route-preflight marker/declaration drift')
+    for path in ROUTE_PATHS:
+        if 'url.includes(' + repr(path) + ')' not in source:
+            raise ValueError('Weibo route-preflight inventory drift: ' + path)
+    old_parse = '  let obj = JSON.parse(body);'
+    new_parse = '  let obj = shouldProcess ? JSON.parse(body) : null;'
+    if old_parse in source:
+        if source.count(old_parse) != 1:
+            raise ValueError('Weibo response parse anchor drift')
+        source = source.replace(old_parse, new_parse, 1)
+    elif source.count(new_parse) != 1:
+        raise ValueError('Weibo response parse-guard structure drift')
+    if source.count(new_parse) != 1:
+        raise ValueError('Weibo response parse-guard postcondition failed')
+    return source
 
 
 COMMENT_DATA_CACHE_MARKER = "// loon-change: Weibo comment data reference cache v1"
