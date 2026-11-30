@@ -153,6 +153,7 @@ class JingdongOptimizerTests(unittest.TestCase):
         self.assertNotIn("compactInPlace(", optimized)
         self.assertIn("const shouldProcess =", optimized)
         self.assertIn('$done(modified ? { body: JSON.stringify(obj) } : {});', optimized)
+        self.assertNotIn("obj?.webViewFloorList?.length", optimized)
         self.assertNotIn(".filter(", optimized)
         self.assertNotIn(".map(", optimized)
         self.assertNotIn(".forEach(", optimized)
