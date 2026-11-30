@@ -1086,8 +1086,7 @@
         "imageEnhance(images_list);",
         "const stack = [{ value: images, index: 0, keys: null }];",
         "function replaceRedIdWithFmz200(obj) {",
-        "replaceRedIdWithFmz200(obj.data);",
-        "extractLivePhotos(comment.pictures, livePhotos, comment.id);"
+        "replaceRedIdWithFmz200(obj.data);"
       ]
     }
   ]
