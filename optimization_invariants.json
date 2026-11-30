@@ -1009,8 +1009,9 @@
         "youtubei\\/v1\\/(browse|next|search)",
         "youtubei\\/v1\\/(player|get_watch)",
         "response.json.delete([\"data.tuiguang_ad\", \"data.activity_banner\"])",
-        "# loon-change: Pinduoduo mrk matcher consolidation v2",
-        "request if ${url} ~= /^https:\\/\\/(?:t-dsp\\.pinduoduo\\.com\\/dspcb\\/i\\/mrk_|images\\.pinduoduo\\.com\\/(?:mrk|marketing_api)\\/)/i then reject(404)"
+        "request if ${url} ~= /^https:\\/\\/(?:t-dsp\\.pinduoduo\\.com\\/dspcb\\/i\\/mrk_|images\\.pinduoduo\\.com\\/(?:mrk|marketing_api)\\/)/i then reject(404)",
+        "# loon-change: Pinduoduo mrk matcher consolidation v1",
+        "# loon-change: Pinduoduo duplicate mrk matcher removal v1"
       ],
       "forbidden": [
         "response if ${url} ~= /^https:\\/\\/api\\.pinduoduo\\.com\\/order\\/\\d+-\\d+\\/shipping/i then response.json.jq(\"del(.shipping.banner_above_recommend)\")",
