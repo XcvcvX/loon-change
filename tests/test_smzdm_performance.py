@@ -37,6 +37,9 @@ class SMZDMOptimizerTests(unittest.TestCase):
         self.assertIn("if (write !== length) {", source)
         self.assertNotIn("compactInPlace(data, item => Boolean(recursivelyFilterByCellType(item)))", source)
         self.assertIn("if (!$response.body) {", source)
+        self.assertIn("// loon-change: SMZDM pre-parse supported-route gate v1", source)
+        self.assertLess(source.index("// loon-change: SMZDM pre-parse supported-route gate v1"), source.index("let obj = JSON.parse(body);"))
+        self.assertIn("if (!isSupportedRoute)", source)
         self.assertIn("if (modified) {", source)
 
     def test_specialized_modes_remove_per_item_callbacks_and_fuse_position_reindexing(self):
@@ -149,6 +152,26 @@ process.stdout.write(nativeStringify({
         self.assertEqual(result["stringifyCount"], 0)
         self.assertEqual(result["doneCount"], 1)
 
+    def test_unsupported_route_skips_json_parse_and_supported_route_parses_once(self):
+        unsupported = self.run_script("https://api.smzdm.com/v1/unrelated", {"data": {}})
+        self.assertEqual(unsupported["done"], {})
+        self.assertEqual(unsupported["parseCount"], 0)
+        self.assertEqual(unsupported["stringifyCount"], 0)
+        self.assertEqual(unsupported["doneCount"], 1)
+
+        supported = self.run_script("https://api.smzdm.com/v1/vip", {"data": {}})
+        self.assertEqual(supported["done"], {})
+        self.assertEqual(supported["parseCount"], 1)
+        self.assertEqual(supported["stringifyCount"], 0)
+        self.assertEqual(supported["doneCount"], 1)
+
+    def test_preparse_route_gate_covers_every_top_level_handler(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        marker_index = source.index("// loon-change: SMZDM pre-parse supported-route gate v1")
+        parse_index = source.index("let obj = JSON.parse(body);", marker_index)
+        gate = source[marker_index:parse_index]
+        for token in ('url.includes("/vip")', 'url.includes("/util/update")', 'url.includes("/util/loading")', 'url.includes("/home/list")', 'url.includes("homepage-api")', 'url.includes("/publish/get_bubble")', 'url.includes("/app/home")', 'url.includes("/detail_modul/user_related_modul")', 'url.includes("/ranking_list/articles")', 'url.includes("/sou/list_v")', 'url.includes("/sou/filter/tags/hot_tags")'):
+            self.assertIn(token, gate)
     def test_homepage_compacts_nested_and_target_arrays_in_place(self):
         body = {
             "data": {

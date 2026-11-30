@@ -350,6 +350,35 @@ def rewrite_plugin(plugin: str) -> str:
     return result
 
 
+ROUTE_GUARD_MARKER = "// loon-change: SMZDM pre-parse supported-route gate v1"
+_BASE_OPTIMIZE_SOURCE = optimize_source
+
+def add_preparse_route_guard(source: str) -> str:
+    if ROUTE_GUARD_MARKER in source:
+        if source.count(ROUTE_GUARD_MARKER) != 1:
+            raise ValueError("SMZDM pre-parse route guard marker count drift")
+        marker_index = source.index(ROUTE_GUARD_MARKER)
+        parse_index = source.find("let obj = JSON.parse(body);", marker_index)
+        if parse_index < 0:
+            raise ValueError("SMZDM pre-parse route guard order drift")
+        gate = source[marker_index:parse_index]
+        for token in ('url.includes("/vip")', 'url.includes("/util/update")', 'url.includes("/util/loading")', 'url.includes("/home/list")', 'url.includes("homepage-api")', 'url.includes("/publish/get_bubble")', 'url.includes("/app/home")', 'url.includes("/detail_modul/user_related_modul")', 'url.includes("/ranking_list/articles")', 'url.includes("/sou/list_v")', 'url.includes("/sou/filter/tags/hot_tags")', "if (!isSupportedRoute)"):
+            if token not in gate:
+                raise ValueError("SMZDM pre-parse route guard route inventory drift")
+        return source
+    anchor = "let body = $response.body;\nlet obj = JSON.parse(body);"
+    if source.count(anchor) != 1:
+        raise ValueError("SMZDM pre-parse route guard parse anchor drift")
+    block = "// loon-change: SMZDM pre-parse supported-route gate v1\nconst isSupportedRoute =\n    url.includes(\"/vip\") ||\n    url.includes(\"/util/update\") ||\n    url.includes(\"/util/loading\") ||\n    url.includes(\"/home/list\") ||\n    (url.includes(\"/home\") && url.includes(\"homepage-api\")) ||\n    url.includes(\"/publish/get_bubble\") ||\n    url.includes(\"/app/home\") ||\n    url.includes(\"/detail_modul/user_related_modul\") ||\n    url.includes(\"/ranking_list/articles\") ||\n    url.includes(\"/sou/list_v\") ||\n    url.includes(\"/sou/filter/tags/hot_tags\");\nif (!isSupportedRoute) {\n    $done({});\n} else {\n"
+    source = source.replace(anchor, "let body = $response.body;\n" + block + "let obj = JSON.parse(body);", 1)
+    stripped = source.rstrip()
+    if not stripped.endswith("}"):
+        raise ValueError("SMZDM pre-parse route guard outer boundary drift")
+    return add_preparse_route_guard(stripped + "\n}\n")
+
+def optimize_source(source: str, commit: str = "unknown") -> str:
+    return add_preparse_route_guard(_BASE_OPTIMIZE_SOURCE(source, commit))
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source")
