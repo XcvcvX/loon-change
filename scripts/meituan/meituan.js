@@ -235,6 +235,23 @@
     return;
   }
 
+  // loon-change: Meituan pre-parse supported-route guard v1
+  const shouldProcess =
+    url.includes("/api/miniprogram/") ||
+    url.includes("/aggroup/indexTab") ||
+    url.includes("/lycoris/scene/gwc_feed1_2265") ||
+    url.includes("/lycoris/scene/personalcenter_2154") ||
+    url.includes("/usercenter/display") ||
+    url.includes("/searchpage/defaultword") ||
+    url.includes("/searchpage/hotword/city/divide/hotrecommend/") ||
+    url.includes("/assistant/getAppClientHornConfig") ||
+    url.includes("/mop/entry/shoppingCartEntry") ||
+    url.includes("/entryModule/startupPicture");
+  if (!shouldProcess) {
+    $done({});
+    return;
+  }
+
   const body = $response && $response.body;
   if (typeof body !== "string" || !body) {
     $done({});
