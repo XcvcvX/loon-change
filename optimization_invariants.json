@@ -895,12 +895,15 @@
       "path": "scripts/xianyu/goofish.js",
       "required": [
         "// loon-change: Goofish per-response allocation hot-path optimization v1",
-        "const isSupportedPath =",
         "let hasKeys = false",
         "for (const key in node)",
         "AD_TEMPLATE_NAMES.has(String(templateName || \"\"))",
         "index === \"0\" || index === \"1\" || index === \"3\"",
-        "templateName !== \"idlefish_search_card_category_select\""
+        "templateName !== \"idlefish_search_card_category_select\"",
+        "// loon-change: Goofish cached route dispatch v1",
+        "const route =",
+        "if (route === \"nextfresh\")",
+        "if (route === \"flowSection\")"
       ],
       "forbidden": [
         "const supportedPaths = [",
@@ -910,7 +913,16 @@
         "const keepIndexes = new Set([",
         "const excludedTemplates = new Set([",
         "const adTemplate =",
-        "AD_TEMPLATE_RE.test("
+        "AD_TEMPLATE_RE.test(",
+        "const isSupportedPath =",
+        "if (url.includes(\"/mtop.taobao.idlehome.home.nextfresh\"))",
+        "if (url.includes(\"/mtop.taobao.idle.local.home\"))",
+        "if (url.includes(\"/mtop.taobao.idle.home.whale.modulet\"))",
+        "if (url.includes(\"/mtop.idle.user.page.my.adapter\"))",
+        "if (url.includes(\"/mtop.taobao.idlehome.home.circle.list\"))",
+        "if (url.includes(\"/mtop.taobao.idle.local.nearby.itemdetail.enter\"))",
+        "if (url.includes(\"/mtop.taobao.idlemtopsearch.search\"))",
+        "if (url.includes(\"/mtop.taobao.idle.local.flow.plat.section\"))"
       ]
     },
     {
