@@ -8,6 +8,7 @@ from optimize_smzdm import (
     EXPECTED_TRIGGERS,
     LOCAL,
     MARKER,
+    SMZDM_MODE_MARKER,
     REMOTE,
     optimize_source,
     rewrite_plugin,
@@ -25,13 +26,40 @@ class SMZDMOptimizerTests(unittest.TestCase):
         self.assertEqual(optimize_source(source), source)
         self.assertNotIn(".filter(", source)
         self.assertNotIn(".map(", source)
-        self.assertIn("function compactInPlace(items, keep)", source)
+        self.assertIn(SMZDM_MODE_MARKER, source)
+        self.assertIn("function compactSmzdmByMode(items, mode)", source)
+        self.assertNotIn("function compactInPlace(items, keep)", source)
+        self.assertNotIn("compactInPlace(", source)
+        self.assertNotIn("fixPos(", source)
         self.assertIn("function deleteIfPresent(target, key)", source)
         self.assertIn("const length = data.length;", source)
         self.assertIn("if (write !== length) {", source)
         self.assertNotIn("compactInPlace(data, item => Boolean(recursivelyFilterByCellType(item)))", source)
         self.assertIn("if (!$response.body) {", source)
         self.assertIn("if (modified) {", source)
+
+    def test_specialized_modes_remove_per_item_callbacks_and_fuse_position_reindexing(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        start = source.index(SMZDM_MODE_MARKER)
+        end = source.index("function deleteIfPresent", start)
+        helper = source[start:end]
+        self.assertEqual(helper.count('mode === "'), 7)
+        self.assertEqual(helper.count("for (let read = 0; read < length; read++)"), 7)
+        self.assertNotIn("=>", helper)
+        self.assertNotIn(".includes(", helper)
+        self.assertNotIn("keep(", helper)
+        self.assertNotIn("fixPos(", source)
+        for call in (
+            'compactSmzdmByMode(obj.data.component, "component");',
+            'compactSmzdmByMode(obj.data.functions, "functions");',
+            'compactSmzdmByMode(obj.data, "appHome");',
+            'compactSmzdmByMode(obj.data.rows, "rankingRows");',
+            'compactSmzdmByMode(obj.data.search_hot.home, "hotTags");',
+            'compactSmzdmByMode(obj.data.services, "services");',
+            'compactSmzdmByMode(obj.data.rows, "adRows");',
+        ):
+            self.assertIn(call, source)
+        self.assertNotIn('["ad_campaign_id_", "ad_campaign_name", "abs_position"]?.includes', source)
 
     def test_all_nine_smzdm_triggers_are_migrated_and_idempotent(self):
         fixture = "[Script]\n" + "\n".join(
@@ -130,7 +158,9 @@ process.stdout.write(nativeStringify({
                 "rows": [
                     {"id": "keep"},
                     {"id": "banner", "ad_banner_id": "ad-1"},
-                    {"id": "campaign", "ad": "ad_campaign_name"},
+                    {"id": "campaign-name", "ad": "ad_campaign_name"},
+                    {"id": "campaign-id", "ad": "ad_campaign_id_"},
+                    {"id": "absolute-position", "ad": "abs_position"},
                 ],
                 "nested": [
                     {"cell_type": "23008", "id": "drop-a"},
