@@ -206,6 +206,16 @@ def optimize_source(source: str, commit: str = "unknown") -> str:
     ]
     for old, new, label in replacements:
         source = replace_once(source, old, new, label)
+    # The fresh upstream form still carries the four position-normalization
+    # calls after each filtered array. Position writes now occur during compaction.
+    position_calls = (
+        "    fixPos(obj.data.component);\n",
+        "        fixPos(obj.data.functions);\n",
+        "        fixPos(obj.data);\n",
+        "    fixPos(obj.data.services);\n",
+    )
+    for call in position_calls:
+        source = replace_once(source, call, "", "fused position call removal")
     deletion_replacements = [
         ("delete obj.data.big_banner;", 'deleteIfPresent(obj.data, "big_banner");', 1),
         ("delete obj.data.top_banner;", 'deleteIfPresent(obj.data, "top_banner");', 1),
