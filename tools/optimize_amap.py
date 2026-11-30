@@ -105,6 +105,19 @@ HELPER = """function compactInPlace(items, mode) {
       const item = items[read];
       const key = item?.dataKey;
       if (key === "MyOrderCard" || key === "MineNewFootprintCard" || key === "MineNewBEntranceCardV4") {
+        if (key === "MineNewBEntranceCardV4") {
+          // loon-change: Amap nodefaasv3 single-pass profile cleanup v1
+          // loon-change: Amap nodefaasv3 merged profile cleanup v1
+          const content = item.content;
+          const entranceList1 = content?.entranceList_1;
+          if (Array.isArray(entranceList1)) {
+            compactInPlace(entranceList1, "myOrderEntrance1");
+          }
+          const entranceList2 = content?.entranceList_2;
+          if (Array.isArray(entranceList2)) {
+            compactInPlace(entranceList2, "myOrderEntrance2");
+          }
+        }
         if (write !== read) items[write] = item;
         write++;
       }
@@ -329,8 +342,8 @@ def optimize_compaction_modes(source):
         "dynamicAds": 4,
         "nonMusic": 1,
         "myOrder": 1,
-        "myOrderEntrance1": 1 if NODEFAAS_MARKER in source else 0,
-        "myOrderEntrance2": 1 if NODEFAAS_MARKER in source else 0,
+        "myOrderEntrance1": 1,
+        "myOrderEntrance2": 1,
         "nearbyModules": 1,
         "searchContent": 1,
         "suggestions": 1,
@@ -397,7 +410,7 @@ def optimize_compaction_modes(source):
                 "Amap specialized mode %s expected %d call(s), found %d"
                 % (name, count, actual_count)
             )
-    expected_calls = 16 if NODEFAAS_MARKER in source else 14
+    expected_calls = 16
     if source.count("compactInPlace(") != expected_calls:
         raise ValueError("Amap specialized compaction call inventory drift")
     if re.search(
@@ -507,52 +520,61 @@ def optimize_nodefaasv3_profile_cleanup(source):
   const profileCards = obj?.data?.cardList;
   if (profileCards != null) {
     compactInPlace(profileCards, "myOrder");
+  }
+  if (obj?.data?.wallet) {
+    deleteIfPresent(obj.data, "wallet");
   }'''
-    required = (
-        NODEFAAS_MARKER,
+    helper_required = (
         NODEFAAS_SINGLE_PASS_MARKER,
-        NODEFAAS_PROFILE_ARRAY_MARKER,
-        "const profileCards = obj?.data?.cardList;",
-        "if (profileCards != null)",
-        'compactInPlace(profileCards, "myOrder");',
+        NODEFAAS_MARKER,
         "const content = item.content;",
         "const entranceList1 = content?.entranceList_1;",
         'compactInPlace(entranceList1, "myOrderEntrance1");',
         "const entranceList2 = content?.entranceList_2;",
         'compactInPlace(entranceList2, "myOrderEntrance2");',
     )
+    route_required = (
+        NODEFAAS_PROFILE_ARRAY_MARKER,
+        "const profileCards = obj?.data?.cardList;",
+        "if (profileCards != null)",
+        'compactInPlace(profileCards, "myOrder");',
+        'deleteIfPresent(obj.data, "wallet");',
+    )
+
+    # The canonical HELPER template emits this fast path for fresh upstream builds.
+    # Older local snapshots are migrated by replacing their former myOrder branch.
     if NODEFAAS_SINGLE_PASS_MARKER in source:
-        if (source.count(NODEFAAS_SINGLE_PASS_MARKER) != 1
-                or source.count(NODEFAAS_MARKER) != 1
-                or source.count(NODEFAAS_PROFILE_ARRAY_MARKER) != 1
-                or any(token not in source for token in required)
-                or source.count('compactInPlace(entranceList1, "myOrderEntrance1");') != 1
-                or source.count('compactInPlace(entranceList2, "myOrderEntrance2");') != 1
-                or "for (let i = 0; i < obj.data.cardList.length; i++)" in source
-                or route_anchor in source
-                or route_old in source
-                or helper_old in source):
-            raise ValueError("Amap nodefaasv3 single-pass profile cleanup drift")
+        if source.count(NODEFAAS_SINGLE_PASS_MARKER) != 1 or any(token not in source for token in helper_required):
+            raise ValueError("Amap nodefaasv3 single-pass helper drift")
+        if helper_old in source:
+            raise ValueError("Amap nodefaasv3 legacy myOrder helper remains")
+    else:
+        if source.count(helper_old) != 1:
+            raise ValueError("Amap nodefaasv3 myOrder helper anchor changed")
+        source = source.replace(helper_old, helper_new, 1)
+
+    if NODEFAAS_PROFILE_ARRAY_MARKER in source:
+        if source.count(NODEFAAS_PROFILE_ARRAY_MARKER) != 1 or any(token not in source for token in route_required):
+            raise ValueError("Amap nodefaasv3 cached profile route drift")
+        if route_anchor in source or route_old in source or "for (let i = 0; i < obj.data.cardList.length; i++)" in source:
+            raise ValueError("Amap nodefaasv3 second profile traversal remains")
         return source
 
-    if source.count(helper_old) != 1:
-        raise ValueError("Amap nodefaasv3 myOrder helper anchor changed")
     if source.count(route_old) == 1:
         source = source.replace(route_old, route_new, 1)
     elif source.count(route_anchor) == 1:
         source = source.replace(route_anchor, route_new, 1)
     else:
         raise ValueError("Amap nodefaasv3 profile route cleanup anchor changed")
-    source = source.replace(helper_old, helper_new, 1)
-    if (source.count(NODEFAAS_SINGLE_PASS_MARKER) != 1
-            or source.count(NODEFAAS_MARKER) != 1
-            or source.count(NODEFAAS_PROFILE_ARRAY_MARKER) != 1
-            or any(token not in source for token in required)
+
+    if (source.count(NODEFAAS_PROFILE_ARRAY_MARKER) != 1
+            or any(token not in source for token in helper_required + route_required)
             or source.count('compactInPlace(entranceList1, "myOrderEntrance1");') != 1
             or source.count('compactInPlace(entranceList2, "myOrderEntrance2");') != 1
             or "for (let i = 0; i < obj.data.cardList.length; i++)" in source):
         raise ValueError("Amap nodefaasv3 single-pass profile cleanup postcondition failed")
     return source
+
 
 
 def optimize_af_nearby(source):
