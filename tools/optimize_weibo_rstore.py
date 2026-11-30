@@ -2843,7 +2843,7 @@ def optimize_cached_route_dispatch(source):
             raise ValueError("Weibo route condition drift: " + route_name)
         block = block.replace(condition, 'route === "' + route_name + '"', 1)
     source = source[:dispatch_start] + block + source[dispatch_end:]
-    return optimize_cached_route_dispatch(source))
+    return optimize_cached_route_dispatch(source)
 
 if __name__ == "__main__":
     main()
