@@ -299,7 +299,18 @@
         "const pageCardGroupLength = pageCardGroup?.length || 0;",
         "const topicCardGroup = obj?.card_group;",
         "const topicCardGroupLength = topicCardGroup?.length || 0;",
-        "if (__loonWrite31 !== __loonLength31) {"
+        "if (__loonWrite31 !== __loonLength31) {",
+        "// loon-change: Weibo status-extend in-place menu compaction v1",
+        "delete obj.bubble_guide_data;",
+        "delete obj.source_tag_struct;",
+        "const customActions = obj?.custom_action_list;",
+        "const customActionsLength = customActions?.length || 0;",
+        "const action = customActions[actionRead];",
+        "priorityActions.push(action);",
+        "customActions[actionWrite++] = action;",
+        "customActions.length = actionWrite;",
+        "customActions[priorityIndex] = priorityActions[priorityLength - priorityIndex - 1];",
+        "customActions.length = combinedLength;"
       ],
       "forbidden": [
         "[120, 145, 192]?.includes(cardType)",
@@ -348,7 +359,12 @@
         "const __loonLength31 = __loonSource31.length;",
         "const __loonLength28 = replyCommentsLength;",
         "let __loonWrite28 = 0;",
-        "const __loonSource28 = replyComments;"
+        "const __loonSource28 = replyComments;",
+        "    const item = [\\n      \"bubble_guide_data\"",
+        "item.forEach((i) => {",
+        "let newActions = [];",
+        "newActions.unshift(item);",
+        "obj.custom_action_list = newActions;"
       ]
     },
     {
@@ -1099,4 +1115,4 @@
       ]
     }
   ]
-}
+}\n
