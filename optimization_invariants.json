@@ -235,6 +235,9 @@
         "// loon-change: Weibo lazy status-extend menu config v1",
         "// loon-change: R-Store Weibo in-place response compaction v1;",
         "// loon-change: Weibo feed and comment lazy serialization v1",
+        "// loon-change: Weibo pre-parse supported-route guard v1",
+        "if (!shouldProcess) { $done({}); } else {",
+        "// loon-change: Weibo pre-parse route guard scope close v1",
         "let modified = !url.includes(\"/2/cardlist\") && !url.includes(\"/2/comments/build_comments\");",
         "if (__loonWrite32 !== __loonLength32) {",
         "$done(modified ? {body: JSON.stringify(obj)} : {});",
@@ -324,7 +327,7 @@
         "customActions.length = combinedLength;",
         "// loon-change: Weibo pre-parse supported-route guard v1",
         "const shouldProcess = ",
-        "if (!shouldProcess) $done({});",
+        "if (!shouldProcess) { $done({}); } else {",
         "url.includes(\"/interface/sdk/sdkad.php\")",
         "url.includes(\"/2/statuses/container_timeline_topic\")",
         "url.includes(\"/2/video/tiny_stream_video_list\")"

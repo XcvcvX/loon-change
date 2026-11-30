@@ -144,6 +144,7 @@
 - [phase11 batch47 Zhihu pre-parse route guard](phase11-batch47-zhihu-preparse-route-guard.md)
 
 - [phase11 RRTV cached substring route dispatch](phase11-rrtv-cached-substring-route-dispatch.md)
+- [phase11 Weibo pre-parse guard execution fix](phase11-weibo-preparse-guard-execution-fix.md)
 
 ## 其他专项审计
 

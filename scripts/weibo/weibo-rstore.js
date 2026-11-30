@@ -46,7 +46,7 @@ let body = $response.body;
 
 // loon-change: Weibo pre-parse supported-route guard v1
 const shouldProcess = url.includes("/2/cardlist") || url.includes("/2/comments/build_comments") || url.includes("/interface/sdk/sdkad.php") || url.includes("/2/checkin/show") || url.includes("/2/client/publisher_list") || url.includes("/2/container/asyn") || url.includes("/2/direct_messages/user_list") || url.includes("/2/flowlist") || url.includes("/2/flowpage") || url.includes("/2/groups/allgroups/v2") || url.includes("/2/messageflow/notice") || url.includes("/2/page") || url.includes("/2/profile/container_timeline") || url.includes("/2/profile/dealatt") || url.includes("/2/friendships/") || url.includes("/2/profile/me") || url.includes("/2/profile/statuses/tab") || url.includes("/2/profile/userinfo") || url.includes("/2/push/active") || url.includes("/2/search/") || url.includes("container_timeline") || url.includes("finder") || url.includes("/2/searchall") || url.includes("/2/statuses/container_timeline_hot") || url.includes("/2/statuses/unread_hot_timeline") || url.includes("/2/statuses/container_timeline?") || url.includes("/2/statuses/container_timeline_unread") || url.includes("/2/statuses/container_timeline_topic") || url.includes("/2/statuses/extend") || url.includes("/2/statuses/show") || url.includes("/2/video/tiny_stream_video_list") || url.includes("/2/!/huati/discovery_home_bottom_channels") || url.includes("/aj/appicon/list") || url.includes("/v1/ad/preload") || url.includes("/v2/ad/preload") || url.includes("/wbapplua/wbpullad.lua") || url.includes("/preload/get_ad");
-if (!shouldProcess) $done({});
+if (!shouldProcess) { $done({}); } else {
 
 
 
@@ -1560,7 +1560,9 @@ if (url.includes("/interface/sdk/sdkad.php")) {
   }
   $done(modified ? {body: JSON.stringify(obj)} : {});
 }
+}
 
+// loon-change: Weibo pre-parse route guard scope close v1
 // 判断信息流
 function isAd(data) {
   // loon-change: Weibo shared ad predicate single-read cache v1
