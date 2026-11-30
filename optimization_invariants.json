@@ -1117,7 +1117,11 @@
         "const cached = videoInfoCache.get(raw);",
         "videoInfoCache.set(raw, result);",
         "const bestStream = getCommentVideoStream(child.video_info);",
-        "const streams = getCommentVideoStream(videoInfo, true);"
+        "const streams = getCommentVideoStream(videoInfo, true);",
+        "// loon-change: Xiaohongshu v4 video-save lazy cache read v1",
+        "const noteId = obj.data?.note_id;",
+        "if (noteId !== \"\") {",
+        "const videoFeed = JSON.parse($.getdata(\"redBookVideoFeed\"));"
       ],
       "forbidden": [
         "for (const image of images_list)",
@@ -1128,7 +1132,8 @@
         "function replaceRedIdWithFmz200(obj) {",
         "replaceRedIdWithFmz200(obj.data);",
         "const pictureObject = JSON.parse(child.video_info);",
-        "const videoObject = JSON.parse(videoInfo);"
+        "const videoObject = JSON.parse(videoInfo);",
+        "let videoFeed = JSON.parse($.getdata(\"redBookVideoFeed\")); // 读取持久化存储"
       ]
     }
   ]
