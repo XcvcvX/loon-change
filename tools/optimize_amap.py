@@ -512,6 +512,7 @@ def optimize_nodefaasv3_profile_cleanup(source):
         NODEFAAS_SINGLE_PASS_MARKER,
         NODEFAAS_PROFILE_ARRAY_MARKER,
         "const profileCards = obj?.data?.cardList;",
+        "if (profileCards != null)",
         'compactInPlace(profileCards, "myOrder");',
         "const content = item.content;",
         "const entranceList1 = content?.entranceList_1;",
@@ -524,6 +525,8 @@ def optimize_nodefaasv3_profile_cleanup(source):
                 or source.count(NODEFAAS_MARKER) != 1
                 or source.count(NODEFAAS_PROFILE_ARRAY_MARKER) != 1
                 or any(token not in source for token in required)
+                or source.count('compactInPlace(entranceList1, "myOrderEntrance1");') != 1
+                or source.count('compactInPlace(entranceList2, "myOrderEntrance2");') != 1
                 or "for (let i = 0; i < obj.data.cardList.length; i++)" in source
                 or route_old in source
                 or helper_old in source):
