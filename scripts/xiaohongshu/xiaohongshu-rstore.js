@@ -104,6 +104,24 @@ let rsp_body = $response.body;
 const isImageFeedRoute = url.includes("/note/imagefeed") || url.includes("/note/feed");
 const isLivePhotoSaveRoute = url.includes("/note/live_photo/save");
 const isCommentVideoDownloadRoute = url.includes("/interaction/comment/video/download");
+// loon-change: R-Store Xiaohongshu cached route dispatch v1
+const isSearchBannerRoute = url.includes("/search/banner_list");
+const isSearchHotListRoute = url.includes("/search/hot_list");
+const isSystemConfigRoute = url.includes("/system_service/config");
+const isNoteWidgetsRoute = url.includes("/note/widgets");
+const isFollowingsFeedRoute = url.includes("/user/followings/followfeed");
+const isVideoFeedRoute = url.includes("/note/videofeed");
+const isVideoSaveRoute = url.includes("/note/video/save");
+const isOtherFollowFeedRoute = url.includes("/followfeed") && !url.includes("/user/followings");
+const isSearchHintRoute = url.includes("/search/hint");
+const isSearchTrendingRoute = url.includes("/search/trending");
+const isFollowRecommendRoute = url.includes("/recommend/user/follow_recommend");
+const isHomeFeedRoute = url.includes("/homefeed");
+const isSearchNotesRoute = url.includes("/search/notes");
+const isNoteCommentRoute = url.includes("/note/comment");
+// loon-change: R-Store Xiaohongshu cached video-feed version routes v1
+const isVideoFeedV3Route = isVideoFeedRoute && url.includes("/v3/");
+const isVideoFeedV4Route = isVideoFeedRoute && url.includes("/v4/");
 const shouldProcess = isImageFeedRoute ||
   isLivePhotoSaveRoute ||
   isCommentVideoDownloadRoute ||
@@ -132,7 +150,7 @@ if (cacheMiss) {
 } else {
 let obj = JSON.parse(rsp_body);
 // 信息流 图片
-if (url.includes("/note/imagefeed") || url.includes("/note/feed")) {
+if (isImageFeedRoute) {
   if (obj?.data?.length > 0) {
     if (obj.data[0]?.note_list?.length > 0) {
       for (let item of obj.data[0].note_list) {
@@ -165,7 +183,7 @@ if (url.includes("/note/imagefeed") || url.includes("/note/feed")) {
     }
   }
 // 实况照片保存请求
-} else if (url.includes("/note/live_photo/save")) {
+} else if (isLivePhotoSaveRoute) {
   let livePhoto;
   let newDatas = [];
   let rsp = livePhotoSaveCache;
@@ -188,17 +206,17 @@ if (url.includes("/note/imagefeed") || url.includes("/note/feed")) {
     // 原始数据有问题 强制返回成功响应
     obj = {"code": 0, "success": true, "msg": "成功", "data": {"datas": newDatas}};
   }
-} else if (url.includes("/search/banner_list")) {
+} else if (isSearchBannerRoute) {
   if (obj?.data) {
     obj.data = {};
   }
 // 热搜列表
-} else if (url.includes("/search/hot_list")) {
+} else if (isSearchHotListRoute) {
   if (obj?.data?.items?.length > 0) {
     obj.data.items = [];
   }
 // 整体配置
-} else if (url.includes("/system_service/config")) {
+} else if (isSystemConfigRoute) {
   const item = ["app_theme", "loading_img", "splash", "store"];
   if (obj?.data) {
     for (let i of item) {
@@ -206,7 +224,7 @@ if (url.includes("/note/imagefeed") || url.includes("/note/feed")) {
     }
   }
 // 详情页小部件
-} else if (url.includes("/note/widgets")) {
+} else if (isNoteWidgetsRoute) {
   const item = ["cooperate_binds", "generic", "note_next_step", "widget_list"];
   if (obj?.data) {
     for (let i of item) {
@@ -214,15 +232,15 @@ if (url.includes("/note/imagefeed") || url.includes("/note/feed")) {
     }
   }
 // 关注页信息流 可能感兴趣的人
-} else if (url.includes("/user/followings/followfeed")) {
+} else if (isFollowingsFeedRoute) {
   if (obj?.data?.items?.length > 0) {
     // 白名单
     compactXhsInPlace(obj.data.items, "keepFriendPosts");
   }
 // 信息流 视频
-} else if (url.includes("/note/videofeed")) {
+} else if (isVideoFeedRoute) {
   // loon-change: Xiaohongshu V3/V4 video-feed hot-path reference cache v1
-  if (url.includes("/v3/")) {
+  if (isVideoFeedV3Route) {
     // loon-change: Xiaohongshu V3 video-feed cached item references v1
     const videoFeedItemsV3 = obj?.data;
     const videoFeedItemsV3Length = videoFeedItemsV3?.length || 0;
@@ -250,7 +268,7 @@ if (url.includes("/note/imagefeed") || url.includes("/note/feed")) {
         }
       }
     }
-  } else if (url.includes("/v4/")) {
+  } else if (isVideoFeedV4Route) {
     let videoData = [];
     // loon-change: Xiaohongshu V4 video-feed cached item references v1
     const videoFeedItemsV4 = obj?.data;
@@ -314,7 +332,7 @@ if (url.includes("/note/imagefeed") || url.includes("/note/feed")) {
     }
   }
 // 视频保存请求
-} else if (url.includes("/note/video/save")) {
+} else if (isVideoSaveRoute) {
   // loon-change: Xiaohongshu video-save cached response and note ID v1
   const saveData = obj.data;
   const noteId = saveData?.note_id;
@@ -345,12 +363,12 @@ if (url.includes("/note/imagefeed") || url.includes("/note/feed")) {
     compactXhsInPlace(obj.data.items, "removeRecommendUsers");
   }
 // 搜索栏填充词
-} else if (url.includes("/search/hint")) {
+} else if (isSearchHintRoute) {
   if (obj?.data?.hint_words?.length > 0) {
     obj.data.hint_words = [];
   }
 // 搜索栏
-} else if (url.includes("/search/trending")) {
+} else if (isSearchTrendingRoute) {
   if (obj?.data?.queries?.length > 0) {
     obj.data.queries = [];
   }
@@ -358,22 +376,22 @@ if (url.includes("/note/imagefeed") || url.includes("/note/feed")) {
     obj.data.hint_word = {};
   }
 // 用户详情页 你可能感兴趣的人
-} else if (url.includes("/recommend/user/follow_recommend")) {
+} else if (isFollowRecommendRoute) {
   if (obj?.data?.title === "你可能感兴趣的人" && obj?.data?.rec_users?.length > 0) {
     obj.data = {};
   }
 // 信息流广告
-} else if (url.includes("/homefeed")) {
+} else if (isHomeFeedRoute) {
   if (obj?.data?.length > 0) {
     compactXhsInPlace(obj.data, "removeHomefeedAds");
   }
 // 搜索结果
-} else if (url.includes("/search/notes")) {
+} else if (isSearchNotesRoute) {
   if (obj?.data?.items?.length > 0) {
     compactXhsInPlace(obj.data.items, "keepNotes");
   }
 // 加载评论区
-} else if (url.includes("/note/comment")) {
+} else if (isNoteCommentRoute) {
   const commentData = obj.data;
   const livePhotos = cleanCommentsAndCollectLivePhotos(commentData);
   const note_id = commentData?.comments?.[0]?.note_id || "";
@@ -394,7 +412,7 @@ if (url.includes("/note/imagefeed") || url.includes("/note/feed")) {
   }
 
 
-} else if (url.includes("/interaction/comment/video/download")) {
+} else if (isCommentVideoDownloadRoute) {
   const commitsCache = commentVideoCache;
   if (commitsCache) {
     let commitsRsp = JSON.parse(commitsCache);
