@@ -327,7 +327,7 @@
         "customActions.length = combinedLength;",
         "// loon-change: Weibo pre-parse supported-route guard v1",
         "const shouldProcess = ",
-        "if (!shouldProcess) $done({});",
+        "if (!shouldProcess) { $done({}); } else {",
         "url.includes(\"/interface/sdk/sdkad.php\")",
         "url.includes(\"/2/statuses/container_timeline_topic\")",
         "url.includes(\"/2/video/tiny_stream_video_list\")"
