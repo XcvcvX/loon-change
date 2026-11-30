@@ -749,7 +749,8 @@ DOMAIN,open-pixon.ads-pixiv.net,REJECT
 # Spotify ad-block rules; generated from upstream by integrate_spotify.py
 DOMAIN,aet.spotify.com,REJECT
 [Rewrite]
-# loon-change: Pinduoduo mrk matcher consolidation v2
+# loon-change: Pinduoduo mrk matcher consolidation v1
+# loon-change: Pinduoduo duplicate mrk matcher removal v1
 request if ${url} ~= /^https:\/\/(?:t-dsp\.pinduoduo\.com\/dspcb\/i\/mrk_|images\.pinduoduo\.com\/(?:mrk|marketing_api)\/)/i then reject(404)
 response if ${url} ~= /^https?:\/\/api\.weibo\.cn\/2\/messageflow\/notice\?/ then response.json.jq("if (.messages | type) == \"array\" then .messages |= map(select((.msg_card.ad_tag // false) != true)) else . end")
 response if ${url} ~= /^https?:\/\/api\.weibo\.cn\/2\/push\/active\?/ then response.json.jq("if .feed_redpacket then .feed_redpacket.starttime = \"2208960000\" | .feed_redpacket.interval = \"31536000\" | .feed_redpacket.endtime = \"2209046399\" else . end")
