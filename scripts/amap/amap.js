@@ -370,6 +370,19 @@ function compactInPlace(items, mode) {
       const item = items[read];
       const key = item?.dataKey;
       if (key === "MyOrderCard" || key === "MineNewFootprintCard" || key === "MineNewBEntranceCardV4") {
+        if (key === "MineNewBEntranceCardV4") {
+          // loon-change: Amap nodefaasv3 single-pass profile cleanup v1
+          // loon-change: Amap nodefaasv3 merged profile cleanup v1
+          const content = item.content;
+          const entranceList1 = content?.entranceList_1;
+          if (Array.isArray(entranceList1)) {
+            compactInPlace(entranceList1, "myOrderEntrance1");
+          }
+          const entranceList2 = content?.entranceList_2;
+          if (Array.isArray(entranceList2)) {
+            compactInPlace(entranceList2, "myOrderEntrance2");
+          }
+        }
         if (write !== read) items[write] = item;
         write++;
       }
@@ -653,21 +666,10 @@ if (url.includes("/aos/perception/publicTravel/beforeNavi")) {
   }
 } else if (url.includes("/shield/dsp/profile/index/nodefaasv3")) {
   // 我的页面
-  if (obj?.data?.cardList?.length > 0) {
-    compactInPlace(obj.data.cardList, "myOrder");
-  }
-  // loon-change: Amap nodefaasv3 merged profile cleanup v1
-  for (let i = 0; i < obj.data.cardList.length; i++) {
-    const card = obj.data.cardList[i];
-    if (card?.dataKey === "MineNewBEntranceCardV4") {
-      const content = card.content;
-      if (Array.isArray(content?.entranceList_1)) {
-        compactInPlace(content.entranceList_1, "myOrderEntrance1");
-      }
-      if (Array.isArray(content?.entranceList_2)) {
-        compactInPlace(content.entranceList_2, "myOrderEntrance2");
-      }
-    }
+  // loon-change: Amap nodefaasv3 profile card-list reference cache v1
+  const profileCards = obj?.data?.cardList;
+  if (profileCards != null) {
+    compactInPlace(profileCards, "myOrder");
   }
   if (obj?.data?.wallet) {
     deleteIfPresent(obj.data, "wallet");

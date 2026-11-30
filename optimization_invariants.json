@@ -435,7 +435,17 @@
         "url.includes(\"/shield/search_poi/search/sp\")",
         "url.includes(\"/shield/search_poi/mps\")",
         "url.includes(\"/shield/search_poi/sug\")",
-        "url.includes(\"/shield/search_poi/tips_operation_location\")"
+        "url.includes(\"/shield/search_poi/tips_operation_location\")",
+        "// loon-change: Amap nodefaasv3 single-pass profile cleanup v1",
+        "// loon-change: Amap nodefaasv3 profile card-list reference cache v1",
+        "const profileCards = obj?.data?.cardList;",
+        "compactInPlace(profileCards, \"myOrder\");",
+        "const entranceList1 = content?.entranceList_1;",
+        "const entranceList2 = content?.entranceList_2;",
+        "compactInPlace(entranceList1, \"myOrderEntrance1\");",
+        "compactInPlace(entranceList2, \"myOrderEntrance2\");",
+        "if (profileCards != null)",
+        "deleteIfPresent(obj.data, \"wallet\");"
       ],
       "forbidden": [
         "AMAP_STATIC_ITEMS_06",
@@ -454,7 +464,13 @@
         "function compactInPlace(items, keep)",
         "compactInPlace(obj.tip_list, item =>",
         "compactInPlace(city.tip_list, item =>",
-        "url.includes(\"/shield/search_poi/\") ||"
+        "url.includes(\"/shield/search_poi/\") ||",
+        "for (let i = 0; i < obj.data.cardList.length; i++)",
+        "compactInPlace(obj.data.cardList, \"myOrder\");",
+        "compactInPlace(content.entranceList_1,",
+        "compactInPlace(content.entranceList_2,",
+        "if (Array.isArray(profileCards))",
+        "if (obj?.data?.cardList?.length > 0) {\n    compactInPlace(obj.data.cardList, \"myOrder\");"
       ]
     },
     {

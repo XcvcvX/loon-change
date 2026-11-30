@@ -4,7 +4,7 @@ import subprocess
 import unittest
 from pathlib import Path
 
-from optimize_amap import ARRAY_MARKER, LOCAL, REMOTE, TRACKING_MARKER, SCALAR_MARKER, DYNAMIC_MATCHER_MARKER, COMPACTION_MARKER, hoist_static_arrays, optimize_source, rewrite_plugin
+from optimize_amap import ARRAY_MARKER, LOCAL, REMOTE, TRACKING_MARKER, SCALAR_MARKER, DYNAMIC_MATCHER_MARKER, COMPACTION_MARKER, NODEFAAS_MARKER, NODEFAAS_SINGLE_PASS_MARKER, NODEFAAS_PROFILE_ARRAY_MARKER, hoist_static_arrays, optimize_nodefaasv3_profile_cleanup, optimize_source, rewrite_plugin
 
 ROOT = Path(__file__).resolve().parent
 SOURCE = ROOT / "scripts" / "amap" / "amap.js"
@@ -253,6 +253,215 @@ process.stdout.write(nativeJSON.stringify({doneResult, parseCount, stringifyCoun
         self.assertEqual(unsupported_search_poi["parseCount"], 0)
         self.assertEqual(unsupported_search_poi["stringifyCount"], 0)
 
+    def test_nodefaas_profile_cleanup_is_merged_into_myorder_single_pass(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        self.assertIn(NODEFAAS_MARKER, source)
+        self.assertIn(NODEFAAS_SINGLE_PASS_MARKER, source)
+        self.assertIn(NODEFAAS_PROFILE_ARRAY_MARKER, source)
+        self.assertIn("const profileCards = obj?.data?.cardList;", source)
+        self.assertIn("if (profileCards != null)", source)
+        self.assertIn('deleteIfPresent(obj.data, "wallet");', source)
+        self.assertIn('compactInPlace(profileCards, "myOrder");', source)
+        self.assertIn('compactInPlace(entranceList1, "myOrderEntrance1");', source)
+        self.assertIn('compactInPlace(entranceList2, "myOrderEntrance2");', source)
+        self.assertNotIn("for (let i = 0; i < obj.data.cardList.length; i++)", source)
+        self.assertEqual(optimize_nodefaasv3_profile_cleanup(source), source)
+
+        helper_new = '''  } else if (mode === "myOrder") {
+    for (let read = 0; read < length; read++) {
+      const item = items[read];
+      const key = item?.dataKey;
+      if (key === "MyOrderCard" || key === "MineNewFootprintCard" || key === "MineNewBEntranceCardV4") {
+        if (key === "MineNewBEntranceCardV4") {
+          // loon-change: Amap nodefaasv3 single-pass profile cleanup v1
+          // loon-change: Amap nodefaasv3 merged profile cleanup v1
+          const content = item.content;
+          const entranceList1 = content?.entranceList_1;
+          if (Array.isArray(entranceList1)) {
+            compactInPlace(entranceList1, "myOrderEntrance1");
+          }
+          const entranceList2 = content?.entranceList_2;
+          if (Array.isArray(entranceList2)) {
+            compactInPlace(entranceList2, "myOrderEntrance2");
+          }
+        }
+        if (write !== read) items[write] = item;
+        write++;
+      }
+    }
+  } else if (mode === "myOrderEntrance1") {'''
+        helper_old = '''  } else if (mode === "myOrder") {
+    for (let read = 0; read < length; read++) {
+      const item = items[read];
+      const key = item?.dataKey;
+      if (key === "MyOrderCard" || key === "MineNewFootprintCard" || key === "MineNewBEntranceCardV4") {
+        if (write !== read) items[write] = item;
+        write++;
+      }
+    }
+  } else if (mode === "myOrderEntrance1") {'''
+        route_new = '''  // loon-change: Amap nodefaasv3 profile card-list reference cache v1
+  const profileCards = obj?.data?.cardList;
+  if (profileCards != null) {
+    compactInPlace(profileCards, "myOrder");
+  }
+  if (obj?.data?.wallet) {
+    deleteIfPresent(obj.data, "wallet");
+  }'''
+        route_old = '''  // loon-change: Amap nodefaasv3 profile card-list reference cache v1
+  const profileCards = obj?.data?.cardList;
+  if (profileCards != null) {
+    compactInPlace(profileCards, "myOrder");
+  }'''
+        legacy = source.replace(helper_new, helper_old, 1).replace(route_new, route_old, 1)
+        legacy = legacy.replace(
+            route_old,
+            '''  if (obj?.data?.cardList?.length > 0) {
+    compactInPlace(obj.data.cardList, "myOrder");
+  }
+  // loon-change: Amap nodefaasv3 merged profile cleanup v1
+  for (let i = 0; i < obj.data.cardList.length; i++) {
+    const card = obj.data.cardList[i];
+    if (card?.dataKey === "MineNewBEntranceCardV4") {
+      const content = card.content;
+      if (Array.isArray(content?.entranceList_1)) {
+        compactInPlace(content.entranceList_1, "myOrderEntrance1");
+      }
+      if (Array.isArray(content?.entranceList_2)) {
+        compactInPlace(content.entranceList_2, "myOrderEntrance2");
+      }
+    }
+  }
+  if (obj?.data?.wallet) {
+    deleteIfPresent(obj.data, "wallet");
+  }''',
+            1,
+        )
+        self.assertNotIn(NODEFAAS_SINGLE_PASS_MARKER, legacy)
+        self.assertEqual(optimize_nodefaasv3_profile_cleanup(legacy), source)
+
+        upstream_route = '''  if (obj?.data?.cardList?.length > 0) {
+    compactInPlace(obj.data.cardList, "myOrder");
+  }'''
+        upstream_form = source.replace(helper_new, helper_old, 1).replace(route_new, upstream_route, 1)
+        self.assertEqual(optimize_nodefaasv3_profile_cleanup(upstream_form), source)
+
+        damaged = source.replace(
+            'compactInPlace(entranceList1, "myOrderEntrance1");',
+            'compactInPlace(entranceList1, "unknownMode");',
+            1,
+        )
+        with self.assertRaisesRegex(ValueError, "single-pass profile cleanup drift"):
+            optimize_nodefaasv3_profile_cleanup(damaged)
+
+    @unittest.skipUnless(NODE, "Node.js is required for Amap nodefaasv3 runtime tests")
+    def test_nodefaas_profile_cleanup_reads_cardlist_once_and_visits_each_card_once(self):
+        runner = r"""
+const fs = require("fs"), vm = require("vm");
+const source = fs.readFileSync(process.argv[1], "utf8");
+const input = JSON.parse(fs.readFileSync(0, "utf8"));
+const nativeJSON = JSON;
+let doneResult, tracked = true, stringifyCount = 0;
+const metrics = {
+  cardLengthReads: 0, cardIndexReads: 0, contentReads: 0,
+  entrance1LengthReads: 0, entrance2LengthReads: 0
+};
+const isIndex = key => /^(0|[1-9][0-9]*)$/.test(String(key));
+const trackedJSON = {
+  parse(text) {
+    const parsed = nativeJSON.parse(text);
+    const cards = parsed?.data?.cardList;
+    if (Array.isArray(cards)) {
+      for (const card of cards) {
+        if (card?.dataKey !== "MineNewBEntranceCardV4") continue;
+        const content = card.content;
+        card.content = new Proxy(content, {
+          get(target, key, receiver) {
+            if (tracked && key === "entranceList_1") metrics.contentReads++;
+            return Reflect.get(target, key, receiver);
+          }
+        });
+        for (const [key, metric] of [
+          ["entranceList_1", "entrance1LengthReads"],
+          ["entranceList_2", "entrance2LengthReads"]
+        ]) {
+          const array = content[key];
+          content[key] = new Proxy(array, {
+            get(target, property, receiver) {
+              if (tracked && property === "length") metrics[metric]++;
+              return Reflect.get(target, property, receiver);
+            }
+          });
+        }
+      }
+      parsed.data.cardList = new Proxy(cards, {
+        get(target, key, receiver) {
+          if (tracked && key === "length") metrics.cardLengthReads++;
+          if (tracked && isIndex(key)) metrics.cardIndexReads++;
+          return Reflect.get(target, key, receiver);
+        }
+      });
+    }
+    return parsed;
+  },
+  stringify(value) {
+    stringifyCount++;
+    tracked = false;
+    return nativeJSON.stringify(value);
+  }
+};
+const context = {
+  JSON: trackedJSON,
+  $request: {url: input.url},
+  $response: {body: nativeJSON.stringify(input.body)},
+  $done(value) { doneResult = value; },
+  console: {log(){}, warn(){}, error(){}}
+};
+vm.runInNewContext(source, context, {timeout:5000});
+if (!doneResult || typeof doneResult.body !== "string") throw new Error("profile cleanup did not serialize mutations");
+const output = nativeJSON.parse(doneResult.body);
+process.stdout.write(nativeJSON.stringify({output, metrics, stringifyCount}));
+"""
+        body = {"data": {"cardList": [
+            {"dataKey": "PromotionCard", "id": "remove-1"},
+            {"dataKey": "MyOrderCard", "id": "orders"},
+            {"dataKey": "MineNewBEntranceCardV4", "content": {
+                "entranceList_1": [{"id": 7}, {"id": 99}, {"id": 8}, {"id": 10}],
+                "entranceList_2": [{"id": 1}, {"id": 8}, {"id": 32}, {"id": 9}, {"id": 99}, {"id": 14}]
+            }},
+            {"dataKey": "PromotionCard", "id": "remove-2"},
+            {"dataKey": "MineNewFootprintCard", "id": "footprint"}
+        ]}}
+        completed = subprocess.run(
+            [NODE, "-e", runner, str(SOURCE)],
+            input=json.dumps({
+                "url": "https://m1.amap.com/ws/shield/dsp/profile/index/nodefaasv3?x=1",
+                "body": body,
+            }),
+            capture_output=True, text=True, check=True, timeout=10,
+        )
+        result = json.loads(completed.stdout)
+        self.assertEqual(result["metrics"], {
+            "cardLengthReads": 1,
+            "cardIndexReads": 5,
+            "contentReads": 1,
+            "entrance1LengthReads": 1,
+            "entrance2LengthReads": 1,
+        })
+        cards = result["output"]["data"]["cardList"]
+        self.assertEqual([card["dataKey"] for card in cards], [
+            "MyOrderCard", "MineNewBEntranceCardV4", "MineNewFootprintCard"
+        ])
+        self.assertEqual(
+            [item["id"] for item in cards[1]["content"]["entranceList_1"]],
+            [7, 8, 10],
+        )
+        self.assertEqual(
+            [item["id"] for item in cards[1]["content"]["entranceList_2"]],
+            [1, 32, 9, 14],
+        )
+        self.assertEqual(result["stringifyCount"], 1)
+
     def test_scalar_membership_hot_loops_use_direct_comparisons(self):
         source = SOURCE.read_text(encoding="utf-8")
         self.assertIn(SCALAR_MARKER, source)
@@ -434,6 +643,7 @@ process.stdout.write(nativeJSON.stringify({doneResult, parseCount, stringifyCoun
         for mode, count in (
             ("withoutSchema", 1), ("homeCards", 1), ("findCar", 1),
             ("dynamicAds", 4), ("nonMusic", 1), ("myOrder", 1),
+            ("myOrderEntrance1", 1), ("myOrderEntrance2", 1),
             ("nearbyModules", 1), ("searchContent", 1),
             ("suggestions", 1), ("citySuggestions", 1),
         ):
