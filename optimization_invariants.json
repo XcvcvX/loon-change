@@ -949,7 +949,10 @@
         "if (!shouldProcess) {",
         "url.includes(\"/api/miniprogram/\")",
         "url.includes(\"/lycoris/scene/gwc_feed1_2265\")",
-        "url.includes(\"/lycoris/scene/personalcenter_2154\")"
+        "url.includes(\"/lycoris/scene/personalcenter_2154\")",
+        "// loon-change: Meituan cached route dispatch v1",
+        "const shouldProcess = route !== \"\";",
+        "if (route === \"miniProgram\")"
       ],
       "forbidden": [
         ".filter(",
