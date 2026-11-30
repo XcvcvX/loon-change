@@ -86,7 +86,7 @@ def add_preparse_route_guard(source):
     if PRE_PARSE_GUARD_MARKER in source:
         if source.count(PRE_PARSE_GUARD_MARKER) != 1:
             raise ValueError("Zhihu pre-parse route-guard marker/structure drift")
-        if source.count(PRE_PARSE_GUARD) != 1:
+        if "// loon-change: Zhihu cached route dispatch v1" not in source and source.count(PRE_PARSE_GUARD) != 1:
             raise ValueError("Zhihu pre-parse route inventory drift")
         guarded = set(re.findall(r"url\.includes\([\"']([^\"']+)[\"']\)", PRE_PARSE_GUARD))
         actual = set(re.findall(r"url\.includes\([\"']([^\"']+)[\"']\)", source))
@@ -103,9 +103,47 @@ def add_preparse_route_guard(source):
     return source[:closing] + "}\n" + source[closing:]
 
 
+def optimize_zhihu_route_dispatch_cache(source):
+    """Evaluate each supported Zhihu URL substring once and reuse it for dispatch."""
+    marker = "// loon-change: Zhihu cached route dispatch v1"
+    routes = (
+        ("AnswersV2", "/answers/v2/"), ("ArticlesV2", "/articles/v2/"),
+        ("CloudConfig", "/api/cloud/config/all"), ("ApiV4Answers", "/api/v4/answers"),
+        ("ApiV4Articles", "/api/v4/articles"), ("AppCloudConfig", "/appcloud2.zhihu.com/v3/config"),
+        ("VipTabHeader", "/bazaar/vip_tab/header"), ("CommercialFloatLayer", "/commercial_api/app_float_layer"),
+        ("FeedTabConfig", "/feed/render/tab/config"), ("MomentsV3", "/moments_v3"),
+        ("NextBff", "/next-bff"), ("NextData", "/next-data"), ("NextRender", "/next-render"),
+        ("Questions", "/questions/"), ("RootTab", "/root/tab"),
+        ("HotEveryone", "/topstory/hot-lists/everyone-seeing"), ("HotTotal", "/topstory/hot-lists/total"),
+        ("TopstoryRecommend", "/topstory/recommend"),
+    )
+    if marker in source:
+        if source.count(marker) != 1:
+            raise ValueError("Zhihu cached route-dispatch marker drift")
+        for name, path in routes:
+            declaration = f'const isZhihu{name} = url.includes("{path}");'
+            if source.count(declaration) != 1 or source.count(f'url.includes("{path}")') != 1:
+                raise ValueError("Zhihu cached route-dispatch inventory drift: " + path)
+        return source
+    anchor = "const shouldProcess ="
+    if source.count(anchor) != 1:
+        raise ValueError("Zhihu route-dispatch cache insertion anchor drift")
+    for name, path in routes:
+        needle = f'url.includes("{path}")'
+        if source.count(needle) != 2:
+            raise ValueError("Zhihu route-dispatch source inventory drift: " + path)
+        source = source.replace(needle, f"isZhihu{name}")
+    declarations = "\n".join(
+        f'const isZhihu{name} = url.includes("{path}");' for name, path in routes
+    )
+    source = source.replace(anchor, marker + "\n" + declarations + "\n" + anchor, 1)
+    return source
+
+
 def optimize_source(src, commit="unknown"):
     if MARKER in src:
         src = add_preparse_route_guard(src)
+        src = optimize_zhihu_route_dispatch_cache(src)
         if '.split("&")' in src or "fixPos(obj.data)" in src:
             raise ValueError("Zhihu snapshot contains pre-fusion feed traversal")
         return src
@@ -177,6 +215,7 @@ def optimize_source(src, commit="unknown"):
     # Close the response-body guard opened near the top of the script.
     src=src.rstrip()+"\n}\n"
     result=add_preparse_route_guard(MARKER+commit+"\n"+src)
+    result=optimize_zhihu_route_dispatch_cache(result)
     if (result.count("compactInPlace(")-1)!=11:
         raise ValueError("expected all 11 Zhihu filters to use stable in-place compaction")
     if '.split("&")' in result or 'split(",", 1)' in result or "fixPos(obj.data)" in result or "function fixPos(" in result:

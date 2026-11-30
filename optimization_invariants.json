@@ -396,6 +396,9 @@
         "const shouldProcess =",
         "if (!shouldProcess) {",
         "url.includes(\"/topstory/recommend\")",
+        "// loon-change: Zhihu cached route dispatch v1",
+        "const isZhihuTopstoryRecommend = url.includes(\"/topstory/recommend\");",
+        "if (isZhihuTopstoryRecommend)",
         "url.includes(\"/api/cloud/config/all\")"
       ]
     },
