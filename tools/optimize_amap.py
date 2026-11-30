@@ -504,7 +504,7 @@ def optimize_nodefaasv3_profile_cleanup(source):
   }'''
     route_new = '''  // loon-change: Amap nodefaasv3 profile card-list reference cache v1
   const profileCards = obj?.data?.cardList;
-  if (Array.isArray(profileCards)) {
+  if (profileCards != null) {
     compactInPlace(profileCards, "myOrder");
   }'''
     required = (
