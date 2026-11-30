@@ -507,7 +507,9 @@
         "compactInPlace(entranceList1, \"myOrderEntrance1\");",
         "compactInPlace(entranceList2, \"myOrderEntrance2\");",
         "if (profileCards != null)",
-        "deleteIfPresent(obj.data, \"wallet\");"
+        "deleteIfPresent(obj.data, \"wallet\");",
+        "// loon-change: Amap cached route dispatch v1",
+        "const isAmapRoute01 = url.includes("
       ],
       "forbidden": [
         "AMAP_STATIC_ITEMS_06",
