@@ -232,6 +232,8 @@ def optimize_source(source: str, upstream_commit: str = "unknown") -> str:
             "function compactJdInPlace(items, mode, welcomeExtraEnabled)",
             "function compactJdServiceList(items)",
             "function processFloors(floors)",
+            "function cleanFloorData(floor, id)",
+            "cleanFloorData(floor, id);",
             "// loon-change: Jingdong clear-array property single-read cache v1",
             "const current = target[key];",
             'clearArrayIfNeeded(obj, "webViewFloorList");',
@@ -364,23 +366,23 @@ def optimize_source(source: str, upstream_commit: str = "unknown") -> str:
         raise ValueError("Jingdong floor helper boundaries changed")
     start = source.index(clean_start)
     end = source.index(process_start, start)
-    clean_helper = """function cleanFloorData(floor) {
-  if (!floor || !floor.mId) return;
+    clean_helper = """function cleanFloorData(floor, id) {
+  if (!floor || !id) return;
   const data = floor.data;
 
-  if (floor.mId === "basefloorinfo") {
+  if (id === "basefloorinfo") {
     deleteIfPresent(data, "commonPopup");
     deleteIfPresent(data, "commonPopup_dynamic");
     clearArrayIfNeeded(data, "commonTips");
     clearArrayIfNeeded(data, "commonWindows");
     deleteIfPresent(data, "floatLayer");
-  } else if (floor.mId === "orderIdFloor") {
+  } else if (id === "orderIdFloor") {
     const infos = data && data.commentRemindInfo && data.commentRemindInfo.infos;
     if (Array.isArray(infos) && infos.length > 0) {
       data.commentRemindInfo.infos = [];
       modified = true;
     }
-  } else if (floor.mId === "userinfo") {
+  } else if (id === "userinfo") {
     deleteIfPresent(data, "newPlusBlackCard");
   }
 }
@@ -404,7 +406,7 @@ def optimize_source(source: str, upstream_commit: str = "unknown") -> str:
       id === "newBigSaleFloor" || id === "newStyleAttentionCard" ||
       id === "newsFloor" || id === "noticeFloor" || id === "recommendfloor"
     ) continue;
-    cleanFloorData(floor);
+    cleanFloorData(floor, id);
     if (write !== read) floors[write] = floor;
     write++;
   }

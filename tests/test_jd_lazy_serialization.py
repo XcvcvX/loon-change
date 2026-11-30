@@ -143,6 +143,10 @@ class JingdongOptimizerTests(unittest.TestCase):
         self.assertIn("function compactJdInPlace(items, mode, welcomeExtraEnabled)", optimized)
         self.assertIn("function compactJdServiceList(items)", optimized)
         self.assertIn("function processFloors(floors)", optimized)
+        self.assertIn("function cleanFloorData(floor, id)", optimized)
+        self.assertIn("cleanFloorData(floor, id);", optimized)
+        clean_helper = optimized.split("function cleanFloorData(floor, id)", 1)[1].split("function processFloors(floors)", 1)[0]
+        self.assertNotIn("floor.mId", clean_helper)
         self.assertIn("const darkNavigation = modeMap && modeMap.dark && modeMap.dark.navigationAll;", optimized)
         self.assertIn('compactJdInPlace(obj.floorList, "welcome", welcomeExtraEnabled);', optimized)
         self.assertIn('compactJdInPlace(darkNavigation, "custom");', optimized)
