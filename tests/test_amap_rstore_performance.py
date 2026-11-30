@@ -260,6 +260,7 @@ process.stdout.write(nativeJSON.stringify({doneResult, parseCount, stringifyCoun
         self.assertIn(NODEFAAS_PROFILE_ARRAY_MARKER, source)
         self.assertIn("const profileCards = obj?.data?.cardList;", source)
         self.assertIn("if (profileCards != null)", source)
+        self.assertIn('deleteIfPresent(obj.data, "wallet");', source)
         self.assertIn('compactInPlace(profileCards, "myOrder");', source)
         self.assertIn('compactInPlace(entranceList1, "myOrderEntrance1");', source)
         self.assertIn('compactInPlace(entranceList2, "myOrderEntrance2");', source)
@@ -642,6 +643,7 @@ process.stdout.write(nativeJSON.stringify({output, metrics, stringifyCount}));
         for mode, count in (
             ("withoutSchema", 1), ("homeCards", 1), ("findCar", 1),
             ("dynamicAds", 4), ("nonMusic", 1), ("myOrder", 1),
+            ("myOrderEntrance1", 1), ("myOrderEntrance2", 1),
             ("nearbyModules", 1), ("searchContent", 1),
             ("suggestions", 1), ("citySuggestions", 1),
         ):
