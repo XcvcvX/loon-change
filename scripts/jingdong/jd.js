@@ -234,23 +234,23 @@ $done(modified ? { body: JSON.stringify(obj) } : {});
 
 
 
-function cleanFloorData(floor) {
-  if (!floor || !floor.mId) return;
+function cleanFloorData(floor, id) {
+  if (!floor || !id) return;
   const data = floor.data;
 
-  if (floor.mId === "basefloorinfo") {
+  if (id === "basefloorinfo") {
     deleteIfPresent(data, "commonPopup");
     deleteIfPresent(data, "commonPopup_dynamic");
     clearArrayIfNeeded(data, "commonTips");
     clearArrayIfNeeded(data, "commonWindows");
     deleteIfPresent(data, "floatLayer");
-  } else if (floor.mId === "orderIdFloor") {
+  } else if (id === "orderIdFloor") {
     const infos = data && data.commentRemindInfo && data.commentRemindInfo.infos;
     if (Array.isArray(infos) && infos.length > 0) {
       data.commentRemindInfo.infos = [];
       modified = true;
     }
-  } else if (floor.mId === "userinfo") {
+  } else if (id === "userinfo") {
     deleteIfPresent(data, "newPlusBlackCard");
   }
 }
@@ -267,7 +267,7 @@ function processFloors(floors) {
       id === "newBigSaleFloor" || id === "newStyleAttentionCard" ||
       id === "newsFloor" || id === "noticeFloor" || id === "recommendfloor"
     ) continue;
-    cleanFloorData(floor);
+    cleanFloorData(floor, id);
     if (write !== read) floors[write] = floor;
     write++;
   }
