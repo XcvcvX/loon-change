@@ -47,6 +47,11 @@ def validate(source: str) -> str:
         'compactBilibiliList(obj.data.new_tab_info.outer_list, "liveOuterList");',
         "const modulesLength = modules.length;",
         "const splashListLength = splashList.length;",
+        PROFILE_COMPACTION_MARKER,
+        "const originalSectionLength = sections?.length || 0;",
+        "const originalItemsLength = items?.length || 0;",
+        "if (itemWrite !== originalItemsLength) {",
+        "if (sectionWrite !== originalSectionLength) {",
     )
     if any(token not in source for token in required):
         raise ValueError("Bilibili callback-free compaction is incomplete")
@@ -100,6 +105,86 @@ def optimize_profile_uri_regexes(source: str) -> str:
     return source
 
 
+
+PROFILE_COMPACTION_MARKER = "// loon-change: Bilibili profile compaction array length snapshot v1"
+
+
+def optimize_profile_compaction(source: str) -> str:
+    required = (
+        PROFILE_COMPACTION_MARKER,
+        "const sections = obj?.data?.sections_v2;",
+        "const originalSectionLength = sections?.length || 0;",
+        "for (let sectionRead = 0; sectionRead < originalSectionLength; sectionRead++)",
+        "const items = item?.items;",
+        "const originalItemsLength = items?.length || 0;",
+        "if (itemWrite !== originalItemsLength) {",
+        "if (sectionWrite !== originalSectionLength) {",
+    )
+    forbidden = (
+        "for (let sectionRead = 0, sectionLength = sections.length;",
+        "if (obj?.data?.sections_v2?.length > 0) {",
+        "if (item?.items?.length > 0) {",
+        "items.length = itemWrite;\n                if (itemWrite !== originalItemsLength) modified = true;",
+        "sections.length = sectionWrite;\n    if (sectionWrite !== originalSectionLength) modified = true;",
+    )
+    if PROFILE_COMPACTION_MARKER in source:
+        if (source.count(PROFILE_COMPACTION_MARKER) != 1
+                or any(token not in source for token in required)
+                or any(token in source for token in forbidden)):
+            raise ValueError("Bilibili profile compaction length guard drift")
+        return source
+
+    replacements = (
+        (
+            "  if (obj?.data?.sections_v2?.length > 0) {\n"
+            "    const sections = obj.data.sections_v2;\n"
+            "    const originalSectionLength = sections.length;",
+            "  " + PROFILE_COMPACTION_MARKER + "\n"
+            "  const sections = obj?.data?.sections_v2;\n"
+            "  const originalSectionLength = sections?.length || 0;\n"
+            "  if (originalSectionLength > 0) {",
+            "profile sections reference and length cache",
+        ),
+        (
+            "    for (let sectionRead = 0, sectionLength = sections.length; sectionRead < sectionLength; sectionRead++) {",
+            "    for (let sectionRead = 0; sectionRead < originalSectionLength; sectionRead++) {",
+            "profile sections loop length reuse",
+        ),
+        (
+            "              if (item?.items?.length > 0) {\n"
+            "                const items = item.items;\n"
+            "                const originalItemsLength = items.length;",
+            "              const items = item?.items;\n"
+            "              const originalItemsLength = items?.length || 0;\n"
+            "              if (originalItemsLength > 0) {",
+            "profile nested items reference and length cache",
+        ),
+        (
+            "                items.length = itemWrite;\n"
+            "                if (itemWrite !== originalItemsLength) modified = true;",
+            "                if (itemWrite !== originalItemsLength) {\n"
+            "                  items.length = itemWrite;\n"
+            "                  modified = true;\n"
+            "                }",
+            "profile nested array length write guard",
+        ),
+        (
+            "    sections.length = sectionWrite;\n"
+            "    if (sectionWrite !== originalSectionLength) modified = true;",
+            "    if (sectionWrite !== originalSectionLength) {\n"
+            "      sections.length = sectionWrite;\n"
+            "      modified = true;\n"
+            "    }",
+            "profile outer array length write guard",
+        ),
+    )
+    for old, new, label in replacements:
+        source = replace_once(source, old, new, label)
+    if any(token not in source for token in required) or any(token in source for token in forbidden):
+        raise ValueError("Bilibili profile compaction length guard postcondition failed")
+    return source
+
+
 def optimize_preparse_route_guard(source: str) -> str:
     routes = (
         '/x/resource/show/tab/', '/account/mine?', '/account/mine/ipad',
@@ -121,7 +206,7 @@ def optimize_preparse_route_guard(source: str) -> str:
 
 def optimize_source(source: str) -> str:
     if MARKER in source:
-        return optimize_preparse_route_guard(optimize_profile_uri_regexes(validate(source)))
+        return optimize_preparse_route_guard(validate(optimize_profile_compaction(optimize_profile_uri_regexes(source))))
 
     start_token = "  function filterInPlace(items, predicate) {"
     end_token = "  function deleteTracked(target, key) {"
@@ -177,7 +262,7 @@ def optimize_source(source: str) -> str:
     )
     pgc = replace_once(pgc, "    });\n  }\n", "    }\n  }\n", "PGC module loop close")
     source = source[:pgc_start] + pgc + source[pgc_end:]
-    return optimize_preparse_route_guard(optimize_profile_uri_regexes(validate(source)))
+    return optimize_preparse_route_guard(validate(optimize_profile_compaction(optimize_profile_uri_regexes(source))))
 
 
 def main() -> None:
