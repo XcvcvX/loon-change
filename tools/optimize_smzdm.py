@@ -9,8 +9,10 @@ from pathlib import Path
 REMOTE = "https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/smzdm.js"
 LOCAL = "https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/smzdm/smzdm.js"
 EXPECTED_TRIGGERS = 9
-LEGACY_MARKER = "// loon-change: SMZDM in-place compaction and lazy serialization v1; upstream zirawell/R-Store@"
-MARKER = "// loon-change: SMZDM in-place compaction and lazy serialization v2; upstream zirawell/R-Store@"
+ACTIVE_TRIGGERS = 8
+EARLIER_LEGACY_MARKER = "// loon-change: SMZDM in-place compaction and lazy serialization v1; upstream zirawell/R-Store@"
+LEGACY_MARKER = "// loon-change: SMZDM in-place compaction and lazy serialization v2; upstream zirawell/R-Store@"
+MARKER = "// loon-change: SMZDM in-place compaction and lazy serialization v3; upstream zirawell/R-Store@"
 SMZDM_MODE_MARKER = "// loon-change: SMZDM callback-free fused array compaction v1"
 MODE_HELPER = "// loon-change: SMZDM callback-free fused array compaction v1\nfunction compactSmzdmByMode(items, mode) {\n    const length = items.length;\n    let write = 0;\n    if (mode === \"component\") {\n        for (let read = 0; read < length; read++) {\n            const item = items[read];\n            const type = item.zz_type;\n            if (type === \"circular_banner\" || type === \"fixed_banner\" || type === \"filter\" || type === \"list\") {\n                if (write !== read) items[write] = item;\n                const position = write + 1;\n                if (item.pos !== position) { item.pos = position; modified = true; }\n                write++;\n            }\n        }\n    } else if (mode === \"functions\") {\n        for (let read = 0; read < length; read++) {\n            const item = items[read];\n            const type = item.type;\n            if (type === \"message\") {\n                if (write !== read) items[write] = item;\n                const position = write + 1;\n                if (item.pos !== position) { item.pos = position; modified = true; }\n                write++;\n            }\n        }\n    } else if (mode === \"appHome\") {\n        for (let read = 0; read < length; read++) {\n            const item = items[read];\n            const id = item.id;\n            if (id === \"40\" || id === \"20\") {\n                if (write !== read) items[write] = item;\n                const position = write + 1;\n                if (item.pos !== position) { item.pos = position; modified = true; }\n                write++;\n            }\n        }\n    } else if (mode === \"rankingRows\") {\n        for (let read = 0; read < length; read++) {\n            const item = items[read];\n            const modelType = item.model_type;\n            if (modelType !== \"ads\") {\n                if (write !== read) items[write] = item;\n                write++;\n            }\n        }\n    } else if (mode === \"hotTags\") {\n        for (let read = 0; read < length; read++) {\n            const item = items[read];\n            const position = item.pos;\n            if (position) {\n                if (write !== read) items[write] = item;\n                write++;\n            }\n        }\n    } else if (mode === \"services\") {\n        for (let read = 0; read < length; read++) {\n            const item = items[read];\n            const type = item.type;\n            if (type === \"articel_manage\" || type === \"199794\" || type === \"199796\") {\n                if (write !== read) items[write] = item;\n                const position = write + 1;\n                if (item.pos !== position) { item.pos = position; modified = true; }\n                write++;\n            }\n        }\n    } else if (mode === \"adRows\") {\n        for (let read = 0; read < length; read++) {\n            const item = items[read];\n            const hasAdBanner = item?.hasOwnProperty(\"ad_banner_id\");\n            if (!hasAdBanner) {\n                const ad = item?.ad;\n                if (ad !== \"ad_campaign_id_\" && ad !== \"ad_campaign_name\" && ad !== \"abs_position\") {\n                    if (write !== read) items[write] = item;\n                    write++;\n                }\n            }\n        }\n    } else {\n        return items;\n    }\n    if (write !== length) {\n        items.length = write;\n        modified = true;\n    }\n    return items;\n}"
 HELPERS = '''
@@ -27,6 +29,31 @@ function deleteIfPresent(target, key) {
 
 
 
+
+def remove_shadowed_footer_handler(source: str) -> str:
+    marker = '} else if (url.includes("/ajax_app/ajax_get_footer_list")) {'
+    count = source.count(marker)
+    if count == 0:
+        return source
+    if count != 1:
+        raise ValueError("SMZDM shadowed footer handler inventory changed")
+    start = source.index(marker)
+    opening = start + len(marker) - 1
+    depth = 0
+    end = -1
+    for index in range(opening, len(source)):
+        char = source[index]
+        if char == "{":
+            depth += 1
+        elif char == "}":
+            depth -= 1
+            if depth == 0:
+                end = index
+                break
+    if end < 0:
+        raise ValueError("SMZDM shadowed footer handler boundary changed")
+    return source[:start] + "}" + source[end + 1:]
+
 def replace_once(source: str, old: str, new: str, label: str) -> str:
     count = source.count(old)
     if count != 1:
@@ -37,6 +64,7 @@ def replace_once(source: str, old: str, new: str, label: str) -> str:
 
 def validate_smzdm_mode_compaction(source: str) -> str:
     required = (
+        MARKER,
         SMZDM_MODE_MARKER,
         "function compactSmzdmByMode(items, mode)",
         'compactSmzdmByMode(obj.data.component, "component");',
@@ -53,6 +81,8 @@ def validate_smzdm_mode_compaction(source: str) -> str:
         raise ValueError("SMZDM callback-free array compaction structure is incomplete")
     if "function compactInPlace(" in source or "compactInPlace(" in source or "fixPos(" in source:
         raise ValueError("SMZDM generic compaction or second position pass remains")
+    if "/ajax_app/ajax_get_footer_list" in source:
+        raise ValueError("SMZDM shadowed footer response handler remains")
     helper_start = source.index(SMZDM_MODE_MARKER)
     helper_end = source.index("function deleteIfPresent", helper_start)
     helper = source[helper_start:helper_end]
@@ -105,11 +135,16 @@ def upgrade_smzdm_mode_compaction(source: str) -> str:
     return validate_smzdm_mode_compaction(source)
 
 def optimize_source(source: str, commit: str = "unknown") -> str:
-    if MARKER in source or LEGACY_MARKER in source:
-        if source.count(MARKER) + source.count(LEGACY_MARKER) != 1:
+    previous_markers = (LEGACY_MARKER, EARLIER_LEGACY_MARKER)
+    if MARKER in source or any(marker in source for marker in previous_markers):
+        marker_count = source.count(MARKER) + sum(source.count(marker) for marker in previous_markers)
+        if marker_count != 1:
             raise ValueError("SMZDM optimization marker count drift")
-        if LEGACY_MARKER in source:
-            source = source.replace(LEGACY_MARKER, MARKER, 1)
+        for marker in previous_markers:
+            if marker in source:
+                source = source.replace(marker, MARKER, 1)
+                break
+        source = remove_shadowed_footer_handler(source)
         for forbidden in (".filter(", ".map("):
             if forbidden in source:
                 raise ValueError("SMZDM optimized snapshot still allocates through %s" % forbidden)
@@ -128,6 +163,7 @@ def optimize_source(source: str, commit: str = "unknown") -> str:
         "if (!$response.body) {\n    $done({});\n} else {", "empty-body guard")
     source = replace_once(source, "let obj = JSON.parse(body);",
         "let obj = JSON.parse(body);\n" + HELPERS, "JSON parse")
+    source = remove_shadowed_footer_handler(source)
     source = replace_once(
         source,
         '''const fixPos = (arr) => {
@@ -229,7 +265,6 @@ def optimize_source(source: str, commit: str = "unknown") -> str:
         ("delete obj.data.super_coupon;", 'deleteIfPresent(obj.data, "super_coupon");', 1),
         ("delete obj.data.tonglan;", 'deleteIfPresent(obj.data, "tonglan");', 1),
         ("delete obj.data.hongbao;", 'deleteIfPresent(obj.data, "hongbao");', 1),
-        ("delete widget.pic_url;", 'deleteIfPresent(widget, "pic_url");', 1),
         ("delete obj.data.widget;", 'deleteIfPresent(obj.data, "widget");', 1),
         ("delete obj.data.operation_float_screen;", 'deleteIfPresent(obj.data, "operation_float_screen");', 1),
     ]
@@ -268,19 +303,49 @@ $done({body});""",
     validate_smzdm_mode_compaction(source)
     return source
 
+def remove_shadowed_footer_trigger(plugin: str) -> tuple[str, int]:
+    section = None
+    removed = 0
+    output = []
+    for line in plugin.splitlines(keepends=True):
+        stripped = line.strip()
+        if stripped.startswith("[") and stripped.endswith("]"):
+            section = stripped[1:-1].strip().lower()
+        if (
+            section == "script"
+            and "ajax_get_footer_list" in line
+            and "smzdm.js" in line
+            and ("script-path=" in line or 'script("' in line)
+        ):
+            removed += 1
+            continue
+        output.append(line)
+    if removed > 1:
+        raise ValueError("SMZDM shadowed footer script trigger inventory changed")
+    return "".join(output), removed
+
+
 def rewrite_plugin(plugin: str) -> str:
     local_count = plugin.count(LOCAL)
     remote_count = plugin.count(REMOTE)
     if local_count and remote_count:
         raise ValueError("mixed local and remote SMZDM script URLs")
-    if local_count:
-        if local_count != EXPECTED_TRIGGERS:
-            raise ValueError("SMZDM local trigger inventory changed: expected %d, got %d" % (EXPECTED_TRIGGERS, local_count))
+    if not local_count and not remote_count:
         return plugin
-    if remote_count != EXPECTED_TRIGGERS:
-        raise ValueError("SMZDM trigger inventory changed: expected %d, got %d" % (EXPECTED_TRIGGERS, remote_count))
-    result = plugin.replace(REMOTE, LOCAL)
-    if REMOTE in result or result.count(LOCAL) != EXPECTED_TRIGGERS:
+    if local_count:
+        if local_count not in (ACTIVE_TRIGGERS, EXPECTED_TRIGGERS):
+            raise ValueError("SMZDM local trigger inventory changed: expected %d active (or %d pre-prune), got %d" % (ACTIVE_TRIGGERS, EXPECTED_TRIGGERS, local_count))
+        result = plugin
+        expected_removed = 1 if local_count == EXPECTED_TRIGGERS else 0
+    else:
+        if remote_count != EXPECTED_TRIGGERS:
+            raise ValueError("SMZDM trigger inventory changed: expected %d, got %d" % (EXPECTED_TRIGGERS, remote_count))
+        result = plugin.replace(REMOTE, LOCAL)
+        expected_removed = 1
+    result, removed = remove_shadowed_footer_trigger(result)
+    if removed != expected_removed:
+        raise ValueError("SMZDM shadowed footer script trigger removal mismatch")
+    if REMOTE in result or result.count(LOCAL) != ACTIVE_TRIGGERS:
         raise ValueError("SMZDM local trigger migration incomplete")
     return result
 
