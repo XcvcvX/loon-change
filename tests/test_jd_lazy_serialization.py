@@ -24,7 +24,7 @@ const fs = require("fs");
 const vm = require("vm");
 const payload = JSON.parse(fs.readFileSync(0, "utf8"));
 const source = fs.readFileSync(process.argv[1], "utf8");
-let doneResult, parseCalls = 0, stringifyCalls = 0;
+let doneResult, parseCalls = 0, stringifyCalls = 0, routeIncludes = 0;
 const nativeJSON = JSON;
 const trackedJSON = {
   parse(value) { parseCalls++; return nativeJSON.parse(value); },
@@ -32,7 +32,7 @@ const trackedJSON = {
 };
 vm.runInNewContext(source, {
   JSON: trackedJSON,
-  $request: { url: payload.url },
+  $request: { url: Object.assign(new String(payload.url), { includes(search) { routeIncludes++; return String.prototype.includes.call(this, search); } }) },
   $response: { body: nativeJSON.stringify(payload.body) },
   $argument: payload.argument,
   $done(value) { doneResult = value; }
@@ -40,7 +40,7 @@ vm.runInNewContext(source, {
 const output = doneResult && typeof doneResult.body === "string"
   ? nativeJSON.parse(doneResult.body) : null;
 process.stdout.write(nativeJSON.stringify({
-  done: doneResult || null, body: output, parseCalls, stringifyCalls
+  done: doneResult || null, body: output, parseCalls, stringifyCalls, routeIncludes
 }));
 """
         completed = subprocess.run(
@@ -49,6 +49,18 @@ process.stdout.write(nativeJSON.stringify({
             capture_output=True, text=True, check=True, timeout=10,
         )
         return json.loads(completed.stdout)
+
+    def test_route_classification_scans_url_once_and_dispatch_reuses_cached_route(self):
+        cases = [
+            "start", "welcomeHome", "readCustomSurfaceList", "deliverLayer",
+            "orderTrackBusiness", "getTabHomeInfo", "myOrderInfo", "personinfoBusiness",
+        ]
+        for index, route in enumerate(cases):
+            with self.subTest(route=route):
+                result = self.run_script("https://api.m.jd.com/client.action?functionId=" + route, {})
+                self.assertEqual(result["routeIncludes"], index + 1)
+                self.assertEqual(result["parseCalls"], 1)
+                self.assertEqual(result["stringifyCalls"], 0)
 
     def test_already_clean_responses_skip_serialization_for_every_route(self):
         cases = [
