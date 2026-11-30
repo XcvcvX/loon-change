@@ -5,6 +5,7 @@ import unittest
 from pathlib import Path
 
 from optimize_smzdm import (
+    ACTIVE_TRIGGERS,
     EXPECTED_TRIGGERS,
     LOCAL,
     MARKER,
@@ -61,17 +62,24 @@ class SMZDMOptimizerTests(unittest.TestCase):
             self.assertIn(call, source)
         self.assertNotIn('["ad_campaign_id_", "ad_campaign_name", "abs_position"]?.includes', source)
 
-    def test_all_nine_smzdm_triggers_are_migrated_and_idempotent(self):
-        fixture = "[Script]\n" + "\n".join(
+    def test_shadowed_footer_trigger_is_removed_and_remaining_triggers_are_migrated(self):
+        rewrite_line = 'response if ${url} ~= /ajax_get_footer_list/ then response.json.delete(["data.tuiguang_ad", "data.activity_banner"])'
+        script_lines = [
             "http-response ^https://smzdm%d.example/api script-path=%s,tag=SMZDM-%d,requires-body=true"
             % (index, REMOTE, index)
-            for index in range(EXPECTED_TRIGGERS)
-        ) + "\n[MITM]\nhostname = smzdm.example\n"
+            for index in range(EXPECTED_TRIGGERS - 1)
+        ]
+        script_lines.append(
+            "http-response ^https://post.m.smzdm.com/ajax_app/ajax_get_footer_list script-path=%s,tag=SMZDM-9,requires-body=true" % REMOTE
+        )
+        fixture = "[Rewrite]\\n" + rewrite_line + "\\n[Script]\\n" + "\\n".join(script_lines) + "\\n[MITM]\\nhostname = smzdm.example\\n"
         migrated = rewrite_plugin(fixture)
-        self.assertEqual(migrated.count(LOCAL), EXPECTED_TRIGGERS)
+        self.assertEqual(migrated.count(LOCAL), ACTIVE_TRIGGERS)
         self.assertNotIn(REMOTE, migrated)
+        self.assertIn('response.json.delete(["data.tuiguang_ad", "data.activity_banner"])', migrated)
+        script_section = migrated.split("[Script]", 1)[1].split("[MITM]", 1)[0]
+        self.assertNotIn("ajax_get_footer_list", script_section)
         self.assertEqual(rewrite_plugin(migrated), migrated)
-
     def test_partial_and_mixed_script_url_inventories_fail_closed(self):
         partial = "[Script]\n" + "\n".join(
             "http-response ^https://smzdm.example/%d script-path=%s" % (index, REMOTE)
@@ -232,18 +240,12 @@ process.stdout.write(nativeStringify({
         self.assertEqual(changed["output"], {"data": {"profile": "ok"}})
         self.assertEqual(changed["stringifyCount"], 1)
 
-    def test_footer_pic_cleanup_and_util_loading_delete_only_when_present(self):
-        footer = self.run_script(
-            "https://post.m.smzdm.com/ajax_app/ajax_get_footer_list",
-            {"data": {"activity_banner": {"hot_widget": [{"pic_url": "ad.jpg", "name": "x"}, {"name": "y"}]}}},
-        )
-        self.assertEqual(footer["output"]["data"]["activity_banner"]["hot_widget"], [{"name": "x"}, {"name": "y"}])
-        self.assertEqual(footer["stringifyCount"], 1)
-
+    def test_util_loading_delete_only_when_present(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        self.assertNotIn("/ajax_app/ajax_get_footer_list", source)
         clean = self.run_script("https://api.smzdm.com/util/loading", {"meta": {"ok": True}})
         self.assertEqual(clean["done"], {})
         self.assertEqual(clean["stringifyCount"], 0)
-
 
 if __name__ == "__main__":
     unittest.main()
