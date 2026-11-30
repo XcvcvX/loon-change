@@ -563,6 +563,26 @@ function deduplicateLivePhotos(livePhotos) {
 
 function replaceRedIdWithFmz200(obj, commentContext) {
   // Fuse comment metadata extraction/type fixes into the existing iterative red_id walk.
+  // Cache only selected stream fields, not the full parsed video-info object graph.
+  // loon-change: Xiaohongshu v4 comment video-info compact cache v1
+  const videoInfoCache = new Map();
+  function getCommentVideoStream(raw, optionalRoot = false) {
+    const cached = videoInfoCache.get(raw);
+    if (cached !== undefined) return cached;
+    const videoObject = JSON.parse(raw);
+    if (optionalRoot && videoObject == null) return null;
+    const videoStream = optionalRoot ? videoObject?.stream : videoObject.stream;
+    const selectedStream = selectBestStream(videoStream?.h265, videoStream?.h264);
+    const result = selectedStream ? {
+      master_url: selectedStream.master_url,
+      width: selectedStream.width,
+      height: selectedStream.height,
+      video_bitrate: selectedStream.video_bitrate,
+      hdr_type: selectedStream.hdr_type
+    } : null;
+    videoInfoCache.set(raw, result);
+    return result;
+  }
   const stack = [obj];
   const frameTag = {};
   const pushFrame = (value, role, length, commentId) => {
@@ -637,9 +657,7 @@ function replaceRedIdWithFmz200(obj, commentContext) {
         // Match extractLivePhotos: malformed/null picture entries remain errors.
         const videoId = child.video_id;
         if (videoId) {
-          const pictureObject = JSON.parse(child.video_info);
-          const pictureStream = pictureObject.stream;
-          const bestStream = selectBestStream(pictureStream?.h265, pictureStream?.h264);
+          const bestStream = getCommentVideoStream(child.video_info);
           if (bestStream?.master_url) {
             commentContext.livePhotos.push({ videId: videoId, videoUrl: bestStream.master_url });
           }
@@ -650,9 +668,7 @@ function replaceRedIdWithFmz200(obj, commentContext) {
         const videoInfo = child?.video_info;
         if (videoId && videoInfo) {
           try {
-            const videoObject = JSON.parse(videoInfo);
-            const videoStream = videoObject?.stream;
-            const streams = selectBestStream(videoStream?.h265, videoStream?.h264);
+            const streams = getCommentVideoStream(videoInfo, true);
             if (streams?.master_url) {
               commentContext.commentVideos.push({
                 videId: videoId,
