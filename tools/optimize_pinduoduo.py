@@ -80,6 +80,9 @@ def optimize_mrk_matcher(plugin: str) -> str:
                 or MRK_NARROW_RULE in plugin):
             raise ValueError("Pinduoduo mrk duplicate-removal marker/structure drift")
         return plugin
+    if MRK_MATCHER_MARKER not in plugin and MRK_BROAD_RULE not in plugin:
+        # This tool runs before the cross-app stage creates the canonical matcher.
+        return plugin
     if (plugin.count(MRK_MATCHER_MARKER) != 1
             or plugin.count(MRK_BROAD_RULE) != 1
             or plugin.count(MRK_NARROW_RULE) != 1):
