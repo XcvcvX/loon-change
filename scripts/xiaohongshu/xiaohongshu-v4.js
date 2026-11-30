@@ -549,10 +549,19 @@ function replaceUrlContent(collectionA, collectionB) {
   }
 }
 
-// Merge new cache entries directly; avoid append-all then compact-all work.
+// Compact legacy duplicates in place, then append only genuinely new entries.
 function appendUniqueByVideoId(existing, incoming) {
   const seen = new Set();
-  for (const item of existing) seen.add(item.videId);
+  let write = 0;
+  const length = existing.length;
+  for (let read = 0; read < length; read++) {
+    const item = existing[read];
+    if (seen.has(item.videId)) continue;
+    seen.add(item.videId);
+    if (write !== read) existing[write] = item;
+    write++;
+  }
+  if (write !== length) existing.length = write;
   for (const item of incoming) {
     if (seen.has(item.videId)) continue;
     seen.add(item.videId);

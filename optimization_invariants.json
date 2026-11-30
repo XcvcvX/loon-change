@@ -1124,6 +1124,9 @@
         "const videoFeed = JSON.parse($.getdata(\"redBookVideoFeed\"));",
         "function appendUniqueByVideoId(existing, incoming)",
         "const seen = new Set();",
+        "let write = 0;",
+        "if (write !== read) existing[write] = item;",
+        "if (write !== length) existing.length = write;",
         "appendUniqueByVideoId(commitsRsp.livePhotos, livePhotos)",
         "appendUniqueByVideoId(videosCache.videos, commentVideos)"
       ],
