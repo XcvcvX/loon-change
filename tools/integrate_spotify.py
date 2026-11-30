@@ -106,6 +106,48 @@ def replace_rstore_spotify_rules(plugin, independent_entries=()):
 
 
 HOME_FAST_PATH_MARKER = "// loon-change: Spotify Home protobuf no-ad allocation fast path v1"
+VARINT_MULTIPLIER_MARKER = "// loon-change: Spotify varint base-128 multiplier v1"
+
+
+def optimize_spotify_varint_multiplier(source):
+    start = source.find("function readVarint(buf, pos) {")
+    end = source.find("\\n}", start)
+    if start < 0 or end < 0:
+        raise ValueError("Spotify varint helper anchor changed; refusing multiplier optimization")
+    end += 2
+    function = source[start:end]
+    if VARINT_MULTIPLIER_MARKER in function:
+        if (function.count(VARINT_MULTIPLIER_MARKER) != 1
+                or "let multiplier = 1;" not in function
+                or "multiplier *= 128;" not in function
+                or "Math.pow(2, shift)" in function
+                or "let shift = 0;" in function
+                or "shift += 7;" in function):
+            raise ValueError("Spotify varint multiplier marker/structure drift")
+        return source
+    required = (
+        "  let shift = 0;",
+        "    value += (byte & 0x7f) * Math.pow(2, shift);",
+        "    shift += 7;",
+    )
+    if any(function.count(token) != 1 for token in required):
+        raise ValueError("Spotify varint shift-based helper drift; refusing multiplier optimization")
+    function = function.replace(
+        "  let shift = 0;",
+        "  " + VARINT_MULTIPLIER_MARKER + "\\n  let multiplier = 1;",
+        1,
+    )
+    function = function.replace(
+        "    value += (byte & 0x7f) * Math.pow(2, shift);",
+        "    value += (byte & 0x7f) * multiplier;",
+        1,
+    )
+    function = function.replace("    shift += 7;", "    multiplier *= 128;", 1)
+    if "Math.pow(2, shift)" in function or "shift += 7;" in function:
+        raise ValueError("Spotify varint multiplier postcondition failed")
+    return source[:start] + function + source[end:]
+
+
 HOME_VARINT_MARKER = "// loon-change: Spotify Home scalar varint cursor v1"
 
 HOME_FAST_PATH = """// loon-change: Spotify Home protobuf no-ad allocation fast path v1
@@ -197,7 +239,7 @@ def optimize_spotify_home_varints(source):
     if HOME_VARINT_MARKER in source:
         if source.count(HOME_VARINT_MARKER) != 1 or "return { value, pos }" in source:
             raise ValueError("Spotify Home scalar varint marker/structure drift")
-        return source
+        return optimize_spotify_varint_multiplier(source)
     old_varint = "function readVarint(buf, pos) {\n  let value = 0;\n  let shift = 0;\n  for (;;) {\n    if (pos >= buf.length) throw new Error(\"truncated varint\");\n    const byte = buf[pos++];\n    value += (byte & 0x7f) * Math.pow(2, shift);\n    if ((byte & 0x80) === 0) return { value, pos };\n    shift += 7;\n  }\n}"
     new_varint = "// loon-change: Spotify Home scalar varint cursor v1\nfunction readVarint(buf, pos) {\n  let value = 0;\n  let shift = 0;\n  for (;;) {\n    if (pos >= buf.length) throw new Error(\"truncated varint\");\n    const byte = buf[pos++];\n    value += (byte & 0x7f) * Math.pow(2, shift);\n    if ((byte & 0x80) === 0) {\n      readVarint.pos = pos;\n      return value;\n    }\n    shift += 7;\n  }\n}"
     if source.count(old_varint) != 1:
@@ -218,7 +260,7 @@ def optimize_spotify_home_varints(source):
         source = source.replace(old, new, 1)
     if re.search(r"\b(?:r\.(?:value|pos)|key\.(?:value|pos)|len\.(?:value|pos))\b", source):
         raise ValueError("Spotify Home scalar varint rewrite left object property reads")
-    return source
+    return optimize_spotify_varint_multiplier(source)
 
 
 def optimize_spotify_home_script(source):
@@ -327,7 +369,7 @@ def optimize_spotify_nested_varints(source):
                 or "key.value" in source or "key.pos" in source
                 or "len.value" in source or "len.pos" in source):
             raise ValueError("Spotify nested scalar varint marker/structure drift")
-        return source
+        return optimize_spotify_varint_multiplier(source)
     old_varint = """function readVarint(buf, pos) {
   let value = 0;
   let shift = 0;
@@ -371,7 +413,7 @@ function readVarint(buf, pos) {
         source = source.replace(old, new, 1)
     if any(token in source for token in ("key.value", "key.pos", "len.value", "len.pos", "return { value, pos }")):
         raise ValueError("Spotify nested scalar varint rewrite left object-property reads")
-    return source
+    return optimize_spotify_varint_multiplier(source)
 
 
 def _spotify_nested_call(kind):
