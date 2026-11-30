@@ -12,6 +12,19 @@ NODE = shutil.which("node")
 
 
 class AmapRStoreOptimizerTests(unittest.TestCase):
+
+    def test_route_dispatch_caches_url_substrings_once_and_is_idempotent(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        marker = "// loon-change: Amap cached route dispatch v1"
+        self.assertIn(marker, source)
+        start = source.index(marker)
+        guard = source.index("// loon-change: Amap R-Store supported-route guard v1", start)
+        declarations = source[start:guard]
+        self.assertGreaterEqual(declarations.count("url.includes("), 20)
+        handler = source[source.index("let obj = JSON.parse($response.body);", guard):]
+        self.assertNotIn("url.includes(", handler)
+        self.assertEqual(optimize_source(source), source)
+
     def test_hoister_repairs_a_partially_optimized_snapshot(self):
         partial = (
             ARRAY_MARKER + "\n"
