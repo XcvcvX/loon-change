@@ -439,12 +439,12 @@
         "// loon-change: Amap nodefaasv3 single-pass profile cleanup v1",
         "// loon-change: Amap nodefaasv3 profile card-list reference cache v1",
         "const profileCards = obj?.data?.cardList;",
-        "if (Array.isArray(profileCards))",
         "compactInPlace(profileCards, \"myOrder\");",
         "const entranceList1 = content?.entranceList_1;",
         "const entranceList2 = content?.entranceList_2;",
         "compactInPlace(entranceList1, \"myOrderEntrance1\");",
-        "compactInPlace(entranceList2, \"myOrderEntrance2\");"
+        "compactInPlace(entranceList2, \"myOrderEntrance2\");",
+        "if (profileCards != null)"
       ],
       "forbidden": [
         "AMAP_STATIC_ITEMS_06",
@@ -468,7 +468,8 @@
         "if (obj?.data?.cardList?.length > 0) {",
         "compactInPlace(obj.data.cardList, \"myOrder\");",
         "compactInPlace(content.entranceList_1,",
-        "compactInPlace(content.entranceList_2,"
+        "compactInPlace(content.entranceList_2,",
+        "if (Array.isArray(profileCards))"
       ]
     },
     {
