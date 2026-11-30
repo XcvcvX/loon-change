@@ -72,6 +72,22 @@ class RStoreWeiboOptimizerTests(unittest.TestCase):
         self.assertNotIn("obj.user_list = obj.user_list.filter(", source)
         self.assertNotIn("obj.channelInfo.channel_list = obj.channelInfo.channel_list.filter(", source)
 
+    def test_status_extend_menu_config_is_allocated_only_on_its_route(self):
+        source = SCRIPT.read_text(encoding="utf-8")
+        marker = "// loon-change: Weibo lazy status-extend menu config v1"
+        self.assertEqual(source.count(marker), 1)
+        start = '  } else if (url.includes("/2/statuses/extend")) {'
+        end = '  } else if (url.includes("/2/statuses/show")) {'
+        block = source[source.index(start):source.index(end, source.index(start) + len(start))]
+        self.assertIn("const itemMenusConfig = {", block)
+        self.assertIn("const add = itemMenusConfig[type];", block)
+        self.assertEqual(source.count("const itemMenusConfig = {"), 1)
+        self.assertEqual(optimize_source(source), source)
+        damaged = source.replace(marker, "// removed lazy menu config marker", 1)
+        with self.assertRaisesRegex(ValueError, "lazy menu-config marker/structure drift"):
+            from optimize_weibo_rstore import optimize_lazy_menu_config
+            optimize_lazy_menu_config(damaged)
+
     def test_status_extend_menu_compaction_is_idempotent_and_fails_closed(self):
         source = SCRIPT.read_text(encoding="utf-8")
         self.assertEqual(source.count(STATUS_EXTEND_MENU_COMPACTION_MARKER), 1)
