@@ -1211,7 +1211,14 @@
         "if (write !== read) existing[write] = item;",
         "if (write !== length) existing.length = write;",
         "appendUniqueByVideoId(commitsRsp.livePhotos, livePhotos)",
-        "appendUniqueByVideoId(videosCache.videos, commentVideos)"
+        "appendUniqueByVideoId(videosCache.videos, commentVideos)",
+        "// loon-change: Xiaohongshu v4 pre-parse supported-route gate v1",
+        "function isSupportedXiaohongshuV4Route(url)",
+        "!isSupportedXiaohongshuV4Route(url)",
+        "let obj = JSON.parse(rsp_body);",
+        "url.includes(\"/api/sns/v5/note/comment/list?\")",
+        "url.includes(\"/api/sns/v3/note/comment/sub_comments?\")",
+        "url.includes(\"/api/sns/v1/interaction/comment/video/download?\")"
       ],
       "forbidden": [
         "for (const image of images_list)",
@@ -1228,7 +1235,8 @@
         "commitsRsp.livePhotos = deduplicateLivePhotos",
         "videosCache.videos = deduplicateLivePhotos",
         "for (const item of livePhotos) commitsRsp.livePhotos.push(item)",
-        "for (const item of commentVideos) videosCache.videos.push(item)"
+        "for (const item of commentVideos) videosCache.videos.push(item)",
+        "let obj = JSON.parse(rsp_body);\n\nif (url.includes"
       ]
     }
   ]
