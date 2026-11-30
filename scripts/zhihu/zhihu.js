@@ -29,36 +29,55 @@ function compactInPlace(items, keep, onKeep) {
   return items;
 }
 // loon-change: Zhihu pre-parse supported-route guard v1
+// loon-change: Zhihu cached route dispatch v1
+const isZhihuAnswersV2 = url.includes("/answers/v2/");
+const isZhihuArticlesV2 = url.includes("/articles/v2/");
+const isZhihuCloudConfig = url.includes("/api/cloud/config/all");
+const isZhihuApiV4Answers = url.includes("/api/v4/answers");
+const isZhihuApiV4Articles = url.includes("/api/v4/articles");
+const isZhihuAppCloudConfig = url.includes("/appcloud2.zhihu.com/v3/config");
+const isZhihuVipTabHeader = url.includes("/bazaar/vip_tab/header");
+const isZhihuCommercialFloatLayer = url.includes("/commercial_api/app_float_layer");
+const isZhihuFeedTabConfig = url.includes("/feed/render/tab/config");
+const isZhihuMomentsV3 = url.includes("/moments_v3");
+const isZhihuNextBff = url.includes("/next-bff");
+const isZhihuNextData = url.includes("/next-data");
+const isZhihuNextRender = url.includes("/next-render");
+const isZhihuQuestions = url.includes("/questions/");
+const isZhihuRootTab = url.includes("/root/tab");
+const isZhihuHotEveryone = url.includes("/topstory/hot-lists/everyone-seeing");
+const isZhihuHotTotal = url.includes("/topstory/hot-lists/total");
+const isZhihuTopstoryRecommend = url.includes("/topstory/recommend");
 const shouldProcess =
-  url.includes("/answers/v2/") ||
-  url.includes("/articles/v2/") ||
-  url.includes("/api/cloud/config/all") ||
-  url.includes("/api/v4/answers") ||
-  url.includes("/api/v4/articles") ||
-  url.includes("/appcloud2.zhihu.com/v3/config") ||
-  url.includes("/bazaar/vip_tab/header") ||
-  url.includes("/commercial_api/app_float_layer") ||
-  url.includes("/feed/render/tab/config") ||
-  url.includes("/moments_v3") ||
-  url.includes("/next-bff") ||
-  url.includes("/next-data") ||
-  url.includes("/next-render") ||
-  url.includes("/questions/") ||
-  url.includes("/root/tab") ||
-  url.includes("/topstory/hot-lists/everyone-seeing") ||
-  url.includes("/topstory/hot-lists/total") ||
-  url.includes("/topstory/recommend");
+  isZhihuAnswersV2 ||
+  isZhihuArticlesV2 ||
+  isZhihuCloudConfig ||
+  isZhihuApiV4Answers ||
+  isZhihuApiV4Articles ||
+  isZhihuAppCloudConfig ||
+  isZhihuVipTabHeader ||
+  isZhihuCommercialFloatLayer ||
+  isZhihuFeedTabConfig ||
+  isZhihuMomentsV3 ||
+  isZhihuNextBff ||
+  isZhihuNextData ||
+  isZhihuNextRender ||
+  isZhihuQuestions ||
+  isZhihuRootTab ||
+  isZhihuHotEveryone ||
+  isZhihuHotTotal ||
+  isZhihuTopstoryRecommend;
 if (!shouldProcess) {
   $done({});
 } else {
 let obj = JSON.parse($response.body);
 
-if (url.includes("/answers/v2/") || url.includes("/articles/v2/")) {
+if (isZhihuAnswersV2 || isZhihuArticlesV2) {
   // 2024-04-29 新版知乎 回答列表下的相关提问
   if (obj?.third_business?.related_queries?.queries?.length > 0) {
     obj.third_business.related_queries.queries = [];
   }
-} else if (url.includes("/api/cloud/config/all")) {
+} else if (isZhihuCloudConfig) {
   if (obj?.data?.configs) {
     obj.data.configs.forEach((i) => {
       if (i.configKey === "feed_gray_theme") {
@@ -76,19 +95,19 @@ if (url.includes("/answers/v2/") || url.includes("/articles/v2/")) {
       }
     });
   }
-} else if (url.includes("/api/v4/answers")) {
+} else if (isZhihuApiV4Answers) {
   if (obj?.data) {
     delete obj.data;
   }
   if (obj?.paging) {
     delete obj.paging;
   }
-} else if (url.includes("/api/v4/articles")) {
+} else if (isZhihuApiV4Articles) {
   const item = ["ad_info", "paging", "recommend_info"];
   item.forEach((i) => {
     delete obj[i];
   });
-} else if (url.includes("/appcloud2.zhihu.com/v3/config")) {
+} else if (isZhihuAppCloudConfig) {
   if (obj?.config) {
     if (obj.config?.homepage_feed_tab) {
       compactInPlace(obj.config.homepage_feed_tab.tab_infos, (i) => {
@@ -122,7 +141,7 @@ if (url.includes("/answers/v2/") || url.includes("/articles/v2/")) {
     obj.config.zvideo_max_number = 1;
     obj.config.is_show_followguide_alert = false;
   }
-} else if (url.includes("/bazaar/vip_tab/header")) {
+} else if (isZhihuVipTabHeader) {
   if (obj?.activity_banner) {
     // 一元领会员
     delete obj.activity_banner;
@@ -135,21 +154,21 @@ if (url.includes("/answers/v2/") || url.includes("/articles/v2/")) {
     // 开通会员提示信息
     delete obj.vip_tip;
   }
-} else if (url.includes("/commercial_api/app_float_layer")) {
+} else if (isZhihuCommercialFloatLayer) {
   // 悬浮图标
   if ("feed_egg" in obj) {
     delete obj;
   }
-} else if (url.includes("/feed/render/tab/config")) {
+} else if (isZhihuFeedTabConfig) {
   if (obj?.selected_sections?.length > 0) {
     // 首页顶部tab
     compactInPlace(obj.selected_sections, (i) => (i?.tab_type !== "activity" && i?.tab_type !== "live"));
   }
-} else if (url.includes("/moments_v3")) {
+} else if (isZhihuMomentsV3) {
   if (obj?.data?.length > 0) {
     compactInPlace(obj.data, (i) => !i?.title?.includes("为您推荐"));
   }
-} else if (url.includes("/next-bff")) {
+} else if (isZhihuNextBff) {
   if (obj?.data?.length > 0) {
     compactInPlace(obj.data, 
         (i) =>
@@ -160,11 +179,11 @@ if (url.includes("/answers/v2/") || url.includes("/articles/v2/")) {
             )
     );
   }
-} else if (url.includes("/next-data")) {
+} else if (isZhihuNextData) {
   if (obj?.data?.data?.length > 0) {
     compactInPlace(obj.data.data, (i) => !(i?.type?.includes("ad") || i?.data?.answer_type?.includes("PAID")));
   }
-} else if (url.includes("/next-render")) {
+} else if (isZhihuNextRender) {
   if (obj?.data?.length > 0) {
     compactInPlace(obj.data, 
         (i) =>
@@ -179,7 +198,7 @@ if (url.includes("/answers/v2/") || url.includes("/articles/v2/")) {
             )
     );
   }
-} else if (url.includes("/questions/")) {
+} else if (isZhihuQuestions) {
   // 问题回答列表
   if (obj?.data?.length > 0) {
     compactInPlace(obj.data, (i) => !i?.target?.answer_type?.includes("paid"));
@@ -193,24 +212,24 @@ if (url.includes("/answers/v2/") || url.includes("/articles/v2/")) {
   if (obj?.query_info) {
     delete obj.query_info;
   }
-} else if (url.includes("/root/tab")) {
+} else if (isZhihuRootTab) {
   // 首页顶部标签页
   if (obj?.tab_list?.length > 0) {
     compactInPlace(obj.tab_list, (i) => (i?.tab_name !== "故事" && i?.tab_name !== "活动" && i?.tab_name !== "想法"));
   }
-} else if (url.includes("/topstory/hot-lists/everyone-seeing")) {
+} else if (isZhihuHotEveryone) {
   // 热榜信息流
   if (obj?.data?.data?.length > 0) {
     // 合作推广
     compactInPlace(obj.data.data, (i) => !i.target?.metrics_area?.text?.includes("合作推广"));
   }
-} else if (url.includes("/topstory/hot-lists/total")) {
+} else if (isZhihuHotTotal) {
   // 热榜排行榜
   if (obj?.data?.length > 0) {
     // 品牌甄选
     compactInPlace(obj.data, (i) => !i.hasOwnProperty("ad"));
   }
-} else if (url.includes("/topstory/recommend")) {
+} else if (isZhihuTopstoryRecommend) {
   const fallbackSearch = '"feed_content":{"video":{"id":';
   const fallbackIndex = $response.body.indexOf(fallbackSearch);
   let fallbackVideoID;
