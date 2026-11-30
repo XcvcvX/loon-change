@@ -1009,12 +1009,12 @@ def optimize_cached_route_dispatch(source):
     if CACHED_ROUTE_DISPATCH_MARKER in source:
         required = (
             CACHED_ROUTE_DISPATCH_MARKER,
-            "const isSearchBannerRoute = url.includes(\\"/search/banner_list\\");",
-            "const isOtherFollowFeedRoute = url.includes(\\"/followfeed\\") && !url.includes(\\"/user/followings\\");",
-            "const isNoteCommentRoute = url.includes(\\"/note/comment\\");",
+            "const isSearchBannerRoute = url.includes(\"/search/banner_list\");",
+            "const isOtherFollowFeedRoute = url.includes(\"/followfeed\") && !url.includes(\"/user/followings\");",
+            "const isNoteCommentRoute = url.includes(\"/note/comment\");",
             CACHED_VIDEO_ROUTE_MARKER,
-            "const isVideoFeedV3Route = isVideoFeedRoute && url.includes(\\"/v3/\\");",
-            "const isVideoFeedV4Route = isVideoFeedRoute && url.includes(\\"/v4/\\");",
+            "const isVideoFeedV3Route = isVideoFeedRoute && url.includes(\"/v3/\");",
+            "const isVideoFeedV4Route = isVideoFeedRoute && url.includes(\"/v4/\");",
             "if (isSearchHotListRoute) {",
             "} else if (isOtherFollowFeedRoute) {",
             "if (isVideoFeedV3Route) {",
@@ -1025,27 +1025,27 @@ def optimize_cached_route_dispatch(source):
         return source
 
     declarations = (
-        CACHED_ROUTE_DISPATCH_MARKER + "\\n"
-        "const isSearchBannerRoute = url.includes(\\"/search/banner_list\\");\\n"
-        "const isSearchHotListRoute = url.includes(\\"/search/hot_list\\");\\n"
-        "const isSystemConfigRoute = url.includes(\\"/system_service/config\\");\\n"
-        "const isNoteWidgetsRoute = url.includes(\\"/note/widgets\\");\\n"
-        "const isFollowingsFeedRoute = url.includes(\\"/user/followings/followfeed\\");\\n"
-        "const isVideoFeedRoute = url.includes(\\"/note/videofeed\\");\\n"
-        "const isVideoSaveRoute = url.includes(\\"/note/video/save\\");\\n"
-        "const isOtherFollowFeedRoute = url.includes(\\"/followfeed\\") && !url.includes(\\"/user/followings\\");\\n"
-        "const isSearchHintRoute = url.includes(\\"/search/hint\\");\\n"
-        "const isSearchTrendingRoute = url.includes(\\"/search/trending\\");\\n"
-        "const isFollowRecommendRoute = url.includes(\\"/recommend/user/follow_recommend\\");\\n"
-        "const isHomeFeedRoute = url.includes(\\"/homefeed\\");\\n"
-        "const isSearchNotesRoute = url.includes(\\"/search/notes\\");\\n"
-        "const isNoteCommentRoute = url.includes(\\"/note/comment\\");\\n"
-        + CACHED_VIDEO_ROUTE_MARKER + "\\n"
-        "const isVideoFeedV3Route = isVideoFeedRoute && url.includes(\\"/v3/\\");\\n"
-        "const isVideoFeedV4Route = isVideoFeedRoute && url.includes(\\"/v4/\\");"
+        CACHED_ROUTE_DISPATCH_MARKER + "\n"
+        "const isSearchBannerRoute = url.includes(\"/search/banner_list\");\n"
+        "const isSearchHotListRoute = url.includes(\"/search/hot_list\");\n"
+        "const isSystemConfigRoute = url.includes(\"/system_service/config\");\n"
+        "const isNoteWidgetsRoute = url.includes(\"/note/widgets\");\n"
+        "const isFollowingsFeedRoute = url.includes(\"/user/followings/followfeed\");\n"
+        "const isVideoFeedRoute = url.includes(\"/note/videofeed\");\n"
+        "const isVideoSaveRoute = url.includes(\"/note/video/save\");\n"
+        "const isOtherFollowFeedRoute = url.includes(\"/followfeed\") && !url.includes(\"/user/followings\");\n"
+        "const isSearchHintRoute = url.includes(\"/search/hint\");\n"
+        "const isSearchTrendingRoute = url.includes(\"/search/trending\");\n"
+        "const isFollowRecommendRoute = url.includes(\"/recommend/user/follow_recommend\");\n"
+        "const isHomeFeedRoute = url.includes(\"/homefeed\");\n"
+        "const isSearchNotesRoute = url.includes(\"/search/notes\");\n"
+        "const isNoteCommentRoute = url.includes(\"/note/comment\");\n"
+        + CACHED_VIDEO_ROUTE_MARKER + "\n"
+        "const isVideoFeedV3Route = isVideoFeedRoute && url.includes(\"/v3/\");\n"
+        "const isVideoFeedV4Route = isVideoFeedRoute && url.includes(\"/v4/\");"
     )
-    anchor = 'const isCommentVideoDownloadRoute = url.includes("/interaction/comment/video/download");\\n'
-    source = once(source, anchor, anchor + declarations + "\\n", "cached route declarations")
+    anchor = 'const isCommentVideoDownloadRoute = url.includes("/interaction/comment/video/download");\n'
+    source = once(source, anchor, anchor + declarations + "\n", "cached route declarations")
 
     guard_replacements = (
         ('  url.includes("/search/banner_list") ||', "  isSearchBannerRoute ||"),
