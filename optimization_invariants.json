@@ -512,14 +512,24 @@
     {
       "path": "scripts/soul/soul.js",
       "required": [
-        "// loon-change: Soul lightweight response runtime and in-place cleanup v2;",
-        "function compactSoulGameCards(",
-        "function isSoulGameTitleToRemove(title)"
+        "// loon-change: Soul core-card single-pass cleanup v3;",
+        "function isSoulGameTitleToRemove(title)",
+        "function compactSoulGameCards(items, normalizeCoreCardStyle, compactNestedSecondCards)",
+        "const coreCards = data.coreCards;",
+        "compactSoulGameCards(coreCards, true, true)",
+        "const secondCards = item.secondCards;",
+        "if (normalizeCoreCardStyle && item.style === 2)",
+        "let coreCardsStylesNormalized = false;",
+        "if (!coreCardsStylesNormalized && mod_rsp && mod_rsp.data && Array.isArray(mod_rsp.data.coreCards))",
+        "if (modified)"
       ],
       "forbidden": [
         "function compactInPlace(",
         "compactInPlace(",
-        "GAME_TITLES_TO_REMOVE.indexOf("
+        "GAME_TITLES_TO_REMOVE.indexOf(",
+        "for (let i = 0; i < data.coreCards.length; i++)",
+        ".filter(",
+        ".map("
       ]
     },
     {
