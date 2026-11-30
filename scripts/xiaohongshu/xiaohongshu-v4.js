@@ -213,11 +213,15 @@ if (url.includes("/v4/note/videofeed")) {
 
 // 视频保存请求
 if (url.includes("/v10/note/video/save")) {
-  let videoFeed = JSON.parse($.getdata("redBookVideoFeed")); // 读取持久化存储
-  if (obj.data?.note_id !== "" && videoFeed?.length > 0) {
-    for (let item of videoFeed) {
-      if (item.id === obj.data.note_id) {
-        obj.data.download_url = item.url;
+  const noteId = obj.data?.note_id;
+  if (noteId !== "") {
+    // loon-change: Xiaohongshu v4 video-save lazy cache read v1
+    const videoFeed = JSON.parse($.getdata("redBookVideoFeed"));
+    if (videoFeed?.length > 0) {
+      for (let item of videoFeed) {
+        if (item.id === noteId) {
+          obj.data.download_url = item.url;
+        }
       }
     }
   }
