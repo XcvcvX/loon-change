@@ -21,8 +21,13 @@ class SoulOptimizerTests(unittest.TestCase):
         self.assertNotIn("new Env(", source)
         self.assertNotIn(".filter(", source)
         self.assertNotIn(".map(", source)
-        self.assertIn("function compactSoulGameCards(items)", source)
+        self.assertIn("function compactSoulGameCards(items, normalizeCoreCardStyle, compactNestedSecondCards)", source)
         self.assertIn("function isSoulGameTitleToRemove(title)", source)
+        self.assertIn("compactSoulGameCards(coreCards, true, true)", source)
+        self.assertIn("const secondCards = item.secondCards;", source)
+        self.assertIn("if (normalizeCoreCardStyle && item.style === 2)", source)
+        self.assertNotIn("for (let i = 0; i < data.coreCards.length; i++)", source)
+        self.assertIn("if (!coreCardsStylesNormalized && mod_rsp && mod_rsp.data && Array.isArray(mod_rsp.data.coreCards))", source)
         self.assertNotIn("compactInPlace(", source)
         self.assertNotIn("GAME_TITLES_TO_REMOVE.indexOf(", source)
         self.assertIn("if (modified)", source)
@@ -157,6 +162,19 @@ process.stdout.write(stringify({
         self.assertEqual(data["coreCards"][0]["style"], 1)
         self.assertEqual([x["title"] for x in data["coreCards"][0]["secondCards"]], ["keep"])
         self.assertEqual(result["stringifyCount"], 1)
+
+    def test_planet_core_cards_filter_nested_cards_and_normalize_style_in_one_root_pass(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        start = source.index("function compactSoulGameCards(")
+        end = source.index("\n}", start) + 2
+        helper = source[start:end]
+        self.assertIn("const length = items.length;", helper)
+        self.assertIn("const secondCards = item.secondCards;", helper)
+        self.assertIn("compactSoulGameCards(secondCards) || modified", helper)
+        self.assertIn("item.style = 1;", helper)
+        self.assertIn("compactSoulGameCards(coreCards, true, true)", source)
+        self.assertNotIn("for (let i = 0; i < data.coreCards.length; i++)", source)
+        self.assertIn("if (!coreCardsStylesNormalized && mod_rsp && mod_rsp.data && Array.isArray(mod_rsp.data.coreCards))", source)
 
     def test_core_card_style_cleanup_remains_active_on_other_triggered_routes(self):
         result = self.run_script(

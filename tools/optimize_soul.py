@@ -9,7 +9,8 @@ from pathlib import Path
 REMOTE = "https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/soul.js"
 LOCAL = "https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/soul/soul.js"
 EXPECTED_TRIGGERS = 9
-MARKER = "// loon-change: Soul lightweight response runtime and in-place cleanup v2; upstream zirawell/R-Store@"
+LEGACY_MARKER = "// loon-change: Soul lightweight response runtime and in-place cleanup v2; upstream zirawell/R-Store@"
+MARKER = "// loon-change: Soul core-card single-pass cleanup v3; upstream zirawell/R-Store@"
 
 HANDLER = r'''function isSoulGameTitleToRemove(title) {
   return title === "异世界回响" || title === "狼人魅影" ||
@@ -39,6 +40,7 @@ HANDLER = r'''function isSoulGameTitleToRemove(title) {
   }
 
   let modified = false;
+  let coreCardsStylesNormalized = false;
   try {
     const shouldDeleteData =
       req_url.includes("/post/homepage/guide/card") ||
@@ -81,19 +83,14 @@ HANDLER = r'''function isSoulGameTitleToRemove(title) {
         modified = compactSoulGameCards(data.gameInfo.gameCards) || modified;
       }
 
-      if (Array.isArray(data.coreCards)) {
-        modified = compactSoulGameCards(data.coreCards) || modified;
-
-        for (let i = 0; i < data.coreCards.length; i++) {
-          const card = data.coreCards[i];
-          if (card && Array.isArray(card.secondCards)) {
-            modified = compactSoulGameCards(card.secondCards) || modified;
-          }
-        }
+      const coreCards = data.coreCards;
+      if (Array.isArray(coreCards)) {
+        modified = compactSoulGameCards(coreCards, true, true) || modified;
+        coreCardsStylesNormalized = true;
       }
     }
 
-    if (mod_rsp && mod_rsp.data && Array.isArray(mod_rsp.data.coreCards)) {
+    if (!coreCardsStylesNormalized && mod_rsp && mod_rsp.data && Array.isArray(mod_rsp.data.coreCards)) {
       const cards = mod_rsp.data.coreCards;
       for (let i = 0; i < cards.length; i++) {
         if (cards[i].style === 2) {
@@ -115,7 +112,88 @@ HANDLER = r'''function isSoulGameTitleToRemove(title) {
   }
 })();
 
-function compactSoulGameCards(items) {
+function compactSoulGameCards(items, normalizeCoreCardStyle, compactNestedSecondCards) {
+  const length = items.length;
+  let write = 0;
+  let modified = false;
+  for (let read = 0; read < length; read++) {
+    const item = items[read];
+    if (!isSoulGameTitleToRemove(item.title)) {
+      if (normalizeCoreCardStyle && item.style === 2) {
+        item.style = 1;
+        modified = true;
+      }
+      if (compactNestedSecondCards) {
+        const secondCards = item.secondCards;
+        if (Array.isArray(secondCards)) {
+          modified = compactSoulGameCards(secondCards) || modified;
+        }
+      }
+      if (write !== read) items[write] = item;
+      write++;
+    }
+  }
+  if (write !== length) {
+    items.length = write;
+    modified = true;
+  }
+  return modified;
+}
+
+'''
+
+
+
+def upgrade_core_cards_single_pass(source: str) -> str:
+    marker = "// loon-change: Soul core-card single-pass cleanup v3"
+    complete = (
+        "let coreCardsStylesNormalized = false;",
+        "const coreCards = data.coreCards;",
+        "compactSoulGameCards(coreCards, true, true)",
+        "function compactSoulGameCards(items, normalizeCoreCardStyle, compactNestedSecondCards)",
+        "const secondCards = item.secondCards;",
+        "if (normalizeCoreCardStyle && item.style === 2)",
+        "if (!coreCardsStylesNormalized && mod_rsp && mod_rsp.data && Array.isArray(mod_rsp.data.coreCards))",
+    )
+    if marker in source and "compactSoulGameCards(coreCards, true, true)" in source:
+        if any(token not in source for token in complete):
+            raise ValueError("Soul core-card single-pass structure is incomplete")
+        if "for (let i = 0; i < data.coreCards.length; i++)" in source:
+            raise ValueError("Soul redundant nested-card traversal remains")
+        return source
+
+    old_modified = "  let modified = false;\n  try {"
+    new_modified = "  let modified = false;\n  let coreCardsStylesNormalized = false;\n  try {"
+    if source.count(old_modified) != 1:
+        raise ValueError("Soul v2 modified flag anchor drift")
+    source = source.replace(old_modified, new_modified, 1)
+
+    old_core = """      if (Array.isArray(data.coreCards)) {
+        modified = compactSoulGameCards(data.coreCards) || modified;
+
+        for (let i = 0; i < data.coreCards.length; i++) {
+          const card = data.coreCards[i];
+          if (card && Array.isArray(card.secondCards)) {
+            modified = compactSoulGameCards(card.secondCards) || modified;
+          }
+        }
+      }"""
+    new_core = """      const coreCards = data.coreCards;
+      if (Array.isArray(coreCards)) {
+        modified = compactSoulGameCards(coreCards, true, true) || modified;
+        coreCardsStylesNormalized = true;
+      }"""
+    if source.count(old_core) != 1:
+        raise ValueError("Soul v2 coreCards traversal anchor drift")
+    source = source.replace(old_core, new_core, 1)
+
+    old_style = "    if (mod_rsp && mod_rsp.data && Array.isArray(mod_rsp.data.coreCards)) {"
+    new_style = "    if (!coreCardsStylesNormalized && mod_rsp && mod_rsp.data && Array.isArray(mod_rsp.data.coreCards)) {"
+    if source.count(old_style) != 1:
+        raise ValueError("Soul v2 style traversal anchor drift")
+    source = source.replace(old_style, new_style, 1)
+
+    old_helper = """function compactSoulGameCards(items) {
   const length = items.length;
   let write = 0;
   for (let read = 0; read < length; read++) {
@@ -128,16 +206,56 @@ function compactSoulGameCards(items) {
   if (write === length) return false;
   items.length = write;
   return true;
-}
+}"""
+    new_helper = """function compactSoulGameCards(items, normalizeCoreCardStyle, compactNestedSecondCards) {
+  const length = items.length;
+  let write = 0;
+  let modified = false;
+  for (let read = 0; read < length; read++) {
+    const item = items[read];
+    if (!isSoulGameTitleToRemove(item.title)) {
+      if (normalizeCoreCardStyle && item.style === 2) {
+        item.style = 1;
+        modified = true;
+      }
+      if (compactNestedSecondCards) {
+        const secondCards = item.secondCards;
+        if (Array.isArray(secondCards)) {
+          modified = compactSoulGameCards(secondCards) || modified;
+        }
+      }
+      if (write !== read) items[write] = item;
+      write++;
+    }
+  }
+  if (write !== length) {
+    items.length = write;
+    modified = true;
+  }
+  return modified;
+}"""
+    if source.count(old_helper) != 1:
+        raise ValueError("Soul v2 compactor helper anchor drift")
+    source = source.replace(old_helper, new_helper, 1)
 
-'''
+    if any(token not in source for token in complete):
+        raise ValueError("Soul core-card single-pass migration postcondition failed")
+    if "for (let i = 0; i < data.coreCards.length; i++)" in source:
+        raise ValueError("Soul old nested-card pass remains after migration")
+    return source
 
+
+def validate_core_cards_single_pass(source: str) -> str:
+    return upgrade_core_cards_single_pass(source)
 
 def optimize_source(source: str, commit: str = "unknown") -> str:
-    if MARKER in source:
-        if source.count(MARKER) != 1:
+    if MARKER in source or LEGACY_MARKER in source:
+        if source.count(MARKER) + source.count(LEGACY_MARKER) != 1:
             raise ValueError("Soul optimization marker count drift")
-        for required in ("function compactSoulGameCards(items)", "function isSoulGameTitleToRemove(title)"):
+        if LEGACY_MARKER in source:
+            source = source.replace(LEGACY_MARKER, MARKER, 1)
+        source = upgrade_core_cards_single_pass(source)
+        for required in ("function compactSoulGameCards(items, normalizeCoreCardStyle, compactNestedSecondCards)", "function isSoulGameTitleToRemove(title)"):
             if source.count(required) != 1:
                 raise ValueError("Soul optimized runtime helper drift: " + required)
         if "compactInPlace(" in source or "GAME_TITLES_TO_REMOVE.indexOf(" in source:
@@ -174,7 +292,8 @@ def optimize_source(source: str, commit: str = "unknown") -> str:
     missing = [anchor for anchor in required_anchors if anchor not in source]
     if missing:
         raise ValueError("Soul upstream behavior/runtime anchors changed: " + ", ".join(missing))
-    return MARKER + commit + "\n" + HANDLER + "\n"
+    result = MARKER + commit + "\n" + HANDLER + "\n"
+    return validate_core_cards_single_pass(result)
 
 
 def rewrite_plugin(plugin: str) -> str:
