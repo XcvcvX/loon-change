@@ -343,7 +343,7 @@ function renameField(buf, depth, start, end, kind) {
     }
 
     if (depth < MAX_DEPTH && payloadStart < payloadEnd) {
-      // loon-change: Spotify nested protobuf message-start preflight v1
+      // loon-change: Spotify nested protobuf start-tag guard v1
       // Valid protobuf messages cannot start with field number 0 or group wire types.
       // Skip obvious non-message payloads before the recursive scanner can throw.
       const firstByte = buf[payloadStart];
@@ -467,7 +467,7 @@ def optimize_spotify_nested_script(source, kind):
                 or "function hasTargetField(buf, depth, start, end)" in source
                 or "preflight v1" in source
                 or "function renameField(buf, depth, start, end, kind)" not in source
-                or "// loon-change: Spotify nested protobuf message-start preflight v1" not in source
+                or "// loon-change: Spotify nested protobuf start-tag guard v1" not in source
                 or "function replaceRange(buf, start, end, fieldStart, fieldEnd, replacement)" not in source
                 or "function parseFields(" in source
                 or "function concat(parts)" in source
