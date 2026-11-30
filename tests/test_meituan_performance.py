@@ -17,7 +17,8 @@ const vm = require("vm");
 const source = fs.readFileSync(process.argv[1], "utf8");
 const input = JSON.parse(fs.readFileSync(0, "utf8"));
 let doneResult, parseCalls = 0, stringifyCalls = 0, segmentLengthReads = 0;
-let trackSegmentLength = false;
+let areaPropertyReads = 0;
+let trackSegmentLength = false, trackAreaProperty = false;
 const nativeJSON = JSON;
 const trackedJSON = {
   parse(value) {
@@ -33,11 +34,26 @@ const trackedJSON = {
       });
       trackSegmentLength = true;
     }
+    if (input.trackAreaProperty && parsed?.data) {
+      for (const holder of [parsed.data.resource, parsed.data.resourcesMap]) {
+        if (!holder || typeof holder !== "object") continue;
+        const proxy = new Proxy(holder, {
+          get(target, key, receiver) {
+            if (trackAreaProperty && key === input.areaKey) areaPropertyReads++;
+            return Reflect.get(target, key, receiver);
+          }
+        });
+        if (holder === parsed.data.resource) parsed.data.resource = proxy;
+        else parsed.data.resourcesMap = proxy;
+      }
+      trackAreaProperty = true;
+    }
     return parsed;
   },
   stringify(value) {
     stringifyCalls++;
     trackSegmentLength = false;
+    trackAreaProperty = false;
     return nativeJSON.stringify(value);
   }
 };
@@ -49,7 +65,7 @@ const context = {
 };
 vm.runInNewContext(source, context, { timeout: 5000 });
 process.stdout.write(nativeJSON.stringify({
-  done: doneResult || null, parseCalls, stringifyCalls, segmentLengthReads
+  done: doneResult || null, parseCalls, stringifyCalls, segmentLengthReads, areaPropertyReads
 }));
 """
 
@@ -125,6 +141,30 @@ process.stdout.write(nativeJSON.stringify({
         output = json.loads(result["done"]["body"])
         self.assertEqual(output["data"]["resource"]["topBannerArea"], [])
         self.assertEqual(output["data"]["resourcesMap"]["topBannerArea"], [])
+
+    def test_area_cleanup_reads_each_dynamic_array_property_once(self):
+        key = "topBannerArea"
+        body = {
+            "data": {
+                "resource": {key: [1]},
+                "resourcesMap": {key: [2]}
+            }
+        }
+        completed = subprocess.run(
+            [NODE, "-e", self.runner, str(SCRIPT)],
+            input=json.dumps({
+                "url": "https://api.meituan.com/mop/entry/shoppingCartEntry",
+                "body": body,
+                "trackAreaProperty": True,
+                "areaKey": key
+            }),
+            capture_output=True, text=True, check=True, timeout=10,
+        )
+        result = json.loads(completed.stdout)
+        self.assertEqual(result["areaPropertyReads"], 2)
+        output = json.loads(result["done"]["body"])
+        self.assertEqual(output["data"]["resource"][key], [])
+        self.assertEqual(output["data"]["resourcesMap"][key], [])
 
     def test_ai_skill_nested_json_is_cleaned_without_object_keys_array(self):
         body = {"data": json.dumps({"skills":{"a":1,"b":2},"other":True})}
