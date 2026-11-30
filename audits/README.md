@@ -129,6 +129,7 @@
 - [phase11 batch36 Xiaohongshu v4 comment single traversal](phase11-batch36-xiaohongshu-v4-comment-single-traversal.md)
 - [phase11 batch37 Xiaohongshu v4 compact comment video-info cache](phase11-batch37-xiaohongshu-v4-compact-comment-video-info-cache.md)
 - [phase11 batch38 Weibo status-extend in-place menu compaction](phase11-batch38-weibo-status-extend-inplace-menu-compaction.md)
+- [phase11 batch39 RRTV callback-free home compaction and in-place ad-list clearing](phase11-batch39-rrtv-callback-free-home-adlist-clear.md)
 
 ## 其他专项审计
 
