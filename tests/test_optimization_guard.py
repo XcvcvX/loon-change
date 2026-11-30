@@ -50,7 +50,8 @@ class OptimizationGuardTests(unittest.TestCase):
             ],
             "scripts/xianyu/goofish.js": [
                 "// loon-change: Goofish per-response allocation hot-path optimization v1",
-                "const isSupportedPath =",
+                "// loon-change: Goofish cached route dispatch v1",
+                "const route =",
                 "let hasKeys = false",
                 "for (const key in node)",
             ],

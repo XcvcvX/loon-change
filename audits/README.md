@@ -95,6 +95,7 @@
 ## 第十一阶段专项记录
 
 - [phase11 batch50 Amap cached route dispatch](phase11-batch50-amap-cached-route-dispatch.md)
+- [phase11 batch51 Goofish cached route dispatch](phase11-batch51-goofish-cached-route-dispatch.md)
 
 
 - [phase11 batch49 R-Store Xiaohongshu cached route dispatch](phase11-batch49-xiaohongshu-rstore-cached-route-dispatch.md)

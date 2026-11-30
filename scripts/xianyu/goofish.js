@@ -67,16 +67,18 @@ function main() {
     return removed ? $done({ body: JSON.stringify(splash) }) : $done({});
   }
 
-  const isSupportedPath =
-    url.includes("/mtop.taobao.idlehome.home.nextfresh") ||
-    url.includes("/mtop.taobao.idle.local.home") ||
-    url.includes("/mtop.taobao.idle.home.whale.modulet") ||
-    url.includes("/mtop.idle.user.page.my.adapter") ||
-    url.includes("/mtop.taobao.idlehome.home.circle.list") ||
-    url.includes("/mtop.taobao.idle.local.nearby.itemdetail.enter") ||
-    url.includes("/mtop.taobao.idlemtopsearch.search") ||
-    url.includes("/mtop.taobao.idle.local.flow.plat.section");
-  if (!isSupportedPath) return $done({});
+  // loon-change: Goofish cached route dispatch v1
+  const route =
+    url.includes("/mtop.taobao.idlehome.home.nextfresh") ? "nextfresh" :
+    url.includes("/mtop.taobao.idle.local.home") ? "localHome" :
+    url.includes("/mtop.taobao.idle.home.whale.modulet") ? "whaleModule" :
+    url.includes("/mtop.idle.user.page.my.adapter") ? "userAdapter" :
+    url.includes("/mtop.taobao.idlehome.home.circle.list") ? "circleList" :
+    url.includes("/mtop.taobao.idle.local.nearby.itemdetail.enter") ? "nearbyDetail" :
+    url.includes("/mtop.taobao.idlemtopsearch.search") ? "search" :
+    url.includes("/mtop.taobao.idle.local.flow.plat.section") ? "flowSection" :
+    "";
+  if (route === "") return $done({});
 
     let obj;
   try {
@@ -127,7 +129,7 @@ function main() {
     }
   }
 
-  if (url.includes("/mtop.taobao.idlehome.home.nextfresh")) {
+  if (route === "nextfresh") {
     if (data && typeof data === "object") {
       // R-Store: remove homepage widgets and banner payloads.
       deleteTracked(data, "widgetReturnDO");
@@ -164,7 +166,7 @@ function main() {
     }
   }
 
-  if (url.includes("/mtop.taobao.idle.local.home")) {
+  if (route === "localHome") {
     if (data && Array.isArray(data.sections)) {
       compactTracked(data.sections, section => {
         const sectionData = section && section.data;
@@ -180,13 +182,13 @@ function main() {
     }
   }
 
-  if (url.includes("/mtop.taobao.idle.home.whale.modulet")) {
+  if (route === "whaleModule") {
     if (data && data.container && typeof data.container === "object") {
       deleteTracked(data.container, "sections");
     }
   }
 
-  if (url.includes("/mtop.idle.user.page.my.adapter")) {
+  if (route === "userAdapter") {
     if (data && data.container && Array.isArray(data.container.sections)) {
       compactTracked(data.container.sections, item => {
         const index = item && String(item.index);
@@ -200,7 +202,7 @@ function main() {
     }
   }
 
-  if (url.includes("/mtop.taobao.idlehome.home.circle.list")) {
+  if (route === "circleList") {
     if (data && Array.isArray(data.circleList)) {
       compactTracked(data.circleList, circle =>
         circle && (circle.circleId === "1" || circle.circleId === "2")
@@ -228,7 +230,7 @@ function main() {
     }
   }
 
-  if (url.includes("/mtop.taobao.idle.local.nearby.itemdetail.enter")) {
+  if (route === "nearbyDetail") {
     if (data && typeof data === "object") {
       if (data.targetUrl !== "") { data.targetUrl = ""; modified = true; }
       if (data.trackParams && typeof data.trackParams === "object" &&
@@ -246,7 +248,7 @@ function main() {
     }
   }
 
-  if (url.includes("/mtop.taobao.idlemtopsearch.search")) {
+  if (route === "search") {
     if (data && Array.isArray(data.resultList)) {
       compactTracked(data.resultList, element => {
         if (!element || typeof element !== "object") return false;
@@ -271,7 +273,7 @@ function main() {
     }
   }
 
-  if (url.includes("/mtop.taobao.idle.local.flow.plat.section")) {
+  if (route === "flowSection") {
     const components = data && data.data && data.data.components;
     if (Array.isArray(components)) {
       compactTracked(components, item =>
