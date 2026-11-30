@@ -446,7 +446,7 @@ process.stdout.write(JSON.stringify({
             "https://edith.xiaohongshu.com/api/sns/v5/note/comment/list?cursor=fixture",
             None, raw_body=""
         )
-        self.assertEqual(result["doneResult"], {})
+        self.assertEqual(result["doneResult"]["body"], json.dumps(body, separators=(",", ":")))
         self.assertEqual(result["parseCount"], 0)
 
     def test_imagefeed_mutates_parsed_object_without_json_round_trip(self):
