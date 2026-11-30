@@ -2193,12 +2193,15 @@ class WeiboPreParseRouteGuardTests(unittest.TestCase):
     def test_preparse_route_guard_is_idempotent_and_fails_closed(self):
         from optimize_weibo_rstore import (
             PRE_PARSE_ROUTE_GUARD_MARKER,
+            PRE_PARSE_ROUTE_GUARD_CLOSE_MARKER,
             optimize_preparse_route_guard,
         )
         source = SCRIPT.read_text(encoding="utf-8")
         self.assertEqual(source.count(PRE_PARSE_ROUTE_GUARD_MARKER), 1)
+        self.assertEqual(source.count(PRE_PARSE_ROUTE_GUARD_CLOSE_MARKER), 1)
         self.assertEqual(optimize_preparse_route_guard(source), source)
         self.assertIn("const shouldProcess = ", source)
+        self.assertIn("if (!shouldProcess) { $done({}); } else {", source)
         self.assertIn('url.includes("/interface/sdk/sdkad.php")', source)
         self.assertIn('url.includes("/2/statuses/container_timeline_topic")', source)
         damaged = source.replace(
@@ -2227,16 +2230,14 @@ function run(url,body){
     parse(raw){parseCount++;return nativeParse(raw);},
     stringify(value){stringifyCount++;return nativeStringify(value);}
   };
-  const stop={};
   const context={
     JSON:trackedJSON,
     $request:{url},
     $response:{body:nativeStringify(body)},
-    $done(value){doneResult=value;throw stop;},
+    $done(value){doneResult=value;},
     console:{log(){},warn(){},error(){}}
   };
-  try{vm.runInNewContext(source,context,{timeout:5000});}
-  catch(error){if(error!==stop)throw error;}
+  vm.runInNewContext(source,context,{timeout:5000});
   return {doneResult,parseCount,stringifyCount};
 }
 process.stdout.write(nativeStringify({
