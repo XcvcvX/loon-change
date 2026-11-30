@@ -112,7 +112,7 @@ const shouldProcess = isImageFeedRoute ||
   url.includes("/system_service/config") ||
   url.includes("/note/widgets") ||
   url.includes("/user/followings/followfeed") ||
-  (url.includes("/note/videofeed")) ||
+  url.includes("/note/videofeed") ||
   url.includes("/note/video/save") ||
   (url.includes("/followfeed") && !url.includes("/user/followings")) ||
   url.includes("/search/hint") ||
