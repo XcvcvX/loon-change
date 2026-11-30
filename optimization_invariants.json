@@ -523,7 +523,6 @@
       "path": "scripts/rrtv/rrtv.js",
       "required": [
         "// loon-change: RRTV lightweight runtime and response fast paths v1;",
-        "function compactInPlace(",
         "// loon-change: RRTV homepage callback-free section compaction v1",
         "function compactRrtvHomeSections(sections)",
         "const sectionType = section.sectionType;",
@@ -535,7 +534,8 @@
       ],
       "forbidden": [
         "function compactInPlace(items, keep)",
-        "compactInPlace(obj.data.sections, section =>"
+        "compactInPlace(obj.data.sections, section =>",
+        "function compactInPlace("
       ]
     },
     {
