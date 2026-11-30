@@ -86,7 +86,7 @@ def add_preparse_route_guard(source):
     if PRE_PARSE_GUARD_MARKER in source:
         if source.count(PRE_PARSE_GUARD_MARKER) != 1:
             raise ValueError("Zhihu pre-parse route-guard marker/structure drift")
-        if source.count(PRE_PARSE_GUARD) != 1:
+        if "// loon-change: Zhihu cached route dispatch v1" not in source and source.count(PRE_PARSE_GUARD) != 1:
             raise ValueError("Zhihu pre-parse route inventory drift")
         guarded = set(re.findall(r"url\.includes\([\"']([^\"']+)[\"']\)", PRE_PARSE_GUARD))
         actual = set(re.findall(r"url\.includes\([\"']([^\"']+)[\"']\)", source))
