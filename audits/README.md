@@ -157,6 +157,8 @@
 
 - [phase11 batch52 Jingdong floor id single-read cache](phase11-batch52-jingdong-floor-id-single-read-cache.md)
 
+- [phase11 Weibo cached route dispatch](phase11-weibo-cached-route-dispatch.md)
+
 ## 其他专项审计
 
 - [amap rstore runtime optimization](amap-rstore-runtime-optimization.md)
