@@ -25,6 +25,7 @@ HANDLER = r'''function isSoulGameTitleToRemove(title) {
   const response = typeof $response !== "undefined" && $response ? $response : {};
   const req_url = request.url || "";
   const rsp_body = response.body;
+  // loon-change: Soul pre-parse supported-route guard v1
   const isSupportedRoute =
     req_url.includes("/post/homepage/guide/card") ||
     req_url.includes("/furion/position/content") ||
