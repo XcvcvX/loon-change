@@ -950,11 +950,47 @@ def instrument_mutations(source):
         source = source.replace(old_done, lazy_done, 1)
     return source
 
+
+ROUTE_CACHE_MARKER = "// loon-change: Amap cached route dispatch v1"
+
+def optimize_cached_route_dispatch(source):
+    guard = GUARD_MARKER
+    if source.count(guard) != 1:
+        raise ValueError("Amap cached route dispatch guard marker drift")
+    start = source.find(ROUTE_CACHE_MARKER)
+    if start >= 0:
+        end = source.find(guard, start)
+        if end < 0:
+            raise ValueError("Amap cached route dispatch block boundary drift")
+        source = source[:start] + source[end:]
+    pattern = re.compile(r'url\\.includes\\("([^"]+)"\\)')
+    paths = list(dict.fromkeys(match.group(1) for match in pattern.finditer(source)))
+    if len(paths) < 20:
+        raise ValueError("Amap route inventory unexpectedly small: %d" % len(paths))
+    names = {path: "isAmapRoute%02d" % (index + 1) for index, path in enumerate(paths)}
+    source = pattern.sub(lambda match: names[match.group(1)], source)
+    declarations = [ROUTE_CACHE_MARKER]
+    declarations.extend(
+        "const %s = url.includes(%r);" % (names[path], path)
+        for path in paths
+    )
+    source = source.replace(guard, "\\n".join(declarations) + "\\n" + guard, 1)
+    if source.count(ROUTE_CACHE_MARKER) != 1:
+        raise ValueError("Amap cached route dispatch marker count drift")
+    block_start = source.index(ROUTE_CACHE_MARKER)
+    block_end = source.index(guard, block_start)
+    handler = source[source.index("let obj = JSON.parse($response.body);", block_end):]
+    if "url.includes(" in handler:
+        raise ValueError("Amap repeated response route scans remain")
+    return source
+
+
 def optimize_source(source, commit="unknown"):
     if MARKER in source:
         if source.count(MARKER) != 1 or source.count(GUARD_MARKER) != 1:
             raise ValueError("Amap optimizer markers are inconsistent")
         source = repair_supported_route_guard(source)
+        source = optimize_cached_route_dispatch(source)
         source = optimize_shared_dynamic_ad_matcher(optimize_scalar_membership(compact_search_suggestions_in_place(hoist_static_arrays(source))))
         source = optimize_route_info_cached_references(source)
         source = optimize_route_plan_cached_references(source)
@@ -967,6 +1003,7 @@ def optimize_source(source, commit="unknown"):
         source = optimize_hotword(source)
         source = optimize_before_navi_tips(source)
         source = instrument_mutations(source)
+        source = optimize_cached_route_dispatch(source)
         if ".filter(" in source or "function compactInPlace(items, mode)" not in source:
             raise ValueError("Amap optimized runtime has drifted")
         return source
