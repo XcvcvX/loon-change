@@ -100,11 +100,33 @@ function appendUniqueLivePhotos(existing, incoming) {
   return existing;
 }
 let rsp_body = $response.body;
+// loon-change: R-Store Xiaohongshu pre-parse supported-route guard v1
+const isImageFeedRoute = url.includes("/note/imagefeed") || url.includes("/note/feed");
+const isLivePhotoSaveRoute = url.includes("/note/live_photo/save");
+const isCommentVideoDownloadRoute = url.includes("/interaction/comment/video/download");
+const shouldProcess = isImageFeedRoute ||
+  isLivePhotoSaveRoute ||
+  isCommentVideoDownloadRoute ||
+  url.includes("/search/banner_list") ||
+  url.includes("/search/hot_list") ||
+  url.includes("/system_service/config") ||
+  url.includes("/note/widgets") ||
+  url.includes("/user/followings/followfeed") ||
+  (url.includes("/note/videofeed")) ||
+  url.includes("/note/video/save") ||
+  (url.includes("/followfeed") && !url.includes("/user/followings")) ||
+  url.includes("/search/hint") ||
+  url.includes("/search/trending") ||
+  url.includes("/recommend/user/follow_recommend") ||
+  url.includes("/homefeed") ||
+  url.includes("/search/notes") ||
+  url.includes("/note/comment");
 // loon-change: Xiaohongshu cache-miss response fast exit v1
-const livePhotoSaveCache = url.includes("/note/live_photo/save") ? $.getdata("redBookLivePhoto") : null;
-const commentVideoCache = url.includes("/interaction/comment/video/download") ? $.getdata("xiaohongshu.comments.rsp") : null;
-const cacheMiss = (url.includes("/note/live_photo/save") && (livePhotoSaveCache == null || livePhotoSaveCache.length === 0)) ||
-  (url.includes("/interaction/comment/video/download") && !commentVideoCache);
+const livePhotoSaveCache = isLivePhotoSaveRoute ? $.getdata("redBookLivePhoto") : null;
+const commentVideoCache = isCommentVideoDownloadRoute ? $.getdata("xiaohongshu.comments.rsp") : null;
+const cacheMiss = !shouldProcess ||
+  (isLivePhotoSaveRoute && (livePhotoSaveCache == null || livePhotoSaveCache.length === 0)) ||
+  (isCommentVideoDownloadRoute && !commentVideoCache);
 if (cacheMiss) {
   $done({body: rsp_body});
 } else {
