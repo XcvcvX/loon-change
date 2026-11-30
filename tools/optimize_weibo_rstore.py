@@ -1001,18 +1001,18 @@ def optimize_preparse_route_guard(source):
                 source.count(close_marker) != 1 or
                 "if (!shouldProcess) { $done({}); } else {" not in source):
             raise ValueError("Weibo pre-parse route-guard marker/structure drift")
-        guarded_routes = set(re.findall(r"url\\.includes\\(['\\"]([^'\\"]+)['\\"]\\)", PRE_PARSE_ROUTE_GUARD))
-        source_routes = set(re.findall(r"url\\.includes\\(['\\"]([^'\\"]+)['\\"]\\)", source))
+        guarded_routes = set(re.findall(r"url\.includes\(['\"]([^'\"]+)['\"]\)", PRE_PARSE_ROUTE_GUARD))
+        source_routes = set(re.findall(r"url\.includes\(['\"]([^'\"]+)['\"]\)", source))
         if not source_routes.issubset(guarded_routes):
             raise ValueError("Weibo pre-parse route-guard route inventory drift")
         return source
-    anchor = "let body = $response.body;\\n"
-    helper_anchor = "\\n// 判断信息流"
+    anchor = "let body = $response.body;\n"
+    helper_anchor = "\n// 判断信息流"
     if source.count(anchor) != 1 or source.count(helper_anchor) != 1:
         raise ValueError("Weibo pre-parse route-guard insertion anchor drift")
-    source = source.replace(anchor, anchor + "\\n" + PRE_PARSE_ROUTE_GUARD + "\\n", 1)
-    close = "}\\n\\n" + close_marker + helper_anchor
-    return source.replace(helper_anchor, "\\n" + close, 1)
+    source = source.replace(anchor, anchor + "\n" + PRE_PARSE_ROUTE_GUARD + "\n", 1)
+    close = "}\n\n" + close_marker + helper_anchor
+    return source.replace(helper_anchor, "\n" + close, 1)
 
 
 def optimize_source(source, commit="unknown"):
