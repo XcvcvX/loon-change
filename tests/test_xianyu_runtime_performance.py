@@ -55,7 +55,8 @@ const source = fs.readFileSync(process.argv[1], "utf8");
 const payload = JSON.parse(fs.readFileSync(0, "utf8"));
 const nativeJSON = JSON;
 const nativeKeys = Object.keys.bind(Object);
-let doneResult, parseCalls = 0, stringifyCalls = 0, objectKeysCalls = 0;\nlet urlIncludesCalls = 0;
+let doneResult, parseCalls = 0, stringifyCalls = 0, objectKeysCalls = 0;
+let urlIncludesCalls = 0;
 let traversalPushCalls = 0, primitiveTraversalPushCalls = 0;
 const trackedJSON = {
   parse(value) { parseCalls++; return nativeJSON.parse(value); },
@@ -71,7 +72,8 @@ const context = {
   $response: {body: nativeJSON.stringify(payload.body)},
   $done(value) { doneResult = value; },
   console: {log() {}},
-  __urlIncludesCalls: 0,\n  __traversalPushCalls: 0,
+  __urlIncludesCalls: 0,
+  __traversalPushCalls: 0,
   __primitiveTraversalPushCalls: 0
 };
 vm.createContext(context);
