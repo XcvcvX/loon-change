@@ -65,8 +65,9 @@ class RuntimePerformanceAuditTests(unittest.TestCase):
 
     def test_xiaohongshu_feed_avoids_json_round_trip_and_payload_logging(self):
         source = Path("scripts/xiaohongshu/xiaohongshu-v4.js").read_text(encoding="utf-8")
-        self.assertIn("imageEnhance(images_list)", source)
+        self.assertIn("imageEnhance(images_list, livePhotoCache)", source)
         self.assertNotIn("imageEnhance(JSON.stringify(images_list))", source)
+        self.assertNotIn("for (const image of images_list)", source)
         self.assertNotIn("JSON.parse(jsonStr)", source)
         self.assertNotIn("打印原body", source)
         self.assertNotIn("写入缓存val：", source)
