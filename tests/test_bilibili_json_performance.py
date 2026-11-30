@@ -75,6 +75,28 @@ process.stdout.write(NativeJSON.stringify({
     def run_script(self, url, items, guard_array_callbacks=False):
         return self.run_body(url, {"data": {"items": items}}, guard_array_callbacks=guard_array_callbacks)
 
+    def test_unsupported_routes_skip_response_json_parsing(self):
+        result = self.run_body(
+            "https://app.bilibili.com/x/v2/unsupported/large_response",
+            {"data": {"items": [{"id": index} for index in range(1000)]}},
+        )
+        self.assertEqual(result["parseCalls"], 0)
+        self.assertEqual(result["stringifyCalls"], 0)
+        self.assertFalse(result["hasBody"])
+
+    def test_supported_route_guard_preserves_all_existing_route_families(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        self.assertEqual(optimize_source(source), source)
+        guard = source.split("// loon-change: Bilibili pre-parse supported-route guard v1", 1)[1].split("if (!isSupportedRoute", 1)[0]
+        routes = (
+            "/x/resource/show/tab/", "/account/mine?", "/account/mine/ipad",
+            "/account/myinfo", "/feed/index?", "/feed/index/story", "/search/square",
+            "/splash", "/pgc/page/", "/index/getInfoByRoom",
+        )
+        for route in routes:
+            self.assertIn(f'url.includes("{route}")', guard)
+        self.assertLess(source.index("if (!isSupportedRoute || !$response.body)"), source.index("JSON.parse($response.body)"))
+
     def test_feed_kept_items_are_not_written_back_to_the_same_indices(self):
         items = [{"id": "a", "card_goto": "av"}, {"id": "b", "card_goto": "av"}]
         result = self.run_script("https://app.bilibili.com/x/v2/feed/index?pull=1", items)
