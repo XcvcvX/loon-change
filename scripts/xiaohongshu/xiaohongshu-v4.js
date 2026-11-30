@@ -339,8 +339,7 @@ if (url.includes("/api/sns/v5/note/comment/list?") || url.includes("/api/sns/v3/
     } else {
       commitsRsp = JSON.parse(commitsCache);
       if (commitsRsp.noteId === note_id) {
-        for (const item of livePhotos) commitsRsp.livePhotos.push(item);
-        commitsRsp.livePhotos = deduplicateLivePhotos(commitsRsp.livePhotos);
+        appendUniqueByVideoId(commitsRsp.livePhotos, livePhotos);
       } else {
         commitsRsp = {noteId: note_id, livePhotos: livePhotos};
       }
@@ -357,8 +356,7 @@ if (url.includes("/api/sns/v5/note/comment/list?") || url.includes("/api/sns/v3/
     } else {
       videosCache = JSON.parse(commitsCache);
       if (videosCache.noteId === note_id) {
-        for (const item of commentVideos) videosCache.videos.push(item);
-        videosCache.videos = deduplicateLivePhotos(videosCache.videos);
+        appendUniqueByVideoId(videosCache.videos, commentVideos);
       } else {
         videosCache = {noteId: note_id, videos: commentVideos};
       }
@@ -551,18 +549,16 @@ function replaceUrlContent(collectionA, collectionB) {
   }
 }
 
-function deduplicateLivePhotos(livePhotos) {
-  const seen = new Map();
-  let write = 0;
-  for (let read = 0; read < livePhotos.length; read++) {
-    const item = livePhotos[read];
+// Merge new cache entries directly; avoid append-all then compact-all work.
+function appendUniqueByVideoId(existing, incoming) {
+  const seen = new Set();
+  for (const item of existing) seen.add(item.videId);
+  for (const item of incoming) {
     if (seen.has(item.videId)) continue;
-    seen.set(item.videId, true);
-    if (write !== read) livePhotos[write] = item;
-    write++;
+    seen.add(item.videId);
+    existing.push(item);
   }
-  livePhotos.length = write;
-  return livePhotos;
+  return existing;
 }
 
 function replaceRedIdWithFmz200(obj, commentContext) {
