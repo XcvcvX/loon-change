@@ -1,6 +1,6 @@
 import json, shutil, subprocess, unittest
 from pathlib import Path
-from optimize_zhihu import LOCAL, REMOTE, MARKER, PRE_PARSE_GUARD_MARKER, add_preparse_route_guard, optimize_source, rewrite_plugin
+from optimize_zhihu import LOCAL, REMOTE, MARKER, PRE_PARSE_GUARD_MARKER, add_preparse_route_guard, optimize_zhihu_route_dispatch_cache, optimize_source, rewrite_plugin
 
 ROOT=Path(__file__).resolve().parent
 NODE=shutil.which("node")
@@ -33,6 +33,39 @@ class ZhihuOptimizerTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"route inventory drift"):
             add_preparse_route_guard(damaged)
         self.assertEqual(optimize_source(source),source)
+
+    def test_cached_route_dispatch_is_idempotent_and_checks_each_path_once(self):
+        source=(ROOT/"scripts/zhihu/zhihu.js").read_text(encoding="utf-8")
+        self.assertIn("// loon-change: Zhihu cached route dispatch v1",source)
+        self.assertEqual(optimize_zhihu_route_dispatch_cache(source),source)
+        for route in (
+            "/answers/v2/","/articles/v2/","/api/cloud/config/all","/api/v4/answers",
+            "/api/v4/articles","/appcloud2.zhihu.com/v3/config","/bazaar/vip_tab/header",
+            "/commercial_api/app_float_layer","/feed/render/tab/config","/moments_v3",
+            "/next-bff","/next-data","/next-render","/questions/","/root/tab",
+            "/topstory/hot-lists/everyone-seeing","/topstory/hot-lists/total","/topstory/recommend"
+        ):
+            self.assertEqual(source.count('url.includes("'+route+'")'),1,route)
+        self.assertIn("if (isZhihuTopstoryRecommend)",source)
+        self.assertEqual(optimize_source(source),source)
+
+    @unittest.skipUnless(NODE,"Node.js required for cached route-dispatch runtime tests")
+    def test_route_dispatch_evaluates_each_substring_once(self):
+        runner=r"""
+const fs=require("fs"),vm=require("vm"),source=fs.readFileSync("scripts/zhihu/zhihu.js","utf8");
+const checked=[];
+const url={includes(value){checked.push(value);return value==="/topstory/recommend";}};
+let done;
+const ctx={$request:{url},$response:{body:JSON.stringify({data:[]})},$done:value=>done=value,
+console:{log(){},warn(){},error(){}}};
+vm.runInNewContext(source,ctx,{timeout:5000});
+process.stdout.write(JSON.stringify({checked,done}));
+"""
+        run=subprocess.run([NODE,"-e",runner],cwd=ROOT,capture_output=True,text=True,check=True,timeout=10)
+        result=json.loads(run.stdout)
+        self.assertEqual(len(result["checked"]),18)
+        self.assertEqual(len(set(result["checked"])),18)
+        self.assertIn("/topstory/recommend",result["checked"])
 
     @unittest.skipUnless(NODE,"Node.js required for pre-parse route-guard tests")
     def test_unmatched_routes_skip_json_parse_and_stringify(self):
