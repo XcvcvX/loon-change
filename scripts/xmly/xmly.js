@@ -7,10 +7,10 @@ if (typeof body !== "string" || body.length === 0) {
 } else {
   let route = 0;
   if (url.includes("/discovery-category/customCategories")) route = 1;
-  else if (/\\/discovery-category\\/v\\d\\/category/.test(url)) route = 2;
+  else if (/\/discovery-category\/v\d\/category/.test(url)) route = 2;
   else if (url.includes("/focus-mobile/focusPic")) route = 3;
-  else if (/\\/discovery-feed\\/v\\d\\/mix/.test(url)) route = 4;
-  else if (/\\/mobile-user\\/v\\d\\/homePage/.test(url)) route = 5;
+  else if (/\/discovery-feed\/v\d\/mix/.test(url)) route = 4;
+  else if (/\/mobile-user\/v\d\/homePage/.test(url)) route = 5;
 
   if (route === 0) {
     $done({});
