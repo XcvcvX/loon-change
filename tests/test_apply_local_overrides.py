@@ -2987,6 +2987,7 @@ class PinduoduoImageCdnScopeTests(unittest.TestCase):
             PDD_IMAGE_CDN_HOST, PDD_IMAGE_CDN_BROAD_BLOCK, PDD_IMAGE_CDN_AD_PATH_RULES,
             PDD_IMAGE_CDN_LEGACY_AD_PATH_RULES,
         )
+        from optimize_cross_app_triggers import PDD_RULE
         plugin = Path(__file__).with_name("allAdRewrite.plugin").read_text(encoding="utf-8")
         self.assertNotIn(PDD_IMAGE_CDN_BROAD_BLOCK, plugin)
         self.assertNotIn("DOMAIN-SUFFIX," + PDD_IMAGE_CDN_HOST + ",REJECT", plugin)
@@ -2994,10 +2995,9 @@ class PinduoduoImageCdnScopeTests(unittest.TestCase):
         path_counts = [plugin.count(rule) for rule in PDD_IMAGE_CDN_AD_PATH_RULES]
         legacy_combined_count = plugin.count(PDD_IMAGE_CDN_LEGACY_AD_PATH_RULES[0])
         legacy_broad_count = plugin.count(PDD_IMAGE_CDN_LEGACY_AD_PATH_RULES[1])
-        self.assertTrue(
-            path_counts == [1, 1]
-            or (path_counts == [0, 0] and legacy_combined_count == 1)
-        )
+        self.assertEqual(path_counts, [0, 0])
+        self.assertEqual(legacy_combined_count, 0)
+        self.assertEqual(plugin.count(PDD_RULE), 1)
         self.assertEqual(legacy_broad_count, 0)
         mitm = plugin.split("[MITM]", 1)[1]
         self.assertIn(PDD_IMAGE_CDN_HOST, mitm)
@@ -4840,7 +4840,8 @@ class XiaohongshuV4AndCommentMigrationTests(unittest.TestCase):
         plugin = Path(__file__).with_name("allAdRewrite.plugin").read_text(encoding="utf-8")
         rewrite = plugin.split("[Rewrite]", 1)[1].split("[Script]", 1)[0]
         legacy = PDD_IMAGE_CDN_LEGACY_AD_PATH_RULES[0]
-        self.assertIn(legacy, rewrite)
+        self.assertNotIn(legacy, rewrite)
+        self.assertIn(PDD_RULE, rewrite)
         if PDD_RULE in rewrite:
             # The consolidated matcher replaces the two image-host-specific rules
             # while preserving their case-insensitive /mrk/ and /marketing_api/ scope.
