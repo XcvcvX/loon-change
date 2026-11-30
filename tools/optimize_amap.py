@@ -953,6 +953,22 @@ def instrument_mutations(source):
 
 ROUTE_CACHE_MARKER = "// loon-change: Amap cached route dispatch v1"
 
+
+def restore_cached_route_dispatch(source):
+    start = source.find(ROUTE_CACHE_MARKER)
+    if start < 0:
+        return source
+    guard = source.find(GUARD_MARKER, start)
+    if guard < 0:
+        raise ValueError("Amap cached route dispatch block boundary drift")
+    block = source[start:guard]
+    pairs = re.findall(r'''const (isAmapRoute\d+) = url\.includes\((['"])(.*?)\2\);''', block)
+    if len(pairs) < 20:
+        raise ValueError("Amap cached route declaration inventory drift")
+    for name, quote, path in pairs:
+        source = re.sub(r"\b" + re.escape(name) + r"\b", 'url.includes("' + path + '")', source)
+    return source[:start] + source[guard:]
+
 def optimize_cached_route_dispatch(source):
     guard = GUARD_MARKER
     if source.count(guard) != 1:
@@ -989,8 +1005,8 @@ def optimize_source(source, commit="unknown"):
     if MARKER in source:
         if source.count(MARKER) != 1 or source.count(GUARD_MARKER) != 1:
             raise ValueError("Amap optimizer markers are inconsistent")
+        source = restore_cached_route_dispatch(source)
         source = repair_supported_route_guard(source)
-        source = optimize_cached_route_dispatch(source)
         source = optimize_shared_dynamic_ad_matcher(optimize_scalar_membership(compact_search_suggestions_in_place(hoist_static_arrays(source))))
         source = optimize_route_info_cached_references(source)
         source = optimize_route_plan_cached_references(source)
