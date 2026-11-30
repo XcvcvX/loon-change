@@ -8467,23 +8467,6 @@
       "trace_status": "mapped"
     },
     {
-      "canonical_key": "('guarded', '^https?://images\\\\.pinduoduo\\\\.com/(mrk|marketing_api)/', ('REJECT', 'reject', 'reject(404)'))",
-      "output_entry_index": 494,
-      "output_line": "request if ${url} ~= /^https?:\\/\\/images\\.pinduoduo\\.com\\/(mrk|marketing_api)\\// then reject(404)",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "request if ${url} ~= /^https?:\\/\\/images\\.pinduoduo\\.com\\/(mrk|marketing_api)\\// then reject(404)",
-          "input_section": "Rewrite",
-          "priority": 4,
-          "source": "base",
-          "source_entry_index": 494
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
       "canonical_key": "('guarded', '^https?://(gw|heic)\\\\.alicdn\\\\.com/mt/', ('REJECT', 'reject', 'reject(404)'))",
       "output_entry_index": 495,
       "output_line": "request if ${url} ~= /^https?:\\/\\/(gw|heic)\\.alicdn\\.com\\/mt\\// then reject(404)",
@@ -53402,7 +53385,7 @@
       "included": 0
     },
     "post_transform_reconciled": true,
-    "rewrite_output_entries": 2305,
+    "rewrite_output_entries": 2304,
     "rule_covered_or_duplicate_events": 121,
     "rule_included_events": 723,
     "rule_output_entries": 719,
