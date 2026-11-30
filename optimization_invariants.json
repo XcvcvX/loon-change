@@ -895,7 +895,13 @@
         "const mappedArea = resourcesMap[key];",
         "const directArea = resource[key];",
         "mappedArea.length = 0;",
-        "directArea.length = 0;"
+        "directArea.length = 0;",
+        "// loon-change: Meituan pre-parse supported-route guard v1",
+        "const shouldProcess =",
+        "if (!shouldProcess) {",
+        "url.includes(\"/api/miniprogram/\")",
+        "url.includes(\"/lycoris/scene/gwc_feed1_2265\")",
+        "url.includes(\"/lycoris/scene/personalcenter_2154\")"
       ],
       "forbidden": [
         ".filter(",
