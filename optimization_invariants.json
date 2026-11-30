@@ -548,7 +548,11 @@
         "const hasAdBanner = item?.hasOwnProperty(\"ad_banner_id\");",
         "if (item.pos !== position)",
         "function deleteIfPresent(target, key)",
-        "if (modified) {"
+        "if (modified) {",
+        "// loon-change: SMZDM pre-parse supported-route gate v1",
+        "const isSupportedRoute =",
+        "if (!isSupportedRoute)",
+        "url.includes(\"/sou/filter/tags/hot_tags\")"
       ],
       "forbidden": [
         "function compactInPlace(items, keep)",
