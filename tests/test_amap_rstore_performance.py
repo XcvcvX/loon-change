@@ -333,6 +333,12 @@ process.stdout.write(nativeJSON.stringify({doneResult, parseCount, stringifyCoun
         self.assertNotIn(NODEFAAS_SINGLE_PASS_MARKER, legacy)
         self.assertEqual(optimize_nodefaasv3_profile_cleanup(legacy), source)
 
+        upstream_route = '''  if (obj?.data?.cardList?.length > 0) {
+    compactInPlace(obj.data.cardList, "myOrder");
+  }'''
+        upstream_form = source.replace(helper_new, helper_old, 1).replace(route_new, upstream_route, 1)
+        self.assertEqual(optimize_nodefaasv3_profile_cleanup(upstream_form), source)
+
         damaged = source.replace(
             'compactInPlace(entranceList1, "myOrderEntrance1");',
             'compactInPlace(entranceList1, "unknownMode");',
