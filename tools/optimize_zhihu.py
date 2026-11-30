@@ -2,6 +2,7 @@
 # -*- coding: utf-8 -*-
 """Reproducibly optimize Zhihu's high-fanout response script."""
 import argparse
+import re
 from pathlib import Path
 
 REMOTE="https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/zhihu.js"
