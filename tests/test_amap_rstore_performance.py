@@ -259,6 +259,7 @@ process.stdout.write(nativeJSON.stringify({doneResult, parseCount, stringifyCoun
         self.assertIn(NODEFAAS_SINGLE_PASS_MARKER, source)
         self.assertIn(NODEFAAS_PROFILE_ARRAY_MARKER, source)
         self.assertIn("const profileCards = obj?.data?.cardList;", source)
+        self.assertIn("if (profileCards != null)", source)
         self.assertIn('compactInPlace(profileCards, "myOrder");', source)
         self.assertIn('compactInPlace(entranceList1, "myOrderEntrance1");', source)
         self.assertIn('compactInPlace(entranceList2, "myOrderEntrance2");', source)
@@ -300,12 +301,12 @@ process.stdout.write(nativeJSON.stringify({doneResult, parseCount, stringifyCoun
   } else if (mode === "myOrderEntrance1") {'''
         route_new = '''  // loon-change: Amap nodefaasv3 profile card-list reference cache v1
   const profileCards = obj?.data?.cardList;
-  if (Array.isArray(profileCards)) {
+  if (profileCards != null) {
     compactInPlace(profileCards, "myOrder");
   }'''
         route_old = '''  // loon-change: Amap nodefaasv3 profile card-list reference cache v1
   const profileCards = obj?.data?.cardList;
-  if (Array.isArray(profileCards)) {
+  if (profileCards != null) {
     compactInPlace(profileCards, "myOrder");
   }'''
         legacy = source.replace(helper_new, helper_old, 1).replace(route_new, route_old, 1)
