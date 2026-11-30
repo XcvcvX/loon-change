@@ -990,7 +990,7 @@ def optimize_source(source, commit="unknown"):
         if "__loonSource32" not in source or not any(signature in source for signature in ("compactWeiboInPlace(items, mode)", "compactWeiboInPlace(items, mode, knownLength")):
             raise ValueError("marked Weibo script is incomplete")
         optimized = optimize_comment_status_page_info_cache(optimize_vote_info_nested_reference_cache(optimize_shared_feed_cleanup_cache(optimize_is_ad_property_cache(optimize_profile_timeline_property_cache(optimize_search_timeline_nested_reference_cache(optimize_flowlist_asyn_nested_reference_cache(optimize_hot_timeline_data_cache(optimize_following_timeline_data_cache(optimize_comment_array_reference_cache(optimize_profile_timeline_data_cache(optimize_comment_decoration_single_read(optimize_remove_avatar_property_cache(optimize_comment_user_reference_cache(optimize_comment_data_reference_cache(optimize_root_comment_user_cache(optimize_topic_group_nested_data_cache(optimize_topic_group_in_place(optimize_page_filter_cached_itemid(optimize_scalar_membership(add_lazy_serialization_guard(source))))))))))))))))) ))))
-        return optimize_cardlist_mblog_reference_cache(optimize_page_route_array_reference_cache(optimize_cardlist_array_reference_length_cache(optimize_callback_free_compaction(optimize_profile_statuses_tab_array_cache(optimize_profile_me_array_cache(optimize_reply_comment_noop_compaction(optimize_comment_array_length_cache(optimized))))))))
+        return optimize_status_extend_menu_compaction(optimize_cardlist_mblog_reference_cache(optimize_page_route_array_reference_cache(optimize_cardlist_array_reference_length_cache(optimize_callback_free_compaction(optimize_profile_statuses_tab_array_cache(optimize_profile_me_array_cache(optimize_reply_comment_noop_compaction(optimize_comment_array_length_cache(optimized)))))))))
     source = source.replace("const url = $request.url;", "const url = $request.url;\n" + GUARD_DECLARATION + "\n\n" + HELPER, 1)
     if source.count(HELPER) != 1:
         raise ValueError("Weibo helper insertion failed")
@@ -1003,7 +1003,7 @@ def optimize_source(source, commit="unknown"):
     if sorted(remaining) != ["newActions", "newII"]:
         raise ValueError("unexpected remaining Weibo temporary arrays: " + repr(remaining))
     optimized = optimize_comment_status_page_info_cache(optimize_vote_info_nested_reference_cache(optimize_shared_feed_cleanup_cache(optimize_is_ad_property_cache(optimize_profile_timeline_property_cache(optimize_search_timeline_nested_reference_cache(optimize_flowlist_asyn_nested_reference_cache(optimize_hot_timeline_data_cache(optimize_following_timeline_data_cache(optimize_comment_array_reference_cache(optimize_profile_timeline_data_cache(optimize_comment_decoration_single_read(optimize_remove_avatar_property_cache(optimize_comment_user_reference_cache(optimize_comment_data_reference_cache(optimize_root_comment_user_cache(optimize_topic_group_nested_data_cache(optimize_topic_group_in_place(optimize_page_filter_cached_itemid(optimize_scalar_membership(add_lazy_serialization_guard(MARKER + commit + "\n" + source))))))))))))))))) ))))
-    return optimize_cardlist_mblog_reference_cache(optimize_page_route_array_reference_cache(optimize_cardlist_array_reference_length_cache(optimize_callback_free_compaction(optimize_profile_statuses_tab_array_cache(optimize_profile_me_array_cache(optimize_reply_comment_noop_compaction(optimize_comment_array_length_cache(optimized))))))))
+    return optimize_status_extend_menu_compaction(optimize_cardlist_mblog_reference_cache(optimize_page_route_array_reference_cache(optimize_cardlist_array_reference_length_cache(optimize_callback_free_compaction(optimize_profile_statuses_tab_array_cache(optimize_profile_me_array_cache(optimize_reply_comment_noop_compaction(optimize_comment_array_length_cache(optimized)))))))))
 
 SCALAR_MEMBERSHIP_MARKER = "// loon-change: Weibo hot-loop scalar membership v1"
 SCALAR_MEMBERSHIP_REWRITES = [
@@ -2614,6 +2614,53 @@ def optimize_search_timeline_nested_reference_cache(source):
     block = block.replace(start, start + "\n      " + SEARCH_TIMELINE_REFERENCE_CACHE_MARKER, 1)
     if any(token not in block for token in required):
         raise ValueError("Weibo search timeline cache postcondition failed")
+    return source[:left] + block + source[right:]
+
+
+STATUS_EXTEND_MENU_COMPACTION_MARKER = "// loon-change: Weibo status-extend in-place menu compaction v1"
+STATUS_EXTEND_MENU_COMPACTION_OLD = "    const item = [\n      \"bubble_guide_data\", // 评论区弹窗\n      \"button_extra_info\", // 推荐评论\n      \"display_info\", // 二楼\n      \"extend_info\", // 拓展卡片\n      \"floating_button\", // 悬浮购物车按钮\n      \"follow_data\", // 关注提醒\n      \"head_cards\", // 超话投票\n      \"highlight\", // 二楼\n      \"interaction_extra_info\", // ai评论\n      \"page_alerts\", // 超话新帖 新用户通知\n      \"reward_info\", // 公益赞赏\n      \"source_tag_struct\" // 二楼\n    ];\n    if (obj) {\n      item.forEach((i) => {\n        delete obj[i];\n      });\n    }\n    if (obj?.custom_action_list?.length > 0) {\n      let newActions = [];\n      for (let item of obj.custom_action_list) {\n        let type = item.type;\n        let add = itemMenusConfig[type];\n        if (type === \"mblog_menus_copy_url\") {\n          newActions.unshift(item);\n        } else if (add) {\n          newActions.push(item);\n        }\n      }\n      obj.custom_action_list = newActions;\n    }\n"
+STATUS_EXTEND_MENU_COMPACTION_NEW = "    // loon-change: Weibo status-extend in-place menu compaction v1\n    if (obj) {\n      delete obj.bubble_guide_data;\n      delete obj.button_extra_info;\n      delete obj.display_info;\n      delete obj.extend_info;\n      delete obj.floating_button;\n      delete obj.follow_data;\n      delete obj.head_cards;\n      delete obj.highlight;\n      delete obj.interaction_extra_info;\n      delete obj.page_alerts;\n      delete obj.reward_info;\n      delete obj.source_tag_struct;\n    }\n    const customActions = obj?.custom_action_list;\n    const customActionsLength = customActions?.length || 0;\n    if (customActionsLength > 0) {\n      let priorityActions;\n      let actionWrite = 0;\n      for (let actionRead = 0; actionRead < customActionsLength; actionRead++) {\n        const action = customActions[actionRead];\n        const type = action.type;\n        const add = itemMenusConfig[type];\n        if (type === \"mblog_menus_copy_url\") {\n          if (!priorityActions) priorityActions = [];\n          priorityActions.push(action);\n        } else if (add) {\n          customActions[actionWrite++] = action;\n        }\n      }\n      customActions.length = actionWrite;\n      const priorityLength = priorityActions?.length || 0;\n      if (priorityLength > 0) {\n        const combinedLength = actionWrite + priorityLength;\n        for (let actionRead = actionWrite - 1; actionRead >= 0; actionRead--) {\n          customActions[actionRead + priorityLength] = customActions[actionRead];\n        }\n        for (let priorityIndex = 0; priorityIndex < priorityLength; priorityIndex++) {\n          customActions[priorityIndex] = priorityActions[priorityLength - priorityIndex - 1];\n        }\n        customActions.length = combinedLength;\n      }\n    }\n"
+
+def optimize_status_extend_menu_compaction(source):
+    """Remove the status-extend key list/callback and compact allowed menu actions in place."""
+    start = '  } else if (url.includes("/2/statuses/extend")) {'
+    end = '  } else if (url.includes("/2/statuses/show")) {'
+    if source.count(start) != 1 or source.count(end) != 1:
+        raise ValueError("Weibo status-extend route boundary drift")
+    left = source.index(start)
+    right = source.index(end, left + len(start))
+    block = source[left:right]
+    required = (
+        STATUS_EXTEND_MENU_COMPACTION_MARKER,
+        "delete obj.bubble_guide_data;",
+        "delete obj.source_tag_struct;",
+        "const customActions = obj?.custom_action_list;",
+        "const customActionsLength = customActions?.length || 0;",
+        "const action = customActions[actionRead];",
+        "const type = action.type;",
+        "const add = itemMenusConfig[type];",
+        "priorityActions.push(action);",
+        "customActions[actionWrite++] = action;",
+        "customActions.length = actionWrite;",
+        "customActions[priorityIndex] = priorityActions[priorityLength - priorityIndex - 1];",
+        "customActions.length = combinedLength;",
+    )
+    forbidden = (
+        '    const item = [\n      "bubble_guide_data"',
+        "item.forEach((i) => {",
+        "let newActions = [];",
+        "newActions.unshift(item);",
+        "obj.custom_action_list = newActions;",
+    )
+    if STATUS_EXTEND_MENU_COMPACTION_MARKER in block:
+        if block.count(STATUS_EXTEND_MENU_COMPACTION_MARKER) != 1 or any(x not in block for x in required) or any(x in block for x in forbidden):
+            raise ValueError("Weibo status-extend menu-compaction structure drift")
+        return source
+    if block.count(STATUS_EXTEND_MENU_COMPACTION_OLD) != 1:
+        raise ValueError("Weibo status-extend menu-compaction anchor drift")
+    block = block.replace(STATUS_EXTEND_MENU_COMPACTION_OLD, STATUS_EXTEND_MENU_COMPACTION_NEW, 1)
+    if any(x not in block for x in required) or any(x in block for x in forbidden):
+        raise ValueError("Weibo status-extend menu-compaction postcondition failed")
     return source[:left] + block + source[right:]
 
 
