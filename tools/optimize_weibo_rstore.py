@@ -996,10 +996,10 @@ def optimize_preparse_route_guard(source):
         if source.count(PRE_PARSE_ROUTE_GUARD_MARKER) != 1 or source.count(PRE_PARSE_ROUTE_GUARD) != 1:
             raise ValueError("Weibo pre-parse route-guard marker/structure drift")
         return source
-    anchor = "let body = $response.body;\\n"
+    anchor = "let body = $response.body;\n"
     if source.count(anchor) != 1:
         raise ValueError("Weibo pre-parse route-guard insertion anchor drift")
-    return source.replace(anchor, anchor + "\\n" + PRE_PARSE_ROUTE_GUARD + "\\n", 1)
+    return source.replace(anchor, anchor + "\n" + PRE_PARSE_ROUTE_GUARD + "\n", 1)
 
 
 def optimize_source(source, commit="unknown"):
