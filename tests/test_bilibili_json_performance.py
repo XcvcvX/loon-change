@@ -7,7 +7,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT.parent))
-from tools.optimize_bilibili import optimize_source
+from tools.optimize_bilibili import PROFILE_COMPACTION_MARKER, optimize_profile_compaction, optimize_source
 NODE = shutil.which("node")
 SOURCE = ROOT / "scripts" / "bilibili" / "bilibili-json.js"
 
@@ -490,6 +490,64 @@ process.stdout.write(NativeJSON.stringify({
         )
         with self.assertRaises(ValueError):
             optimize_source(damaged)
+
+    def test_profile_compaction_optimizer_is_idempotent_and_regenerates_legacy_form(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        self.assertIn(PROFILE_COMPACTION_MARKER, source)
+        self.assertEqual(optimize_profile_compaction(source), source)
+
+        legacy = source.replace(
+            "  // loon-change: Bilibili profile compaction array length snapshot v1\\n"
+            "  const sections = obj?.data?.sections_v2;\\n"
+            "  const originalSectionLength = sections?.length || 0;\\n"
+            "  if (originalSectionLength > 0) {",
+            "  if (obj?.data?.sections_v2?.length > 0) {\\n"
+            "    const sections = obj.data.sections_v2;\\n"
+            "    const originalSectionLength = sections.length;",
+            1,
+        )
+        legacy = legacy.replace(
+            "    for (let sectionRead = 0; sectionRead < originalSectionLength; sectionRead++) {",
+            "    for (let sectionRead = 0, sectionLength = sections.length; sectionRead < sectionLength; sectionRead++) {",
+            1,
+        )
+        legacy = legacy.replace(
+            "              const items = item?.items;\\n"
+            "              const originalItemsLength = items?.length || 0;\\n"
+            "              if (originalItemsLength > 0) {",
+            "              if (item?.items?.length > 0) {\\n"
+            "                const items = item.items;\\n"
+            "                const originalItemsLength = items.length;",
+            1,
+        )
+        legacy = legacy.replace(
+            "                if (itemWrite !== originalItemsLength) {\\n"
+            "                  items.length = itemWrite;\\n"
+            "                  modified = true;\\n"
+            "                }",
+            "                items.length = itemWrite;\\n"
+            "                if (itemWrite !== originalItemsLength) modified = true;",
+            1,
+        )
+        legacy = legacy.replace(
+            "    if (sectionWrite !== originalSectionLength) {\\n"
+            "      sections.length = sectionWrite;\\n"
+            "      modified = true;\\n"
+            "    }",
+            "    sections.length = sectionWrite;\\n"
+            "    if (sectionWrite !== originalSectionLength) modified = true;",
+            1,
+        )
+        self.assertNotIn(PROFILE_COMPACTION_MARKER, legacy)
+        self.assertEqual(optimize_profile_compaction(legacy), source)
+
+        damaged = source.replace(
+            "if (sectionWrite !== originalSectionLength) {",
+            "if (sectionWrite > originalSectionLength) {",
+            1,
+        )
+        with self.assertRaisesRegex(ValueError, "profile compaction length guard drift"):
+            optimize_profile_compaction(damaged)
 
 if __name__ == "__main__":
     unittest.main()
