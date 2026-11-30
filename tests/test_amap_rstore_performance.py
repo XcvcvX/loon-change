@@ -83,7 +83,7 @@ class AmapRStoreOptimizerTests(unittest.TestCase):
             self.assertIn(declaration, block)
         self.assertNotIn("obj?.data?.front_end", block)
         self.assertNotIn("obj?.data?.tbt?.event", block)
-        self.assertEqual(optimize_source(source), source)
+        self.assertEqual(optimize_source(source), SOURCE.read_text(encoding="utf-8"))
 
         damaged = source.replace(
             "  // loon-change: Amap routeInfo cached nested references v1\n"
@@ -138,7 +138,7 @@ class AmapRStoreOptimizerTests(unittest.TestCase):
             self.assertIn(declaration, block)
         self.assertNotIn("obj?.data?.front_end", block)
         self.assertNotIn("obj?.data?.tbt?.event", block)
-        self.assertEqual(optimize_source(source), source)
+        self.assertEqual(optimize_source(source), SOURCE.read_text(encoding="utf-8"))
 
         damaged = source.replace(
             "  // loon-change: Amap routePlan cached nested references v1\n"
@@ -492,7 +492,7 @@ process.stdout.write(nativeJSON.stringify({output, metrics, stringifyCount}));
         self.assertEqual(nearby.count("if (obj?.data?.modules?.length > 0)"), 0)
         self.assertIn('compactInPlace(obj.data.modules, "nearbyModules")', nearby)
         self.assertIn('item === "head" || item === "search_hot_words" || item === "feed_rec"', source)
-        self.assertEqual(optimize_source(source), source)
+        self.assertEqual(optimize_source(source), SOURCE.read_text(encoding="utf-8"))
 
     def test_nearby_module_scalar_filter_preserves_order_and_values(self):
         body = {"data": {"modules": [
@@ -703,7 +703,7 @@ process.stdout.write(nativeJSON.stringify({output, metrics, stringifyCount}));
         self.assertIn('compactInPlace(list.content, "searchContent")', source)
         self.assertIn('const itemType = item?.item_type;', source)
         self.assertNotIn('compactInPlace(list.content, (', source)
-        self.assertEqual(optimize_source(source), source)
+        self.assertEqual(optimize_source(source), SOURCE.read_text(encoding="utf-8"))
 
         damaged = source.replace(
             'compactInPlace(list.content, "searchContent")',
@@ -732,7 +732,7 @@ process.stdout.write(nativeJSON.stringify({output, metrics, stringifyCount}));
         self.assertEqual(source.count("const taskTag = tip?.task_tag;"), 1)
         self.assertNotIn("tip?.result_type !==", source)
         self.assertNotIn("tip?.task_tag !==", source)
-        self.assertEqual(optimize_source(source), source)
+        self.assertEqual(optimize_source(source), SOURCE.read_text(encoding="utf-8"))
 
         upstream_block = """if (url.includes("/shield/search_poi/sug")) {
   if (Array.isArray(obj?.tip_list) && obj.tip_list.length > 0) {
@@ -774,7 +774,7 @@ process.stdout.write(nativeJSON.stringify({output, metrics, stringifyCount}));
         self.assertIn('compactInPlace(city.tip_list, "citySuggestions")', block)
         self.assertNotIn("newLists", block)
         self.assertNotIn("newTips", block)
-        self.assertEqual(optimize_source(source), source)
+        self.assertEqual(optimize_source(source), SOURCE.read_text(encoding="utf-8"))
 
     def test_city_search_suggestion_filter_preserves_city_and_tip_order(self):
         body = {"city_list": [
