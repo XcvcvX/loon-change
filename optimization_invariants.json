@@ -318,7 +318,13 @@
         "customActions[actionWrite++] = action;",
         "customActions.length = actionWrite;",
         "customActions[priorityIndex] = priorityActions[priorityLength - priorityIndex - 1];",
-        "customActions.length = combinedLength;"
+        "customActions.length = combinedLength;",
+        "// loon-change: Weibo pre-parse supported-route guard v1",
+        "const shouldProcess = ",
+        "if (!shouldProcess) $done({});",
+        "url.includes(\"/interface/sdk/sdkad.php\")",
+        "url.includes(\"/2/statuses/container_timeline_topic\")",
+        "url.includes(\"/2/video/tiny_stream_video_list\")"
       ],
       "forbidden": [
         "[120, 145, 192]?.includes(cardType)",
