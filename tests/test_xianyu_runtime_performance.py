@@ -40,7 +40,7 @@ class GoofishAllocationOptimizerTests(unittest.TestCase):
 
     def test_unreviewed_source_drift_fails_closed(self):
         source = SOURCE.read_text(encoding="utf-8").replace(
-            "const isSupportedPath =", "const supportedPaths = [", 1
+            "const route =", "const brokenRoute =", 1
         )
         with self.assertRaisesRegex(ValueError, "optimized source drift"):
             optimize_source(source)
