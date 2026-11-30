@@ -2642,7 +2642,45 @@ STATUS_EXTEND_MENU_COMPACTION_MARKER = "// loon-change: Weibo status-extend in-p
 STATUS_EXTEND_MENU_COMPACTION_OLD = "    const item = [\n      \"bubble_guide_data\", // 评论区弹窗\n      \"button_extra_info\", // 推荐评论\n      \"display_info\", // 二楼\n      \"extend_info\", // 拓展卡片\n      \"floating_button\", // 悬浮购物车按钮\n      \"follow_data\", // 关注提醒\n      \"head_cards\", // 超话投票\n      \"highlight\", // 二楼\n      \"interaction_extra_info\", // ai评论\n      \"page_alerts\", // 超话新帖 新用户通知\n      \"reward_info\", // 公益赞赏\n      \"source_tag_struct\" // 二楼\n    ];\n    if (obj) {\n      item.forEach((i) => {\n        delete obj[i];\n      });\n    }\n    if (obj?.custom_action_list?.length > 0) {\n      let newActions = [];\n      for (let item of obj.custom_action_list) {\n        let type = item.type;\n        let add = itemMenusConfig[type];\n        if (type === \"mblog_menus_copy_url\") {\n          newActions.unshift(item);\n        } else if (add) {\n          newActions.push(item);\n        }\n      }\n      obj.custom_action_list = newActions;\n    }\n"
 STATUS_EXTEND_MENU_COMPACTION_NEW = "    // loon-change: Weibo status-extend in-place menu compaction v1\n    if (obj) {\n      delete obj.bubble_guide_data;\n      delete obj.button_extra_info;\n      delete obj.display_info;\n      delete obj.extend_info;\n      delete obj.floating_button;\n      delete obj.follow_data;\n      delete obj.head_cards;\n      delete obj.highlight;\n      delete obj.interaction_extra_info;\n      delete obj.page_alerts;\n      delete obj.reward_info;\n      delete obj.source_tag_struct;\n    }\n    const customActions = obj?.custom_action_list;\n    const customActionsLength = customActions?.length || 0;\n    if (customActionsLength > 0) {\n      let priorityActions;\n      let actionWrite = 0;\n      for (let actionRead = 0; actionRead < customActionsLength; actionRead++) {\n        const action = customActions[actionRead];\n        const type = action.type;\n        const add = itemMenusConfig[type];\n        if (type === \"mblog_menus_copy_url\") {\n          if (!priorityActions) priorityActions = [];\n          priorityActions.push(action);\n        } else if (add) {\n          customActions[actionWrite++] = action;\n        }\n      }\n      customActions.length = actionWrite;\n      const priorityLength = priorityActions?.length || 0;\n      if (priorityLength > 0) {\n        const combinedLength = actionWrite + priorityLength;\n        for (let actionRead = actionWrite - 1; actionRead >= 0; actionRead--) {\n          customActions[actionRead + priorityLength] = customActions[actionRead];\n        }\n        for (let priorityIndex = 0; priorityIndex < priorityLength; priorityIndex++) {\n          customActions[priorityIndex] = priorityActions[priorityLength - priorityIndex - 1];\n        }\n        customActions.length = combinedLength;\n      }\n    }\n"
 
+LAZY_MENU_CONFIG_MARKER = "// loon-change: Weibo lazy status-extend menu config v1"
+
+
+def optimize_lazy_menu_config(source):
+    start = '  } else if (url.includes("/2/statuses/extend")) {'
+    end = '  } else if (url.includes("/2/statuses/show")) {'
+    if source.count(start) != 1 or source.count(end) != 1:
+        raise ValueError("Weibo lazy menu-config route boundary drift")
+    left = source.index(start)
+    right = source.index(end, left + len(start))
+    block = source[left:right]
+    if LAZY_MENU_CONFIG_MARKER in source:
+        if source.count(LAZY_MENU_CONFIG_MARKER) != 1 or block.count("const itemMenusConfig = {") != 1:
+            raise ValueError("Weibo lazy menu-config marker/structure drift")
+        if source.count("const itemMenusConfig = {") != 1:
+            raise ValueError("Weibo lazy menu-config declaration duplicated")
+        return source
+    old = "// 微博详情页菜单配置\nconst itemMenusConfig = {"
+    if source.count(old) != 1 or block.count("const itemMenusConfig = {") != 0:
+        raise ValueError("Weibo menu-config allocation anchor drift")
+    config_start = source.index(old)
+    config_end = source.index("\n};", config_start) + 3
+    config = source[config_start:config_end]
+    source = source[:config_start] + source[config_end:]
+    start = '  } else if (url.includes("/2/statuses/extend")) {'
+    moved = start + "\n    " + LAZY_MENU_CONFIG_MARKER + "\n    " + config.replace("\n", "\n    ")
+    if source.count(start) != 1:
+        raise ValueError("Weibo lazy menu-config insertion anchor drift")
+    source = source.replace(start, moved, 1)
+    left = source.index(start)
+    right = source.index(end, left + len(start))
+    block = source[left:right]
+    if block.count("const itemMenusConfig = {") != 1 or source.count("const itemMenusConfig = {") != 1:
+        raise ValueError("Weibo lazy menu-config postcondition failed")
+    return source
+
+
 def optimize_status_extend_menu_compaction(source):
+    source = optimize_lazy_menu_config(source)
     """Remove the status-extend key list/callback and compact allowed menu actions in place."""
     start = '  } else if (url.includes("/2/statuses/extend")) {'
     end = '  } else if (url.includes("/2/statuses/show")) {'
