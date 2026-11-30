@@ -296,6 +296,15 @@ process.stdout.write(JSON.stringify({result: result && result.body ? Array.from(
                 # a single traversal performs exactly four reads.
                 self.assertEqual(no_op["varintCount"], 4)
                 self.assertEqual(no_op["powCount"], 0)
+                # A string payload whose first byte encodes an unsupported protobuf
+                # wire type is skipped without entering the recursive parser.
+                non_message = field(1, b"dnot-a-protobuf-message")
+                completed = subprocess.run([shutil.which("node"), "-e", runner, str(script)],
+                    input=json.dumps({"body": list(non_message)}), text=True, capture_output=True, check=True, timeout=10)
+                non_message_result = json.loads(completed.stdout)
+                self.assertTrue(non_message_result["empty"])
+                self.assertEqual(non_message_result["varintCount"], 2)
+                self.assertEqual(non_message_result["subarrayCount"], 0)
                 multi_byte_clean = field(1, field(2, b"x" * 130))
                 completed = subprocess.run([shutil.which("node"), "-e", runner, str(script)],
                     input=json.dumps({"body": list(multi_byte_clean)}), text=True, capture_output=True, check=True, timeout=10)

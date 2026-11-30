@@ -96,15 +96,22 @@ function renameField(buf, depth, start, end, kind) {
       return replaceRange(buf, start, end, fieldStart, pos, replacement);
     }
 
-    if (depth < MAX_DEPTH) {
-      let inner = null;
-      try {
-        inner = renameField(buf, depth + 1, payloadStart, payloadEnd, kind);
-      } catch (e) {
-        // Non-message strings/bytes are expected; preserve the original payload.
-      }
-      if (inner) {
-        return replaceRange(buf, start, end, fieldStart, pos, wrap(no, inner));
+    if (depth < MAX_DEPTH && payloadStart < payloadEnd) {
+      // loon-change: Spotify nested protobuf start-tag guard v1
+      // Valid protobuf messages cannot start with field number 0 or group wire types.
+      // Skip obvious non-message payloads before the recursive scanner can throw.
+      const firstByte = buf[payloadStart];
+      const firstWire = firstByte & 7;
+      if (firstByte !== 0 && firstWire !== 3 && firstWire !== 4 && firstWire !== 6 && firstWire !== 7) {
+        let inner = null;
+        try {
+          inner = renameField(buf, depth + 1, payloadStart, payloadEnd, kind);
+        } catch (e) {
+          // Non-message strings/bytes are expected; preserve the original payload.
+        }
+        if (inner) {
+          return replaceRange(buf, start, end, fieldStart, pos, wrap(no, inner));
+        }
       }
     }
   }

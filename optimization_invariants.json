@@ -1027,7 +1027,8 @@
         "readVarint.pos = pos;",
         "// loon-change: Spotify varint base-128 multiplier v1",
         "let multiplier = 1;",
-        "multiplier *= 128;"
+        "multiplier *= 128;",
+        "// loon-change: Spotify nested protobuf start-tag guard v1"
       ],
       "forbidden": [
         "function parseFields(",
@@ -1058,7 +1059,8 @@
         "readVarint.pos = pos;",
         "// loon-change: Spotify varint base-128 multiplier v1",
         "let multiplier = 1;",
-        "multiplier *= 128;"
+        "multiplier *= 128;",
+        "// loon-change: Spotify nested protobuf start-tag guard v1"
       ],
       "forbidden": [
         "function parseFields(",
