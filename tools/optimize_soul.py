@@ -11,6 +11,7 @@ LOCAL = "https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/soul/
 EXPECTED_TRIGGERS = 9
 LEGACY_MARKER = "// loon-change: Soul lightweight response runtime and in-place cleanup v2; upstream zirawell/R-Store@"
 MARKER = "// loon-change: Soul core-card single-pass cleanup v3; upstream zirawell/R-Store@"
+ROUTE_GUARD_MARKER = "// loon-change: Soul pre-parse supported-route guard v1"
 
 HANDLER = r'''function isSoulGameTitleToRemove(title) {
   return title === "异世界回响" || title === "狼人魅影" ||
@@ -24,6 +25,25 @@ HANDLER = r'''function isSoulGameTitleToRemove(title) {
   const response = typeof $response !== "undefined" && $response ? $response : {};
   const req_url = request.url || "";
   const rsp_body = response.body;
+  const isSupportedRoute =
+    req_url.includes("/post/homepage/guide/card") ||
+    req_url.includes("/furion/position/content") ||
+    req_url.includes("/hot/soul/rank") ||
+    req_url.includes("/post/gift/list") ||
+    req_url.includes("/mobile/app/version/queryIos") ||
+    req_url.includes("/teenager/config") ||
+    req_url.includes("/winterfell/v2/getIpByDomain") ||
+    req_url.includes("/official/scene/module") ||
+    req_url.includes("/chat/limitInfo") ||
+    req_url.includes("/v6/planet/config") ||
+    req_url.includes("/vip/meet/userInfo") ||
+    req_url.includes("/privilege/supervip/status");
+
+  // Skip JSON parsing entirely for responses outside Soul's supported endpoints.
+  if (!isSupportedRoute) {
+    $done({});
+    return;
+  }
 
   if (typeof rsp_body !== "string" || rsp_body.length === 0) {
     $done({});
@@ -266,6 +286,8 @@ def optimize_source(source: str, commit: str = "unknown") -> str:
             raise ValueError("Soul allocating Array.filter/map call remains")
         if "if (modified)" not in source:
             raise ValueError("Soul lazy serialization guard is missing")
+        if ROUTE_GUARD_MARKER not in source or "if (!isSupportedRoute)" not in source:
+            raise ValueError("Soul pre-parse supported-route guard is missing")
         for field in ("subMsg", "extMsg", "abValue", "freeEquityStatus", "msg", "remainFreeCount", "type"):
             if ('"' + field + '" in limitData') not in source:
                 raise ValueError("Soul limitInfo field cleanup is missing: " + field)
