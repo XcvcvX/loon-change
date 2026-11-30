@@ -1077,7 +1077,14 @@
         "pushFrame(subComments, \"subComments\", subCommentsLength)",
         "pushFrame(videos, \"videos\", videosLength, current.id)",
         "commentContext.livePhotos.push({ videId: videoId, videoUrl: bestStream.master_url })",
-        "commentContext.commentVideos.push({"
+        "commentContext.commentVideos.push({",
+        "// loon-change: Xiaohongshu v4 comment video-info compact cache v1",
+        "const videoInfoCache = new Map();",
+        "function getCommentVideoStream(raw, optionalRoot = false)",
+        "const cached = videoInfoCache.get(raw);",
+        "videoInfoCache.set(raw, result);",
+        "const bestStream = getCommentVideoStream(child.video_info);",
+        "const streams = getCommentVideoStream(videoInfo, true);"
       ],
       "forbidden": [
         "for (const image of images_list)",
@@ -1086,7 +1093,9 @@
         "imageEnhance(images_list);",
         "const stack = [{ value: images, index: 0, keys: null }];",
         "function replaceRedIdWithFmz200(obj) {",
-        "replaceRedIdWithFmz200(obj.data);"
+        "replaceRedIdWithFmz200(obj.data);",
+        "const pictureObject = JSON.parse(child.video_info);",
+        "const videoObject = JSON.parse(videoInfo);"
       ]
     }
   ]
