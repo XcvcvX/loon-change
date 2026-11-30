@@ -119,6 +119,10 @@ hostname = api.example.com, *spotify.com, spclient.wg.spotify.com
         from integrate_spotify import HOME_VARINT_MARKER
         self.assertIn(HOME_VARINT_MARKER, optimized)
         self.assertIn("readVarint.pos = pos;", optimized)
+        self.assertIn("// loon-change: Spotify varint base-128 multiplier v1", optimized)
+        self.assertIn("let multiplier = 1;", optimized)
+        self.assertIn("multiplier *= 128;", optimized)
+        self.assertNotIn("Math.pow(2, shift)", optimized)
         self.assertNotIn("return { value, pos }", optimized)
         self.assertNotIn("r.value", optimized)
         self.assertNotIn("r.pos", optimized)
@@ -158,7 +162,10 @@ const vm = require("vm");
 const payload = JSON.parse(fs.readFileSync(0, "utf8"));
 const source = fs.readFileSync(process.argv[1], "utf8");
 let doneResult;
-let subarrayCount = 0;
+let subarrayCount = 0, powCount = 0;
+const nativePow = Math.pow;
+const trackedMath = Object.create(Math);
+trackedMath.pow = function(...args) { powCount++; return nativePow.apply(Math, args); };
 const nativeSubarray = Uint8Array.prototype.subarray;
 Uint8Array.prototype.subarray = function(...args) {
   subarrayCount++;
@@ -166,6 +173,7 @@ Uint8Array.prototype.subarray = function(...args) {
 };
 const context = {
   Uint8Array,
+  Math: trackedMath,
   $response: { body: Uint8Array.from(payload.body) },
   $done(value) { doneResult = value; },
   console: { log() {} }
@@ -175,13 +183,14 @@ vm.runInContext(source, context, { timeout: 3000 });
 process.stdout.write(JSON.stringify({
   emptyRewrite: !!doneResult && Object.keys(doneResult).length === 0,
   subarrayCount,
+  powCount,
   output: doneResult && doneResult.body ? Array.from(doneResult.body) : null
 }));
 """
         with tempfile.TemporaryDirectory() as tmp:
             script = Path(tmp) / "home.js"
             script.write_text(source, encoding="utf-8")
-            clean = wrap([normal], tail)
+            clean = wrap([normal, section("spotify:section:home|" + "x".repeat(150))], tail)
             completed = subprocess.run(
                 [shutil.which("node"), "-e", runner, str(script)],
                 input=json.dumps({"body": list(clean)}), text=True,
@@ -190,6 +199,7 @@ process.stdout.write(JSON.stringify({
             clean_result = json.loads(completed.stdout)
             self.assertTrue(clean_result["emptyRewrite"])
             self.assertEqual(clean_result["subarrayCount"], 0)
+            self.assertEqual(clean_result["powCount"], 0)
             sections = [normal] * 24 + [ad] + [normal] * 24
             changed = wrap(sections, tail)
             completed = subprocess.run(
@@ -203,6 +213,7 @@ process.stdout.write(JSON.stringify({
             # independent of the 48 retained sections.
             self.assertLessEqual(changed_result["subarrayCount"], 3)
             self.assertGreater(changed_result["subarrayCount"], 0)
+            self.assertEqual(changed_result["powCount"], 0)
             self.assertIn("let removedRanges = null;", source)
             self.assertNotIn("const adName = key.value === 0x0a ? isAdSection", source)
 
@@ -227,6 +238,10 @@ process.stdout.write(JSON.stringify({
             self.assertNotIn("parts.reduce(", optimized)
             self.assertIn("function replaceRange(buf, start, end, fieldStart, fieldEnd, replacement)", optimized)
             self.assertIn("readVarint.pos = pos;", optimized)
+            self.assertIn("// loon-change: Spotify varint base-128 multiplier v1", optimized)
+            self.assertIn("let multiplier = 1;", optimized)
+            self.assertIn("multiplier *= 128;", optimized)
+            self.assertNotIn("Math.pow(2, shift)", optimized)
             self.assertIn("const key = readVarint(buf, pos);", optimized)
             self.assertNotIn("return { value, pos }", optimized)
             self.assertNotIn("key.value", optimized)
@@ -256,13 +271,16 @@ process.stdout.write(JSON.stringify({
         runner = r"""
 const fs = require("fs"), vm = require("vm"), payload = JSON.parse(fs.readFileSync(0, "utf8"));
 let source = fs.readFileSync(process.argv[1], "utf8");
-let result, subarrayCount = 0;
+let result, subarrayCount = 0, powCount = 0;
+const nativePow = Math.pow;
+const trackedMath = Object.create(Math);
+trackedMath.pow = function(...args) { powCount++; return nativePow.apply(Math, args); };
 source = source.replace("function readVarint(buf, pos) {", "function readVarint(buf, pos) { globalThis.__varintCount = (globalThis.__varintCount || 0) + 1;");
 const native = Uint8Array.prototype.subarray;
 Uint8Array.prototype.subarray = function(...args) { subarrayCount++; return native.apply(this,args); };
-const context = { Uint8Array, __varintCount: 0, $response:{body:Uint8Array.from(payload.body)}, $done(v){result=v;}, console:{log(){}} };
+const context = { Uint8Array, Math: trackedMath, __varintCount: 0, $response:{body:Uint8Array.from(payload.body)}, $done(v){result=v;}, console:{log(){}} };
 vm.createContext(context); vm.runInContext(source,context,{timeout:3000});
-process.stdout.write(JSON.stringify({result: result && result.body ? Array.from(result.body) : null, subarrayCount, varintCount: context.__varintCount, empty: !!result && Object.keys(result).length===0}));
+process.stdout.write(JSON.stringify({result: result && result.body ? Array.from(result.body) : null, subarrayCount, varintCount: context.__varintCount, powCount, empty: !!result && Object.keys(result).length===0}));
 """
         with tempfile.TemporaryDirectory() as tmp:
             for filename, kind, ad_field in cases:
@@ -277,6 +295,14 @@ process.stdout.write(JSON.stringify({result: result && result.body ? Array.from(
                 # Two fields (outer + inner), each with key and length varints:
                 # a single traversal performs exactly four reads.
                 self.assertEqual(no_op["varintCount"], 4)
+                self.assertEqual(no_op["powCount"], 0)
+                multi_byte_clean = field(1, field(2, b"x" * 130))
+                completed = subprocess.run([shutil.which("node"), "-e", runner, str(script)],
+                    input=json.dumps({"body": list(multi_byte_clean)}), text=True, capture_output=True, check=True, timeout=10)
+                multi_byte_result = json.loads(completed.stdout)
+                self.assertTrue(multi_byte_result["empty"])
+                self.assertEqual(multi_byte_result["subarrayCount"], 0)
+                self.assertEqual(multi_byte_result["powCount"], 0)
                 changed = field(1, ad_field)
                 completed = subprocess.run([shutil.which("node"), "-e", runner, str(script)],
                     input=json.dumps({"body": list(changed)}), text=True, capture_output=True, check=True, timeout=10)
