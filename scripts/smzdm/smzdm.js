@@ -18,6 +18,22 @@ if (!$response.body) {
     $done({});
 } else {
 let body = $response.body;
+// loon-change: SMZDM pre-parse supported-route gate v1
+const isSupportedRoute =
+    url.includes("/vip") ||
+    url.includes("/util/update") ||
+    url.includes("/util/loading") ||
+    url.includes("/home/list") ||
+    (url.includes("/home") && url.includes("homepage-api")) ||
+    url.includes("/publish/get_bubble") ||
+    url.includes("/app/home") ||
+    url.includes("/detail_modul/user_related_modul") ||
+    url.includes("/ranking_list/articles") ||
+    url.includes("/sou/list_v") ||
+    url.includes("/sou/filter/tags/hot_tags");
+if (!isSupportedRoute) {
+    $done({});
+} else {
 let obj = JSON.parse(body);
 
 let modified = false;
@@ -240,5 +256,6 @@ if (modified) {
     $done({body});
 } else {
     $done({});
+}
 }
 }
