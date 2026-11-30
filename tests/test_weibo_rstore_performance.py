@@ -5,7 +5,7 @@ import subprocess
 import unittest
 from pathlib import Path
 
-from optimize_weibo_rstore import LOCAL, REMOTE, MARKER, LAZY_MARKER, GUARD_DECLARATION, HELPER, LEGACY_HELPER, optimize_source, rewrite_plugin, optimize_page_filter_cached_itemid, TOPIC_GROUP_MARKER, optimize_topic_group_in_place, COMMENT_DATA_CACHE_MARKER, COMMENT_DATA_CACHE_OLD, COMMENT_DATA_CACHE_NEW, optimize_comment_data_reference_cache, REMOVE_AVATAR_USER_CACHE_MARKER, COMMENT_USER_CACHE_MARKER, COMMENT_USER_CACHE_OLD, COMMENT_USER_CACHE_NEW, optimize_comment_user_reference_cache, TOPIC_GROUP_NESTED_DATA_MARKER, optimize_topic_group_nested_data_cache, ROOT_COMMENT_USER_CACHE_MARKER, optimize_root_comment_user_cache, REMOVE_AVATAR_PROPERTY_CACHE_MARKER, REMOVE_AVATAR_HELPER_NEW, optimize_remove_avatar_property_cache, COMMENT_DECORATION_SINGLE_READ_MARKER, ROOT_COMMENT_DECORATION_SINGLE_READ_MARKER, REPLY_DECORATION_SINGLE_READ_MARKER, ROOT_COMMENT_BUBBLE_SINGLE_READ_MARKER, optimize_comment_decoration_single_read, COMMENT_ARRAY_REFERENCE_CACHE_MARKER, optimize_comment_array_reference_cache, FOLLOWING_TIMELINE_DATA_CACHE_MARKER, optimize_following_timeline_data_cache, HOT_TIMELINE_DATA_CACHE_MARKER, optimize_hot_timeline_data_cache, FLOWLIST_ASYN_REFERENCE_CACHE_MARKER, optimize_flowlist_asyn_nested_reference_cache, SEARCH_TIMELINE_REFERENCE_CACHE_MARKER, optimize_search_timeline_nested_reference_cache, PROFILE_TIMELINE_PROPERTY_CACHE_MARKER, optimize_profile_timeline_property_cache, IS_AD_PROPERTY_CACHE_MARKER, optimize_is_ad_property_cache, REMOVE_FEED_AD_CACHE_MARKER, optimize_shared_feed_cleanup_cache, VOTE_INFO_NESTED_REFERENCE_CACHE_MARKER, optimize_vote_info_nested_reference_cache, CARDLIST_ARRAY_CACHE_MARKER, optimize_cardlist_array_reference_length_cache, CARDLIST_MBLOG_REFERENCE_CACHE_MARKER, optimize_cardlist_mblog_reference_cache, PAGE_ROUTE_ARRAY_CACHE_MARKER, optimize_page_route_array_reference_cache
+from optimize_weibo_rstore import LOCAL, REMOTE, MARKER, LAZY_MARKER, GUARD_DECLARATION, HELPER, LEGACY_HELPER, optimize_source, rewrite_plugin, optimize_page_filter_cached_itemid, TOPIC_GROUP_MARKER, optimize_topic_group_in_place, COMMENT_DATA_CACHE_MARKER, COMMENT_DATA_CACHE_OLD, COMMENT_DATA_CACHE_NEW, optimize_comment_data_reference_cache, REMOVE_AVATAR_USER_CACHE_MARKER, COMMENT_USER_CACHE_MARKER, COMMENT_USER_CACHE_OLD, COMMENT_USER_CACHE_NEW, optimize_comment_user_reference_cache, TOPIC_GROUP_NESTED_DATA_MARKER, optimize_topic_group_nested_data_cache, ROOT_COMMENT_USER_CACHE_MARKER, optimize_root_comment_user_cache, REMOVE_AVATAR_PROPERTY_CACHE_MARKER, REMOVE_AVATAR_HELPER_NEW, optimize_remove_avatar_property_cache, COMMENT_DECORATION_SINGLE_READ_MARKER, ROOT_COMMENT_DECORATION_SINGLE_READ_MARKER, REPLY_DECORATION_SINGLE_READ_MARKER, ROOT_COMMENT_BUBBLE_SINGLE_READ_MARKER, optimize_comment_decoration_single_read, COMMENT_ARRAY_REFERENCE_CACHE_MARKER, optimize_comment_array_reference_cache, FOLLOWING_TIMELINE_DATA_CACHE_MARKER, optimize_following_timeline_data_cache, HOT_TIMELINE_DATA_CACHE_MARKER, optimize_hot_timeline_data_cache, FLOWLIST_ASYN_REFERENCE_CACHE_MARKER, optimize_flowlist_asyn_nested_reference_cache, SEARCH_TIMELINE_REFERENCE_CACHE_MARKER, optimize_search_timeline_nested_reference_cache, PROFILE_TIMELINE_PROPERTY_CACHE_MARKER, optimize_profile_timeline_property_cache, IS_AD_PROPERTY_CACHE_MARKER, optimize_is_ad_property_cache, REMOVE_FEED_AD_CACHE_MARKER, optimize_shared_feed_cleanup_cache, VOTE_INFO_NESTED_REFERENCE_CACHE_MARKER, optimize_vote_info_nested_reference_cache, CARDLIST_ARRAY_CACHE_MARKER, optimize_cardlist_array_reference_length_cache, CARDLIST_MBLOG_REFERENCE_CACHE_MARKER, optimize_cardlist_mblog_reference_cache, PAGE_ROUTE_ARRAY_CACHE_MARKER, optimize_page_route_array_reference_cache, STATUS_EXTEND_MENU_COMPACTION_MARKER, optimize_status_extend_menu_compaction
 
 ROOT = Path(__file__).resolve().parent
 SCRIPT = ROOT.parent / "scripts/weibo/weibo-rstore.js"
@@ -58,7 +58,8 @@ class RStoreWeiboOptimizerTests(unittest.TestCase):
         self.assertNotRegex(source, r"for \(let __loonRead\d+ = 0, __loonLength\d+")
         self.assertNotRegex(source, r"\[[^\]\n]+\]\??\.includes\(")
         remaining = re.findall(r"\b(new[A-Za-z0-9_]*)\s*=\s*\[\s*\]", source)
-        self.assertEqual(sorted(remaining), ["newActions"])
+        self.assertEqual(sorted(remaining), [])
+        self.assertEqual(source.count(STATUS_EXTEND_MENU_COMPACTION_MARKER), 1)
         self.assertIn(VOTE_INFO_NESTED_REFERENCE_CACHE_MARKER, source)
         self.assertIn("const pageInfo = hasCachedPageInfo ? cachedPageInfo : item?.page_info;", source)
         self.assertIn("const mediaInfo = pageInfo?.media_info;", source)
@@ -70,6 +71,107 @@ class RStoreWeiboOptimizerTests(unittest.TestCase):
         self.assertNotIn("obj.elements = obj.elements.filter(", source)
         self.assertNotIn("obj.user_list = obj.user_list.filter(", source)
         self.assertNotIn("obj.channelInfo.channel_list = obj.channelInfo.channel_list.filter(", source)
+
+    def test_status_extend_menu_compaction_is_idempotent_and_fails_closed(self):
+        source = SCRIPT.read_text(encoding="utf-8")
+        self.assertEqual(source.count(STATUS_EXTEND_MENU_COMPACTION_MARKER), 1)
+        self.assertEqual(optimize_status_extend_menu_compaction(source), source)
+        for token in (
+            "delete obj.bubble_guide_data;",
+            "delete obj.source_tag_struct;",
+            "const customActions = obj?.custom_action_list;",
+            "const customActionsLength = customActions?.length || 0;",
+            "const action = customActions[actionRead];",
+            "priorityActions.push(action);",
+            "customActions[actionWrite++] = action;",
+            "customActions.length = actionWrite;",
+            "priorityActions[priorityLength - priorityIndex - 1]",
+        ):
+            self.assertIn(token, source)
+        self.assertNotIn("item.forEach((i) => {", source)
+        self.assertNotIn("let newActions = [];", source)
+        self.assertNotIn("obj.custom_action_list = newActions;", source)
+        damaged = source.replace("customActions.length = actionWrite;", "customActions.length = 0;", 1)
+        with self.assertRaisesRegex(ValueError, "menu-compaction structure drift"):
+            optimize_status_extend_menu_compaction(damaged)
+
+    @unittest.skipUnless(NODE, "Node.js is required for Weibo runtime regression tests")
+    def test_status_extend_deletions_and_menu_order_are_preserved_in_place(self):
+        runner = r"""
+const fs = require("fs");
+const vm = require("vm");
+const source = fs.readFileSync(process.argv[1], "utf8");
+const payload = JSON.parse(fs.readFileSync(0, "utf8"));
+const startText = '  } else if (url.includes("/2/statuses/extend")) {';
+const endText = '  } else if (url.includes("/2/statuses/show")) {';
+const start = source.indexOf(startText);
+const end = source.indexOf(endText, start);
+if (start < 0 || end < 0) throw new Error("cannot extract /2/statuses/extend route");
+const route = source.slice(start + startText.length, end);
+const originalActions = payload.body.custom_action_list;
+const expected = [];
+for (const action of originalActions) {
+  const type = action.type;
+  const add = payload.config[type];
+  if (type === "mblog_menus_copy_url") expected.unshift(action);
+  else if (add) expected.push(action);
+}
+const context = {
+  obj: payload.body,
+  modified: true,
+  itemMenusConfig: payload.config
+};
+vm.runInNewContext("if (true) {\n" + route + "\n}", context, { timeout: 5000 });
+const removedKeys = payload.keys.filter(key => Object.prototype.hasOwnProperty.call(context.obj, key));
+process.stdout.write(JSON.stringify({
+  body: context.obj,
+  expected,
+  sameArray: context.obj.custom_action_list === originalActions,
+  removedKeys,
+  modified: context.modified
+}));
+"""
+        keys = [
+            "bubble_guide_data", "button_extra_info", "display_info", "extend_info",
+            "floating_button", "follow_data", "head_cards", "highlight",
+            "interaction_extra_info", "page_alerts", "reward_info", "source_tag_struct",
+        ]
+        config = {
+            "mblog_menus_copy_url": True,
+            "mblog_menus_follow": True,
+            "mblog_menus_delete": True,
+        }
+        body = {key: True for key in keys}
+        body.update({
+            "trend": {"titles": {"title": "专区"}},
+            "custom_action_list": [
+                {"type": "mblog_menus_copy_url", "id": "copy-first"},
+                {"type": "mblog_menus_follow", "id": "follow"},
+                {"type": "unknown", "id": "drop"},
+                {"type": "mblog_menus_copy_url", "id": "copy-second"},
+                {"type": "mblog_menus_delete", "id": "delete"},
+            ],
+            "has_common_struct": True,
+            "enable_comment_guide": True,
+        })
+        completed = subprocess.run(
+            [NODE, "-e", runner, str(SCRIPT)],
+            input=json.dumps({"body": body, "keys": keys, "config": config}),
+            capture_output=True, text=True, check=False, timeout=10
+        )
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        result = json.loads(completed.stdout)
+        self.assertEqual(result["body"]["custom_action_list"], result["expected"])
+        self.assertEqual(
+            [item["id"] for item in result["body"]["custom_action_list"]],
+            ["copy-second", "copy-first", "follow", "delete"],
+        )
+        self.assertTrue(result["sameArray"])
+        self.assertEqual(result["removedKeys"], [])
+        self.assertNotIn("trend", result["body"])
+        self.assertFalse(result["body"]["has_common_struct"])
+        self.assertFalse(result["body"]["enable_comment_guide"])
+        self.assertTrue(result["modified"])
 
     def test_hot_loop_membership_uses_scalar_comparisons(self):
         source = SCRIPT.read_text(encoding="utf-8")

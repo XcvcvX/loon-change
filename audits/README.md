@@ -128,6 +128,7 @@
 - [phase11 batch35 Xiaohongshu v4 imagefeed single traversal](phase11-batch35-xiaohongshu-v4-imagefeed-single-traversal.md)
 - [phase11 batch36 Xiaohongshu v4 comment single traversal](phase11-batch36-xiaohongshu-v4-comment-single-traversal.md)
 - [phase11 batch37 Xiaohongshu v4 compact comment video-info cache](phase11-batch37-xiaohongshu-v4-compact-comment-video-info-cache.md)
+- [phase11 batch38 Weibo status-extend in-place menu compaction](phase11-batch38-weibo-status-extend-inplace-menu-compaction.md)
 
 ## 其他专项审计
 
