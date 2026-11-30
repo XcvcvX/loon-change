@@ -2,6 +2,7 @@
 # -*- coding: utf-8 -*-
 """Build the active R-Store Weibo response script with allocation-free array compaction."""
 import argparse
+import json
 import re
 from pathlib import Path
 
@@ -12,7 +13,7 @@ LAZY_MARKER = "// loon-change: Weibo feed and comment lazy serialization v1"
 LEGACY_GUARD_DECLARATION = "let modified = !url.includes(\"/2/cardlist\") && !url.includes(\"/2/comments/build_comments\");"
 ROUTE_PREFLIGHT_MARKER = "// loon-change: Weibo pre-parse route guard v1"
 ROUTE_PATHS = ["/interface/sdk/sdkad.php","/2/cardlist","/2/checkin/show","/2/client/publisher_list","/2/comments/build_comments","/2/container/asyn","/2/direct_messages/user_list","/2/flowlist","/2/flowpage","/2/groups/allgroups/v2","/2/messageflow/notice","/2/page","/2/profile/container_timeline","/2/profile/dealatt","/2/friendships/","/2/profile/me","/2/profile/statuses/tab","/2/profile/userinfo","/2/push/active","/2/search/","/2/searchall","/2/statuses/container_timeline_hot","/2/statuses/unread_hot_timeline","/2/statuses/container_timeline?","/2/statuses/container_timeline_unread","/2/statuses/container_timeline_topic","/2/statuses/extend","/2/statuses/show","/2/video/tiny_stream_video_list","/2/!/huati/discovery_home_bottom_channels","/aj/appicon/list","/v1/ad/preload","/v2/ad/preload","/wbapplua/wbpullad.lua","/preload/get_ad"]
-GUARD_DECLARATION = ROUTE_PREFLIGHT_MARKER + "\nconst shouldProcess = " + " || ".join("url.includes(" + repr(path) + ")" for path in ROUTE_PATHS) + ";\nlet modified = shouldProcess && !url.includes(\"/2/cardlist\") && !url.includes(\"/2/comments/build_comments\");"
+GUARD_DECLARATION = ROUTE_PREFLIGHT_MARKER + "\nconst shouldProcess = " + " || ".join("url.includes(" + json.dumps(path) + ")" for path in ROUTE_PATHS) + ";\nlet modified = shouldProcess && !url.includes(\"/2/cardlist\") && !url.includes(\"/2/comments/build_comments\");"
 EXPECTED = 32
 
 LEGACY_HELPER = """function compactInPlace(items, keep) {
@@ -379,7 +380,7 @@ def optimize_preparse_route_guard(source):
     if source.count(ROUTE_PREFLIGHT_MARKER) != 1 or source.count('const shouldProcess = ') != 1:
         raise ValueError('Weibo route-preflight marker/declaration drift')
     for path in ROUTE_PATHS:
-        if 'url.includes(' + repr(path) + ')' not in source:
+        if 'url.includes(' + json.dumps(path) + ')' not in source:
             raise ValueError('Weibo route-preflight inventory drift: ' + path)
     old_parse = '  let obj = JSON.parse(body);'
     new_parse = '  let obj = shouldProcess ? JSON.parse(body) : null;'
