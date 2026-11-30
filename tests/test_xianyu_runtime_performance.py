@@ -29,6 +29,15 @@ class GoofishAllocationOptimizerTests(unittest.TestCase):
         self.assertIn('} else if (child !== null && typeof child === "object") {', source)
         self.assertIn("stack.push(child);", source)
 
+    def test_cached_route_dispatch_classifies_each_endpoint_once(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        self.assertIn("// loon-change: Goofish cached route dispatch v1", source)
+        self.assertEqual(source.count("url.includes("), 9)  # splash fast path + eight-route classifier
+        self.assertNotIn("const isSupportedPath =", source)
+        for route in ("nextfresh", "localHome", "whaleModule", "userAdapter",
+                      "circleList", "nearbyDetail", "search", "flowSection"):
+            self.assertIn('if (route === "%s")' % route, source)
+
     def test_unreviewed_source_drift_fails_closed(self):
         source = SOURCE.read_text(encoding="utf-8").replace(
             "const isSupportedPath =", "const supportedPaths = [", 1
@@ -46,7 +55,7 @@ const source = fs.readFileSync(process.argv[1], "utf8");
 const payload = JSON.parse(fs.readFileSync(0, "utf8"));
 const nativeJSON = JSON;
 const nativeKeys = Object.keys.bind(Object);
-let doneResult, parseCalls = 0, stringifyCalls = 0, objectKeysCalls = 0;
+let doneResult, parseCalls = 0, stringifyCalls = 0, objectKeysCalls = 0;\nlet urlIncludesCalls = 0;
 let traversalPushCalls = 0, primitiveTraversalPushCalls = 0;
 const trackedJSON = {
   parse(value) { parseCalls++; return nativeJSON.parse(value); },
@@ -62,7 +71,7 @@ const context = {
   $response: {body: nativeJSON.stringify(payload.body)},
   $done(value) { doneResult = value; },
   console: {log() {}},
-  __traversalPushCalls: 0,
+  __urlIncludesCalls: 0,\n  __traversalPushCalls: 0,
   __primitiveTraversalPushCalls: 0
 };
 vm.createContext(context);
@@ -172,6 +181,15 @@ process.stdout.write(nativeJSON.stringify({
             ]}},
         )
         self.assertEqual([x["data"]["id"] for x in search["body"]["data"]["resultList"]], ["keep"])
+
+    def test_supported_route_is_classified_once_before_dispatch(self):
+        result = self.run_script(
+            "https://acs.m.goofish.com/gw/mtop.taobao.idle.local.flow.plat.section/1.0/",
+            {"data": {"data": {"components": [{"key": "keep"}]}}},
+        )
+        self.assertEqual(result["parseCalls"], 1)
+        self.assertLessEqual(result["urlIncludesCalls"], 9)
+        self.assertEqual(result["stringifyCalls"], 0)
 
     def test_unsupported_route_exits_without_parse_or_stringify(self):
         result = self.run_script(
