@@ -570,8 +570,12 @@ VIDEO_FEED_HOTPATH_MARKER = "// loon-change: Xiaohongshu V3/V4 video-feed hot-pa
 
 def optimize_videofeed_hotpath_references(source):
     """Cache V3/V4 video-feed arrays, per-item nested references, and H.265 stream fields."""
-    start = '} else if (url.includes("/note/videofeed")) {'
-    end = '// 视频保存请求\n} else if (url.includes("/note/video/save")) {'
+    if CACHED_ROUTE_DISPATCH_MARKER in source:
+        start = "} else if (isVideoFeedRoute) {"
+        end = "} else if (isVideoSaveRoute) {"
+    else:
+        start = '} else if (url.includes("/note/videofeed")) {'
+        end = '// 视频保存请求\n} else if (url.includes("/note/video/save")) {'
     if source.count(start) != 1 or source.count(end) != 1:
         raise ValueError("Xiaohongshu video-feed route boundary drift")
     left = source.index(start)
