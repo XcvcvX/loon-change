@@ -1431,37 +1431,49 @@ if (url.includes("/interface/sdk/sdkad.php")) {
         delete obj.trend;
       }
     }
-    const item = [
-      "bubble_guide_data", // 评论区弹窗
-      "button_extra_info", // 推荐评论
-      "display_info", // 二楼
-      "extend_info", // 拓展卡片
-      "floating_button", // 悬浮购物车按钮
-      "follow_data", // 关注提醒
-      "head_cards", // 超话投票
-      "highlight", // 二楼
-      "interaction_extra_info", // ai评论
-      "page_alerts", // 超话新帖 新用户通知
-      "reward_info", // 公益赞赏
-      "source_tag_struct" // 二楼
-    ];
+    // loon-change: Weibo status-extend in-place menu compaction v1
     if (obj) {
-      item.forEach((i) => {
-        delete obj[i];
-      });
+      delete obj.bubble_guide_data;
+      delete obj.button_extra_info;
+      delete obj.display_info;
+      delete obj.extend_info;
+      delete obj.floating_button;
+      delete obj.follow_data;
+      delete obj.head_cards;
+      delete obj.highlight;
+      delete obj.interaction_extra_info;
+      delete obj.page_alerts;
+      delete obj.reward_info;
+      delete obj.source_tag_struct;
     }
-    if (obj?.custom_action_list?.length > 0) {
-      let newActions = [];
-      for (let item of obj.custom_action_list) {
-        let type = item.type;
-        let add = itemMenusConfig[type];
+    const customActions = obj?.custom_action_list;
+    const customActionsLength = customActions?.length || 0;
+    if (customActionsLength > 0) {
+      let priorityActions;
+      let actionWrite = 0;
+      for (let actionRead = 0; actionRead < customActionsLength; actionRead++) {
+        const action = customActions[actionRead];
+        const type = action.type;
+        const add = itemMenusConfig[type];
         if (type === "mblog_menus_copy_url") {
-          newActions.unshift(item);
+          if (!priorityActions) priorityActions = [];
+          priorityActions.push(action);
         } else if (add) {
-          newActions.push(item);
+          customActions[actionWrite++] = action;
         }
       }
-      obj.custom_action_list = newActions;
+      customActions.length = actionWrite;
+      const priorityLength = priorityActions?.length || 0;
+      if (priorityLength > 0) {
+        const combinedLength = actionWrite + priorityLength;
+        for (let actionRead = actionWrite - 1; actionRead >= 0; actionRead--) {
+          customActions[actionRead + priorityLength] = customActions[actionRead];
+        }
+        for (let priorityIndex = 0; priorityIndex < priorityLength; priorityIndex++) {
+          customActions[priorityIndex] = priorityActions[priorityLength - priorityIndex - 1];
+        }
+        customActions.length = combinedLength;
+      }
     }
     // 商品橱窗
     if (obj?.has_common_struct) {
