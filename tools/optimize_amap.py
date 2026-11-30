@@ -1044,6 +1044,7 @@ def optimize_source(source, commit="unknown"):
     source = optimize_hotword(source)
     source = optimize_before_navi_tips(source)
     source = instrument_mutations(source)
+    source = optimize_cached_route_dispatch(source)
     return MARKER + commit + "\n" + source
 
 def rewrite_plugin(plugin):
