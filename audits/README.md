@@ -124,6 +124,7 @@
 - [phase11 batch28 Xiaohongshu v4 video-feed length snapshot](phase11-batch28-xiaohongshu-v4-video-feed-length-snapshot.md)
 
 - [phase11 batch31 SMZDM callback-free fused array compaction](phase11-batch31-smzdm-callback-free-fused-compaction.md)
+- [phase11 batch32 Soul coreCards nested cleanup single pass](phase11-batch32-soul-corecards-single-pass.md)
 
 ## 其他专项审计
 
