@@ -668,7 +668,7 @@ if (url.includes("/aos/perception/publicTravel/beforeNavi")) {
   // 我的页面
   // loon-change: Amap nodefaasv3 profile card-list reference cache v1
   const profileCards = obj?.data?.cardList;
-  if (Array.isArray(profileCards)) {
+  if (profileCards != null) {
     compactInPlace(profileCards, "myOrder");
   }
   if (obj?.data?.wallet) {
