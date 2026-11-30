@@ -966,9 +966,10 @@ def restore_cached_route_dispatch(source):
     pairs = re.findall(r'''const (isAmapRoute\d+) = url\.includes\((['"])(.*?)\2\);''', block)
     if len(pairs) < 20:
         raise ValueError("Amap cached route declaration inventory drift")
+    source = source[:start] + source[guard:]
     for name, quote, path in pairs:
         source = re.sub(r"\b" + re.escape(name) + r"\b", 'url.includes("' + path + '")', source)
-    return source[:start] + source[guard:]
+    return source
 
 def optimize_cached_route_dispatch(source):
     guard = GUARD_MARKER
