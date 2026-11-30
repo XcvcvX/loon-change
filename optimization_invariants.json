@@ -523,7 +523,19 @@
       "path": "scripts/rrtv/rrtv.js",
       "required": [
         "// loon-change: RRTV lightweight runtime and response fast paths v1;",
-        "function compactInPlace("
+        "function compactInPlace(",
+        "// loon-change: RRTV homepage callback-free section compaction v1",
+        "function compactRrtvHomeSections(sections)",
+        "const sectionType = section.sectionType;",
+        "const adList = obj.data.adList;",
+        "const adListLength = adList.length;",
+        "// loon-change: RRTV ad-list in-place clearing v1",
+        "if (Array.isArray(adList)) adList.length = 0;",
+        "else obj.data.adList = [];"
+      ],
+      "forbidden": [
+        "function compactInPlace(items, keep)",
+        "compactInPlace(obj.data.sections, section =>"
       ]
     },
     {
