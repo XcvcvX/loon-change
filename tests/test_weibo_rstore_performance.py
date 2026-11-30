@@ -5,7 +5,7 @@ import subprocess
 import unittest
 from pathlib import Path
 
-from optimize_weibo_rstore import LOCAL, REMOTE, MARKER, LAZY_MARKER, GUARD_DECLARATION, HELPER, LEGACY_HELPER, optimize_source, HOT_LOOP_SUBSTRING_MARKER, optimize_hot_loop_substring_checks, rewrite_plugin, optimize_page_filter_cached_itemid, TOPIC_GROUP_MARKER, optimize_topic_group_in_place, COMMENT_DATA_CACHE_MARKER, COMMENT_DATA_CACHE_OLD, COMMENT_DATA_CACHE_NEW, optimize_comment_data_reference_cache, REMOVE_AVATAR_USER_CACHE_MARKER, COMMENT_USER_CACHE_MARKER, COMMENT_USER_CACHE_OLD, COMMENT_USER_CACHE_NEW, optimize_comment_user_reference_cache, TOPIC_GROUP_NESTED_DATA_MARKER, optimize_topic_group_nested_data_cache, ROOT_COMMENT_USER_CACHE_MARKER, optimize_root_comment_user_cache, REMOVE_AVATAR_PROPERTY_CACHE_MARKER, REMOVE_AVATAR_HELPER_NEW, optimize_remove_avatar_property_cache, COMMENT_DECORATION_SINGLE_READ_MARKER, ROOT_COMMENT_DECORATION_SINGLE_READ_MARKER, REPLY_DECORATION_SINGLE_READ_MARKER, ROOT_COMMENT_BUBBLE_SINGLE_READ_MARKER, optimize_comment_decoration_single_read, COMMENT_ARRAY_REFERENCE_CACHE_MARKER, optimize_comment_array_reference_cache, FOLLOWING_TIMELINE_DATA_CACHE_MARKER, optimize_following_timeline_data_cache, HOT_TIMELINE_DATA_CACHE_MARKER, optimize_hot_timeline_data_cache, FLOWLIST_ASYN_REFERENCE_CACHE_MARKER, optimize_flowlist_asyn_nested_reference_cache, SEARCH_TIMELINE_REFERENCE_CACHE_MARKER, optimize_search_timeline_nested_reference_cache, PROFILE_TIMELINE_PROPERTY_CACHE_MARKER, optimize_profile_timeline_property_cache, IS_AD_PROPERTY_CACHE_MARKER, optimize_is_ad_property_cache, REMOVE_FEED_AD_CACHE_MARKER, optimize_shared_feed_cleanup_cache, VOTE_INFO_NESTED_REFERENCE_CACHE_MARKER, optimize_vote_info_nested_reference_cache, CARDLIST_ARRAY_CACHE_MARKER, optimize_cardlist_array_reference_length_cache, CARDLIST_MBLOG_REFERENCE_CACHE_MARKER, optimize_cardlist_mblog_reference_cache, PAGE_ROUTE_ARRAY_CACHE_MARKER, optimize_page_route_array_reference_cache, STATUS_EXTEND_MENU_COMPACTION_MARKER, optimize_status_extend_menu_compaction
+from optimize_weibo_rstore import LOCAL, REMOTE, MARKER, LAZY_MARKER, GUARD_DECLARATION, HELPER, LEGACY_HELPER, optimize_source, HOT_LOOP_SUBSTRING_MARKER, optimize_hot_loop_substring_checks, rewrite_plugin, optimize_page_filter_cached_itemid, TOPIC_GROUP_MARKER, optimize_topic_group_in_place, COMMENT_DATA_CACHE_MARKER, COMMENT_DATA_CACHE_OLD, COMMENT_DATA_CACHE_NEW, optimize_comment_data_reference_cache, REMOVE_AVATAR_USER_CACHE_MARKER, COMMENT_USER_CACHE_MARKER, COMMENT_USER_CACHE_OLD, COMMENT_USER_CACHE_NEW, optimize_comment_user_reference_cache, TOPIC_GROUP_NESTED_DATA_MARKER, optimize_topic_group_nested_data_cache, ROOT_COMMENT_USER_CACHE_MARKER, optimize_root_comment_user_cache, REMOVE_AVATAR_PROPERTY_CACHE_MARKER, REMOVE_AVATAR_HELPER_NEW, optimize_remove_avatar_property_cache, COMMENT_DECORATION_SINGLE_READ_MARKER, ROOT_COMMENT_DECORATION_SINGLE_READ_MARKER, REPLY_DECORATION_SINGLE_READ_MARKER, ROOT_COMMENT_BUBBLE_SINGLE_READ_MARKER, optimize_comment_decoration_single_read, COMMENT_ARRAY_REFERENCE_CACHE_MARKER, optimize_comment_array_reference_cache, FOLLOWING_TIMELINE_DATA_CACHE_MARKER, optimize_following_timeline_data_cache, HOT_TIMELINE_DATA_CACHE_MARKER, optimize_hot_timeline_data_cache, FLOWLIST_ASYN_REFERENCE_CACHE_MARKER, optimize_flowlist_asyn_nested_reference_cache, SEARCH_TIMELINE_REFERENCE_CACHE_MARKER, optimize_search_timeline_nested_reference_cache, PROFILE_TIMELINE_PROPERTY_CACHE_MARKER, optimize_profile_timeline_property_cache, IS_AD_PROPERTY_CACHE_MARKER, optimize_is_ad_property_cache, REMOVE_FEED_AD_CACHE_MARKER, optimize_shared_feed_cleanup_cache, VOTE_INFO_NESTED_REFERENCE_CACHE_MARKER, optimize_vote_info_nested_reference_cache, CARDLIST_ARRAY_CACHE_MARKER, optimize_cardlist_array_reference_length_cache, CARDLIST_MBLOG_REFERENCE_CACHE_MARKER, optimize_cardlist_mblog_reference_cache, PAGE_ROUTE_ARRAY_CACHE_MARKER, optimize_page_route_array_reference_cache, STATUS_EXTEND_MENU_COMPACTION_MARKER, optimize_status_extend_menu_compaction, CACHED_ROUTE_DISPATCH_MARKER, optimize_cached_route_dispatch
 
 ROOT = Path(__file__).resolve().parent
 SCRIPT = ROOT.parent / "scripts/weibo/weibo-rstore.js"
@@ -1975,6 +1975,38 @@ process.stdout.write(nativeStringify({doneResult,counts}));
         self.assertEqual(len(output["datas"]), 1)
         self.assertEqual(output["datas"][0]["data"]["text"], "保留")
 
+
+
+class WeiboCachedRouteDispatchTests(unittest.TestCase):
+    def test_cached_route_dispatch_is_idempotent_and_fails_closed(self):
+        source = SCRIPT.read_text(encoding="utf-8")
+        self.assertIn(CACHED_ROUTE_DISPATCH_MARKER, source)
+        self.assertEqual(optimize_cached_route_dispatch(source), source)
+        dispatch = source[source.index("let obj = JSON.parse(body);"):source.index("$done(modified ? {body: JSON.stringify(obj)} : {});")]
+        self.assertNotIn("url.includes(", dispatch)
+        self.assertIn('const shouldProcess = route !== "";', source)
+        damaged = source.replace('route === "cardlist"', 'route === "broken"', 1)
+        with self.assertRaisesRegex(ValueError, "dispatch drift"):
+            optimize_cached_route_dispatch(damaged)
+
+    @unittest.skipUnless(NODE, "Node.js is required for Weibo cached-route runtime tests")
+    def test_dispatch_does_not_rescan_url_after_route_classification(self):
+        runner = r"""
+const fs=require("fs"),vm=require("vm"),source=fs.readFileSync(process.argv[1],"utf8");
+const nativeParse=JSON.parse.bind(JSON),nativeStringify=JSON.stringify.bind(JSON);
+let includes=0,parse=0,stringify=0,doneResult;
+const url={toString(){return "https://api.weibo.cn/2/cardlist";},includes(value){includes++;return String.prototype.includes.call(this.toString(),value);}};
+const trackedJSON={parse(v){parse++;return nativeParse(v);},stringify(v){stringify++;return nativeStringify(v);}};
+vm.runInNewContext(source,{JSON:trackedJSON,$request:{url},$response:{body:nativeStringify({cards:[]})},$done(v){doneResult=v;},console:{log(){},warn(){},error(){}}},{timeout:5000});
+process.stdout.write(nativeStringify({includes,parse,stringify,doneResult}));
+"""
+        completed = subprocess.run([NODE, "-e", runner, str(SCRIPT)], capture_output=True, text=True, check=False, timeout=10)
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        result = json.loads(completed.stdout)
+        self.assertEqual(result["includes"], 3)
+        self.assertEqual(result["parse"], 1)
+        self.assertEqual(result["stringify"], 0)
+        self.assertEqual(result["doneResult"], {})
 
 if __name__ == "__main__":
     unittest.main()
