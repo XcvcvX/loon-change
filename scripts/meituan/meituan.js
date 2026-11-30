@@ -184,14 +184,21 @@
     const clearHolder = holder => {
       if (!isObj(holder)) return;
       const resourcesMap = holder.resourcesMap;
-      if (isObj(resourcesMap) && Array.isArray(resourcesMap[key]) && resourcesMap[key].length) {
-        resourcesMap[key].length = 0;
-        changed = true;
+      if (isObj(resourcesMap)) {
+        // loon-change: Meituan area array property single-read cache v1
+        const mappedArea = resourcesMap[key];
+        if (Array.isArray(mappedArea) && mappedArea.length) {
+          mappedArea.length = 0;
+          changed = true;
+        }
       }
       const resource = holder.resource;
-      if (isObj(resource) && Array.isArray(resource[key]) && resource[key].length) {
-        resource[key].length = 0;
-        changed = true;
+      if (isObj(resource)) {
+        const directArea = resource[key];
+        if (Array.isArray(directArea) && directArea.length) {
+          directArea.length = 0;
+          changed = true;
+        }
       }
     };
     clearHolder(root);
