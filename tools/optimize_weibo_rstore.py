@@ -985,12 +985,29 @@ def optimize_cardlist_mblog_reference_cache(source):
         raise ValueError("Weibo cardlist mblog-cache postcondition failed")
     return source[:left] + block + source[right:]
 
+PRE_PARSE_ROUTE_GUARD_MARKER = "// loon-change: Weibo pre-parse supported-route guard v1"
+PRE_PARSE_ROUTE_GUARD = """// loon-change: Weibo pre-parse supported-route guard v1
+const shouldProcess = url.includes("/2/cardlist") || url.includes("/2/comments/build_comments") || url.includes("/interface/sdk/sdkad.php") || url.includes("/2/checkin/show") || url.includes("/2/client/publisher_list") || url.includes("/2/container/asyn") || url.includes("/2/direct_messages/user_list") || url.includes("/2/flowlist") || url.includes("/2/flowpage") || url.includes("/2/groups/allgroups/v2") || url.includes("/2/messageflow/notice") || url.includes("/2/page") || url.includes("/2/profile/container_timeline") || url.includes("/2/profile/dealatt") || url.includes("/2/friendships/") || url.includes("/2/profile/me") || url.includes("/2/profile/statuses/tab") || url.includes("/2/profile/userinfo") || url.includes("/2/push/active") || url.includes("/2/search/") || url.includes("container_timeline") || url.includes("finder") || url.includes("/2/searchall") || url.includes("/2/statuses/container_timeline_hot") || url.includes("/2/statuses/unread_hot_timeline") || url.includes("/2/statuses/container_timeline?") || url.includes("/2/statuses/container_timeline_unread") || url.includes("/2/statuses/container_timeline_topic") || url.includes("/2/statuses/extend") || url.includes("/2/statuses/show") || url.includes("/2/video/tiny_stream_video_list") || url.includes("/2/!/huati/discovery_home_bottom_channels") || url.includes("/aj/appicon/list") || url.includes("/v1/ad/preload") || url.includes("/v2/ad/preload") || url.includes("/wbapplua/wbpullad.lua") || url.includes("/preload/get_ad");
+if (!shouldProcess) $done({});"""
+
+
+def optimize_preparse_route_guard(source):
+    if PRE_PARSE_ROUTE_GUARD_MARKER in source:
+        if source.count(PRE_PARSE_ROUTE_GUARD_MARKER) != 1 or source.count(PRE_PARSE_ROUTE_GUARD) != 1:
+            raise ValueError("Weibo pre-parse route-guard marker/structure drift")
+        return source
+    anchor = "let body = $response.body;\\n"
+    if source.count(anchor) != 1:
+        raise ValueError("Weibo pre-parse route-guard insertion anchor drift")
+    return source.replace(anchor, anchor + "\\n" + PRE_PARSE_ROUTE_GUARD + "\\n", 1)
+
+
 def optimize_source(source, commit="unknown"):
     if MARKER in source:
         if "__loonSource32" not in source or not any(signature in source for signature in ("compactWeiboInPlace(items, mode)", "compactWeiboInPlace(items, mode, knownLength")):
             raise ValueError("marked Weibo script is incomplete")
         optimized = optimize_comment_status_page_info_cache(optimize_vote_info_nested_reference_cache(optimize_shared_feed_cleanup_cache(optimize_is_ad_property_cache(optimize_profile_timeline_property_cache(optimize_search_timeline_nested_reference_cache(optimize_flowlist_asyn_nested_reference_cache(optimize_hot_timeline_data_cache(optimize_following_timeline_data_cache(optimize_comment_array_reference_cache(optimize_profile_timeline_data_cache(optimize_comment_decoration_single_read(optimize_remove_avatar_property_cache(optimize_comment_user_reference_cache(optimize_comment_data_reference_cache(optimize_root_comment_user_cache(optimize_topic_group_nested_data_cache(optimize_topic_group_in_place(optimize_page_filter_cached_itemid(optimize_scalar_membership(add_lazy_serialization_guard(source))))))))))))))))) ))))
-        return optimize_status_extend_menu_compaction(optimize_cardlist_mblog_reference_cache(optimize_page_route_array_reference_cache(optimize_cardlist_array_reference_length_cache(optimize_callback_free_compaction(optimize_profile_statuses_tab_array_cache(optimize_profile_me_array_cache(optimize_reply_comment_noop_compaction(optimize_comment_array_length_cache(optimized)))))))))
+        return optimize_preparse_route_guard(optimize_status_extend_menu_compaction(optimize_cardlist_mblog_reference_cache(optimize_page_route_array_reference_cache(optimize_cardlist_array_reference_length_cache(optimize_callback_free_compaction(optimize_profile_statuses_tab_array_cache(optimize_profile_me_array_cache(optimize_reply_comment_noop_compaction(optimize_comment_array_length_cache(optimized))))))))))
     source = source.replace("const url = $request.url;", "const url = $request.url;\n" + GUARD_DECLARATION + "\n\n" + HELPER, 1)
     if source.count(HELPER) != 1:
         raise ValueError("Weibo helper insertion failed")
@@ -1003,7 +1020,7 @@ def optimize_source(source, commit="unknown"):
     if sorted(remaining) != ["newActions", "newII"]:
         raise ValueError("unexpected remaining Weibo temporary arrays: " + repr(remaining))
     optimized = optimize_comment_status_page_info_cache(optimize_vote_info_nested_reference_cache(optimize_shared_feed_cleanup_cache(optimize_is_ad_property_cache(optimize_profile_timeline_property_cache(optimize_search_timeline_nested_reference_cache(optimize_flowlist_asyn_nested_reference_cache(optimize_hot_timeline_data_cache(optimize_following_timeline_data_cache(optimize_comment_array_reference_cache(optimize_profile_timeline_data_cache(optimize_comment_decoration_single_read(optimize_remove_avatar_property_cache(optimize_comment_user_reference_cache(optimize_comment_data_reference_cache(optimize_root_comment_user_cache(optimize_topic_group_nested_data_cache(optimize_topic_group_in_place(optimize_page_filter_cached_itemid(optimize_scalar_membership(add_lazy_serialization_guard(MARKER + commit + "\n" + source))))))))))))))))) ))))
-    return optimize_status_extend_menu_compaction(optimize_cardlist_mblog_reference_cache(optimize_page_route_array_reference_cache(optimize_cardlist_array_reference_length_cache(optimize_callback_free_compaction(optimize_profile_statuses_tab_array_cache(optimize_profile_me_array_cache(optimize_reply_comment_noop_compaction(optimize_comment_array_length_cache(optimized)))))))))
+    return optimize_preparse_route_guard(optimize_status_extend_menu_compaction(optimize_cardlist_mblog_reference_cache(optimize_page_route_array_reference_cache(optimize_cardlist_array_reference_length_cache(optimize_callback_free_compaction(optimize_profile_statuses_tab_array_cache(optimize_profile_me_array_cache(optimize_reply_comment_noop_compaction(optimize_comment_array_length_cache(optimized))))))))))
 
 SCALAR_MEMBERSHIP_MARKER = "// loon-change: Weibo hot-loop scalar membership v1"
 SCALAR_MEMBERSHIP_REWRITES = [
