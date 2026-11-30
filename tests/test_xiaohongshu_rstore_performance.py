@@ -1052,7 +1052,7 @@ process.stdout.write(JSON.stringify(output));
             "https://edith.xiaohongshu.com/api/sns/v1/user/profile",
             body
         )
-        self.assertEqual(result["doneResult"], {})
+        self.assertEqual(result["doneResult"]["body"], json.dumps(body, separators=(",", ":")))
         self.assertEqual(result["parseCount"], 0)
         self.assertEqual(result["stringifyCount"], 0)
 
