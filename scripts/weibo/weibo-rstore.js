@@ -321,7 +321,8 @@ if (url.includes("/interface/sdk/sdkad.php")) {
         const itemId = item?.itemId;
         // 关注按钮
         removeAvatar(itemData);
-        if (/infeed_may_interest_in/.test(itemId)) {
+        // loon-change: Weibo hot-loop literal substring checks v1
+        if (itemId?.includes("infeed_may_interest_in")) {
           // 你可能感兴趣的超话
           continue;
         }
@@ -382,10 +383,10 @@ if (url.includes("/interface/sdk/sdkad.php")) {
       for (let __loonRead26 = 0; __loonRead26 < __loonLength26; __loonRead26++) {
         let tab = __loonSource26[__loonRead26];
         const flowId = tab?.flowId;
-        if (/_selfrecomm/.test(flowId)) {
+        if (flowId?.includes("_selfrecomm")) {
           // 关注页推荐tab
           continue;
-        } else if (/_chaohua/.test(flowId)) {
+        } else if (flowId?.includes("_chaohua")) {
           // 关注页超话tab
           continue;
         } else {
@@ -416,7 +417,7 @@ if (url.includes("/interface/sdk/sdkad.php")) {
             if (i?.data?.hasOwnProperty("promotion")) {
               // 热搜列表中的推广项目
               continue;
-            } else if (/_img_search_stick/.test(i?.data?.pic)) {
+            } else if (i?.data?.pic?.includes("_img_search_stick")) {
               // 手动置顶的微博热搜
               continue;
             } else {
@@ -659,7 +660,7 @@ if (url.includes("/interface/sdk/sdkad.php")) {
         if (item?.identifier === "recommend") {
           // 相关推荐
           continue;
-        } else if (/reward_/.test(item?.identifier)) {
+        } else if (item?.identifier?.includes("reward_")) {
           // 赞赏
           continue;
         } else {
@@ -820,7 +821,7 @@ if (url.includes("/interface/sdk/sdkad.php")) {
           } else if (item?.identifier === "urge") {
             // 催更
             continue;
-          } else if (/reward_/.test(item?.identifier)) {
+          } else if (item?.identifier?.includes("reward_")) {
             // 赞赏
             continue;
           } else {
