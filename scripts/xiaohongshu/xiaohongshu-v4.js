@@ -704,6 +704,12 @@ function replaceRedIdWithFmz200(obj, commentContext) {
     }
   }
 }
+/**
+ * 从流列表中选择最佳流（优先 H265，降级 H264）
+ * @param {Array} h265List - H265 流列表
+ * @param {Array} h264List - H264 流列表
+ * @returns {Object|null} - 选中的流对象或 null
+ */
 function selectBestStream(h265List, h264List) {
   // A full filter + sort only needs the maximum item. Scan once instead:
   // O(n) time, O(1) auxiliary memory, with the same resolution/bitrate order.
