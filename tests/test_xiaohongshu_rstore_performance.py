@@ -7,7 +7,7 @@ import unittest
 sys.setrecursionlimit(10000)
 from pathlib import Path
 
-from optimize_xiaohongshu_rstore import LOCAL, REMOTE, MARKER, optimize_source, rewrite_plugin, XIAOHONGSHU_V4_FUNCTION_ENTRY_MARKER, optimize_v4_function_entry_scan, VIDEO_FEED_HOTPATH_MARKER, optimize_videofeed_hotpath_references, VIDEO_SAVE_LOOKUP_MARKER, optimize_video_save_lookup, VIDEO_SAVE_LAZY_CACHE_LOAD_MARKER, optimize_video_save_lazy_cache_load, COMPACTION_MARKER, optimize_callback_free_compaction, IMAGE_ARRAY_CLASSIFICATION_MARKER, optimize_imagefeed_single_traversal
+from optimize_xiaohongshu_rstore import LOCAL, REMOTE, MARKER, optimize_source, rewrite_plugin, XIAOHONGSHU_V4_FUNCTION_ENTRY_MARKER, optimize_v4_function_entry_scan, VIDEO_FEED_HOTPATH_MARKER, optimize_videofeed_hotpath_references, VIDEO_SAVE_LOOKUP_MARKER, optimize_video_save_lookup, VIDEO_SAVE_LAZY_CACHE_LOAD_MARKER, optimize_video_save_lazy_cache_load, COMPACTION_MARKER, optimize_callback_free_compaction, IMAGE_ARRAY_CLASSIFICATION_MARKER, optimize_imagefeed_single_traversal, PRE_PARSE_ROUTE_GUARD_MARKER, apply_preparse_route_guard
 
 ROOT = Path(__file__).resolve().parent
 SCRIPT = ROOT / "scripts/xiaohongshu/xiaohongshu-rstore.js"
@@ -351,6 +351,7 @@ const context = {
   Map: CountedMap,
   JSON: {
     parseCount: 0,
+    stringifyCount: 0,
     parse(value) {
       this.parseCount++;
       let parsed = JSON.parse(value);
@@ -395,6 +396,7 @@ const context = {
       return parsed;
     },
     stringify(value) {
+      this.stringifyCount++;
       const previous = trackImageArrayReads;
       const previousVideoTracking = trackVideoSaveReads;
       trackImageArrayReads = false;
@@ -412,6 +414,7 @@ vm.runInNewContext(source, context, {timeout: 5000});
 process.stdout.write(JSON.stringify({
   doneResult,
   parseCount: context.JSON.parseCount,
+  stringifyCount: context.JSON.stringifyCount,
   imageArrayReads,
   imageArrayLengthReads,
   weakSetConstructCount,
@@ -1016,6 +1019,64 @@ process.stdout.write(JSON.stringify(output));
                 result = self.run_script(url, {}, store={}, raw_body=raw_body)
                 self.assertEqual(result["parseCount"], 0)
                 self.assertEqual(result["doneResult"]["body"], raw_body)
+
+
+    def test_preparse_supported_route_guard_is_marked_idempotent_and_fails_closed(self):
+        source = SCRIPT.read_text(encoding="utf-8")
+        self.assertIn(PRE_PARSE_ROUTE_GUARD_MARKER, source)
+        self.assertEqual(apply_preparse_route_guard(source), source)
+        self.assertEqual(optimize_source(source), source)
+        guard = source.index("const shouldProcess = isImageFeedRoute ||")
+        cache_read = source.index('const livePhotoSaveCache = isLivePhotoSaveRoute ?')
+        parse = source.index("let obj = JSON.parse(rsp_body);")
+        self.assertLess(guard, cache_read)
+        self.assertLess(cache_read, parse)
+        for route in (
+            "/note/imagefeed", "/note/feed", "/note/live_photo/save",
+            "/interaction/comment/video/download", "/search/banner_list",
+            "/search/hot_list", "/system_service/config", "/note/widgets",
+            "/user/followings/followfeed", "/note/videofeed", "/note/video/save",
+            "/followfeed", "/search/hint", "/search/trending",
+            "/recommend/user/follow_recommend", "/homefeed", "/search/notes",
+            "/note/comment",
+        ):
+            self.assertIn(route, source)
+        damaged = source.replace('url.includes("/search/banner_list")', 'url.includes("/search/banner_index")', 1)
+        with self.assertRaisesRegex(ValueError, "pre-parse route guard marker/structure drift"):
+            apply_preparse_route_guard(damaged)
+
+    @unittest.skipUnless(NODE, "Node.js required for route preflight operation-count tests")
+    def test_unrelated_response_skips_json_parse_and_serialization(self):
+        body = {"data": {"items": [{"id": index} for index in range(100)]}}
+        result = self.run_script(
+            "https://edith.xiaohongshu.com/api/sns/v1/user/profile",
+            body
+        )
+        self.assertEqual(result["doneResult"]["body"], json.dumps(body, separators=(",", ":")))
+        self.assertEqual(result["parseCount"], 0)
+        self.assertEqual(result["stringifyCount"], 0)
+
+    @unittest.skipUnless(NODE, "Node.js required for route preflight operation-count tests")
+    def test_supported_route_keeps_existing_rewrite_and_serialization(self):
+        result = self.run_script(
+            "https://edith.xiaohongshu.com/api/sns/v1/search/hot_list",
+            {"data": {"items": [{"word": "one"}, {"word": "two"}]}}
+        )
+        self.assertEqual(result["parseCount"], 1)
+        self.assertEqual(result["stringifyCount"], 1)
+        self.assertEqual(json.loads(result["doneResult"]["body"]), {"data": {"items": []}})
+
+    @unittest.skipUnless(NODE, "Node.js required for route preflight operation-count tests")
+    def test_live_photo_cache_miss_still_skips_response_parse(self):
+        raw_body = '{"code":0,"data":{"datas":[{"file_id":"x"}]}}'
+        result = self.run_script(
+            "https://edith.xiaohongshu.com/api/sns/v1/note/live_photo/save",
+            {}, store={}, raw_body=raw_body
+        )
+        self.assertEqual(result["parseCount"], 0)
+        self.assertEqual(result["stringifyCount"], 0)
+        self.assertEqual(result["doneResult"]["body"], raw_body)
+
 
 
 if __name__ == "__main__":

@@ -8,6 +8,7 @@ REMOTE = "https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/An
 LOCAL = "https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xiaohongshu/xiaohongshu-rstore.js"
 MARKER = "// loon-change: R-Store Xiaohongshu hot-path optimization v1; upstream zirawell/R-Store@"
 CACHE_MISS_FAST_EXIT_MARKER = "// loon-change: Xiaohongshu cache-miss response fast exit v1"
+PRE_PARSE_ROUTE_GUARD_MARKER = "// loon-change: R-Store Xiaohongshu pre-parse supported-route guard v1"
 COMMENT_TREE_MARKER = "// loon-change: Xiaohongshu parsed JSON tree traversal without visited WeakSet v1;"
 
 HELPERS = r'''
@@ -933,6 +934,73 @@ let obj = JSON.parse(rsp_body);'''
     return source
 
 
+def apply_preparse_route_guard(source):
+    if PRE_PARSE_ROUTE_GUARD_MARKER in source:
+        required = (
+            PRE_PARSE_ROUTE_GUARD_MARKER,
+            "const shouldProcess = isImageFeedRoute ||",
+            "const cacheMiss = !shouldProcess ||",
+            'url.includes("/interaction/comment/video/download")',
+            'url.includes("/note/imagefeed")',
+            'url.includes("/note/feed")',
+            'url.includes("/search/banner_list")',
+            'url.includes("/search/hot_list")',
+            'url.includes("/system_service/config")',
+            'url.includes("/note/widgets")',
+            'url.includes("/user/followings/followfeed")',
+            'url.includes("/note/videofeed")',
+            'url.includes("/note/video/save")',
+            'url.includes("/followfeed")',
+            'url.includes("/search/hint")',
+            'url.includes("/search/trending")',
+            'url.includes("/recommend/user/follow_recommend")',
+            'url.includes("/homefeed")',
+            'url.includes("/search/notes")',
+            'url.includes("/note/comment")',
+        )
+        guard_start = source.index(PRE_PARSE_ROUTE_GUARD_MARKER)
+        guard_end = source.index("if (cacheMiss) {", guard_start)
+        guard_block = source[guard_start:guard_end]
+        if source.count(PRE_PARSE_ROUTE_GUARD_MARKER) != 1 or any(token not in guard_block for token in required):
+            raise ValueError("R-Store Xiaohongshu pre-parse route guard marker/structure drift")
+        return source
+
+    old = '''let rsp_body = $response.body;
+// loon-change: Xiaohongshu cache-miss response fast exit v1
+const livePhotoSaveCache = url.includes("/note/live_photo/save") ? $.getdata("redBookLivePhoto") : null;
+const commentVideoCache = url.includes("/interaction/comment/video/download") ? $.getdata("xiaohongshu.comments.rsp") : null;
+const cacheMiss = (url.includes("/note/live_photo/save") && (livePhotoSaveCache == null || livePhotoSaveCache.length === 0)) ||
+  (url.includes("/interaction/comment/video/download") && !commentVideoCache);'''
+    new = '''let rsp_body = $response.body;
+// loon-change: R-Store Xiaohongshu pre-parse supported-route guard v1
+const isImageFeedRoute = url.includes("/note/imagefeed") || url.includes("/note/feed");
+const isLivePhotoSaveRoute = url.includes("/note/live_photo/save");
+const isCommentVideoDownloadRoute = url.includes("/interaction/comment/video/download");
+const shouldProcess = isImageFeedRoute ||
+  isLivePhotoSaveRoute ||
+  isCommentVideoDownloadRoute ||
+  url.includes("/search/banner_list") ||
+  url.includes("/search/hot_list") ||
+  url.includes("/system_service/config") ||
+  url.includes("/note/widgets") ||
+  url.includes("/user/followings/followfeed") ||
+  url.includes("/note/videofeed") ||
+  url.includes("/note/video/save") ||
+  (url.includes("/followfeed") && !url.includes("/user/followings")) ||
+  url.includes("/search/hint") ||
+  url.includes("/search/trending") ||
+  url.includes("/recommend/user/follow_recommend") ||
+  url.includes("/homefeed") ||
+  url.includes("/search/notes") ||
+  url.includes("/note/comment");
+// loon-change: Xiaohongshu cache-miss response fast exit v1
+const livePhotoSaveCache = isLivePhotoSaveRoute ? $.getdata("redBookLivePhoto") : null;
+const commentVideoCache = isCommentVideoDownloadRoute ? $.getdata("xiaohongshu.comments.rsp") : null;
+const cacheMiss = !shouldProcess ||
+  (isLivePhotoSaveRoute && (livePhotoSaveCache == null || livePhotoSaveCache.length === 0)) ||
+  (isCommentVideoDownloadRoute && !commentVideoCache);'''
+    return once(source, old, new, "pre-parse supported-route guard")
+
 def optimize_source(source, commit="unknown"):
     COMMENT_BRANCH = r"""} else if (url.includes("/note/comment")) {
   const commentData = obj.data;
@@ -989,6 +1057,7 @@ def optimize_source(source, commit="unknown"):
                           "terminal empty-body guard close")
         source = apply_cache_miss_fast_exit(source)
         source = apply_cache_miss_fast_exit(source)
+        source = apply_preparse_route_guard(source)
         return source
     source = once(source, "const url = $request.url;",
                   "const url = $request.url;\n" + HELPERS.strip(), "array helpers")
@@ -1088,8 +1157,10 @@ def optimize_source(source, commit="unknown"):
 
     source = optimize_callback_free_compaction(source)
     source = apply_cache_miss_fast_exit(source)
+    source = apply_preparse_route_guard(source)
     result = MARKER + commit + "\n" + source
     invariants = (
+        PRE_PARSE_ROUTE_GUARD_MARKER, "const shouldProcess = isImageFeedRoute ||", "const cacheMiss = !shouldProcess ||",
         "imageEnhance(images_list, livePhotoCache)", COMPACTION_MARKER,
         "appendUniqueLivePhotos(commitsRsp.livePhotos, livePhotos)",
         "const byFileId = new Map()", "const stack = [data]", "Xiaohongshu flat comment stack frames v2;", "const commentFrameTag = {}", "stack.push(comment, commentFrameTag, true)", "stack.push(subComment, commentFrameTag, false)",
