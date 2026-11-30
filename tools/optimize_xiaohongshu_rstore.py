@@ -1078,7 +1078,7 @@ def optimize_cached_route_dispatch(source):
         ('if (url.includes("/v3/")) {', "if (isVideoFeedV3Route) {"),
         ('} else if (url.includes("/v4/")) {', "} else if (isVideoFeedV4Route) {"),
         ('} else if (url.includes("/note/video/save")) {', "} else if (isVideoSaveRoute) {"),
-        ('} else if ((url.includes("/followfeed") && !url.includes("/user/followings"))) {', "} else if (isOtherFollowFeedRoute) {"),
+        ('} else if (url.includes("/followfeed") && !url.includes("/user/followings")) {', "} else if (isOtherFollowFeedRoute) {"),
         ('} else if (url.includes("/search/hint")) {', "} else if (isSearchHintRoute) {"),
         ('} else if (url.includes("/search/trending")) {', "} else if (isSearchTrendingRoute) {"),
         ('} else if (url.includes("/recommend/user/follow_recommend")) {', "} else if (isFollowRecommendRoute) {"),
