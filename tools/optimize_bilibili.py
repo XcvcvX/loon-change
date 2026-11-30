@@ -68,7 +68,8 @@ def optimize_profile_uri_regexes(source: str) -> str:
         )
         if source.count(PROFILE_REGEX_MARKER) != 1 or any(token not in source for token in required):
             raise ValueError("Bilibili profile URI regex cache drift")
-        story = source.split('url.includes("/account/mine?")', 1)[1].split('url.includes("/account/mine/ipad")', 1)[0]
+        dispatch = source.split("// loon-change: Bilibili hot-loop scalar membership v1", 1)[1]
+        story = dispatch.split('url.includes("/account/mine?")', 1)[1].split('url.includes("/account/mine/ipad")', 1)[0]
         if r"/user_center\/feedback/g.test" in story or r"/user_center\/setting/g.test" in story:
             raise ValueError("Bilibili profile URI regex literals remain in item loop")
         return source
