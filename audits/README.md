@@ -94,6 +94,8 @@
 
 ## 第十一阶段专项记录
 
+- [phase11 batch49 R-Store Xiaohongshu cached route dispatch](phase11-batch49-xiaohongshu-rstore-cached-route-dispatch.md)
+
 - [phase11 batch48 Spotify nested protobuf message-start preflight](phase11-batch48-spotify-nested-protobuf-message-start-preflight.md)
 
 - [phase11 batch45 Weibo R-Store pre-parse route guard](phase11-batch45-weibo-rstore-preparse-route-guard.md)
