@@ -79,6 +79,21 @@ class PinduoduoOrderOptimizationTests(unittest.TestCase):
             self.assertTrue(re.search(pattern, url, re.I), url)
         self.assertEqual(optimize_plugin(result), result)
 
+    def test_pre_cross_app_upstream_inventory_is_left_for_later_consolidation(self):
+        source = self.fixture()
+        source = source.replace(
+            MRK_MATCHER_MARKER + "\\n" + MRK_BROAD_RULE + "\\n" + MRK_NARROW_RULE + "\\n",
+            "request if ${url} ~= /^https://t-dsp\\.pinduoduo\\.com/dspcb/i/mrk_/i then reject(404)\\n"
+            "request if ${url} ~= /^https://images\\.pinduoduo\\.com/mrk//i then reject(404)\\n"
+            "request if ${url} ~= /^https://images\\.pinduoduo\\.com/marketing_api//i then reject(404)\\n"
+            + MRK_NARROW_RULE + "\\n",
+        )
+        result = optimize_plugin(source)
+        self.assertNotIn(MRK_MATCHER_MARKER, result)
+        self.assertNotIn(MRK_DEDUP_MARKER, result)
+        self.assertIn(MRK_NARROW_RULE, result)
+        self.assertIn("t-dsp\\.pinduoduo", result)
+
     def test_unrelated_app_rules_are_untouched(self):
         unrelated = r"request if ${url} ~= /^https:\/\/m5\.amap\.com\/ws\/info_bff\/rankingCard\?/i then reject_dict(200)"
         result = optimize_plugin(self.fixture() + unrelated + "\n")
