@@ -750,6 +750,7 @@ DOMAIN,open-pixon.ads-pixiv.net,REJECT
 DOMAIN,aet.spotify.com,REJECT
 [Rewrite]
 # loon-change: Pinduoduo mrk matcher consolidation v1
+# loon-change: Pinduoduo duplicate mrk matcher removal v1
 request if ${url} ~= /^https:\/\/(?:t-dsp\.pinduoduo\.com\/dspcb\/i\/mrk_|images\.pinduoduo\.com\/(?:mrk|marketing_api)\/)/i then reject(404)
 response if ${url} ~= /^https?:\/\/api\.weibo\.cn\/2\/messageflow\/notice\?/ then response.json.jq("if (.messages | type) == \"array\" then .messages |= map(select((.msg_card.ad_tag // false) != true)) else . end")
 response if ${url} ~= /^https?:\/\/api\.weibo\.cn\/2\/push\/active\?/ then response.json.jq("if .feed_redpacket then .feed_redpacket.starttime = \"2208960000\" | .feed_redpacket.interval = \"31536000\" | .feed_redpacket.endtime = \"2209046399\" else . end")
@@ -1247,7 +1248,6 @@ request if ${url} ~= /^https?:\/\/update\.pan\.baidu\.com\/statistics/ then reje
 request if ${url} ~= /^https?:\/\/log.+?baidu\.com/ then reject(404)
 request if ${url} ~= /^https?:\/\/www.baidu.com\/?action=static&ms=1&version=css_page_2@0.*?/ then reject(404)
 request if ${url} ~= /^https?:\/\/video-dsp\.pddpic\.com\/market-dsp-video\// then reject(404)
-request if ${url} ~= /^https?:\/\/images\.pinduoduo\.com\/(mrk|marketing_api)\// then reject(404)
 request if ${url} ~= /^https?:\/\/(gw|heic)\.alicdn\.com\/mt\// then reject(404)
 request if ${url} ~= /^https?:\/\/(gw|heic)\.alicdn\.com\/t(?:f|p)s\/.+\d{3,4}-\d{4}/ then reject(404)
 request if ${url} ~= /^https?:\/\/(gw|heic)\.alicdn\.com\/imgextra\/\w{2}\/\w+!+(?!600000000(5412|6148|4021|5802))\d*-\d-tps-(?!1035)\d{3,4}-(?!570)\d{3,4}\.(?:jpg|png)_(1\d{3}|9\d{2})x(1\d{3}|9\d{2})q\d0\.jpg_\.(?:heic|webp)/ then reject(404)

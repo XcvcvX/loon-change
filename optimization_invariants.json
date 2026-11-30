@@ -1008,7 +1008,10 @@
         "youtubei\\/v[2-9]\\/(browse|next|player|search|reel\\/reel_watch_sequence|get_watch)",
         "youtubei\\/v1\\/(browse|next|search)",
         "youtubei\\/v1\\/(player|get_watch)",
-        "response.json.delete([\"data.tuiguang_ad\", \"data.activity_banner\"])"
+        "response.json.delete([\"data.tuiguang_ad\", \"data.activity_banner\"])",
+        "request if ${url} ~= /^https:\\/\\/(?:t-dsp\\.pinduoduo\\.com\\/dspcb\\/i\\/mrk_|images\\.pinduoduo\\.com\\/(?:mrk|marketing_api)\\/)/i then reject(404)",
+        "# loon-change: Pinduoduo mrk matcher consolidation v1",
+        "# loon-change: Pinduoduo duplicate mrk matcher removal v1"
       ],
       "forbidden": [
         "response if ${url} ~= /^https:\\/\\/api\\.pinduoduo\\.com\\/order\\/\\d+-\\d+\\/shipping/i then response.json.jq(\"del(.shipping.banner_above_recommend)\")",
@@ -1019,7 +1022,8 @@
         "request if ${url} ~= /^https:\\/\\/api\\.pinduoduo\\.com\\/api\\/caterham\\/v3\\/query\\/personal\\?/i then reject_dict(200)",
         "request if ${url} ~= /^https:\\/\\/api\\.pinduoduo\\.com\\/api\\/caterham\\/v3\\/query\\/my_order_group\\?/i then reject_dict(200)",
         "request if ${url} ~= /^https:\\/\\/api\\.pinduoduo\\.com\\/api\\/caterham\\/v3\\/query\\/likes\\?/i then reject_dict(200)",
-        "ajax_get_footer_list script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/smzdm/smzdm.js"
+        "ajax_get_footer_list script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/smzdm/smzdm.js",
+        "request if ${url} ~= /^https?:\\/\\/images\\.pinduoduo\\.com\\/(mrk|marketing_api)\\// then reject(404)"
       ]
     },
     {

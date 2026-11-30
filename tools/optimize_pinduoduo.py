@@ -11,6 +11,10 @@ ORDER_RULE = "response if ${url} ~= /^https:\\/\\/api\\.pinduoduo\\.com\\/order\
 
 QUERY_MATCHER_MARKER = "# loon-change: Pinduoduo redundant query matcher consolidation v1"
 EXPECTED_REDUNDANT_QUERY_MATCHERS = 7
+MRK_MATCHER_MARKER = "# loon-change: Pinduoduo mrk matcher consolidation v1"
+MRK_DEDUP_MARKER = "# loon-change: Pinduoduo duplicate mrk matcher removal v1"
+MRK_BROAD_RULE = r"request if ${url} ~= /^https:\/\/(?:t-dsp\.pinduoduo\.com\/dspcb\/i\/mrk_|images\.pinduoduo\.com\/(?:mrk|marketing_api)\/)/i then reject(404)"
+MRK_NARROW_RULE = r"request if ${url} ~= /^https?:\/\/images\.pinduoduo\.com\/(mrk|marketing_api)\// then reject(404)"
 
 
 def optimize_order_rules(plugin: str) -> str:
@@ -67,8 +71,33 @@ def optimize_redundant_query_matchers(plugin: str) -> str:
     return optimized
 
 
+
+def optimize_mrk_matcher(plugin: str) -> str:
+    if MRK_DEDUP_MARKER in plugin:
+        if (plugin.count(MRK_DEDUP_MARKER) != 1
+                or plugin.count(MRK_MATCHER_MARKER) != 1
+                or plugin.count(MRK_BROAD_RULE) != 1
+                or MRK_NARROW_RULE in plugin):
+            raise ValueError("Pinduoduo mrk duplicate-removal marker/structure drift")
+        return plugin
+    if MRK_MATCHER_MARKER not in plugin and MRK_BROAD_RULE not in plugin:
+        # This tool runs before the cross-app stage creates the canonical matcher.
+        return plugin
+    if (plugin.count(MRK_MATCHER_MARKER) != 1
+            or plugin.count(MRK_BROAD_RULE) != 1
+            or plugin.count(MRK_NARROW_RULE) != 1):
+        raise ValueError("Pinduoduo mrk matcher inventory changed; refusing optimization")
+    result = plugin.replace(MRK_NARROW_RULE + "\n", "", 1)
+    result = result.replace(MRK_MATCHER_MARKER + "\n", MRK_MATCHER_MARKER + "\n" + MRK_DEDUP_MARKER + "\n", 1)
+    if (result.count(MRK_DEDUP_MARKER) != 1
+            or result.count(MRK_MATCHER_MARKER) != 1
+            or result.count(MRK_BROAD_RULE) != 1
+            or MRK_NARROW_RULE in result):
+        raise ValueError("Pinduoduo mrk matcher postcondition failed")
+    return result
+
 def optimize_plugin(plugin: str) -> str:
-    return optimize_redundant_query_matchers(optimize_order_rules(plugin))
+    return optimize_mrk_matcher(optimize_redundant_query_matchers(optimize_order_rules(plugin)))
 
 
 def main() -> None:

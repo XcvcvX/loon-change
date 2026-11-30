@@ -3,7 +3,7 @@
 import unittest
 from optimize_cross_app_triggers import (
     AMAP_CANONICAL_RULE, AMAP_NATIVE_JQ_PATHS, AMAP_YOUTUBE_MARKER,
-    MEITUAN_MARKER, PDD_MARKER, PDD_RULE, optimize, validate_amap_ownership,
+    MEITUAN_MARKER, PDD_MARKER, PDD_RULE, PDD_DEDUP_MARKER, PDD_LEGACY_NARROW_RULE, optimize, validate_amap_ownership,
 )
 
 SCRIPT = "https://raw.githubusercontent.com/ifflagged/Romeo/1a724bb3c7ae08b3852a9ab94210d7f7fcb2e3a7/Modules/JavaScript/ZenmoFeiShi/MT/ZenmoFeiShi_MT.js"
@@ -53,6 +53,7 @@ def fixture():
         r'request if ${url} ~= /^https:\/\/t-dsp\.pinduoduo\.com\/dspcb\/i\/mrk_/i then reject(404)',
         r'request if ${url} ~= /^https:\/\/images\.pinduoduo\.com\/mrk\//i then reject(404)',
         r'request if ${url} ~= /^https:\/\/images\.pinduoduo\.com\/marketing_api\//i then reject(404)',
+        PDD_LEGACY_NARROW_RULE,
         r'response if ${url} ~= /^https:\/\/m5\.amap\.com\/ws\/aos\/perception\/publicTravel\/beforeNavi\?/i then response.json.jq("clean")',
         r'response if ${url} ~= /^https:\/\/m5\.amap\.com\/ws\/bus\/plan\/integrate\?/i then response.json.jq("clean")',
         r'response if ${url} ~= /^https:\/\/m5\.amap\.com\/ws\/shield\/search_poi\/homepage\?/i then response.json.delete("history_tags")',
@@ -101,7 +102,9 @@ class CrossAppTriggerTests(unittest.TestCase):
     def test_pinduoduo_mrk_rules_merge_to_one_matcher(self):
         result, _, _ = optimize(fixture())
         self.assertEqual(result.count(PDD_MARKER), 1)
+        self.assertEqual(result.count(PDD_DEDUP_MARKER), 1)
         self.assertEqual(result.count(PDD_RULE), 1)
+        self.assertNotIn(PDD_LEGACY_NARROW_RULE, result)
         self.assertNotIn("dspcb", result.split("[Script]", 1)[0].replace(PDD_RULE, ""))
 
     def test_idempotence(self):

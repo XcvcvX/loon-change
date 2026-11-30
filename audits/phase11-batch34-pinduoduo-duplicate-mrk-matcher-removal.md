@@ -6,14 +6,15 @@ The active `[Rewrite]` section already has a consolidated request matcher coveri
 
 ## Change
 
-- Remove the redundant `images.pinduoduo.com/(mrk|marketing_api)/` request matcher.
-- Upgrade the consolidation marker to v2.
-- Extend `tools/optimize_pinduoduo.py` to migrate older v1 snapshots, enforce exact matcher inventory, and fail closed if the broad matcher or expected legacy duplicate changes.
-- Add regression coverage for both image hosts/path families and the `t-dsp` `/mrk_` path; update the plugin invariant manifest.
+- Remove the redundant images-only request matcher.
+- Preserve the existing `Pinduoduo mrk matcher consolidation v1` marker used by the cross-app optimizer; add a separate `Pinduoduo duplicate mrk matcher removal v1` marker.
+- Extend `optimize_pinduoduo.py` to remove the duplicate from older snapshots, enforce exact matcher inventory, and fail closed on drift.
+- Update aggregate plugin snapshot tests to assert the canonical combined matcher and absence of the obsolete narrow matcher.
+- Update `optimization_invariants.json` to require the canonical matcher/markers and forbid the duplicate.
 
 ## Expected effect
 
-Matching requests no longer evaluate the duplicate narrow matcher after the consolidated matcher. The broader matcher is retained unchanged, including its case-insensitive behavior and `reject(404)` action.
+Matching requests no longer evaluate the duplicate narrow matcher after the consolidated matcher. The broad matcher and its case-insensitive scope, hosts, paths, and `reject(404)` action are preserved.
 
 ## Validation boundary
 

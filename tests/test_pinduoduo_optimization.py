@@ -5,7 +5,7 @@ import re
 import unittest
 from pathlib import Path
 
-from optimize_pinduoduo import MARKER, ORDER_RULE, QUERY_MATCHER_MARKER, SHIPPING_RULE, optimize_plugin
+from optimize_pinduoduo import (MARKER, ORDER_RULE, QUERY_MATCHER_MARKER, SHIPPING_RULE, MRK_MATCHER_MARKER, MRK_MATCHER_MARKER, MRK_DEDUP_MARKER, MRK_BROAD_RULE, MRK_NARROW_RULE, optimize_plugin)
 
 ROOT = Path(__file__).resolve().parent
 PLUGIN = ROOT / "allAdRewrite.plugin"
@@ -34,6 +34,7 @@ class PinduoduoOrderOptimizationTests(unittest.TestCase):
             broad, narrow = request_rules(path)
             rules.extend((broad, narrow))
         return ("[Rewrite]\n" + SHIPPING_RULE + "\n" + ORDER_RULE + "\n"
+                + MRK_MATCHER_MARKER + "\n" + MRK_BROAD_RULE + "\n" + MRK_NARROW_RULE + "\n"
                 + "\n".join(rules) + "\n[MITM]\nhostname = api.pinduoduo.com\n")
 
     def test_order_response_cleanup(self):
@@ -63,6 +64,39 @@ class PinduoduoOrderOptimizationTests(unittest.TestCase):
             pattern = broad.split("~= /", 1)[1].split("/i then", 1)[0]
             self.assertTrue(re.search(pattern, "https://api.pinduoduo.com" + path + "?x=1", re.I))
 
+    def test_mrk_matcher_consolidation_preserves_both_hosts_and_marketing_paths(self):
+        result = optimize_plugin(self.fixture())
+        self.assertEqual(result.count(MRK_MATCHER_MARKER), 1)
+        self.assertEqual(result.count(MRK_DEDUP_MARKER), 1)
+        self.assertEqual(result.count(MRK_BROAD_RULE), 1)
+        self.assertNotIn(MRK_NARROW_RULE, result)
+        pattern = MRK_BROAD_RULE.split("~= /", 1)[1].rsplit("/i then", 1)[0]
+        for url in (
+            "https://t-dsp.pinduoduo.com/dspcb/i/mrk_event?x=1",
+            "https://images.pinduoduo.com/mrk/banner/a.jpg",
+            "https://images.pinduoduo.com/marketing_api/a.jpg",
+        ):
+            self.assertTrue(re.search(pattern, url, re.I), url)
+        self.assertEqual(optimize_plugin(result), result)
+
+    def test_pre_cross_app_upstream_inventory_is_left_for_later_consolidation(self):
+        lines = self.fixture().splitlines()
+        lines = [line for line in lines if line not in (MRK_MATCHER_MARKER, MRK_BROAD_RULE, MRK_NARROW_RULE)]
+        rewrite_index = lines.index("[Rewrite]") + 1
+        upstream_rules = [
+            r'request if ${url} ~= /^https:\/\/t-dsp\.pinduoduo\.com\/dspcb\/i\/mrk_/i then reject(404)',
+            r'request if ${url} ~= /^https:\/\/images\.pinduoduo\.com\/mrk\//i then reject(404)',
+            r'request if ${url} ~= /^https:\/\/images\.pinduoduo\.com\/marketing_api\//i then reject(404)',
+            MRK_NARROW_RULE,
+        ]
+        lines[rewrite_index:rewrite_index] = upstream_rules
+        source = "\n".join(lines) + "\n"
+        result = optimize_plugin(source)
+        self.assertNotIn(MRK_MATCHER_MARKER, result)
+        self.assertNotIn(MRK_DEDUP_MARKER, result)
+        self.assertIn(MRK_NARROW_RULE, result)
+        for rule in upstream_rules[:3]:
+            self.assertIn(rule, result)
     def test_unrelated_app_rules_are_untouched(self):
         unrelated = r"request if ${url} ~= /^https:\/\/m5\.amap\.com\/ws\/info_bff\/rankingCard\?/i then reject_dict(200)"
         result = optimize_plugin(self.fixture() + unrelated + "\n")
@@ -76,6 +110,9 @@ class PinduoduoOrderOptimizationTests(unittest.TestCase):
         result = optimize_plugin(PLUGIN.read_text(encoding="utf-8"))
         self.assertEqual(result.count(MARKER), 1)
         self.assertEqual(result.count(QUERY_MATCHER_MARKER), 1)
+        self.assertEqual(result.count(MRK_MATCHER_MARKER), 1)
+        self.assertEqual(result.count(MRK_DEDUP_MARKER), 1)
+        self.assertNotIn(MRK_NARROW_RULE, result)
         self.assertNotIn(SHIPPING_RULE, result)
         self.assertEqual(result.count(ORDER_RULE), 1)
         for path in PDD_PATHS:
@@ -92,6 +129,9 @@ class PinduoduoOrderOptimizationTests(unittest.TestCase):
         missing = self.fixture().replace(request_rules(PDD_PATHS[0])[1] + "\n", "")
         with self.assertRaisesRegex(ValueError, "query matcher inventory changed"):
             optimize_plugin(missing)
+        mrk_missing = self.fixture().replace(MRK_NARROW_RULE + "\n", "")
+        with self.assertRaisesRegex(ValueError, "mrk matcher inventory changed"):
+            optimize_plugin(mrk_missing)
 
 
 if __name__ == "__main__":
