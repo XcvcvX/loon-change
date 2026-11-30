@@ -1,5 +1,4 @@
-// loon-change: Soul core-card single-pass cleanup v3
-// loon-change: Soul pre-parse supported-route guard v1; upstream zirawell/R-Store@5bc9c10345dd037830a26f84d60414d71b24a291
+// loon-change: Soul core-card single-pass cleanup v3; upstream zirawell/R-Store@5bc9c10345dd037830a26f84d60414d71b24a291
 function isSoulGameTitleToRemove(title) {
   return title === "异世界回响" || title === "狼人魅影" ||
     title === "梦想海岛王" || title === "幻想星球" ||
@@ -12,6 +11,7 @@ function isSoulGameTitleToRemove(title) {
   const response = typeof $response !== "undefined" && $response ? $response : {};
   const req_url = request.url || "";
   const rsp_body = response.body;
+  // loon-change: Soul pre-parse supported-route guard v1
   const isSupportedRoute =
     req_url.includes("/post/homepage/guide/card") ||
     req_url.includes("/furion/position/content") ||
