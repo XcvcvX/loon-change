@@ -2192,6 +2192,13 @@ class WeiboPreParseRouteGuardTests(unittest.TestCase):
         )
         with self.assertRaisesRegex(ValueError, "route-guard marker/structure drift"):
             optimize_preparse_route_guard(damaged)
+        upstream_drift = source.replace(
+            "const url = $request.url;",
+            'const url = $request.url;\\nif (url.includes("/2/new-endpoint")) {}',
+            1,
+        )
+        with self.assertRaisesRegex(ValueError, "route inventory drift"):
+            optimize_preparse_route_guard(upstream_drift)
 
     @unittest.skipUnless(NODE, "Node.js is required for Weibo pre-parse route-guard tests")
     def test_unmatched_routes_skip_json_parse_and_stringify(self):
