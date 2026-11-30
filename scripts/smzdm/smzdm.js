@@ -1,4 +1,4 @@
-// loon-change: SMZDM in-place compaction and lazy serialization v2; upstream zirawell/R-Store@5bc9c10345dd037830a26f84d60414d71b24a291
+// loon-change: SMZDM in-place compaction and lazy serialization v3; upstream zirawell/R-Store@5bc9c10345dd037830a26f84d60414d71b24a291
 /********************************
 SMZDM Remove Ads - Version 1.0
 Checkout Source -
@@ -220,14 +220,6 @@ if (url.includes("/vip")) {
     }
     if (obj?.data?.hongbao) {
         deleteIfPresent(obj.data, "hongbao");
-    }
-} else if (url.includes("/ajax_app/ajax_get_footer_list")) {
-    if (obj?.data?.activity_banner?.hot_widget) {
-        obj.data.activity_banner.hot_widget.forEach(widget => {
-            if (widget.pic_url) {
-                deleteIfPresent(widget, "pic_url");
-            }
-        });
     }
 }
 if (obj?.data?.services) {
