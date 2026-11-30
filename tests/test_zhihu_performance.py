@@ -1,6 +1,6 @@
 import json, shutil, subprocess, unittest
 from pathlib import Path
-from optimize_zhihu import LOCAL, REMOTE, MARKER, optimize_source, rewrite_plugin
+from optimize_zhihu import LOCAL, REMOTE, MARKER, PRE_PARSE_GUARD_MARKER, add_preparse_route_guard, optimize_source, rewrite_plugin
 
 ROOT=Path(__file__).resolve().parent
 NODE=shutil.which("node")
@@ -19,6 +19,34 @@ class ZhihuOptimizerTests(unittest.TestCase):
         self.assertIn("onKeep",src)
         self.assertNotIn("getUrlParamValue(item.fields.header.url",src)
         self.assertEqual(src.count("fallbackSearch"),3)
+
+
+    def test_preparse_route_guard_is_idempotent_and_fails_closed_on_route_drift(self):
+        source=(ROOT/"scripts/zhihu/zhihu.js").read_text(encoding="utf-8")
+        self.assertIn(PRE_PARSE_GUARD_MARKER,source)
+        self.assertEqual(add_preparse_route_guard(source),source)
+        damaged=source.replace(
+            'url.includes("/topstory/recommend")',
+            'url.includes("/topstory/recommend-disabled")',
+            1,
+        )
+        with self.assertRaisesRegex(ValueError,"route inventory drift"):
+            add_preparse_route_guard(damaged)
+        self.assertEqual(optimize_source(source),source)
+
+    @unittest.skipUnless(NODE,"Node.js required for pre-parse route-guard tests")
+    def test_unmatched_routes_skip_json_parse_and_stringify(self):
+        runner=r"""
+const fs=require("fs"),vm=require("vm"),source=fs.readFileSync("scripts/zhihu/zhihu.js","utf8");
+const native=JSON;let parseCalls=0,stringifyCalls=0,done;
+const tracked={parse(v){parseCalls++;return native.parse(v);},stringify(v){stringifyCalls++;return native.stringify(v);}};
+const ctx={JSON:tracked,$request:{url:"https://api.zhihu.com/unrelated/large"},$response:{body:native.stringify({data:[{payload:"x".repeat(2000)}]})},$done:v=>done=v,console:{log(){}}};
+vm.runInNewContext(source,ctx,{timeout:5000});
+process.stdout.write(native.stringify({done,parseCalls,stringifyCalls}));
+"""
+        run=subprocess.run([NODE,"-e",runner],cwd=ROOT,capture_output=True,text=True,check=True,timeout=10)
+        result=json.loads(run.stdout)
+        self.assertEqual(result,{"done":{},"parseCalls":0,"stringifyCalls":0})
 
     def test_exact_eight_plugin_triggers_are_rewritten(self):
         dollar=chr(36)

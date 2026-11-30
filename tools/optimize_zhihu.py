@@ -2,6 +2,7 @@
 # -*- coding: utf-8 -*-
 """Reproducibly optimize Zhihu's high-fanout response script."""
 import argparse
+import re
 from pathlib import Path
 
 REMOTE="https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/zhihu.js"
@@ -54,8 +55,57 @@ GET_URL_PARAM=r'''function getUrlParamValue(url, queryName) {
 }'''
 
 
+
+PRE_PARSE_GUARD_MARKER = "// loon-change: Zhihu pre-parse supported-route guard v1"
+PRE_PARSE_GUARD = """// loon-change: Zhihu pre-parse supported-route guard v1
+const shouldProcess =
+  url.includes("/answers/v2/") ||
+  url.includes("/articles/v2/") ||
+  url.includes("/api/cloud/config/all") ||
+  url.includes("/api/v4/answers") ||
+  url.includes("/api/v4/articles") ||
+  url.includes("/appcloud2.zhihu.com/v3/config") ||
+  url.includes("/bazaar/vip_tab/header") ||
+  url.includes("/commercial_api/app_float_layer") ||
+  url.includes("/feed/render/tab/config") ||
+  url.includes("/moments_v3") ||
+  url.includes("/next-bff") ||
+  url.includes("/next-data") ||
+  url.includes("/next-render") ||
+  url.includes("/questions/") ||
+  url.includes("/root/tab") ||
+  url.includes("/topstory/hot-lists/everyone-seeing") ||
+  url.includes("/topstory/hot-lists/total") ||
+  url.includes("/topstory/recommend");
+if (!shouldProcess) {
+  $done({});
+} else {"""
+
+
+def add_preparse_route_guard(source):
+    if PRE_PARSE_GUARD_MARKER in source:
+        if source.count(PRE_PARSE_GUARD_MARKER) != 1:
+            raise ValueError("Zhihu pre-parse route-guard marker/structure drift")
+        if source.count(PRE_PARSE_GUARD) != 1:
+            raise ValueError("Zhihu pre-parse route inventory drift")
+        guarded = set(re.findall(r"url\.includes\([\"']([^\"']+)[\"']\)", PRE_PARSE_GUARD))
+        actual = set(re.findall(r"url\.includes\([\"']([^\"']+)[\"']\)", source))
+        if not actual.issubset(guarded):
+            raise ValueError("Zhihu pre-parse route inventory drift")
+        return source
+    anchor = "let obj = JSON.parse($response.body);"
+    if source.count(anchor) != 1:
+        raise ValueError("Zhihu pre-parse route-guard insertion anchor drift")
+    source = source.replace(anchor, PRE_PARSE_GUARD + "\n" + anchor, 1)
+    closing = source.rfind("}")
+    if closing < 0:
+        raise ValueError("Zhihu outer response guard closing brace missing")
+    return source[:closing] + "}\n" + source[closing:]
+
+
 def optimize_source(src, commit="unknown"):
     if MARKER in src:
+        src = add_preparse_route_guard(src)
         if '.split("&")' in src or "fixPos(obj.data)" in src:
             raise ValueError("Zhihu snapshot contains pre-fusion feed traversal")
         return src
@@ -126,7 +176,7 @@ def optimize_source(src, commit="unknown"):
         raise ValueError("URL parser definition count drift")
     # Close the response-body guard opened near the top of the script.
     src=src.rstrip()+"\n}\n"
-    result=MARKER+commit+"\n"+src
+    result=add_preparse_route_guard(MARKER+commit+"\n"+src)
     if (result.count("compactInPlace(")-1)!=11:
         raise ValueError("expected all 11 Zhihu filters to use stable in-place compaction")
     if '.split("&")' in result or 'split(",", 1)' in result or "fixPos(obj.data)" in result or "function fixPos(" in result:

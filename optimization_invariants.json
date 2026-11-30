@@ -388,7 +388,12 @@
       "path": "scripts/zhihu/zhihu.js",
       "required": [
         "// loon-change: Zhihu response hot-path optimization v1;",
-        "function compactInPlace("
+        "function compactInPlace(",
+        "// loon-change: Zhihu pre-parse supported-route guard v1",
+        "const shouldProcess =",
+        "if (!shouldProcess) {",
+        "url.includes(\"/topstory/recommend\")",
+        "url.includes(\"/api/cloud/config/all\")"
       ]
     },
     {
