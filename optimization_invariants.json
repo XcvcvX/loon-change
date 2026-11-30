@@ -236,7 +236,6 @@
         "let modified = shouldProcess && !url.includes(\"/2/cardlist\") && !url.includes(\"/2/comments/build_comments\");",
         "const shouldProcess = ",
         "// loon-change: Weibo pre-parse route guard v1",
-        "let modified = !url.includes(\"/2/cardlist\") && !url.includes(\"/2/comments/build_comments\");",
         "if (__loonWrite32 !== __loonLength32) {",
         "$done(modified ? {body: JSON.stringify(obj)} : {});",
         "// loon-change: Weibo hot-loop scalar membership v1",
