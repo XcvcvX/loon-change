@@ -515,6 +515,9 @@ def optimize_nodefaasv3_profile_cleanup(source):
         compactInPlace(content.entranceList_2, "myOrderEntrance2");
       }
     }
+  }
+  if (obj?.data?.wallet) {
+    deleteIfPresent(obj.data, "wallet");
   }'''
     route_new = '''  // loon-change: Amap nodefaasv3 profile card-list reference cache v1
   const profileCards = obj?.data?.cardList;
