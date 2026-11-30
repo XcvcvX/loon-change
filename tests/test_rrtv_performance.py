@@ -4,7 +4,7 @@ import subprocess
 import unittest
 from pathlib import Path
 
-from optimize_rrtv import EXPECTED_TRIGGERS, LOCAL, MARKER, REMOTE, optimize_source, rewrite_plugin
+from optimize_rrtv import EXPECTED_TRIGGERS, LOCAL, MARKER, REMOTE, HOME_SECTIONS_MARKER, AD_LIST_IN_PLACE_MARKER, optimize_source, rewrite_plugin
 
 ROOT = Path(__file__).resolve().parent
 SOURCE = ROOT / "scripts" / "rrtv" / "rrtv.js"
@@ -20,6 +20,13 @@ class RRTVOptimizerTests(unittest.TestCase):
         self.assertNotIn("$persistentStore", source)
         self.assertNotIn("$httpClient", source)
         self.assertIn("function createLoonRuntime(name)", source)
+        self.assertIn(HOME_SECTIONS_MARKER, source)
+        self.assertIn("function compactRrtvHomeSections(sections)", source)
+        self.assertNotIn("function compactInPlace(items, keep)", source)
+        self.assertNotIn("compactInPlace(obj.data.sections", source)
+        self.assertIn(AD_LIST_IN_PLACE_MARKER, source)
+        self.assertIn("const adListLength = adList.length;", source)
+        self.assertIn("if (Array.isArray(adList)) adList.length = 0;", source)
         self.assertLess(len(source), 18000)
 
     def test_nine_triggers_migrate_and_fail_closed(self):
@@ -93,6 +100,82 @@ process.stdout.write(stringify({done:doneValue,output,parseCount:c.parseCount,st
         self.assertIsNone(clean["done"])
         self.assertEqual(clean["stringifyCount"], 0)
 
+    def test_homepage_compaction_uses_specialized_loop_and_reads_each_type_once(self):
+        runner = r"""
+const fs = require("fs"), vm = require("vm");
+const source = fs.readFileSync(process.argv[1], "utf8");
+const input = JSON.parse(fs.readFileSync(0, "utf8"));
+const nativeParse = JSON.parse.bind(JSON), nativeStringify = JSON.stringify.bind(JSON);
+let parseCount = 0, stringifyCount = 0, sectionLengthReads = 0;
+let sectionTypeReads = 0, lengthReadsBeforeStringify = 0, typesReadBeforeStringify = 0;
+let trackedSections, sameArray = false, doneValue;
+const trackedJSON = {
+  parse(raw) {
+    parseCount++;
+    const obj = nativeParse(raw);
+    const sections = obj.data.sections;
+    for (let i = 0; i < sections.length; i++) {
+      sections[i] = new Proxy(sections[i], {
+        get(target, key, receiver) {
+          if (key === "sectionType") sectionTypeReads++;
+          return Reflect.get(target, key, receiver);
+        }
+      });
+    }
+    trackedSections = new Proxy(sections, {
+      get(target, key, receiver) {
+        if (key === "length") sectionLengthReads++;
+        return Reflect.get(target, key, receiver);
+      }
+    });
+    obj.data.sections = trackedSections;
+    return obj;
+  },
+  stringify(value) {
+    stringifyCount++;
+    sameArray = value.data.sections === trackedSections;
+    lengthReadsBeforeStringify = sectionLengthReads;
+    typesReadBeforeStringify = sectionTypeReads;
+    return nativeStringify(value);
+  }
+};
+const c = {
+  $request: {url: input.url},
+  $response: {body: input.body},
+  $done(value) { doneValue = value === undefined ? null : value; },
+  JSON: trackedJSON,
+  console: {log() {}, warn() {}, error() {}}
+};
+vm.createContext(c);
+vm.runInContext(source, c, {timeout: 5000});
+const output = doneValue && doneValue.body ? nativeParse(doneValue.body) : null;
+process.stdout.write(nativeStringify({
+  done: doneValue, output, parseCount, stringifyCount, sameArray,
+  lengthReadsBeforeStringify, typesReadBeforeStringify
+}));
+"""
+        payload = {"data":{"sections":[
+            {"sectionType":"NORMAL","id":1},
+            {"sectionType":"AD","id":2},
+            {"sectionType":"SINGLE_IMAGE","id":3},
+            {"sectionType":"SHORT_VIDEO","id":4},
+            {"sectionType":"NORMAL","id":5},
+        ]}}
+        url = "https://api.rr.tv/v3plus/index/channel?pageNum=1&position=CHANNEL_INDEX"
+        completed = subprocess.run(
+            [NODE, "-e", runner, str(SOURCE)],
+            input=json.dumps({"url": url, "body": json.dumps(payload)}),
+            capture_output=True, text=True, check=False, timeout=10
+        )
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        result = json.loads(completed.stdout)
+        self.assertEqual([x["id"] for x in result["output"]["data"]["sections"]], [1, 5])
+        self.assertEqual(result["parseCount"], 1)
+        self.assertEqual(result["stringifyCount"], 1)
+        self.assertTrue(result["sameArray"])
+        self.assertEqual(result["lengthReadsBeforeStringify"], 1)
+        self.assertEqual(result["typesReadBeforeStringify"], 5)
+        self.assertNotIn("compactInPlace(obj.data.sections, section =>", SOURCE.read_text(encoding="utf-8"))
     def test_ad_getall_skips_already_empty_ad_list(self):
         changed = self.run_script("https://api.rr.tv/ad/getAll", json.dumps({"data":{"adList":[1]}}))
         self.assertEqual(changed["output"]["data"]["adList"], [])
@@ -100,6 +183,70 @@ process.stdout.write(stringify({done:doneValue,output,parseCount:c.parseCount,st
         self.assertIsNone(clean["done"])
         self.assertEqual(clean["stringifyCount"], 0)
 
+    def test_ad_getall_clears_array_in_place_and_reads_length_once(self):
+        runner = r"""
+const fs = require("fs"), vm = require("vm");
+const source = fs.readFileSync(process.argv[1], "utf8");
+const input = JSON.parse(fs.readFileSync(0, "utf8"));
+const nativeParse = JSON.parse.bind(JSON), nativeStringify = JSON.stringify.bind(JSON);
+let parseCount = 0, stringifyCount = 0, lengthReads = 0, lengthWrites = 0;
+let readsBeforeStringify = 0, trackedAdList, sameArray = false, doneValue;
+const trackedJSON = {
+  parse(raw) {
+    parseCount++;
+    const obj = nativeParse(raw);
+    trackedAdList = new Proxy(obj.data.adList, {
+      get(target, key, receiver) {
+        if (key === "length") lengthReads++;
+        return Reflect.get(target, key, receiver);
+      },
+      set(target, key, value, receiver) {
+        if (key === "length") lengthWrites++;
+        return Reflect.set(target, key, value, receiver);
+      }
+    });
+    obj.data.adList = trackedAdList;
+    return obj;
+  },
+  stringify(value) {
+    stringifyCount++;
+    sameArray = value.data.adList === trackedAdList;
+    readsBeforeStringify = lengthReads;
+    return nativeStringify(value);
+  }
+};
+const c = {
+  $request: {url: input.url},
+  $response: {body: input.body},
+  $done(value) { doneValue = value === undefined ? null : value; },
+  JSON: trackedJSON,
+  console: {log() {}, warn() {}, error() {}}
+};
+vm.createContext(c);
+vm.runInContext(source, c, {timeout: 5000});
+const output = doneValue && doneValue.body ? nativeParse(doneValue.body) : null;
+process.stdout.write(nativeStringify({
+  done: doneValue, output, parseCount, stringifyCount, lengthReads,
+  lengthWrites, readsBeforeStringify, sameArray
+}));
+"""
+        url = "https://api.rr.tv/ad/getAll"
+        body = json.dumps({"data":{"adList":[1, 2, 3]}})
+        completed = subprocess.run(
+            [NODE, "-e", runner, str(SOURCE)],
+            input=json.dumps({"url": url, "body": body}),
+            capture_output=True, text=True, check=False, timeout=10
+        )
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        result = json.loads(completed.stdout)
+        self.assertEqual(result["output"]["data"]["adList"], [])
+        self.assertEqual(result["parseCount"], 1)
+        self.assertEqual(result["stringifyCount"], 1)
+        self.assertTrue(result["sameArray"])
+        self.assertEqual(result["readsBeforeStringify"], 1)
+        self.assertEqual(result["lengthWrites"], 1)
+        fallback = self.run_script(url, json.dumps({"data":{"adList":"legacy-shape"}}))
+        self.assertEqual(fallback["output"]["data"]["adList"], [])
     def test_video_flags_are_rewritten_with_one_string_scan(self):
         body = '{"currentQuality":"SD","canPlay":false,"canShowVip":true,"externalAds":true}'
         r = self.run_script("https://api.rr.tv/drama/detail?id=1", body)

@@ -10,6 +10,8 @@ REMOTE = "https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/An
 LOCAL = "https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/rrtv/rrtv.js"
 EXPECTED_TRIGGERS = 9
 MARKER = "// loon-change: RRTV lightweight runtime and response fast paths v1; upstream zirawell/R-Store@"
+HOME_SECTIONS_MARKER = "// loon-change: RRTV homepage callback-free section compaction v1"
+AD_LIST_IN_PLACE_MARKER = "// loon-change: RRTV ad-list in-place clearing v1"
 
 RUNTIME = '''function createLoonRuntime(name) {
   return {
@@ -29,18 +31,20 @@ RUNTIME = '''function createLoonRuntime(name) {
   };
 }
 
-function compactInPlace(items, keep) {
+// loon-change: RRTV homepage callback-free section compaction v1
+function compactRrtvHomeSections(sections) {
   let write = 0;
-  const length = items.length;
+  const length = sections.length;
   for (let read = 0; read < length; read++) {
-    const item = items[read];
-    if (keep(item)) {
-      if (write !== read) items[write] = item;
+    const section = sections[read];
+    const sectionType = section.sectionType;
+    if (sectionType !== "AD" && sectionType !== "SINGLE_IMAGE" && sectionType !== "SHORT_VIDEO") {
+      if (write !== read) sections[write] = section;
       write++;
     }
   }
   if (write === length) return false;
-  items.length = write;
+  sections.length = write;
   return true;
 }
 
@@ -73,6 +77,20 @@ def optimize_source(source: str, commit: str = "unknown") -> str:
             raise ValueError("RRTV lightweight runtime helper count drift")
         if source.count("function rewritePlaybackFlags(body)") != 1:
             raise ValueError("RRTV playback rewrite helper count drift")
+        if source.count(HOME_SECTIONS_MARKER) != 1 or source.count("function compactRrtvHomeSections(sections)") != 1:
+            raise ValueError("RRTV homepage specialized compactor count drift")
+        if "function compactInPlace(items, keep)" in source or "compactInPlace(obj.data.sections" in source:
+            raise ValueError("RRTV homepage callback-based compaction remains")
+        if source.count(AD_LIST_IN_PLACE_MARKER) != 1:
+            raise ValueError("RRTV ad-list in-place marker count drift")
+        for token in (
+            "const adList = obj.data.adList;",
+            "const adListLength = adList.length;",
+            "if (Array.isArray(adList)) adList.length = 0;",
+            "else obj.data.adList = [];",
+        ):
+            if token not in source:
+                raise ValueError("RRTV ad-list in-place structure missing: " + token)
         if source.count("rewritePlaybackFlags(magicJS.response.body)") != 2:
             raise ValueError("RRTV playback rewrite call count drift")
         if ".replace(/currentQuality" in source:
@@ -105,18 +123,18 @@ def optimize_source(source: str, commit: str = "unknown") -> str:
             }
           }
           body = JSON.stringify(obj);'''
-    new_home = '''          const sectionsChanged = compactInPlace(obj.data.sections, section =>
-            section.sectionType !== "AD" &&
-            section.sectionType !== "SINGLE_IMAGE" &&
-            section.sectionType !== "SHORT_VIDEO"
-          );
+    new_home = '''          const sectionsChanged = compactRrtvHomeSections(obj.data.sections);
           if (sectionsChanged) body = JSON.stringify(obj);'''
     source = replace_once(source, old_home, new_home, "homepage section filtering")
 
     old_ad_list = '''          obj.data.adList = [];
           body = JSON.stringify(obj);'''
-    new_ad_list = '''          if (obj.data.adList.length !== 0) {
-            obj.data.adList = [];
+    new_ad_list = '''          // loon-change: RRTV ad-list in-place clearing v1
+          const adList = obj.data.adList;
+          const adListLength = adList.length;
+          if (adListLength !== 0) {
+            if (Array.isArray(adList)) adList.length = 0;
+            else obj.data.adList = [];
             body = JSON.stringify(obj);
           }'''
     source = replace_once(source, old_ad_list, new_ad_list, "ad list no-op fast path")
@@ -136,8 +154,10 @@ def optimize_source(source: str, commit: str = "unknown") -> str:
         raise ValueError("RRTV MagicJS framework removal incomplete")
     if source.count("rewritePlaybackFlags(magicJS.response.body)") != 2:
         raise ValueError("RRTV playback rewrite migration incomplete")
-    if source.count("compactInPlace(obj.data.sections") != 1:
-        raise ValueError("RRTV homepage in-place compaction missing")
+    if source.count("compactRrtvHomeSections(obj.data.sections)") != 1:
+        raise ValueError("RRTV homepage specialized in-place compaction missing")
+    if source.count(AD_LIST_IN_PLACE_MARKER) != 1:
+        raise ValueError("RRTV ad-list in-place clearing missing")
     if "if (!$response || !$response.body)" not in source:
         raise ValueError("RRTV empty-body guard missing")
     return source
