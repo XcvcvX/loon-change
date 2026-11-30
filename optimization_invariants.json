@@ -1121,7 +1121,11 @@
         "// loon-change: Xiaohongshu v4 video-save lazy cache read v1",
         "const noteId = obj.data?.note_id;",
         "if (noteId !== \"\") {",
-        "const videoFeed = JSON.parse($.getdata(\"redBookVideoFeed\"));"
+        "const videoFeed = JSON.parse($.getdata(\"redBookVideoFeed\"));",
+        "function appendUniqueByVideoId(existing, incoming)",
+        "const seen = new Set();",
+        "appendUniqueByVideoId(commitsRsp.livePhotos, livePhotos)",
+        "appendUniqueByVideoId(videosCache.videos, commentVideos)"
       ],
       "forbidden": [
         "for (const image of images_list)",
@@ -1133,7 +1137,12 @@
         "replaceRedIdWithFmz200(obj.data);",
         "const pictureObject = JSON.parse(child.video_info);",
         "const videoObject = JSON.parse(videoInfo);",
-        "let videoFeed = JSON.parse($.getdata(\"redBookVideoFeed\")); // 读取持久化存储"
+        "let videoFeed = JSON.parse($.getdata(\"redBookVideoFeed\")); // 读取持久化存储",
+        "function deduplicateLivePhotos(",
+        "commitsRsp.livePhotos = deduplicateLivePhotos",
+        "videosCache.videos = deduplicateLivePhotos",
+        "for (const item of livePhotos) commitsRsp.livePhotos.push(item)",
+        "for (const item of commentVideos) videosCache.videos.push(item)"
       ]
     }
   ]
