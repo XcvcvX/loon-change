@@ -1560,6 +1560,7 @@ if (url.includes("/interface/sdk/sdkad.php")) {
   }
   $done(modified ? {body: JSON.stringify(obj)} : {});
 }
+
 }
 
 // loon-change: Weibo pre-parse route guard scope close v1
