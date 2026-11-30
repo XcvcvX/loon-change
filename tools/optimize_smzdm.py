@@ -366,15 +366,15 @@ def add_preparse_route_guard(source: str) -> str:
             if token not in gate:
                 raise ValueError("SMZDM pre-parse route guard route inventory drift")
         return source
-    anchor = "let body = $response.body;\\nlet obj = JSON.parse(body);"
+    anchor = "let body = $response.body;\nlet obj = JSON.parse(body);"
     if source.count(anchor) != 1:
         raise ValueError("SMZDM pre-parse route guard parse anchor drift")
     block = "// loon-change: SMZDM pre-parse supported-route gate v1\nconst isSupportedRoute =\n    url.includes(\"/vip\") ||\n    url.includes(\"/util/update\") ||\n    url.includes(\"/util/loading\") ||\n    url.includes(\"/home/list\") ||\n    (url.includes(\"/home\") && url.includes(\"homepage-api\")) ||\n    url.includes(\"/publish/get_bubble\") ||\n    url.includes(\"/app/home\") ||\n    url.includes(\"/detail_modul/user_related_modul\") ||\n    url.includes(\"/ranking_list/articles\") ||\n    url.includes(\"/sou/list_v\") ||\n    url.includes(\"/sou/filter/tags/hot_tags\");\nif (!isSupportedRoute) {\n    $done({});\n} else {\n"
-    source = source.replace(anchor, "let body = $response.body;\\n" + block + "let obj = JSON.parse(body);", 1)
+    source = source.replace(anchor, "let body = $response.body;\n" + block + "let obj = JSON.parse(body);", 1)
     stripped = source.rstrip()
     if not stripped.endswith("}"):
         raise ValueError("SMZDM pre-parse route guard outer boundary drift")
-    return add_preparse_route_guard(stripped + "\\n}\\n")
+    return add_preparse_route_guard(stripped + "\n}\n")
 
 def optimize_source(source: str, commit: str = "unknown") -> str:
     return add_preparse_route_guard(_BASE_OPTIMIZE_SOURCE(source, commit))
