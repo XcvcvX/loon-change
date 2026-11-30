@@ -61,21 +61,23 @@ if (!$response || !$response.body) {
   $done({});
 } else {
 const magicJS = createLoonRuntime(scriptName);
-const rrtv_tab_home = /.*\/v3plus\/index\/channel\?pageNum=1&position=CHANNEL_INDEX/;
-const rrtv_tab_my = /.*\/v3plus\/index\/channel\?pageNum=1&position=CHANNEL_MY/;
-const rrtv_tab_cfg = /.*\/app\/config\/h5NativeBar/;
-const rrtv_drama_detail = /.*\/drama\/detail\?/;
-const rrtv_user_info = /.*\/user\/personal/;
-const rrtv_level = /.*\/level\/info/;
-const rrtv_ad_getall = /.*\/ad\/getAll/;
-const rrtv_watch_v4 = /.*\/watch\/v4/;
+// loon-change: RRTV cached substring route dispatch v1
+const requestUrl = magicJS.request.url || "";
+const rrtv_tab_home = "/v3plus/index/channel?pageNum=1&position=CHANNEL_INDEX";
+const rrtv_tab_my = "/v3plus/index/channel?pageNum=1&position=CHANNEL_MY";
+const rrtv_tab_cfg = "/app/config/h5NativeBar";
+const rrtv_drama_detail = "/drama/detail?";
+const rrtv_user_info = "/user/personal";
+const rrtv_level = "/level/info";
+const rrtv_ad_getall = "/ad/getAll";
+const rrtv_watch_v4 = "/watch/v4";
 
 (() => {
   let body = null;
   if (magicJS.isResponse) {
     switch (true) {
         //首页去广告
-      case rrtv_tab_home.test(magicJS.request.url):
+      case requestUrl.includes(rrtv_tab_home):
         try {
           let obj = JSON.parse(magicJS.response.body);
           //delete obj.data.bannerTop;
@@ -86,7 +88,7 @@ const rrtv_watch_v4 = /.*\/watch\/v4/;
         }
         break;
         //去除广场
-      case rrtv_tab_cfg.test(magicJS.request.url):
+      case requestUrl.includes(rrtv_tab_cfg):
         try {
           let obj = JSON.parse(magicJS.response.body);
           obj['data']['homeBarPage'] = [{
@@ -144,7 +146,7 @@ const rrtv_watch_v4 = /.*\/watch\/v4/;
         }
         break;
         //去除商城广告
-      case rrtv_tab_my.test(magicJS.request.url):
+      case requestUrl.includes(rrtv_tab_my):
         try {
           let obj = JSON.parse(magicJS.response.body);
           obj['data']['sections'] = [{
@@ -192,7 +194,7 @@ const rrtv_watch_v4 = /.*\/watch\/v4/;
         }
         break;
         //rrtv_ad_getall
-      case rrtv_ad_getall.test(magicJS.request.url):
+      case requestUrl.includes(rrtv_ad_getall):
         try {
           let obj = JSON.parse(magicJS.response.body);
           // loon-change: RRTV ad-list in-place clearing v1
@@ -208,7 +210,7 @@ const rrtv_watch_v4 = /.*\/watch\/v4/;
         }
         break;
         //rrtv_drama
-      case rrtv_drama_detail.test(magicJS.request.url):
+      case requestUrl.includes(rrtv_drama_detail):
         try {
           body = rewritePlaybackFlags(magicJS.response.body);
         } catch (err) {
@@ -216,7 +218,7 @@ const rrtv_watch_v4 = /.*\/watch\/v4/;
         }
         break;
         //rrtv_watch_4
-      case rrtv_watch_v4.test(magicJS.request.url):
+      case requestUrl.includes(rrtv_watch_v4):
         try {
           body = rewritePlaybackFlags(magicJS.response.body);
         } catch (err) {
@@ -224,7 +226,7 @@ const rrtv_watch_v4 = /.*\/watch\/v4/;
         }
         break;
         //rrtv_pro
-      case rrtv_user_info.test(magicJS.request.url):
+      case requestUrl.includes(rrtv_user_info):
         try {
           let obj = JSON.parse(magicJS.response.body);
           obj.data.user.medalList = [{
@@ -367,7 +369,7 @@ const rrtv_watch_v4 = /.*\/watch\/v4/;
           magicJS.logError(`pro去广告出现异常：${err}`);
         }
         break;
-      case rrtv_level.test(magicJS.request.url):
+      case requestUrl.includes(rrtv_level):
         try {
           let obj = JSON.parse(magicJS.response.body);
           obj.data = {
