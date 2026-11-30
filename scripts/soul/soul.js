@@ -1,4 +1,4 @@
-// loon-change: Soul lightweight response runtime and in-place cleanup v2; upstream zirawell/R-Store@5bc9c10345dd037830a26f84d60414d71b24a291
+// loon-change: Soul core-card single-pass cleanup v3; upstream zirawell/R-Store@5bc9c10345dd037830a26f84d60414d71b24a291
 function isSoulGameTitleToRemove(title) {
   return title === "异世界回响" || title === "狼人魅影" ||
     title === "梦想海岛王" || title === "幻想星球" ||
@@ -27,6 +27,7 @@ function isSoulGameTitleToRemove(title) {
   }
 
   let modified = false;
+  let coreCardsStylesNormalized = false;
   try {
     const shouldDeleteData =
       req_url.includes("/post/homepage/guide/card") ||
@@ -69,19 +70,14 @@ function isSoulGameTitleToRemove(title) {
         modified = compactSoulGameCards(data.gameInfo.gameCards) || modified;
       }
 
-      if (Array.isArray(data.coreCards)) {
-        modified = compactSoulGameCards(data.coreCards) || modified;
-
-        for (let i = 0; i < data.coreCards.length; i++) {
-          const card = data.coreCards[i];
-          if (card && Array.isArray(card.secondCards)) {
-            modified = compactSoulGameCards(card.secondCards) || modified;
-          }
-        }
+      const coreCards = data.coreCards;
+      if (Array.isArray(coreCards)) {
+        modified = compactSoulGameCards(coreCards, true, true) || modified;
+        coreCardsStylesNormalized = true;
       }
     }
 
-    if (mod_rsp && mod_rsp.data && Array.isArray(mod_rsp.data.coreCards)) {
+    if (!coreCardsStylesNormalized && mod_rsp && mod_rsp.data && Array.isArray(mod_rsp.data.coreCards)) {
       const cards = mod_rsp.data.coreCards;
       for (let i = 0; i < cards.length; i++) {
         if (cards[i].style === 2) {
@@ -103,19 +99,32 @@ function isSoulGameTitleToRemove(title) {
   }
 })();
 
-function compactSoulGameCards(items) {
+function compactSoulGameCards(items, normalizeCoreCardStyle, compactNestedSecondCards) {
   const length = items.length;
   let write = 0;
+  let modified = false;
   for (let read = 0; read < length; read++) {
     const item = items[read];
     if (!isSoulGameTitleToRemove(item.title)) {
+      if (normalizeCoreCardStyle && item.style === 2) {
+        item.style = 1;
+        modified = true;
+      }
+      if (compactNestedSecondCards) {
+        const secondCards = item.secondCards;
+        if (Array.isArray(secondCards)) {
+          modified = compactSoulGameCards(secondCards) || modified;
+        }
+      }
       if (write !== read) items[write] = item;
       write++;
     }
   }
-  if (write === length) return false;
-  items.length = write;
-  return true;
+  if (write !== length) {
+    items.length = write;
+    modified = true;
+  }
+  return modified;
 }
 
 
