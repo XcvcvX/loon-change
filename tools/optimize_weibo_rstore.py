@@ -2659,8 +2659,10 @@ def optimize_lazy_menu_config(source):
         if source.count("const itemMenusConfig = {") != 1:
             raise ValueError("Weibo lazy menu-config declaration duplicated")
         return source
+    if block.count("const itemMenusConfig = {") != 0:
+        raise ValueError("Weibo lazy menu-config marker/structure drift")
     old = "// 微博详情页菜单配置\nconst itemMenusConfig = {"
-    if source.count(old) != 1 or block.count("const itemMenusConfig = {") != 0:
+    if source.count(old) != 1:
         raise ValueError("Weibo menu-config allocation anchor drift")
     config_start = source.index(old)
     config_end = source.index("\n};", config_start) + 3
@@ -2680,8 +2682,8 @@ def optimize_lazy_menu_config(source):
 
 
 def optimize_status_extend_menu_compaction(source):
-    source = optimize_lazy_menu_config(source)
     """Remove the status-extend key list/callback and compact allowed menu actions in place."""
+    source = optimize_lazy_menu_config(source)
     start = '  } else if (url.includes("/2/statuses/extend")) {'
     end = '  } else if (url.includes("/2/statuses/show")) {'
     if source.count(start) != 1 or source.count(end) != 1:
