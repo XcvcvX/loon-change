@@ -28,6 +28,29 @@ function compactInPlace(items, keep, onKeep) {
   items.length = write;
   return items;
 }
+// loon-change: Zhihu pre-parse supported-route guard v1
+const shouldProcess =
+  url.includes("/answers/v2/") ||
+  url.includes("/articles/v2/") ||
+  url.includes("/api/cloud/config/all") ||
+  url.includes("/api/v4/answers") ||
+  url.includes("/api/v4/articles") ||
+  url.includes("/appcloud2.zhihu.com/v3/config") ||
+  url.includes("/bazaar/vip_tab/header") ||
+  url.includes("/commercial_api/app_float_layer") ||
+  url.includes("/feed/render/tab/config") ||
+  url.includes("/moments_v3") ||
+  url.includes("/next-bff") ||
+  url.includes("/next-data") ||
+  url.includes("/next-render") ||
+  url.includes("/questions/") ||
+  url.includes("/root/tab") ||
+  url.includes("/topstory/hot-lists/everyone-seeing") ||
+  url.includes("/topstory/hot-lists/total") ||
+  url.includes("/topstory/recommend");
+if (!shouldProcess) {
+  $done({});
+} else {
 let obj = JSON.parse($response.body);
 
 if (url.includes("/answers/v2/") || url.includes("/articles/v2/")) {
@@ -269,5 +292,6 @@ function getUrlParamValue(url, queryName) {
     cursor = partEnd + 1;
   }
   return value;
+}
 }
 }
