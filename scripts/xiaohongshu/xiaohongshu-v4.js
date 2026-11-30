@@ -9,8 +9,11 @@ const url = $request.url;
 let rsp_body = $response.body;
 if (!rsp_body) {
   $done({});
-}
-let obj = JSON.parse(rsp_body);
+} else if (!isSupportedXiaohongshuV4Route(url)) {
+  // loon-change: Xiaohongshu v4 pre-parse supported-route gate v1
+  $done({});
+} else {
+  let obj = JSON.parse(rsp_body);
 
 if (url.includes("/search/banner_list")) {
   obj.data = {};
@@ -395,6 +398,31 @@ if (url.includes("/api/sns/v1/interaction/comment/video/download?")) {
 }
 
 $done({body: JSON.stringify(obj)});
+}
+
+function isSupportedXiaohongshuV4Route(url) {
+  return url.includes("/search/banner_list") ||
+    url.includes("/search/hot_list") ||
+    url.includes("/search/hint") ||
+    url.includes("/search/trending?") ||
+    url.includes("/search/notes?") ||
+    url.includes("/system_service/config?") ||
+    url.includes("/system_service/splash_config") ||
+    url.includes("/note/imagefeed?") ||
+    url.includes("/note/feed?") ||
+    url.includes("/note/live_photo/save") ||
+    url.includes("/note/widgets") ||
+    url.includes("/v3/note/videofeed?") ||
+    url.includes("/v4/note/videofeed") ||
+    url.includes("/v10/note/video/save") ||
+    url.includes("/user/followings/followfeed") ||
+    url.includes("/v4/followfeed") ||
+    url.includes("/recommend/user/follow_recommend") ||
+    url.includes("/v6/homefeed") ||
+    url.includes("/api/sns/v5/note/comment/list?") ||
+    url.includes("/api/sns/v3/note/comment/sub_comments?") ||
+    url.includes("/api/sns/v1/interaction/comment/video/download?");
+}
 
 function compactInPlace(items, predicate) {
   let write = 0;

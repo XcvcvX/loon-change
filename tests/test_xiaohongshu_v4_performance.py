@@ -11,7 +11,7 @@ NODE = shutil.which("node")
 
 @unittest.skipUnless(NODE, "Node.js is required for the Xiaohongshu runtime regression tests")
 class XiaohongshuV4SinglePassTests(unittest.TestCase):
-    def run_script(self, url, body, disable_filter=False, initial_store=None, track_feed_length=False, track_image_access=False, track_comment_arrays=False, track_video_info_parse=False, video_info_values=None):
+    def run_script(self, url, body, disable_filter=False, initial_store=None, track_feed_length=False, track_image_access=False, track_comment_arrays=False, track_video_info_parse=False, video_info_values=None, raw_response_body=None):
         runner = r"""
 const fs = require("fs");
 const vm = require("vm");
@@ -22,6 +22,7 @@ const storeReadCounts = { redBookVideoFeed: 0 };
 const nativeJSON = JSON;
 const trackedVideoInfo = new Set(payload.videoInfoValues || []);
 const videoInfoParseCounts = Object.create(null);
+const responseParseStats = { count: 0 };
 const feedLengthStats = { reads: 0, writes: 0 };
 const imageAccessStats = {
   livePhoto: 0, livePhotoFileId: 0, media: 0, stream: 0,
@@ -55,11 +56,14 @@ const context = {
     write(value, key) { store.set(key, value); return true; }
   },
   $request: { url: payload.url },
-  $response: { body: JSON.stringify(payload.body) },
+  $response: { body: payload.rawResponseBody === undefined ? JSON.stringify(payload.body) : payload.rawResponseBody },
   $done: value => { doneResult = value; },
   console: { log() {}, warn() {}, error() {} },
   JSON: {
     parse(text) {
+      if (payload.responseBodyText !== undefined && text === payload.responseBodyText) {
+        responseParseStats.count++;
+      }
       if (payload.trackVideoInfoParse && trackedVideoInfo.has(text)) {
         videoInfoParseCounts[text] = (videoInfoParseCounts[text] || 0) + 1;
       }
@@ -175,13 +179,19 @@ const result = {
   feedLengthStats,
   imageAccessStats,
   commentArrayStats,
-  videoInfoParseCounts
+  videoInfoParseCounts,
+  responseParseStats
 };
 process.stdout.write(JSON.stringify(result));
 """
+        payload = {"url": url, "body": body, "disableFilter": disable_filter, "store": initial_store or {}, "trackFeedLength": track_feed_length, "trackImageAccess": track_image_access, "trackCommentArrays": track_comment_arrays, "trackVideoInfoParse": track_video_info_parse, "videoInfoValues": video_info_values or []}
+        if raw_response_body is None:
+            payload["responseBodyText"] = json.dumps(body, ensure_ascii=False, separators=(",", ":"))
+        else:
+            payload["rawResponseBody"] = raw_response_body
         result = subprocess.run(
             [NODE, "-e", runner],
-            input=json.dumps({"url": url, "body": body, "disableFilter": disable_filter, "store": initial_store or {}, "trackFeedLength": track_feed_length, "trackImageAccess": track_image_access, "trackCommentArrays": track_comment_arrays, "trackVideoInfoParse": track_video_info_parse, "videoInfoValues": video_info_values or []}),
+            input=json.dumps(payload, ensure_ascii=False),
             cwd=ROOT,
             capture_output=True,
             text=True,
@@ -226,6 +236,46 @@ process.stdout.write(JSON.stringify(result));
                 }
             },
         }
+
+    def test_unsupported_route_skips_response_json_parse_even_for_invalid_json(self):
+        result = self.run_script(
+            "https://edith.xiaohongshu.com/api/sns/v1/user/profile",
+            {},
+            raw_response_body="{invalid-json",
+        )
+        self.assertTrue(result["done"])
+        self.assertIsNone(result["body"])
+        self.assertEqual(result["responseParseStats"]["count"], 0)
+
+    def test_supported_route_parses_response_exactly_once(self):
+        result = self.run_script(
+            "https://edith.xiaohongshu.com/api/sns/v1/search/banner_list",
+            {"data": {"items": [{"id": "banner"}]}},
+        )
+        self.assertTrue(result["done"])
+        self.assertEqual(result["body"]["data"], {})
+        self.assertEqual(result["responseParseStats"]["count"], 1)
+
+    def test_supported_route_gate_covers_every_existing_response_branch(self):
+        source = (ROOT / "scripts/xiaohongshu/xiaohongshu-v4.js").read_text(encoding="utf-8")
+        helper_start = source.index("function isSupportedXiaohongshuV4Route(url)")
+        helper_end = source.index("function compactInPlace", helper_start)
+        helper = source[helper_start:helper_end]
+        for route in (
+            "/search/banner_list", "/search/hot_list", "/search/hint",
+            "/search/trending?", "/search/notes?", "/system_service/config?",
+            "/system_service/splash_config", "/note/imagefeed?", "/note/feed?",
+            "/note/live_photo/save", "/note/widgets", "/v3/note/videofeed?",
+            "/v4/note/videofeed", "/v10/note/video/save",
+            "/user/followings/followfeed", "/v4/followfeed",
+            "/recommend/user/follow_recommend", "/v6/homefeed",
+            "/api/sns/v5/note/comment/list?",
+            "/api/sns/v3/note/comment/sub_comments?",
+            "/api/sns/v1/interaction/comment/video/download?",
+        ):
+            self.assertIn(f'url.includes("{route}")', helper)
+        self.assertIn("!isSupportedXiaohongshuV4Route(url)", source)
+        self.assertLess(source.index("!isSupportedXiaohongshuV4Route(url)"), source.index("JSON.parse(rsp_body)"))
 
     def test_v4_feed_filters_and_processes_retained_notes_in_one_pass(self):
         first = self.video_item("note-1", "https://video.example/note-1.mp4")
