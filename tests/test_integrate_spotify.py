@@ -190,7 +190,7 @@ process.stdout.write(JSON.stringify({
         with tempfile.TemporaryDirectory() as tmp:
             script = Path(tmp) / "home.js"
             script.write_text(source, encoding="utf-8")
-            clean = wrap([normal, section("spotify:section:home|" + "x".repeat(150))], tail)
+            clean = wrap([normal, section("spotify:section:home|" + "x" * 150)], tail)
             completed = subprocess.run(
                 [shutil.which("node"), "-e", runner, str(script)],
                 input=json.dumps({"body": list(clean)}), text=True,
