@@ -140,6 +140,8 @@
 
 - [phase11 batch46 Meituan pre-parse route guard](phase11-batch46-meituan-preparse-route-guard.md)
 
+- [phase11 batch47 Zhihu pre-parse route guard](phase11-batch47-zhihu-preparse-route-guard.md)
+
 ## 其他专项审计
 
 - [amap rstore runtime optimization](amap-rstore-runtime-optimization.md)
