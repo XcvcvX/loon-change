@@ -94,6 +94,8 @@
 
 ## 第十一阶段专项记录
 
+- [phase11 batch48 Spotify nested protobuf message-start preflight](phase11-batch48-spotify-nested-protobuf-message-start-preflight.md)
+
 - [phase11 batch45 Weibo R-Store pre-parse route guard](phase11-batch45-weibo-rstore-preparse-route-guard.md)
 - [phase11 Soul pre-parse supported-route guard](phase11-soul-pre-parse-supported-route-guard.md)
 
