@@ -791,7 +791,9 @@
         "const route =",
         "// loon-change: Jingdong clear-array property single-read cache v1",
         "const current = target[key];",
-        "clearArrayIfNeeded(obj, \"webViewFloorList\");"
+        "clearArrayIfNeeded(obj, \"webViewFloorList\");",
+        "function cleanFloorData(floor, id)",
+        "cleanFloorData(floor, id);"
       ],
       "forbidden": [
         ".filter(",
