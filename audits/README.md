@@ -162,6 +162,7 @@
 - [phase11 batch53 Ximalaya callback-free specialized response compaction](phase11-batch53-ximalaya-callback-free-specialized-compaction.md)
 
 - [phase11 batch54 Xiaohongshu V4 pre-parse supported-route gate](phase11-batch54-xiaohongshu-v4-preparse-supported-route-gate.md)
+- [phase11 batch55 SMZDM pre-parse supported-route gate](phase11-batch55-smzdm-preparse-route-gate.md)
 
 ## 其他专项审计
 
