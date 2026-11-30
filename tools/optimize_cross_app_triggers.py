@@ -72,7 +72,7 @@ def consolidate_pinduoduo_mrk(text):
                 output.append(line)
                 if line == PDD_MARKER:
                     output.append(PDD_DEDUP_MARKER)
-            text = "\\n".join(output) + ("\\n" if text.endswith("\\n") else "")
+            text = "\n".join(output) + ("\n" if text.endswith("\n") else "")
         if text.count(PDD_DEDUP_MARKER) != 1 or PDD_LEGACY_NARROW_RULE in text:
             raise ValueError("Pinduoduo duplicate mrk matcher marker/inventory drift")
         return text
@@ -90,7 +90,7 @@ def consolidate_pinduoduo_mrk(text):
         raise ValueError("expected one Rewrite section for Pinduoduo matcher insertion")
     index = output.index(anchor)
     output[index + 1:index + 1] = [PDD_MARKER, PDD_DEDUP_MARKER, PDD_RULE]
-    text = "\\n".join(output) + ("\\n" if text.endswith("\\n") else "")
+    text = "\n".join(output) + ("\n" if text.endswith("\n") else "")
     if PDD_LEGACY_NARROW_RULE in text:
         raise ValueError("Pinduoduo legacy narrow mrk matcher remains after consolidation")
     return text
