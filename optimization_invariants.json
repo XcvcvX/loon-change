@@ -343,7 +343,11 @@
         "itemId?.includes(\"infeed_may_interest_in\")",
         "flowId?.includes(\"_selfrecomm\")",
         "flowId?.includes(\"_chaohua\")",
-        "i?.data?.pic?.includes(\"_img_search_stick\")"
+        "i?.data?.pic?.includes(\"_img_search_stick\")",
+        "// loon-change: Weibo cached route dispatch v1",
+        "const shouldProcess = route !== \"\";",
+        "if (route === \"sdkad\") {",
+        "route === \"cardlist\""
       ],
       "forbidden": [
         "[120, 145, 192]?.includes(cardType)",
