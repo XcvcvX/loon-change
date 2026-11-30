@@ -17,6 +17,7 @@ class RStoreWeiboOptimizerTests(unittest.TestCase):
     def test_hot_loop_literal_substring_checks_are_allocation_free_and_idempotent(self):
         source = "\\n".join([
             '/infeed_may_interest_in/.test(itemId)',
+            '        if (itemId?.includes("infeed_may_interest_in"))',
             '/_selfrecomm/.test(flowId)',
             '/_chaohua/.test(flowId)',
             '/_img_search_stick/.test(i?.data?.pic)',
