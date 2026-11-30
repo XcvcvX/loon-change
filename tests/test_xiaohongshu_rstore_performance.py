@@ -7,7 +7,7 @@ import unittest
 sys.setrecursionlimit(10000)
 from pathlib import Path
 
-from optimize_xiaohongshu_rstore import LOCAL, REMOTE, MARKER, optimize_source, rewrite_plugin, XIAOHONGSHU_V4_FUNCTION_ENTRY_MARKER, optimize_v4_function_entry_scan, VIDEO_FEED_HOTPATH_MARKER, optimize_videofeed_hotpath_references, VIDEO_SAVE_LOOKUP_MARKER, optimize_video_save_lookup, VIDEO_SAVE_LAZY_CACHE_LOAD_MARKER, optimize_video_save_lazy_cache_load, COMPACTION_MARKER, optimize_callback_free_compaction, IMAGE_ARRAY_CLASSIFICATION_MARKER, optimize_imagefeed_single_traversal, PRE_PARSE_ROUTE_GUARD_MARKER, apply_preparse_route_guard
+from optimize_xiaohongshu_rstore import LOCAL, REMOTE, MARKER, optimize_source, rewrite_plugin, XIAOHONGSHU_V4_FUNCTION_ENTRY_MARKER, optimize_v4_function_entry_scan, VIDEO_FEED_HOTPATH_MARKER, optimize_videofeed_hotpath_references, VIDEO_SAVE_LOOKUP_MARKER, optimize_video_save_lookup, VIDEO_SAVE_LAZY_CACHE_LOAD_MARKER, optimize_video_save_lazy_cache_load, COMPACTION_MARKER, optimize_callback_free_compaction, IMAGE_ARRAY_CLASSIFICATION_MARKER, optimize_imagefeed_single_traversal, PRE_PARSE_ROUTE_GUARD_MARKER, apply_preparse_route_guard, CACHED_ROUTE_DISPATCH_MARKER, optimize_cached_route_dispatch
 
 ROOT = Path(__file__).resolve().parent
 SCRIPT = ROOT / "scripts/xiaohongshu/xiaohongshu-rstore.js"
@@ -1020,6 +1020,26 @@ process.stdout.write(JSON.stringify(output));
                 self.assertEqual(result["parseCount"], 0)
                 self.assertEqual(result["doneResult"]["body"], raw_body)
 
+
+    def test_cached_route_dispatch_is_idempotent_and_removes_duplicate_path_scans(self):
+        source = SCRIPT.read_text(encoding="utf-8")
+        self.assertIn(CACHED_ROUTE_DISPATCH_MARKER, source)
+        self.assertEqual(optimize_cached_route_dispatch(source), source)
+        self.assertEqual(optimize_source(source), source)
+        start = source.index(CACHED_ROUTE_DISPATCH_MARKER)
+        end = source.index("if (cacheMiss) {", start)
+        guard = source[start:end]
+        self.assertIn('const isSearchBannerRoute = url.includes("/search/banner_list");', guard)
+        self.assertIn('const isVideoFeedV3Route = isVideoFeedRoute && url.includes("/v3/");', guard)
+        self.assertIn('const isVideoFeedV4Route = isVideoFeedRoute && url.includes("/v4/");', guard)
+        dispatch = source[source.index("if (isImageFeedRoute) {"):source.index("$done({body: JSON.stringify(obj)});")]
+        self.assertNotIn("url.includes(", dispatch)
+        self.assertIn("} else if (isOtherFollowFeedRoute) {", dispatch)
+        self.assertIn("if (isVideoFeedV3Route) {", dispatch)
+        self.assertIn("} else if (isVideoFeedV4Route) {", dispatch)
+        damaged = source.replace('} else if (isSearchHotListRoute) {', '} else if (url.includes("/search/hot_list")) {', 1)
+        with self.assertRaisesRegex(ValueError, "cached route dispatch marker/structure drift"):
+            optimize_cached_route_dispatch(damaged)
 
     def test_preparse_supported_route_guard_is_marked_idempotent_and_fails_closed(self):
         source = SCRIPT.read_text(encoding="utf-8")
