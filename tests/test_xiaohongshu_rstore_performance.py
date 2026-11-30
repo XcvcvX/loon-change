@@ -446,7 +446,7 @@ process.stdout.write(JSON.stringify({
             "https://edith.xiaohongshu.com/api/sns/v5/note/comment/list?cursor=fixture",
             None, raw_body=""
         )
-        self.assertEqual(result["doneResult"]["body"], json.dumps(body, separators=(",", ":")))
+        self.assertEqual(result["doneResult"], {})
         self.assertEqual(result["parseCount"], 0)
 
     def test_imagefeed_mutates_parsed_object_without_json_round_trip(self):
@@ -1041,7 +1041,7 @@ process.stdout.write(JSON.stringify(output));
             "/note/comment",
         ):
             self.assertIn(route, source)
-        damaged = source.replace('url.includes("/search/banner_list")', 'url.includes("/search/banner_list_v2")', 1)
+        damaged = source.replace('url.includes("/search/banner_list")', 'url.includes("/search/banner_index")', 1)
         with self.assertRaisesRegex(ValueError, "pre-parse route guard marker/structure drift"):
             apply_preparse_route_guard(damaged)
 
