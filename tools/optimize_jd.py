@@ -156,8 +156,11 @@ HEADER = """{marker}
     }}
   }}
 
+  // loon-change: Jingdong clear-array property single-read cache v1
   function clearArrayIfNeeded(target, key) {{
-    if (target && Array.isArray(target[key]) && target[key].length > 0) {{
+    if (!target) return;
+    const current = target[key];
+    if (Array.isArray(current) && current.length > 0) {{
       target[key] = [];
       modified = true;
     }}
@@ -229,6 +232,9 @@ def optimize_source(source: str, upstream_commit: str = "unknown") -> str:
             "function compactJdInPlace(items, mode, welcomeExtraEnabled)",
             "function compactJdServiceList(items)",
             "function processFloors(floors)",
+            "// loon-change: Jingdong clear-array property single-read cache v1",
+            "const current = target[key];",
+            'clearArrayIfNeeded(obj, "webViewFloorList");',
             'compactJdInPlace(obj.floorList, "welcome", welcomeExtraEnabled);',
             'compactJdInPlace(darkNavigation, "custom");',
             'compactJdInPlace(normalNavigation, "custom");',
@@ -281,8 +287,9 @@ def optimize_source(source: str, upstream_commit: str = "unknown") -> str:
         "Jingdong welcomeHome floor filter",
     )
     source = replace_once(
-        source, "obj.webViewFloorList = [];",
-        "clearArrayIfNeeded(obj, \"webViewFloorList\");",
+        source,
+        '  if (obj?.webViewFloorList?.length > 0) {\n    obj.webViewFloorList = [];\n  }',
+        '  clearArrayIfNeeded(obj, "webViewFloorList");',
         "Jingdong welcomeHome webview clear",
     )
     source = replace_once(
@@ -428,6 +435,9 @@ def optimize_source(source: str, upstream_commit: str = "unknown") -> str:
         "function compactJdInPlace(items, mode, welcomeExtraEnabled)",
         "function compactJdServiceList(items)",
         "function processFloors(floors)",
+        "// loon-change: Jingdong clear-array property single-read cache v1",
+        "const current = target[key];",
+        'clearArrayIfNeeded(obj, "webViewFloorList");',
         "const modeMap = obj.result && obj.result.modeMap;",
         "const shouldProcess =",
         'compactJdInPlace(obj.floorList, "welcome", welcomeExtraEnabled);',

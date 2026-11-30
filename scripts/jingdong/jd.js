@@ -141,8 +141,11 @@ https://raw.githubusercontent.com/zirawell/R-Store/main/Rule/Surge/Adblock/App/J
     }
   }
 
+  // loon-change: Jingdong clear-array property single-read cache v1
   function clearArrayIfNeeded(target, key) {
-    if (target && Array.isArray(target[key]) && target[key].length > 0) {
+    if (!target) return;
+    const current = target[key];
+    if (Array.isArray(current) && current.length > 0) {
       target[key] = [];
       modified = true;
     }
@@ -177,9 +180,7 @@ if (route === "start") {
     compactJdInPlace(obj.floorList, "welcome", welcomeExtraEnabled);
   }
   // 首页 下拉二楼
-  if (obj?.webViewFloorList?.length > 0) {
-    clearArrayIfNeeded(obj, "webViewFloorList");
-  }
+  clearArrayIfNeeded(obj, "webViewFloorList");
   // 首页 顶部右部推荐
   if (obj?.promotionTabs) {
     deleteIfPresent(obj, "promotionTabs");
