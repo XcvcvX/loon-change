@@ -9,25 +9,13 @@ from pathlib import Path
 REMOTE = "https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/smzdm.js"
 LOCAL = "https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/smzdm/smzdm.js"
 EXPECTED_TRIGGERS = 9
-MARKER = "// loon-change: SMZDM in-place compaction and lazy serialization v1; upstream zirawell/R-Store@"
+LEGACY_MARKER = "// loon-change: SMZDM in-place compaction and lazy serialization v1; upstream zirawell/R-Store@"
+MARKER = "// loon-change: SMZDM in-place compaction and lazy serialization v2; upstream zirawell/R-Store@"
+SMZDM_MODE_MARKER = "// loon-change: SMZDM callback-free fused array compaction v1"
+MODE_HELPER = "// loon-change: SMZDM callback-free fused array compaction v1\nfunction compactSmzdmByMode(items, mode) {\n    const length = items.length;\n    let write = 0;\n    if (mode === \"component\") {\n        for (let read = 0; read < length; read++) {\n            const item = items[read];\n            const type = item.zz_type;\n            if (type === \"circular_banner\" || type === \"fixed_banner\" || type === \"filter\" || type === \"list\") {\n                if (write !== read) items[write] = item;\n                const position = write + 1;\n                if (item.pos !== position) { item.pos = position; modified = true; }\n                write++;\n            }\n        }\n    } else if (mode === \"functions\") {\n        for (let read = 0; read < length; read++) {\n            const item = items[read];\n            const type = item.type;\n            if (type === \"message\") {\n                if (write !== read) items[write] = item;\n                const position = write + 1;\n                if (item.pos !== position) { item.pos = position; modified = true; }\n                write++;\n            }\n        }\n    } else if (mode === \"appHome\") {\n        for (let read = 0; read < length; read++) {\n            const item = items[read];\n            const id = item.id;\n            if (id === \"40\" || id === \"20\") {\n                if (write !== read) items[write] = item;\n                const position = write + 1;\n                if (item.pos !== position) { item.pos = position; modified = true; }\n                write++;\n            }\n        }\n    } else if (mode === \"rankingRows\") {\n        for (let read = 0; read < length; read++) {\n            const item = items[read];\n            const modelType = item.model_type;\n            if (modelType !== \"ads\") {\n                if (write !== read) items[write] = item;\n                write++;\n            }\n        }\n    } else if (mode === \"hotTags\") {\n        for (let read = 0; read < length; read++) {\n            const item = items[read];\n            const position = item.pos;\n            if (position) {\n                if (write !== read) items[write] = item;\n                write++;\n            }\n        }\n    } else if (mode === \"services\") {\n        for (let read = 0; read < length; read++) {\n            const item = items[read];\n            const type = item.type;\n            if (type === \"articel_manage\" || type === \"199794\" || type === \"199796\") {\n                if (write !== read) items[write] = item;\n                const position = write + 1;\n                if (item.pos !== position) { item.pos = position; modified = true; }\n                write++;\n            }\n        }\n    } else if (mode === \"adRows\") {\n        for (let read = 0; read < length; read++) {\n            const item = items[read];\n            const hasAdBanner = item?.hasOwnProperty(\"ad_banner_id\");\n            if (!hasAdBanner) {\n                const ad = item?.ad;\n                if (ad !== \"ad_campaign_id_\" && ad !== \"ad_campaign_name\" && ad !== \"abs_position\") {\n                    if (write !== read) items[write] = item;\n                    write++;\n                }\n            }\n        }\n    } else {\n        return items;\n    }\n    if (write !== length) {\n        items.length = write;\n        modified = true;\n    }\n    return items;\n}"
 HELPERS = '''
 let modified = false;
-function compactInPlace(items, keep) {
-    let write = 0;
-    const length = items.length;
-    for (let read = 0; read < length; read++) {
-        const item = items[read];
-        if (keep(item, read)) {
-            if (write !== read) items[write] = item;
-            write++;
-        }
-    }
-    if (write !== length) {
-        items.length = write;
-        modified = true;
-    }
-    return items;
-}
+''' + MODE_HELPER + '''
 
 function deleteIfPresent(target, key) {
     if (target != null && Object.prototype.hasOwnProperty.call(target, key)) {
@@ -38,6 +26,7 @@ function deleteIfPresent(target, key) {
 '''
 
 
+
 def replace_once(source: str, old: str, new: str, label: str) -> str:
     count = source.count(old)
     if count != 1:
@@ -45,29 +34,100 @@ def replace_once(source: str, old: str, new: str, label: str) -> str:
     return source.replace(old, new, 1)
 
 
+
+def validate_smzdm_mode_compaction(source: str) -> str:
+    required = (
+        SMZDM_MODE_MARKER,
+        "function compactSmzdmByMode(items, mode)",
+        'compactSmzdmByMode(obj.data.component, "component");',
+        'compactSmzdmByMode(obj.data.functions, "functions");',
+        'compactSmzdmByMode(obj.data, "appHome");',
+        'compactSmzdmByMode(obj.data.rows, "rankingRows");',
+        'compactSmzdmByMode(obj.data.search_hot.home, "hotTags");',
+        'compactSmzdmByMode(obj.data.services, "services");',
+        'compactSmzdmByMode(obj.data.rows, "adRows");',
+        "const length = items.length;",
+        "function deleteIfPresent(target, key)",
+    )
+    if source.count(SMZDM_MODE_MARKER) != 1 or any(token not in source for token in required):
+        raise ValueError("SMZDM callback-free array compaction structure is incomplete")
+    if "function compactInPlace(" in source or "compactInPlace(" in source or "fixPos(" in source:
+        raise ValueError("SMZDM generic compaction or second position pass remains")
+    helper_start = source.index(SMZDM_MODE_MARKER)
+    helper_end = source.index("function deleteIfPresent", helper_start)
+    helper = source[helper_start:helper_end]
+    if helper.count('mode === "') != 7 or helper.count("for (let read = 0; read < length; read++)") != 7:
+        raise ValueError("SMZDM specialized mode/loop inventory changed")
+    if "=>" in helper or ".includes(" in helper or "keep(" in helper:
+        raise ValueError("SMZDM per-item callback or array membership allocation remains")
+    if '["ad_campaign_id_", "ad_campaign_name", "abs_position"]?.includes' in source:
+        raise ValueError("SMZDM per-row ad allowlist allocation remains")
+    return source
+
+
+def upgrade_smzdm_mode_compaction(source: str) -> str:
+    if SMZDM_MODE_MARKER in source:
+        return validate_smzdm_mode_compaction(source)
+    helper_start = "function compactInPlace(items, keep) {"
+    delete_helper = "function deleteIfPresent"
+    if source.count(helper_start) != 1 or source.count(delete_helper) != 1:
+        raise ValueError("SMZDM legacy compaction helper structure changed")
+    start = source.index(helper_start)
+    end = source.index(delete_helper, start)
+    source = source[:start] + MODE_HELPER + "\n\n" + source[end:]
+    fix_start = source.find("const fixPos = (arr) => {")
+    if fix_start < 0:
+        raise ValueError("SMZDM legacy position helper anchor missing")
+    fix_end = source.find("\n};", fix_start)
+    if fix_end < 0:
+        raise ValueError("SMZDM legacy position helper boundary missing")
+    source = source[:fix_start] + source[fix_end + 3:]
+    replacements = [
+        (r'compactInPlace\(obj\.data\.component,\s*item\s*=>\s*item\.zz_type\s*===\s*"circular_banner"\s*\|\|\s*item\.zz_type\s*===\s*"fixed_banner"\s*\|\|\s*item\.zz_type\s*===\s*"filter"\s*\|\|\s*item\.zz_type\s*===\s*"list"\s*\);\s*fixPos\(obj\.data\.component\);',
+         'compactSmzdmByMode(obj.data.component, "component");', "component"),
+        (r'compactInPlace\(obj\.data\.functions,\s*item\s*=>\s*item\.type\s*===\s*"message"\s*\);\s*fixPos\(obj\.data\.functions\);',
+         'compactSmzdmByMode(obj.data.functions, "functions");', "functions"),
+        (r'compactInPlace\(obj\.data,\s*item\s*=>\s*item\.id\s*===\s*"40"\s*\|\|\s*item\.id\s*===\s*"20"\s*\);\s*fixPos\(obj\.data\);',
+         'compactSmzdmByMode(obj.data, "appHome");', "app home"),
+        (r'compactInPlace\(obj\.data\.rows,\s*item\s*=>\s*item\.model_type\s*!==\s*"ads"\s*\);',
+         'compactSmzdmByMode(obj.data.rows, "rankingRows");', "ranking rows"),
+        (r'compactInPlace\(obj\.data\.search_hot\.home,\s*item\s*=>\s*item\.pos\s*\);',
+         'compactSmzdmByMode(obj.data.search_hot.home, "hotTags");', "hot tags"),
+        (r'compactInPlace\(obj\.data\.services,\s*item\s*=>\s*item\.type\s*===\s*"articel_manage"\s*\|\|\s*item\.type\s*===\s*"199794"\s*\|\|\s*item\.type\s*===\s*"199796"\s*\);\s*fixPos\(obj\.data\.services\);',
+         'compactSmzdmByMode(obj.data.services, "services");', "services"),
+        (r'compactInPlace\(obj\.data\.rows,\s*i\s*=>\s*!\(i\?\.hasOwnProperty\("ad_banner_id"\)\s*\|\|\s*\["ad_campaign_id_",\s*"ad_campaign_name",\s*"abs_position"\]\?\.includes\(i\?\.ad\)\)\s*\);',
+         'compactSmzdmByMode(obj.data.rows, "adRows");', "ad rows"),
+    ]
+    for pattern, replacement, label in replacements:
+        source, count = re.subn(pattern, replacement, source, count=1)
+        if count != 1:
+            raise ValueError("SMZDM legacy %s callsite changed; refusing mode migration" % label)
+    return validate_smzdm_mode_compaction(source)
+
 def optimize_source(source: str, commit: str = "unknown") -> str:
-    if MARKER in source:
-        if source.count(MARKER) != 1:
+    if MARKER in source or LEGACY_MARKER in source:
+        if source.count(MARKER) + source.count(LEGACY_MARKER) != 1:
             raise ValueError("SMZDM optimization marker count drift")
+        if LEGACY_MARKER in source:
+            source = source.replace(LEGACY_MARKER, MARKER, 1)
         for forbidden in (".filter(", ".map("):
             if forbidden in source:
                 raise ValueError("SMZDM optimized snapshot still allocates through %s" % forbidden)
         required = (
-            "if (!$response.body) {", "function compactInPlace(items, keep)",
-            "function deleteIfPresent(target, key)", "const length = data.length;", "if (write !== length) {", "if (modified) {",
+            "if (!$response.body) {",
+            "function deleteIfPresent(target, key)",
+            "const length = data.length;",
+            "if (write !== length) {",
+            "if (modified) {",
         )
         if any(token not in source for token in required) or not source.rstrip().endswith("}"):
             raise ValueError("SMZDM optimized snapshot structure drift")
-        return source
+        return upgrade_smzdm_mode_compaction(source)
 
-    source = replace_once(
-        source,
-        "if (!$response.body) $done({});",
-        "if (!$response.body) {\n    $done({});\n} else {",
-        "empty-body guard",
-    )
-    source = replace_once(source, "let obj = JSON.parse(body);", "let obj = JSON.parse(body);\n" + HELPERS, "JSON parse")
-
+    source = replace_once(source, "if (!$response.body) $done({});",
+        "if (!$response.body) {\n    $done({});\n} else {", "empty-body guard")
+    source = replace_once(source, "let obj = JSON.parse(body);",
+        "let obj = JSON.parse(body);\n" + HELPERS, "JSON parse")
     source = replace_once(
         source,
         '''const fixPos = (arr) => {
@@ -75,17 +135,9 @@ def optimize_source(source: str, commit: str = "unknown") -> str:
         arr[i].pos = i + 1;
     }
 };''',
-        '''const fixPos = (arr) => {
-    for (let i = 0; i < arr.length; i++) {
-        if (arr[i].pos !== i + 1) {
-            arr[i].pos = i + 1;
-            modified = true;
-        }
-    }
-};''',
-        "position normalization",
+        "",
+        "fused position normalization",
     )
-
     source = replace_once(
         source,
         '''    const recursivelyFilterByCellType = (data) => {
@@ -132,41 +184,38 @@ def optimize_source(source: str, commit: str = "unknown") -> str:
     };''',
         "recursive cell-type filter",
     )
-
     replacements = [
-        (
-            '''obj.data.component = obj.data.component.filter((item) =>
+        ('''obj.data.component = obj.data.component.filter((item) =>
         item.zz_type === "circular_banner" || item.zz_type === "fixed_banner" || item.zz_type === "filter" || item.zz_type === "list"
     );''',
-            '''compactInPlace(obj.data.component, item =>
-        item.zz_type === "circular_banner" || item.zz_type === "fixed_banner" || item.zz_type === "filter" || item.zz_type === "list"
-    );''', "homepage component filter"),
-        (
-            'obj.data.functions = obj.data.functions.filter((item) => item.type === "message");',
-            'compactInPlace(obj.data.functions, item => item.type === "message");', "homepage functions filter"),
-        (
-            'obj.data = obj.data.filter((item) => item.id === "40" || item.id === "20");',
-            'compactInPlace(obj.data, item => item.id === "40" || item.id === "20");', "app home filter"),
-        (
-            'obj.data.rows = obj.data.rows.filter(item => item.model_type !== "ads");',
-            'compactInPlace(obj.data.rows, item => item.model_type !== "ads");', "ranking rows filter"),
-        (
-            'obj.data.search_hot.home = obj.data.search_hot.home.filter(item => item.pos);',
-            'compactInPlace(obj.data.search_hot.home, item => item.pos);', "hot tags filter"),
-        (
-            'obj.data.services = obj.data.services.filter((item) => item.type === "articel_manage" || item.type === "199794" || item.type === "199796");',
-            'compactInPlace(obj.data.services, item => item.type === "articel_manage" || item.type === "199794" || item.type === "199796");', "services filter"),
-        (
-            '''obj.data.rows = obj.data.rows.filter(
+         'compactSmzdmByMode(obj.data.component, "component");', "homepage component filter"),
+        ('obj.data.functions = obj.data.functions.filter((item) => item.type === "message");',
+         'compactSmzdmByMode(obj.data.functions, "functions");', "homepage functions filter"),
+        ('obj.data = obj.data.filter((item) => item.id === "40" || item.id === "20");',
+         'compactSmzdmByMode(obj.data, "appHome");', "app home filter"),
+        ('obj.data.rows = obj.data.rows.filter(item => item.model_type !== "ads");',
+         'compactSmzdmByMode(obj.data.rows, "rankingRows");', "ranking rows filter"),
+        ('obj.data.search_hot.home = obj.data.search_hot.home.filter(item => item.pos);',
+         'compactSmzdmByMode(obj.data.search_hot.home, "hotTags");', "hot tags filter"),
+        ('obj.data.services = obj.data.services.filter((item) => item.type === "articel_manage" || item.type === "199794" || item.type === "199796");',
+         'compactSmzdmByMode(obj.data.services, "services");', "services filter"),
+        ('''obj.data.rows = obj.data.rows.filter(
         (i) => !(i?.hasOwnProperty("ad_banner_id") || ["ad_campaign_id_", "ad_campaign_name", "abs_position"]?.includes(i?.ad))
     );''',
-            '''compactInPlace(obj.data.rows,
-        i => !(i?.hasOwnProperty("ad_banner_id") || ["ad_campaign_id_", "ad_campaign_name", "abs_position"]?.includes(i?.ad))
-    );''', "ad rows filter"),
+         'compactSmzdmByMode(obj.data.rows, "adRows");', "ad rows filter"),
     ]
     for old, new, label in replacements:
         source = replace_once(source, old, new, label)
-
+    # The fresh upstream form still carries the four position-normalization
+    # calls after each filtered array. Position writes now occur during compaction.
+    position_calls = (
+        "    fixPos(obj.data.component);\n",
+        "        fixPos(obj.data.functions);\n",
+        "        fixPos(obj.data);\n",
+        "    fixPos(obj.data.services);\n",
+    )
+    for call in position_calls:
+        source = replace_once(source, call, "", "fused position call removal")
     deletion_replacements = [
         ("delete obj.data.big_banner;", 'deleteIfPresent(obj.data, "big_banner");', 1),
         ("delete obj.data.top_banner;", 'deleteIfPresent(obj.data, "top_banner");', 1),
@@ -189,7 +238,6 @@ def optimize_source(source: str, commit: str = "unknown") -> str:
         if count != expected:
             raise ValueError("SMZDM upstream field deletion anchor changed: expected %d, got %d for %s" % (expected, count, old))
         source = source.replace(old, new)
-
     source = replace_once(
         source,
         """    if (url.includes("/creator_user_center")) {
@@ -203,29 +251,22 @@ def optimize_source(source: str, commit: str = "unknown") -> str:
     } else if (url.includes("/bottom_card_list")) {""",
         "creator center reset",
     )
-
     source = replace_once(
         source,
-        '''body = JSON.stringify(obj);
-$done({body});''',
-        '''if (modified) {
+        """body = JSON.stringify(obj);
+$done({body});""",
+        """if (modified) {
     body = JSON.stringify(obj);
     $done({body});
 } else {
     $done({});
 }
-}''',
+}""",
         "lazy response serialization",
     )
-
     source = MARKER + commit + "\n" + source
-    for forbidden in (".filter(", ".map("):
-        if forbidden in source:
-            raise ValueError("SMZDM allocation method remains after optimization: %s" % forbidden)
-    if source.count("function compactInPlace(items, keep)") != 1:
-        raise ValueError("SMZDM in-place helper count drift")
+    validate_smzdm_mode_compaction(source)
     return source
-
 
 def rewrite_plugin(plugin: str) -> str:
     local_count = plugin.count(LOCAL)

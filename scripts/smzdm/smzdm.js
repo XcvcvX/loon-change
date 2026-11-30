@@ -1,4 +1,4 @@
-// loon-change: SMZDM in-place compaction and lazy serialization v1; upstream zirawell/R-Store@5bc9c10345dd037830a26f84d60414d71b24a291
+// loon-change: SMZDM in-place compaction and lazy serialization v2; upstream zirawell/R-Store@5bc9c10345dd037830a26f84d60414d71b24a291
 /********************************
 SMZDM Remove Ads - Version 1.0
 Checkout Source -
@@ -21,15 +21,86 @@ let body = $response.body;
 let obj = JSON.parse(body);
 
 let modified = false;
-function compactInPlace(items, keep) {
-    let write = 0;
+// loon-change: SMZDM callback-free fused array compaction v1
+function compactSmzdmByMode(items, mode) {
     const length = items.length;
-    for (let read = 0; read < length; read++) {
-        const item = items[read];
-        if (keep(item, read)) {
-            if (write !== read) items[write] = item;
-            write++;
+    let write = 0;
+    if (mode === "component") {
+        for (let read = 0; read < length; read++) {
+            const item = items[read];
+            const type = item.zz_type;
+            if (type === "circular_banner" || type === "fixed_banner" || type === "filter" || type === "list") {
+                if (write !== read) items[write] = item;
+                const position = write + 1;
+                if (item.pos !== position) { item.pos = position; modified = true; }
+                write++;
+            }
         }
+    } else if (mode === "functions") {
+        for (let read = 0; read < length; read++) {
+            const item = items[read];
+            const type = item.type;
+            if (type === "message") {
+                if (write !== read) items[write] = item;
+                const position = write + 1;
+                if (item.pos !== position) { item.pos = position; modified = true; }
+                write++;
+            }
+        }
+    } else if (mode === "appHome") {
+        for (let read = 0; read < length; read++) {
+            const item = items[read];
+            const id = item.id;
+            if (id === "40" || id === "20") {
+                if (write !== read) items[write] = item;
+                const position = write + 1;
+                if (item.pos !== position) { item.pos = position; modified = true; }
+                write++;
+            }
+        }
+    } else if (mode === "rankingRows") {
+        for (let read = 0; read < length; read++) {
+            const item = items[read];
+            const modelType = item.model_type;
+            if (modelType !== "ads") {
+                if (write !== read) items[write] = item;
+                write++;
+            }
+        }
+    } else if (mode === "hotTags") {
+        for (let read = 0; read < length; read++) {
+            const item = items[read];
+            const position = item.pos;
+            if (position) {
+                if (write !== read) items[write] = item;
+                write++;
+            }
+        }
+    } else if (mode === "services") {
+        for (let read = 0; read < length; read++) {
+            const item = items[read];
+            const type = item.type;
+            if (type === "articel_manage" || type === "199794" || type === "199796") {
+                if (write !== read) items[write] = item;
+                const position = write + 1;
+                if (item.pos !== position) { item.pos = position; modified = true; }
+                write++;
+            }
+        }
+    } else if (mode === "adRows") {
+        for (let read = 0; read < length; read++) {
+            const item = items[read];
+            const hasAdBanner = item?.hasOwnProperty("ad_banner_id");
+            if (!hasAdBanner) {
+                const ad = item?.ad;
+                if (ad !== "ad_campaign_id_" && ad !== "ad_campaign_name" && ad !== "abs_position") {
+                    if (write !== read) items[write] = item;
+                    write++;
+                }
+            }
+        }
+    } else {
+        return items;
     }
     if (write !== length) {
         items.length = write;
@@ -46,14 +117,7 @@ function deleteIfPresent(target, key) {
 }
 
 
-const fixPos = (arr) => {
-    for (let i = 0; i < arr.length; i++) {
-        if (arr[i].pos !== i + 1) {
-            arr[i].pos = i + 1;
-            modified = true;
-        }
-    }
-};
+
 
 if (url.includes("/home") && url.includes("homepage-api")) {
     const recursivelyFilterByCellType = (data) => {
@@ -128,13 +192,9 @@ if (url.includes("/vip")) {
         deleteIfPresent(obj.data, "banner_v2");
     }
 } else if (url.includes("/home") && url.includes("homepage-api")) {
-    compactInPlace(obj.data.component, item =>
-        item.zz_type === "circular_banner" || item.zz_type === "fixed_banner" || item.zz_type === "filter" || item.zz_type === "list"
-    );
-    fixPos(obj.data.component);
+    compactSmzdmByMode(obj.data.component, "component");
     if (obj?.data?.functions) {
-        compactInPlace(obj.data.functions, item => item.type === "message");
-        fixPos(obj.data.functions);
+        compactSmzdmByMode(obj.data.functions, "functions");
     }
 } else if (url.includes("/publish/get_bubble")) {
     if (obj?.data) {
@@ -142,8 +202,7 @@ if (url.includes("/vip")) {
     }
 } else if (url.includes("/app/home")) {
     if (obj?.data) {
-        compactInPlace(obj.data, item => item.id === "40" || item.id === "20");
-        fixPos(obj.data);
+        compactSmzdmByMode(obj.data, "appHome");
     }
 } else if (url.includes("/detail_modul/user_related_modul")) {
     // 详情页广告
@@ -152,10 +211,10 @@ if (url.includes("/vip")) {
     }
 } else if (url.includes("/ranking_list/articles") || url.includes("/sou/list_v")) {
     // 排行榜广告&搜索结果广告
-    compactInPlace(obj.data.rows, item => item.model_type !== "ads");
+    compactSmzdmByMode(obj.data.rows, "rankingRows");
 } else if (url.includes("/sou/filter/tags/hot_tags")) {
     // 搜索热榜广告
-    compactInPlace(obj.data.search_hot.home, item => item.pos);
+    compactSmzdmByMode(obj.data.search_hot.home, "hotTags");
     if (obj?.data?.tonglan) {
         deleteIfPresent(obj.data, "tonglan");
     }
@@ -172,8 +231,7 @@ if (url.includes("/vip")) {
     }
 }
 if (obj?.data?.services) {
-    compactInPlace(obj.data.services, item => item.type === "articel_manage" || item.type === "199794" || item.type === "199796");
-    fixPos(obj.data.services);
+    compactSmzdmByMode(obj.data.services, "services");
 }
 if (obj?.data?.widget) {
     deleteIfPresent(obj.data, "widget");
@@ -182,9 +240,7 @@ if (obj?.data?.operation_float_screen) {
     deleteIfPresent(obj.data, "operation_float_screen");
 }
 if (obj?.data?.rows?.length > 0) {
-    compactInPlace(obj.data.rows,
-        i => !(i?.hasOwnProperty("ad_banner_id") || ["ad_campaign_id_", "ad_campaign_name", "abs_position"]?.includes(i?.ad))
-    );
+    compactSmzdmByMode(obj.data.rows, "adRows");
 }
 
 if (modified) {
