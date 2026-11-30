@@ -85,7 +85,7 @@ def optimize_mrk_matcher(plugin: str) -> str:
             or plugin.count(MRK_NARROW_RULE) != 1):
         raise ValueError("Pinduoduo mrk matcher inventory changed; refusing optimization")
     result = plugin.replace(MRK_MATCHER_MARKER_V1, MRK_MATCHER_MARKER, 1)
-    result = result.replace(MRK_NARROW_RULE + "\\n", "", 1)
+    result = result.replace(MRK_NARROW_RULE + "\n", "", 1)
     if (result.count(MRK_MATCHER_MARKER) != 1
             or result.count(MRK_BROAD_RULE) != 1
             or MRK_NARROW_RULE in result):
