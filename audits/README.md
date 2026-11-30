@@ -137,7 +137,6 @@
 - [phase11 batch42 Xiaohongshu v4 comment cache unique append](phase11-batch42-xiaohongshu-v4-comment-cache-unique-append.md)
 - [phase11 batch43 Xiaohongshu v4 cache legacy deduplication compatibility](phase11-batch43-xiaohongshu-v4-cache-legacy-deduplication-compatibility.md)
 - [phase11 batch44 R-Store Xiaohongshu pre-parse route guard](phase11-batch44-xiaohongshu-rstore-preparse-route-guard.md)
-- [phase11 batch45 Weibo R-Store pre-parse route guard](phase11-batch45-weibo-rstore-preparse-route-guard.md)
 
 ## 其他专项审计
 
