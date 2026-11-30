@@ -180,9 +180,7 @@ if (route === "start") {
     compactJdInPlace(obj.floorList, "welcome", welcomeExtraEnabled);
   }
   // 首页 下拉二楼
-  if (obj?.webViewFloorList?.length > 0) {
-    clearArrayIfNeeded(obj, "webViewFloorList");
-  }
+  clearArrayIfNeeded(obj, "webViewFloorList");
   // 首页 顶部右部推荐
   if (obj?.promotionTabs) {
     deleteIfPresent(obj, "promotionTabs");
