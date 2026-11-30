@@ -486,6 +486,54 @@ NEW_V4_FUNCTION_ENTRY_BLOCK = """          // loon-change: Xiaohongshu v4 functi
             }
           }"""
 
+VIDEO_SAVE_LAZY_CACHE_LOAD_MARKER = "// loon-change: Xiaohongshu video-save lazy cache load v1"
+
+def optimize_video_save_lazy_cache_load(source):
+    """Defer persistent cache read/JSON.parse until a non-empty note ID needs lookup."""
+    marker = VIDEO_SAVE_LAZY_CACHE_LOAD_MARKER
+    required = (
+        marker,
+        'const noteId = saveData?.note_id;',
+        'if (noteId !== "") {',
+        'const videoFeed = JSON.parse($.getdata("redBookVideoFeed"));',
+        'const videoFeedLength = videoFeed?.length || 0;',
+        'if (videoFeedLength > 0) {',
+        'saveData.download_url = item.url;',
+        'if (saveData?.disable)',
+    )
+    if marker in source:
+        if source.count(marker) != 1 or any(token not in source for token in required):
+            raise ValueError("Xiaohongshu video-save lazy cache load structure drift")
+        marker_index = source.index(marker)
+        parse_index = source.index('const videoFeed = JSON.parse($.getdata("redBookVideoFeed"));')
+        guard_index = source.index('if (noteId !== "") {')
+        restriction_index = source.index('if (saveData?.disable)')
+        if not guard_index < marker_index < parse_index < restriction_index:
+            raise ValueError("Xiaohongshu video-save cache parse escaped its lazy guard")
+        legacy = 'const noteId = saveData?.note_id;\n  const videoFeed = JSON.parse($.getdata("redBookVideoFeed"));'
+        if legacy in source:
+            raise ValueError("Xiaohongshu eager video-save cache load remains")
+        return source
+
+    old = '''  const noteId = saveData?.note_id;
+  const videoFeed = JSON.parse($.getdata("redBookVideoFeed"));
+  const videoFeedLength = videoFeed?.length || 0;
+  if (noteId !== "" && videoFeedLength > 0) {'''
+    new = '''  const noteId = saveData?.note_id;
+  if (noteId !== "") {
+    // loon-change: Xiaohongshu video-save lazy cache load v1
+    const videoFeed = JSON.parse($.getdata("redBookVideoFeed"));
+    const videoFeedLength = videoFeed?.length || 0;
+    if (videoFeedLength > 0) {'''
+    end_old = "\n  }\n  // 解除下载限制\n  if (saveData?.disable) {"
+    end_new = "\n    }\n  }\n  // 解除下载限制\n  if (saveData?.disable) {"
+    if source.count(old) != 1 or source.count(end_old) != 1:
+        raise ValueError("Xiaohongshu video-save lazy cache insertion anchor drift")
+    source = source.replace(old, new, 1).replace(end_old, end_new, 1)
+    if source.count(marker) != 1 or any(token not in source for token in required):
+        raise ValueError("Xiaohongshu video-save lazy cache load postcondition failed")
+    return source
+
 def optimize_v4_function_entry_scan(source):
     """Cache V4 share-info/entries references and replace per-item some callbacks with an indexed scan."""
     marker = XIAOHONGSHU_V4_FUNCTION_ENTRY_MARKER
@@ -908,6 +956,7 @@ def optimize_source(source, commit="unknown"):
 """
     if MARKER in source:
         source = optimize_video_save_lookup(source)
+        source = optimize_video_save_lazy_cache_load(source)
         source = optimize_v4_function_entry_scan(source)
         source = optimize_videofeed_hotpath_references(source)
         required = ("function imageEnhance(images, livePhotoCache)", "appendUniqueLivePhotos",
@@ -944,6 +993,7 @@ def optimize_source(source, commit="unknown"):
     source = once(source, "const url = $request.url;",
                   "const url = $request.url;\n" + HELPERS.strip(), "array helpers")
     source = optimize_video_save_lookup(source)
+    source = optimize_video_save_lazy_cache_load(source)
     source = optimize_v4_function_entry_scan(source)
     source = optimize_videofeed_hotpath_references(source)
 
