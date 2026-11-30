@@ -3109,7 +3109,6 @@ http-response ^https?:\/\/homepage-api\.smzdm\.com\/v\d\/home script-path=https:
 http-response ^https?:\/\/article-api\.smzdm\.com\/publish\/get_bubble script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/smzdm/smzdm.js,tag=SMZDM-6,requires-body=true
 http-response ^https?:\/\/qianbao\.smzdm\.com\/v\d\/app\/home script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/smzdm/smzdm.js,tag=SMZDM-7,requires-body=true
 http-response ^https?:\/\/s-api\.smzdm\.com\/sou\/(>?filter\/tags\/hot_tags|list_v\d\?) script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/smzdm/smzdm.js,tag=SMZDM-8,requires-body=true
-http-response ^https?:\/\/post\.m\.smzdm\.com\/ajax_app\/ajax_get_footer_list script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/smzdm/smzdm.js,tag=SMZDM-9,requires-body=true
 http-response ^https?:\/\/online\.sptcc\.com(:\d+)?\/handapp_update\/AppInfo script-path=https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/sptcc.js,tag=SPTCC,requires-body=true
 http-response ^https?:\/\/api-a\.soulapp\.cn\/v\d\/post\/gift\/list script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/soul/soul.js,tag=SOUL,requires-body=true
 http-response ^https?:\/\/api-a\.soulapp\.cn\/official\/scene\/module script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/soul/soul.js,tag=SOUL-2,requires-body=true
