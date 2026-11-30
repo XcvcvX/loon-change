@@ -31,7 +31,7 @@ let trackCommentArrayReads = true;
 function instrumentCommentArray(owner, key, label) {
   const values = owner && owner[key];
   if (!Array.isArray(values)) return values;
-  const stats = { lengthReads: 0, indexReads: 0 };
+  const stats = commentArrayStats[label] || { lengthReads: 0, indexReads: 0 };
   commentArrayStats[label] = stats;
   owner[key] = new Proxy(values, {
     get(target, property, receiver) {
