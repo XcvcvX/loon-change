@@ -12,16 +12,17 @@ const AD_FIELDS = new Set([20, 21]);
 // loon-change: Spotify Home scalar varint cursor v1
 function readVarint(buf, pos) {
   let value = 0;
-  let shift = 0;
+  // loon-change: Spotify varint base-128 multiplier v1
+  let multiplier = 1;
   for (;;) {
     if (pos >= buf.length) throw new Error("truncated varint");
     const byte = buf[pos++];
-    value += (byte & 0x7f) * Math.pow(2, shift);
+    value += (byte & 0x7f) * multiplier;
     if ((byte & 0x80) === 0) {
       readVarint.pos = pos;
       return value;
     }
-    shift += 7;
+    multiplier *= 128;
   }
 }
 
