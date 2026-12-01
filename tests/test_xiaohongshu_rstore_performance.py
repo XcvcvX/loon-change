@@ -22,7 +22,7 @@ class RStoreXiaohongshuOptimizerTests(unittest.TestCase):
         self.assertIn("if (!$response.body) { $done({}); } else {", optimized)
         self.assertEqual(optimize_source(optimized), optimized)
         self.assertIn("// loon-change: Xiaohongshu imagefeed single traversal live-photo extraction v1", source)
-        self.assertIn("imageEnhance(images_list, livePhotoCache)", source)
+        self.assertIn("imageEnhance(imagesList, livePhotoCache)", source)
         self.assertNotIn("for (const image of images_list)", source)
         self.assertIn("if (!$response.body) { $done({}); } else {", optimized)
         self.assertNotIn("imageEnhance(JSON.stringify(images_list))", source)
@@ -274,8 +274,8 @@ class RStoreXiaohongshuOptimizerTests(unittest.TestCase):
             self.assertIn(token, source)
         self.assertNotIn("compactInPlace(", source)
         damaged = source.replace(
-            'compactXhsInPlace(item.hash_tag, "removeVoteTags");',
-            'compactXhsInPlace(item.hash_tag, "unknownMode");', 1
+            'compactXhsInPlace(hashTag, "removeVoteTags");',
+            'compactXhsInPlace(hashTag, "unknownMode");', 1
         )
         with self.assertRaisesRegex(ValueError, "marker/structure drift"):
             optimize_callback_free_compaction(damaged)
@@ -1200,7 +1200,7 @@ process.stdout.write(nativeStringify({counts,output,store:Object.fromEntries(sto
         result=json.loads(run.stdout)
         self.assertEqual(result["counts"],{
             "dataLength":1,"noteList":1,"noteListLength":1,"noteListIterator":0,
-            "mediaSaveConfig":2,"shareInfo":2,"functionEntries":2,"functionEntriesLength":2,
+            "mediaSaveConfig":2,"shareInfo":2,"functionEntries":2,"functionEntriesLength":3,
             "functionEntriesIterator":0,"hashTag":2,"imagesList":1
         })
         notes=result["output"]["data"][0]["note_list"]
