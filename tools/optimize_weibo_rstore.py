@@ -2784,11 +2784,14 @@ def optimize_searchall_card_mblog_cache(source):
     next_route = '  } else if (url.includes("/2/statuses/container_timeline_hot")'
     if source.count(route) != 1 or source.count(next_route) != 1:
         raise ValueError("Weibo searchall route boundary drift")
-    left = source.index(route)
-    right = source.index(next_route, left + len(route))
     source = source.replace(SEARCHALL_CARD_MBLOG_CACHE_OLD, SEARCHALL_CARD_MBLOG_CACHE_NEW, 1)
     if source.count(SEARCHALL_CARD_MBLOG_CACHE_NEW) != 1:
         raise ValueError("Weibo searchall cache postcondition failed")
+    left = source.index(route)
+    right = source.index(next_route, left + len(route))
+    block = source[left:right]
+    if block.count(SEARCHALL_CARD_MBLOG_CACHE_NEW) != 1:
+        raise ValueError("Weibo searchall cache escaped its route")
     source = source[:right] + "    " + SEARCHALL_CARD_MBLOG_CACHE_MARKER + "\n" + source[right:]
     return source
 
