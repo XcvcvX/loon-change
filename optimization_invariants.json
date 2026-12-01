@@ -442,7 +442,12 @@
         "const homeCards = obj?.cards;",
         "const homeCardsLength = homeCards?.length || 0;",
         "compactCntvIqiyiHomeCards(homeCards, homeCardsLength);",
-        "const blocksLength = blocks?.length || 0;"
+        "const blocksLength = blocks?.length || 0;",
+        "// loon-change: CNTV iQIYI player-detail switch compaction v1",
+        "// loon-change: CNTV iQIYI player-detail switch route v1",
+        "function compactCntvIqiyiPlayerCards(cards, knownLength)",
+        "compactCntvIqiyiPlayerCards(playerCards, playerCardsLength);",
+        "case \"funny_short_video\":"
       ],
       "forbidden": [
         "compactInPlace(objData.nodes, item => {",
