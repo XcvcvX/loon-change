@@ -19,19 +19,20 @@ if (!$response.body) {
 } else {
 let body = $response.body;
 // loon-change: SMZDM pre-parse supported-route gate v1
-const isSupportedRoute =
-    url.includes("/vip") ||
-    url.includes("/util/update") ||
-    url.includes("/util/loading") ||
-    url.includes("/home/list") ||
-    (url.includes("/home") && url.includes("homepage-api")) ||
-    url.includes("/publish/get_bubble") ||
-    url.includes("/app/home") ||
-    url.includes("/detail_modul/user_related_modul") ||
-    url.includes("/ranking_list/articles") ||
-    url.includes("/sou/list_v") ||
-    url.includes("/sou/filter/tags/hot_tags");
-if (!isSupportedRoute) {
+// loon-change: SMZDM single-pass cached route dispatch v1
+const isHomepageApi = url.includes("/home") && url.includes("homepage-api");
+const route =
+    url.includes("/vip") ? "vip" :
+    url.includes("/util/update") ? "utilUpdate" :
+    url.includes("/util/loading") ? "utilLoading" :
+    url.includes("/home/list") ? "homeList" :
+    isHomepageApi ? "homepageApi" :
+    url.includes("/publish/get_bubble") ? "publishBubble" :
+    url.includes("/app/home") ? "appHome" :
+    url.includes("/detail_modul/user_related_modul") ? "detailRelated" :
+    (url.includes("/ranking_list/articles") || url.includes("/sou/list_v")) ? "ranking" :
+    url.includes("/sou/filter/tags/hot_tags") ? "hotTags" : "";
+if (route === "" && !isHomepageApi) {
     $done({});
 } else {
 let obj = JSON.parse(body);
@@ -135,7 +136,7 @@ function deleteIfPresent(target, key) {
 
 
 
-if (url.includes("/home") && url.includes("homepage-api")) {
+if (isHomepageApi) {
     const recursivelyFilterByCellType = (data) => {
         if (Array.isArray(data)) {
             const length = data.length;
@@ -167,7 +168,7 @@ if (url.includes("/home") && url.includes("homepage-api")) {
     obj.data = recursivelyFilterByCellType(obj.data);
 }
 
-if (url.includes("/vip")) {
+if (route === "vip") {
     if (obj?.data?.big_banner) {
         deleteIfPresent(obj.data, "big_banner");
     }
@@ -188,7 +189,7 @@ if (url.includes("/vip")) {
             deleteIfPresent(obj.data, "rows");
         }
     }
-} else if (url.includes("/util/update")) {
+} else if (route === "utilUpdate") {
     if (obj?.data?.ad_black_list) {
         deleteIfPresent(obj.data, "ad_black_list");
     }
@@ -199,36 +200,36 @@ if (url.includes("/vip")) {
     if (obj?.data?.haojia_widget) {
         deleteIfPresent(obj.data, "haojia_widget");
     }
-} else if (url.includes("/util/loading")) {
+} else if (route === "utilLoading") {
     if (obj?.data) {
         deleteIfPresent(obj, "data");
     }
-} else if (url.includes("/home/list")) {
+} else if (route === "homeList") {
     if (obj?.data?.banner_v2) {
         deleteIfPresent(obj.data, "banner_v2");
     }
-} else if (url.includes("/home") && url.includes("homepage-api")) {
+} else if (route === "homepageApi") {
     compactSmzdmByMode(obj.data.component, "component");
     if (obj?.data?.functions) {
         compactSmzdmByMode(obj.data.functions, "functions");
     }
-} else if (url.includes("/publish/get_bubble")) {
+} else if (route === "publishBubble") {
     if (obj?.data) {
         deleteIfPresent(obj, "data");
     }
-} else if (url.includes("/app/home")) {
+} else if (route === "appHome") {
     if (obj?.data) {
         compactSmzdmByMode(obj.data, "appHome");
     }
-} else if (url.includes("/detail_modul/user_related_modul")) {
+} else if (route === "detailRelated") {
     // 详情页广告
     if (obj?.data?.super_coupon) {
         deleteIfPresent(obj.data, "super_coupon");
     }
-} else if (url.includes("/ranking_list/articles") || url.includes("/sou/list_v")) {
+} else if (route === "ranking") {
     // 排行榜广告&搜索结果广告
     compactSmzdmByMode(obj.data.rows, "rankingRows");
-} else if (url.includes("/sou/filter/tags/hot_tags")) {
+} else if (route === "hotTags") {
     // 搜索热榜广告
     compactSmzdmByMode(obj.data.search_hot.home, "hotTags");
     if (obj?.data?.tonglan) {

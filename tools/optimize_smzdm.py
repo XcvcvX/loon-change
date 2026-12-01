@@ -134,250 +134,123 @@ def upgrade_smzdm_mode_compaction(source: str) -> str:
             raise ValueError("SMZDM legacy %s callsite changed; refusing mode migration" % label)
     return validate_smzdm_mode_compaction(source)
 
-def optimize_source(source: str, commit: str = "unknown") -> str:
-    previous_markers = (LEGACY_MARKER, EARLIER_LEGACY_MARKER)
-    if MARKER in source or any(marker in source for marker in previous_markers):
-        marker_count = source.count(MARKER) + sum(source.count(marker) for marker in previous_markers)
-        if marker_count != 1:
-            raise ValueError("SMZDM optimization marker count drift")
-        for marker in previous_markers:
-            if marker in source:
-                source = source.replace(marker, MARKER, 1)
-                break
-        source = remove_shadowed_footer_handler(source)
-        for forbidden in (".filter(", ".map("):
-            if forbidden in source:
-                raise ValueError("SMZDM optimized snapshot still allocates through %s" % forbidden)
-        required = (
-            "if (!$response.body) {",
-            "function deleteIfPresent(target, key)",
-            "const length = data.length;",
-            "if (write !== length) {",
-            "if (modified) {",
-        )
-        if any(token not in source for token in required) or not source.rstrip().endswith("}"):
-            raise ValueError("SMZDM optimized snapshot structure drift")
-        return upgrade_smzdm_mode_compaction(source)
-
-    source = replace_once(source, "if (!$response.body) $done({});",
-        "if (!$response.body) {\n    $done({});\n} else {", "empty-body guard")
-    source = replace_once(source, "let obj = JSON.parse(body);",
-        "let obj = JSON.parse(body);\n" + HELPERS, "JSON parse")
-    source = remove_shadowed_footer_handler(source)
-    source = replace_once(
-        source,
-        '''const fixPos = (arr) => {
-    for (let i = 0; i < arr.length; i++) {
-        arr[i].pos = i + 1;
-    }
-};''',
-        "",
-        "fused position normalization",
-    )
-    source = replace_once(
-        source,
-        '''    const recursivelyFilterByCellType = (data) => {
-        if (Array.isArray(data)) {
-            return data.map(item => recursivelyFilterByCellType(item)).filter(Boolean);
-        } else if (typeof data === 'object') {
-            if (data['cell_type'] === '23008' || data['cell_type'] === '23005' || data['cell_type'] === '23024') {
-                return null;
-            } else {
-                for (const key in data) {
-                    data[key] = recursivelyFilterByCellType(data[key]);
-                }
-                return data;
-            }
-        }
-        return data;
-    };''',
-        '''    const recursivelyFilterByCellType = (data) => {
-        if (Array.isArray(data)) {
-            const length = data.length;
-            let write = 0;
-            for (let read = 0; read < length; read++) {
-                const item = recursivelyFilterByCellType(data[read]);
-                if (item) {
-                    if (write !== read) data[write] = item;
-                    write++;
-                }
-            }
-            if (write !== length) {
-                data.length = write;
-                modified = true;
-            }
-        } else if (data !== null && typeof data === "object") {
-            const cellType = data.cell_type;
-            if (cellType === "23008" || cellType === "23005" || cellType === "23024") {
-                modified = true;
-                return null;
-            }
-            for (const key in data) {
-                data[key] = recursivelyFilterByCellType(data[key]);
-            }
-        }
-        return data;
-    };''',
-        "recursive cell-type filter",
-    )
-    replacements = [
-        ('''obj.data.component = obj.data.component.filter((item) =>
-        item.zz_type === "circular_banner" || item.zz_type === "fixed_banner" || item.zz_type === "filter" || item.zz_type === "list"
-    );''',
-         'compactSmzdmByMode(obj.data.component, "component");', "homepage component filter"),
-        ('obj.data.functions = obj.data.functions.filter((item) => item.type === "message");',
-         'compactSmzdmByMode(obj.data.functions, "functions");', "homepage functions filter"),
-        ('obj.data = obj.data.filter((item) => item.id === "40" || item.id === "20");',
-         'compactSmzdmByMode(obj.data, "appHome");', "app home filter"),
-        ('obj.data.rows = obj.data.rows.filter(item => item.model_type !== "ads");',
-         'compactSmzdmByMode(obj.data.rows, "rankingRows");', "ranking rows filter"),
-        ('obj.data.search_hot.home = obj.data.search_hot.home.filter(item => item.pos);',
-         'compactSmzdmByMode(obj.data.search_hot.home, "hotTags");', "hot tags filter"),
-        ('obj.data.services = obj.data.services.filter((item) => item.type === "articel_manage" || item.type === "199794" || item.type === "199796");',
-         'compactSmzdmByMode(obj.data.services, "services");', "services filter"),
-        ('''obj.data.rows = obj.data.rows.filter(
-        (i) => !(i?.hasOwnProperty("ad_banner_id") || ["ad_campaign_id_", "ad_campaign_name", "abs_position"]?.includes(i?.ad))
-    );''',
-         'compactSmzdmByMode(obj.data.rows, "adRows");', "ad rows filter"),
-    ]
-    for old, new, label in replacements:
-        source = replace_once(source, old, new, label)
-    # The fresh upstream form still carries the four position-normalization
-    # calls after each filtered array. Position writes now occur during compaction.
-    position_calls = (
-        "    fixPos(obj.data.component);\n",
-        "        fixPos(obj.data.functions);\n",
-        "        fixPos(obj.data);\n",
-        "    fixPos(obj.data.services);\n",
-    )
-    for call in position_calls:
-        source = replace_once(source, call, "", "fused position call removal")
-    deletion_replacements = [
-        ("delete obj.data.big_banner;", 'deleteIfPresent(obj.data, "big_banner");', 1),
-        ("delete obj.data.top_banner;", 'deleteIfPresent(obj.data, "top_banner");', 1),
-        ("delete obj.data.yaoqingshaiwu;", 'deleteIfPresent(obj.data, "yaoqingshaiwu");', 1),
-        ("delete obj.data.rows;", 'deleteIfPresent(obj.data, "rows");', 1),
-        ("delete obj.data.ad_black_list;", 'deleteIfPresent(obj.data, "ad_black_list");', 1),
-        ("delete obj.data.operation_float;", 'deleteIfPresent(obj.data, "operation_float");', 1),
-        ("delete obj.data.haojia_widget;", 'deleteIfPresent(obj.data, "haojia_widget");', 1),
-        ("delete obj.data;", 'deleteIfPresent(obj, "data");', 2),
-        ("delete obj.data.banner_v2;", 'deleteIfPresent(obj.data, "banner_v2");', 1),
-        ("delete obj.data.super_coupon;", 'deleteIfPresent(obj.data, "super_coupon");', 1),
-        ("delete obj.data.tonglan;", 'deleteIfPresent(obj.data, "tonglan");', 1),
-        ("delete obj.data.hongbao;", 'deleteIfPresent(obj.data, "hongbao");', 1),
-        ("delete obj.data.widget;", 'deleteIfPresent(obj.data, "widget");', 1),
-        ("delete obj.data.operation_float_screen;", 'deleteIfPresent(obj.data, "operation_float_screen");', 1),
-    ]
-    for old, new, expected in deletion_replacements:
-        count = source.count(old)
-        if count != expected:
-            raise ValueError("SMZDM upstream field deletion anchor changed: expected %d, got %d for %s" % (expected, count, old))
-        source = source.replace(old, new)
-    source = replace_once(
-        source,
-        """    if (url.includes("/creator_user_center")) {
-        obj.data = {};
-    } else if (url.includes("/bottom_card_list")) {""",
-        """    if (url.includes("/creator_user_center")) {
-        if (!obj.data || typeof obj.data !== "object" || Array.isArray(obj.data) || Object.keys(obj.data).length > 0) {
-            obj.data = {};
-            modified = true;
-        }
-    } else if (url.includes("/bottom_card_list")) {""",
-        "creator center reset",
-    )
-    source = replace_once(
-        source,
-        """body = JSON.stringify(obj);
-$done({body});""",
-        """if (modified) {
-    body = JSON.stringify(obj);
-    $done({body});
-} else {
+ROUTE_DISPATCH_MARKER = "// loon-change: SMZDM single-pass cached route dispatch v1"
+ROUTE_DISPATCH_BLOCK = """// loon-change: SMZDM pre-parse supported-route gate v1
+// loon-change: SMZDM single-pass cached route dispatch v1
+const isHomepageApi = url.includes("/home") && url.includes("homepage-api");
+const route =
+    url.includes("/vip") ? "vip" :
+    url.includes("/util/update") ? "utilUpdate" :
+    url.includes("/util/loading") ? "utilLoading" :
+    url.includes("/home/list") ? "homeList" :
+    isHomepageApi ? "homepageApi" :
+    url.includes("/publish/get_bubble") ? "publishBubble" :
+    url.includes("/app/home") ? "appHome" :
+    url.includes("/detail_modul/user_related_modul") ? "detailRelated" :
+    (url.includes("/ranking_list/articles") || url.includes("/sou/list_v")) ? "ranking" :
+    url.includes("/sou/filter/tags/hot_tags") ? "hotTags" : "";
+if (route === "" && !isHomepageApi) {
     $done({});
-}
-}""",
-        "lazy response serialization",
+} else {
+"""
+
+
+def add_cached_route_dispatch(source: str) -> str:
+    """Classify the SMZDM URL once and reuse the route for pre-parse gating and dispatch."""
+    required = (
+        ROUTE_DISPATCH_MARKER,
+        'const isHomepageApi = url.includes("/home") && url.includes("homepage-api");',
+        'url.includes("/vip") ? "vip" :',
+        'url.includes("/util/update") ? "utilUpdate" :',
+        'url.includes("/util/loading") ? "utilLoading" :',
+        'url.includes("/home/list") ? "homeList" :',
+        'isHomepageApi ? "homepageApi" :',
+        'url.includes("/publish/get_bubble") ? "publishBubble" :',
+        'url.includes("/app/home") ? "appHome" :',
+        'url.includes("/detail_modul/user_related_modul") ? "detailRelated" :',
+        '(url.includes("/ranking_list/articles") || url.includes("/sou/list_v")) ? "ranking" :',
+        'url.includes("/sou/filter/tags/hot_tags") ? "hotTags" : "";',
+        'if (route === "" && !isHomepageApi)',
+        "if (isHomepageApi) {",
+        'if (route === "vip") {',
+        '} else if (route === "utilUpdate") {',
+        '} else if (route === "utilLoading") {',
+        '} else if (route === "homeList") {',
+        '} else if (route === "homepageApi") {',
+        '} else if (route === "publishBubble") {',
+        '} else if (route === "appHome") {',
+        '} else if (route === "detailRelated") {',
+        '} else if (route === "ranking") {',
+        '} else if (route === "hotTags") {',
     )
-    source = MARKER + commit + "\n" + source
-    validate_smzdm_mode_compaction(source)
+    forbidden = (
+        "const isSupportedRoute =",
+        "if (!isSupportedRoute)",
+        'if (url.includes("/home") && url.includes("homepage-api")) {',
+        'if (url.includes("/vip")) {',
+        '} else if (url.includes("/util/update")) {',
+        '} else if (url.includes("/util/loading")) {',
+        '} else if (url.includes("/home/list")) {',
+        '} else if (url.includes("/publish/get_bubble")) {',
+        '} else if (url.includes("/app/home")) {',
+        '} else if (url.includes("/detail_modul/user_related_modul")) {',
+        '} else if (url.includes("/ranking_list/articles") || url.includes("/sou/list_v")) {',
+        '} else if (url.includes("/sou/filter/tags/hot_tags")) {',
+    )
+    if ROUTE_DISPATCH_MARKER in source:
+        if source.count(ROUTE_DISPATCH_MARKER) != 1:
+            raise ValueError("SMZDM cached route-dispatch marker count drift")
+        missing = [token for token in required if token not in source]
+        present_forbidden = [token for token in forbidden if token in source]
+        if missing or present_forbidden:
+            raise ValueError(
+                "SMZDM cached route-dispatch marker/structure drift: missing=%r forbidden=%r"
+                % (missing, present_forbidden)
+            )
+        return source
+
+    if source.count(ROUTE_GUARD_MARKER) != 1:
+        raise ValueError("SMZDM cached route-dispatch guard marker drift")
+    marker_index = source.index(ROUTE_GUARD_MARKER)
+    parse_index = source.find("let obj = JSON.parse(body);", marker_index)
+    if parse_index < 0:
+        raise ValueError("SMZDM cached route-dispatch parse boundary drift")
+    source = source[:marker_index] + ROUTE_DISPATCH_BLOCK + source[parse_index:]
+
+    replacements = (
+        ('if (url.includes("/home") && url.includes("homepage-api")) {', "if (isHomepageApi) {", 1),
+        ('} else if (url.includes("/home") && url.includes("homepage-api")) {', '} else if (route === "homepageApi") {', 1),
+        ('if (url.includes("/vip")) {', 'if (route === "vip") {', 1),
+        ('} else if (url.includes("/util/update")) {', '} else if (route === "utilUpdate") {', 1),
+        ('} else if (url.includes("/util/loading")) {', '} else if (route === "utilLoading") {', 1),
+        ('} else if (url.includes("/home/list")) {', '} else if (route === "homeList") {', 1),
+        ('} else if (url.includes("/publish/get_bubble")) {', '} else if (route === "publishBubble") {', 1),
+        ('} else if (url.includes("/app/home")) {', '} else if (route === "appHome") {', 1),
+        ('} else if (url.includes("/detail_modul/user_related_modul")) {', '} else if (route === "detailRelated") {', 1),
+        ('} else if (url.includes("/ranking_list/articles") || url.includes("/sou/list_v")) {', '} else if (route === "ranking") {', 1),
+        ('} else if (url.includes("/sou/filter/tags/hot_tags")) {', '} else if (route === "hotTags") {', 1),
+    )
+    for old, new, expected_count in replacements:
+        count = source.count(old)
+        if count != expected_count:
+            raise ValueError(
+                "SMZDM cached route-dispatch anchor drift: expected %d for %s, found %d"
+                % (expected_count, old, count)
+            )
+        source = source.replace(old, new, expected_count)
+
+    missing = [token for token in required if token not in source]
+    present_forbidden = [token for token in forbidden if token in source]
+    if missing or present_forbidden:
+        raise ValueError(
+            "SMZDM cached route-dispatch postcondition failed: missing=%r forbidden=%r"
+            % (missing, present_forbidden)
+        )
     return source
 
-def remove_shadowed_footer_trigger(plugin: str) -> tuple[str, int]:
-    section = None
-    removed = 0
-    output = []
-    for line in plugin.splitlines(keepends=True):
-        stripped = line.strip()
-        if stripped.startswith("[") and stripped.endswith("]"):
-            section = stripped[1:-1].strip().lower()
-        if (
-            section == "script"
-            and "ajax_get_footer_list" in line
-            and "smzdm.js" in line
-            and ("script-path=" in line or 'script("' in line)
-        ):
-            removed += 1
-            continue
-        output.append(line)
-    if removed > 1:
-        raise ValueError("SMZDM shadowed footer script trigger inventory changed")
-    return "".join(output), removed
-
-
-def rewrite_plugin(plugin: str) -> str:
-    local_count = plugin.count(LOCAL)
-    remote_count = plugin.count(REMOTE)
-    if local_count and remote_count:
-        raise ValueError("mixed local and remote SMZDM script URLs")
-    if not local_count and not remote_count:
-        return plugin
-    if local_count:
-        if local_count not in (ACTIVE_TRIGGERS, EXPECTED_TRIGGERS):
-            raise ValueError("SMZDM local trigger inventory changed: expected %d active (or %d pre-prune), got %d" % (ACTIVE_TRIGGERS, EXPECTED_TRIGGERS, local_count))
-        result = plugin
-        expected_removed = 1 if local_count == EXPECTED_TRIGGERS else 0
-    else:
-        if remote_count != EXPECTED_TRIGGERS:
-            raise ValueError("SMZDM trigger inventory changed: expected %d, got %d" % (EXPECTED_TRIGGERS, remote_count))
-        result = plugin.replace(REMOTE, LOCAL)
-        expected_removed = 1
-    result, removed = remove_shadowed_footer_trigger(result)
-    if removed != expected_removed:
-        raise ValueError("SMZDM shadowed footer script trigger removal mismatch")
-    if REMOTE in result or result.count(LOCAL) != ACTIVE_TRIGGERS:
-        raise ValueError("SMZDM local trigger migration incomplete")
-    return result
-
-
-ROUTE_GUARD_MARKER = "// loon-change: SMZDM pre-parse supported-route gate v1"
-_BASE_OPTIMIZE_SOURCE = optimize_source
-
-def add_preparse_route_guard(source: str) -> str:
-    if ROUTE_GUARD_MARKER in source:
-        if source.count(ROUTE_GUARD_MARKER) != 1:
-            raise ValueError("SMZDM pre-parse route guard marker count drift")
-        marker_index = source.index(ROUTE_GUARD_MARKER)
-        parse_index = source.find("let obj = JSON.parse(body);", marker_index)
-        if parse_index < 0:
-            raise ValueError("SMZDM pre-parse route guard order drift")
-        gate = source[marker_index:parse_index]
-        for token in ('url.includes("/vip")', 'url.includes("/util/update")', 'url.includes("/util/loading")', 'url.includes("/home/list")', 'url.includes("homepage-api")', 'url.includes("/publish/get_bubble")', 'url.includes("/app/home")', 'url.includes("/detail_modul/user_related_modul")', 'url.includes("/ranking_list/articles")', 'url.includes("/sou/list_v")', 'url.includes("/sou/filter/tags/hot_tags")', "if (!isSupportedRoute)"):
-            if token not in gate:
-                raise ValueError("SMZDM pre-parse route guard route inventory drift")
-        return source
-    anchor = "let body = $response.body;\nlet obj = JSON.parse(body);"
-    if source.count(anchor) != 1:
-        raise ValueError("SMZDM pre-parse route guard parse anchor drift")
-    block = "// loon-change: SMZDM pre-parse supported-route gate v1\nconst isSupportedRoute =\n    url.includes(\"/vip\") ||\n    url.includes(\"/util/update\") ||\n    url.includes(\"/util/loading\") ||\n    url.includes(\"/home/list\") ||\n    (url.includes(\"/home\") && url.includes(\"homepage-api\")) ||\n    url.includes(\"/publish/get_bubble\") ||\n    url.includes(\"/app/home\") ||\n    url.includes(\"/detail_modul/user_related_modul\") ||\n    url.includes(\"/ranking_list/articles\") ||\n    url.includes(\"/sou/list_v\") ||\n    url.includes(\"/sou/filter/tags/hot_tags\");\nif (!isSupportedRoute) {\n    $done({});\n} else {\n"
-    source = source.replace(anchor, "let body = $response.body;\n" + block + "let obj = JSON.parse(body);", 1)
-    stripped = source.rstrip()
-    if not stripped.endswith("}"):
-        raise ValueError("SMZDM pre-parse route guard outer boundary drift")
-    return add_preparse_route_guard(stripped + "\n}\n")
 
 def optimize_source(source: str, commit: str = "unknown") -> str:
-    return add_preparse_route_guard(_BASE_OPTIMIZE_SOURCE(source, commit))
+    return add_cached_route_dispatch(add_preparse_route_guard(_BASE_OPTIMIZE_SOURCE(source, commit)))
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
