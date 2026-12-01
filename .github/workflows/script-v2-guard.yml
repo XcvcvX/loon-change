@@ -4,7 +4,7 @@ on:
   pull_request:
     paths:
       - 'tools/check_script_v2.py'
-      - 'tests/tests.test_check_script_v2'
+      - 'tests/test_check_script_v2.py'
       - 'allAdRewrite.plugin'
       - '.github/workflows/sync-alladrewrite-gist.yml'
       - '.github/workflows/script-v2-guard.yml'
@@ -12,7 +12,7 @@ on:
     branches: [main]
     paths:
       - 'tools/check_script_v2.py'
-      - 'tests/tests.test_check_script_v2'
+      - 'tests/test_check_script_v2.py'
       - 'allAdRewrite.plugin'
       - '.github/workflows/sync-alladrewrite-gist.yml'
       - '.github/workflows/script-v2-guard.yml'
