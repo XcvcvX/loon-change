@@ -10,7 +10,7 @@ from apply_local_overrides import (
     CNTV_REMOTE_SCRIPT_URL,
     migrate_cntv_script_to_local,
 )
-from optimize_cntv import MARKER, MENUS_MARKER, STATIC_FILTER_MARKER, STATIC_FILTER_PATTERN, YOUKU_HOME_FEED_MARKER, YOUKU_PROFILE_MARKER, YOUKU_COMMENT_MARKER, YOUKU_QUERY_MARKER, YOUKU_HOME_QUERY_BRANCH, YOUKU_HOME_QUERY_CALLBACK_FREE_HELPER_MARKER, YOUKU_HOME_QUERY_CALLBACK_FREE_ROUTE_MARKER, optimize_source, optimize_youku_profile_comment_arrays, optimize_youku_home_query_callback_free, IQIYI_HOME_FEED_CALLBACK_FREE_HELPER_MARKER, IQIYI_HOME_FEED_CALLBACK_FREE_ROUTE_MARKER, optimize_iqiyi_home_feed_callback_free, rewrite_plugin
+from optimize_cntv import MARKER, MENUS_MARKER, STATIC_FILTER_MARKER, STATIC_FILTER_PATTERN, YOUKU_HOME_FEED_MARKER, YOUKU_PROFILE_MARKER, YOUKU_COMMENT_MARKER, YOUKU_QUERY_MARKER, YOUKU_HOME_QUERY_BRANCH, YOUKU_HOME_QUERY_CALLBACK_FREE_HELPER_MARKER, YOUKU_HOME_QUERY_CALLBACK_FREE_ROUTE_MARKER, optimize_source, optimize_youku_profile_comment_arrays, optimize_youku_home_query_callback_free, IQIYI_HOME_FEED_CALLBACK_FREE_HELPER_MARKER, IQIYI_HOME_FEED_CALLBACK_FREE_ROUTE_MARKER, optimize_iqiyi_home_feed_callback_free, rewrite_plugin, IQIYI_PLAYER_DETAIL_SWITCH_MARKER, IQIYI_PLAYER_DETAIL_SWITCH_ROUTE_MARKER, optimize_iqiyi_player_detail_switch_compaction
 
 ROOT = Path(__file__).resolve().parent
 SOURCE = ROOT.parent / "scripts" / "cntv" / "cntv.js"
@@ -57,6 +57,21 @@ class CNTVOptimizerTests(unittest.TestCase):
             for allocation in ("newCards", "newItems", "newBlocks"):
                 self.assertNotIn(allocation, block)
         self.assertEqual(optimize_source(source), source)
+
+
+    def test_iqiyi_player_detail_switch_optimizer_is_idempotent_and_callback_free(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        self.assertEqual(source.count(IQIYI_PLAYER_DETAIL_SWITCH_MARKER), 1)
+        self.assertEqual(source.count(IQIYI_PLAYER_DETAIL_SWITCH_ROUTE_MARKER), 1)
+        self.assertEqual(optimize_iqiyi_player_detail_switch_compaction(source), source)
+        branch = source.split('  } else if (url.includes("/views_plt/")) {', 1)[1].split(
+            '  } else if (url.includes("/views_search/")) {', 1
+        )[0]
+        self.assertIn("compactCntvIqiyiPlayerCards(playerCards, playerCardsLength);", branch)
+        self.assertNotIn("compactInPlace(", branch)
+        self.assertNotIn("=>", branch)
+        self.assertNotIn("const items = [", branch)
+        self.assertIn('case "funny_short_video":', source)
 
     def test_iqiyi_home_feed_callback_free_optimizer_is_idempotent_and_fails_closed(self):
         source = SOURCE.read_text(encoding="utf-8")
@@ -327,6 +342,34 @@ if (payload.body === null) {
         self.assertNotIn("buttons", blocks[0])
         self.assertEqual(blocks[1]["buttons"], [])
         self.assertIsNone(blocks[2])
+        self.assertEqual(result["parseCount"], 1)
+
+
+    def test_iqiyi_player_detail_preserves_active_removal_inventory_without_callbacks(self):
+        removed = [
+            "bi_playlist", "cloud_cinema_play_privilege", "cloud_cinema_playlist",
+            "cloud_cinema_playlist_1", "cloud_cinema_playlist_2", "cloud_cinema_privilege_icon",
+            "cloud_cinema_star_activities", "play_ad_no_vip", "play_around", "play_custom_card",
+            "play_splendid_collection", "play_type_topical_card_3", "play_type_topical_card_4",
+            "play_variety_custom_2", "play_vertical", "play_vip_promotion", "play_water_fall_like",
+            "play_water_fall_like_title", "plt_cloud_cinema_photo", "plt_cloud_cinema_short2",
+            "plt_playlist", "plt_playlist_1", "plt_playlist_2", "funny_short_video"
+        ]
+        body = {"kv_pair": {"activity_tab": 1, "cloud_cinema": 2, "vip_fixed_card": 3, "keep": 4},
+                "cards": [{"alias_name": name} for name in removed] +
+                         [{"alias_name": "cloud_cinema_detail_character"}, {"alias_name": "plt_cloud_cinema_short1"},
+                          {"alias_name": "normal"}, {"title": "missing alias"}, None]}
+        result = self.run_script(
+            "https://iface2.iqiyi.com/views/3.0/views_plt/detail",
+            body, disable_callbacks=True
+        )
+        output = result["output"]
+        self.assertEqual(output["cards"], [
+            {"alias_name": "cloud_cinema_detail_character"},
+            {"alias_name": "plt_cloud_cinema_short1"},
+            {"alias_name": "normal"}, {"title": "missing alias"}, None
+        ])
+        self.assertEqual(output["kv_pair"], {"keep": 4})
         self.assertEqual(result["parseCount"], 1)
 
     def test_empty_body_does_not_attempt_json_parse(self):
