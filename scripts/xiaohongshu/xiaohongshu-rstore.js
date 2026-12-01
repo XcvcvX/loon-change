@@ -197,24 +197,28 @@ if (isImageFeedRoute) {
   }
 // 实况照片保存请求
 } else if (isLivePhotoSaveRoute) {
-  let livePhoto;
+  // loon-change: Xiaohongshu live-photo save cache single-pass index v1
   let newDatas = [];
   let rsp = livePhotoSaveCache;
   if (rsp == null || rsp.length === 0) {
     $done({body: rsp_body});
   }
-  livePhoto = JSON.parse(rsp);
-  for (const item of livePhoto) {
-    if (item?.file_id) {
-      newDatas.push({
-        file_id: item.file_id,
-        video_id: item.video_id,
-        url: item.url
-      });
+  const livePhoto = JSON.parse(rsp);
+  const livePhotoLength = livePhoto?.length || 0;
+  const byFileId = new Map();
+  for (let read = 0; read < livePhotoLength; read++) {
+    const item = livePhoto[read];
+    const fileId = item?.file_id;
+    if (fileId) {
+      const videoId = item.video_id;
+      const itemUrl = item.url;
+      const cacheItem = {file_id: fileId, video_id: videoId, url: itemUrl};
+      newDatas.push(cacheItem);
+      if (!byFileId.has(fileId)) byFileId.set(fileId, cacheItem);
     }
   }
   if (obj?.data?.datas?.length > 0) {
-    replaceUrlContent(obj.data.datas, newDatas);
+    replaceUrlContent(obj.data.datas, byFileId);
   } else {
     // 原始数据有问题 强制返回成功响应
     obj = {"code": 0, "success": true, "msg": "成功", "data": {"datas": newDatas}};
@@ -525,11 +529,7 @@ function imageEnhance(images, livePhotoCache) {
 }
 
 
-function replaceUrlContent(collectionA, collectionB) {
-  const byFileId = new Map();
-  for (const item of collectionB) {
-    if (item && !byFileId.has(item.file_id)) byFileId.set(item.file_id, item);
-  }
+function replaceUrlContent(collectionA, byFileId) {
   for (const item of collectionA) {
     const found = byFileId.get(item.file_id);
     if (!found) continue;

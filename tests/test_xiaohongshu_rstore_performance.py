@@ -7,7 +7,7 @@ import unittest
 sys.setrecursionlimit(10000)
 from pathlib import Path
 
-from optimize_xiaohongshu_rstore import LOCAL, REMOTE, MARKER, optimize_source, rewrite_plugin, XIAOHONGSHU_V4_FUNCTION_ENTRY_MARKER, optimize_v4_function_entry_scan, VIDEO_FEED_HOTPATH_MARKER, optimize_videofeed_hotpath_references, VIDEO_SAVE_LOOKUP_MARKER, optimize_video_save_lookup, VIDEO_SAVE_LAZY_CACHE_LOAD_MARKER, optimize_video_save_lazy_cache_load, COMPACTION_MARKER, optimize_callback_free_compaction, IMAGE_ARRAY_CLASSIFICATION_MARKER, optimize_imagefeed_single_traversal, PRE_PARSE_ROUTE_GUARD_MARKER, apply_preparse_route_guard, CACHED_ROUTE_DISPATCH_MARKER, optimize_cached_route_dispatch, IMAGEFEED_NOTE_LIST_CACHE_MARKER, optimize_imagefeed_note_list_cache
+from optimize_xiaohongshu_rstore import LOCAL, REMOTE, MARKER, optimize_source, rewrite_plugin, XIAOHONGSHU_V4_FUNCTION_ENTRY_MARKER, optimize_v4_function_entry_scan, VIDEO_FEED_HOTPATH_MARKER, optimize_videofeed_hotpath_references, VIDEO_SAVE_LOOKUP_MARKER, optimize_video_save_lookup, VIDEO_SAVE_LAZY_CACHE_LOAD_MARKER, optimize_video_save_lazy_cache_load, COMPACTION_MARKER, optimize_callback_free_compaction, IMAGE_ARRAY_CLASSIFICATION_MARKER, optimize_imagefeed_single_traversal, PRE_PARSE_ROUTE_GUARD_MARKER, apply_preparse_route_guard, CACHED_ROUTE_DISPATCH_MARKER, optimize_cached_route_dispatch, LIVE_PHOTO_SAVE_SINGLE_PASS_MARKER, optimize_live_photo_save_single_pass, IMAGEFEED_NOTE_LIST_CACHE_MARKER, optimize_imagefeed_note_list_cache
 
 ROOT = Path(__file__).resolve().parent
 SCRIPT = ROOT / "scripts/xiaohongshu/xiaohongshu-rstore.js"
@@ -1209,3 +1209,137 @@ process.stdout.write(nativeStringify({counts,output,store:Object.fromEntries(sto
         self.assertEqual(notes[1]["share_info"]["function_entries"],[{"type":"video_download"}])
         self.assertEqual(notes[0]["hash_tag"],[{"type":"normal"}])
         self.assertEqual(result["store"]["redBookLivePhoto"],"[]")
+
+class XiaohongshuRStoreLivePhotoSaveSinglePassTests(unittest.TestCase):
+    def test_optimizer_is_idempotent_and_fails_closed(self):
+        source = SCRIPT.read_text(encoding="utf-8")
+        self.assertIn(LIVE_PHOTO_SAVE_SINGLE_PASS_MARKER, source)
+        self.assertEqual(optimize_live_photo_save_single_pass(source), source)
+        for token in (
+            "const livePhotoLength = livePhoto?.length || 0;",
+            "const byFileId = new Map();",
+            "const fileId = item?.file_id;",
+            "const videoId = item.video_id;",
+            "const itemUrl = item.url;",
+            "if (!byFileId.has(fileId)) byFileId.set(fileId, cacheItem);",
+            "replaceUrlContent(obj.data.datas, byFileId);",
+            "function replaceUrlContent(collectionA, byFileId) {",
+        ):
+            self.assertIn(token, source)
+        start = source.index("} else if (isLivePhotoSaveRoute) {")
+        end = source.index("} else if (isSearchBannerRoute) {", start)
+        block = source[start:end]
+        damaged = source[:start] + block.replace(
+            "const livePhotoLength = livePhoto?.length || 0;",
+            "const livePhotoLength = 0;",
+            1,
+        ) + source[end:]
+        with self.assertRaisesRegex(ValueError, "marker/route structure drift"):
+            optimize_live_photo_save_single_pass(damaged)
+
+    @unittest.skipUnless(NODE, "Node.js is required for live-photo save cache operation-count tests")
+    def test_live_photo_save_builds_index_during_single_cache_pass(self):
+        runner = r"""
+const fs=require("fs"),vm=require("vm"),source=fs.readFileSync(process.argv[1],"utf8");
+const payload=JSON.parse(fs.readFileSync(0,"utf8"));
+const nativeParse=JSON.parse.bind(JSON),nativeStringify=JSON.stringify.bind(JSON);
+let tracking=false,done;
+const counts={length:0,iterator:0,index:0,file_id:0,video_id:0,url:0,mapHas:0,mapGet:0};
+const cacheRaw=payload.store.redBookLivePhoto;
+class CountedMap extends Map {
+  has(key){if(tracking)counts.mapHas++;return super.has(key);}
+  get(key){if(tracking)counts.mapGet++;return super.get(key);}
+}
+const trackedJSON={
+  parse(raw){
+    const parsed=nativeParse(raw);
+    if(raw===cacheRaw){
+      const records=parsed.map(item=>new Proxy(item,{get(target,key,receiver){
+        if(tracking&&Object.prototype.hasOwnProperty.call(counts,key))counts[key]++;
+        return Reflect.get(target,key,receiver);
+      }}));
+      const wrapped=new Proxy(records,{get(target,key,receiver){
+        if(tracking&&key==="length")counts.length++;
+        if(tracking&&key===Symbol.iterator)counts.iterator++;
+        if(tracking&&typeof key==="string"&&/^\d+$/.test(key))counts.index++;
+        return Reflect.get(target,key,receiver);
+      }});
+      tracking=true;
+      return wrapped;
+    }
+    return parsed;
+  },
+  stringify(value){tracking=false;return nativeStringify(value);}
+};
+const store=new Map(Object.entries(payload.store));
+const context={$loon:{},Map:CountedMap,JSON:trackedJSON,
+  $persistentStore:{read(key){return store.get(key)||null;},write(value,key){store.set(key,value);return true;}},
+  $request:{url:payload.url},$response:{body:nativeStringify(payload.body)},
+  $done(value){done=value;},console:{log(){},warn(){},error(){}}};
+vm.runInNewContext(source,context,{timeout:5000});
+const output=done&&done.body?nativeParse(done.body):payload.body;
+process.stdout.write(nativeStringify({counts,output}));
+""";
+        cache = [
+            {"file_id": "file-1", "video_id": "video-1", "url": "https://cdn.example/first.mp4?token=1"},
+            {"file_id": "file-1", "video_id": "video-duplicate", "url": "https://cdn.example/wrong.mp4"},
+            {"file_id": "file-2", "video_id": "video-2", "url": "https://cdn.example/second.mp4"},
+            {"file_id": "", "video_id": "ignored", "url": "https://cdn.example/ignored.mp4"},
+        ]
+        body = {"code": 0, "data": {"datas": [
+            {"file_id": "file-1", "url": "https://placeholder.example/one.mp4"},
+            {"file_id": "file-2", "url": ""},
+        ]}}
+        payload = {
+            "url": "https://edith.xiaohongshu.com/api/sns/v1/note/live_photo/save",
+            "body": body,
+            "store": {"redBookLivePhoto": json.dumps(cache)},
+        }
+        completed = subprocess.run(
+            [NODE, "-e", runner, str(SCRIPT)],
+            input=json.dumps(payload), capture_output=True, text=True,
+            check=False, timeout=10,
+        )
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        result = json.loads(completed.stdout)
+        self.assertEqual(result["counts"], {
+            "length": 1, "iterator": 0, "index": 4,
+            "file_id": 4, "video_id": 3, "url": 3,
+            "mapHas": 3, "mapGet": 2,
+        })
+        datas = result["output"]["data"]["datas"]
+        self.assertEqual(datas[0]["url"], "https://cdn.example/first.mp4")
+        self.assertEqual(datas[1]["url"], "https://cdn.example/second.mp4")
+
+    @unittest.skipUnless(NODE, "Node.js is required for live-photo fallback compatibility tests")
+    def test_live_photo_save_fallback_preserves_record_order_and_duplicates(self):
+        cache = [
+            {"file_id": "file-1", "video_id": "video-1", "url": "https://cdn.example/first.mp4"},
+            {"file_id": "file-1", "video_id": "video-duplicate", "url": "https://cdn.example/second.mp4"},
+            {"file_id": "", "video_id": "ignored", "url": "https://cdn.example/ignored.mp4"},
+        ]
+        payload = {
+            "url": "https://edith.xiaohongshu.com/api/sns/v1/note/live_photo/save",
+            "body": {"code": 0, "data": {}},
+            "store": {"redBookLivePhoto": json.dumps(cache)},
+        }
+        runner = r"""
+const fs=require("fs"),vm=require("vm"),source=fs.readFileSync(process.argv[1],"utf8");
+const payload=JSON.parse(fs.readFileSync(0,"utf8"));
+const store=new Map(Object.entries(payload.store));
+let done;
+const context={$loon:{},$persistentStore:{read(key){return store.get(key)||null;},write(){return true;}},
+$request:{url:payload.url},$response:{body:JSON.stringify(payload.body)},
+$done(value){done=value;},console:{log(){},warn(){},error(){}}};
+vm.runInNewContext(source,context,{timeout:5000});
+process.stdout.write(JSON.stringify(JSON.parse(done.body)));
+""";
+        completed = subprocess.run(
+            [NODE, "-e", runner, str(SCRIPT)],
+            input=json.dumps(payload), capture_output=True, text=True,
+            check=False, timeout=10,
+        )
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        output = json.loads(completed.stdout)
+        self.assertEqual(output["data"]["datas"], cache[:2])
+
