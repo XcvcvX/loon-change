@@ -2798,8 +2798,6 @@ def optimize_searchall_card_mblog_cache(source):
 
 
 TOPIC_FEED_ITEM_CACHE_MARKER = "// loon-change: Weibo topic-feed item category/data/card-type single-read cache v1"
-TOPIC
-
 TOPIC_FEED_ITEM_CACHE_REQUIRED = (
     TOPIC_FEED_ITEM_CACHE_MARKER,
     "const itemCategory = item?.category;",
