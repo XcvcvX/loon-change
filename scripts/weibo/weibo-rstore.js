@@ -1087,32 +1087,35 @@ if (url.includes("/interface/sdk/sdkad.php")) {
           if (__loonWrite7 !== __loonLength7) modified = true;
           __loonSource8[__loonWrite8++] = card;
         } else {
-          if (card?.mblog) {
-            if (!isAd(card?.mblog)) {
+          const cardMblog = card?.mblog;
+          if (cardMblog) {
+            if (!isAd(cardMblog)) {
               // 头像挂件,关注按钮
-              removeAvatar(card?.mblog);
-              if (card?.mblog?.title_source) {
-                delete card.mblog.title_source;
+              removeAvatar(cardMblog);
+              if (cardMblog?.title_source) {
+                delete cardMblog.title_source;
               }
-              if (card?.mblog?.source_tag_struct) {
-                delete card.mblog.source_tag_struct;
+              if (cardMblog?.source_tag_struct) {
+                delete cardMblog.source_tag_struct;
               }
-              if (card?.mblog?.extend_info) {
-                delete card.mblog.extend_info;
+              if (cardMblog?.extend_info) {
+                delete cardMblog.extend_info;
               }
               // 商品橱窗
-              if (card?.mblog?.common_struct) {
-                delete card.mblog.common_struct;
+              if (cardMblog?.common_struct) {
+                delete cardMblog.common_struct;
               }
               // 投票窗口
-              removeVoteInfo(card?.mblog);
+              const cardPageInfo = cardMblog?.page_info;
+              removeVoteInfo(cardMblog, cardPageInfo, true);
               // 隐藏在 cards 里面的投票窗口
-              if (card?.mblog?.page_info?.cards?.length > 0) {
-                let page = card.mblog.page_info;
-                for (let i of page.cards) {
-                  if (i?.media_info?.vote_info) {
-                    delete i.media_info.vote_info;
-                  }
+              const cardPageCards = cardPageInfo?.cards;
+              const cardPageCardsLength = cardPageCards?.length || 0;
+              for (let pageCardIndex = 0; pageCardIndex < cardPageCardsLength; pageCardIndex++) {
+                const pageCard = cardPageCards[pageCardIndex];
+                const pageCardMediaInfo = pageCard?.media_info;
+                if (pageCardMediaInfo?.vote_info) {
+                  delete pageCardMediaInfo.vote_info;
                 }
               }
               __loonSource8[__loonWrite8++] = card;
@@ -1173,6 +1176,7 @@ if (url.includes("/interface/sdk/sdkad.php")) {
       __loonSource6.length = __loonWrite6;
       if (__loonWrite6 !== __loonLength6) modified = true;
     }
+    // loon-change: Weibo searchall card mblog/page-card reference cache v1
   } else if (url.includes("/2/statuses/container_timeline_hot") || url.includes("/2/statuses/unread_hot_timeline")) {
     // loon-change: Weibo hot timeline nested reference cache v1
     // 首页推荐tab信息流
