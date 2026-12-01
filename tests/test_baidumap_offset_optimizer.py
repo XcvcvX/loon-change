@@ -16,11 +16,11 @@ class BaiduMapOffsetOptimizerTests(unittest.TestCase):
     def test_legacy_header_scan_is_rewritten_once(self):
         source = (ROOT / "scripts/baidumap/baidu-map-protobuf.js").read_text(encoding="utf-8")
         start = source.index("// loon-change: Baidu protobuf target-only byte views v1")
-        end = source.index("\\n}\\n\\nif(invalidSegmentLayout || !adsFound", start)
+        end = source.index("\n}\n\nif(invalidSegmentLayout || !adsFound", start)
         loop = source[start:end]
         loop = loop.replace(
-            "  // loon-change: Baidu protobuf target segment offset cache v1\\n"
-            "  const targetDataOffset = messageHead.offset;\\n",
+            "  // loon-change: Baidu protobuf target segment offset cache v1\n"
+            "  const targetDataOffset = messageHead.offset;\n",
             "",
             1,
         )
