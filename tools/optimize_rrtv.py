@@ -144,7 +144,7 @@ const magicJS = createLoonRuntime(scriptName);"""
     source = replace_once(
         source,
         "const magicJS = createLoonRuntime(scriptName);",
-        early.strip("\n"),
+        early_guard.strip("\n"),
         "pre-runtime route guard insertion",
     )
 
