@@ -640,12 +640,12 @@ process.stdout.write(nativeJSON.stringify({output, metrics, stringifyCount}));
         self.assertEqual(result["parseCount"], 1)
         self.assertEqual(result["stringifyCount"], 1)
 
-    def test_splash_route_caches_nested_creative_references(self):
+    def test_splash_route_caches_nested_creative_references_and_optimizer_repairs_upstream_form(self):
         source = SOURCE.read_text(encoding="utf-8")
         marker = "// loon-change: Amap splash creative nested reference cache v1"
         self.assertEqual(source.count(marker), 1)
         start = source.index('} else if (isAmapRoute26) {')
-        end = source.index("\n}", start)
+        end = source.index("\n}", start) + 2
         block = source[start:end]
         self.assertIn("const splashAds = obj?.data?.ad;", block)
         self.assertIn("const setting = item.set.setting;", block)
@@ -655,9 +655,22 @@ process.stdout.write(nativeJSON.stringify({output, metrics, stringifyCount}));
         self.assertIn('setIfDifferent(creative, "end_time", 3818419199);', block)
         self.assertEqual(optimize_source(source), source)
 
-        damaged = source.replace(marker, "upstream marker removed", 1)
-        damaged = damaged.replace("const creative = item.creative[0];", "const creative = item.creative[0];", 1)
-        self.assertEqual(optimize_source(damaged), source)
+        upstream = """} else if (isAmapRoute26) {
+  // 开屏广告
+  if (obj?.data?.ad?.length > 0) {
+    for (let item of obj.data.ad) {
+      setIfDifferent(item.set.setting, "display_time", 0);
+      setIfDifferent(item.creative[0], "start_time", 3818332800); // Unix 时间戳 2090-12-31 00:00:00
+      setIfDifferent(item.creative[0], "end_time", 3818419199); // Unix 时间戳 2090-12-31 23:59:59
+    }
+  }
+}"""
+        damaged = source.replace(block, upstream, 1)
+        self.assertNotEqual(damaged, source)
+        repaired = optimize_source(damaged)
+        self.assertIn(marker, repaired)
+        self.assertIn("const creative = item.creative[0];", repaired)
+        self.assertEqual(optimize_source(repaired), repaired)
 
     def test_optimizer_repairs_missing_supported_routes_after_upstream_refresh(self):
         source = restore_cached_route_dispatch(SOURCE.read_text(encoding="utf-8"))
