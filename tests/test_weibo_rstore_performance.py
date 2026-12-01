@@ -1993,7 +1993,21 @@ class WeiboTopicFeedItemCacheTests(unittest.TestCase):
             {"category": "card", "data": {"card_type": 1, "id": "keep-card"}},
             {"category": "group", "itemId": "keep-group", "items": [{"data": {"buttons": [{"type": "follow"}]}}]},
         ]}
-        result = self.run_script("https://api.weibo.cn/2/statuses/container_timeline_topic?fixture=cache", body)
+        runner = r"""
+const fs=require("fs"),vm=require("vm"),source=fs.readFileSync(process.argv[1],"utf8");
+const payload=JSON.parse(fs.readFileSync(0,"utf8"));
+let doneResult;
+const context={JSON,$request:{url:payload.url},$response:{body:JSON.stringify(payload.body)},$done(value){doneResult=value;},console:{log(){},warn(){},error(){}}};
+vm.runInNewContext(source,context,{timeout:5000});
+process.stdout.write(JSON.stringify({doneResult}));
+"""
+        completed = subprocess.run(
+            [NODE, "-e", runner, str(SCRIPT)],
+            input=json.dumps({"url":"https://api.weibo.cn/2/statuses/container_timeline_topic?fixture=cache","body":body}),
+            capture_output=True, text=True, check=False, timeout=10,
+        )
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        result = json.loads(completed.stdout)
         output = json.loads(result["doneResult"]["body"])
         self.assertEqual([item.get("data", {}).get("id") for item in output["items"][:2]], ["keep", "keep-card"])
         self.assertNotIn("buttons", output["items"][2]["items"][0]["data"])
