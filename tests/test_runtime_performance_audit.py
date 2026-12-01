@@ -705,7 +705,7 @@ const vm = require("vm");
 const source = fs.readFileSync(process.argv[1], "utf8");
 const appStart = source.indexOf("const isQuanX =");
 const schemaContext = { console: { log() {} }, Uint8Array, ArrayBuffer, DataView };
-vm.runInNewContext(source.slice(0, appStart) + "\nglobalThis.__testRoot = baiduMapRoot;", schemaContext);
+vm.runInNewContext(source.slice(0, appStart) + "\nglobalThis.__testRoot = protobuf.Root.fromJSON(baiduMapJson);", schemaContext);
 const root = schemaContext.__testRoot;
 const resultType = root.lookupType("Result");
 const adsType = root.lookupType("Ads");

@@ -91,7 +91,38 @@ def optimize_segment_rebuild_without_chunks(source: str) -> str:
 
 
 
+LAZY_SCHEMA_MARKER = "// loon-change: Baidu protobuf lazy schema preflight v1"
+LAZY_SCHEMA_ROOT_LINE = "baiduMapRoot = protobuf.Root.fromJSON(baiduMapJson);"
+LAZY_SCHEMA_PREFIX_ANCHOR = "const prefixLength = new DataView(binaryBody.buffer, binaryBody.byteOffset, beginOffset).getInt32(0);"
+
+def optimize_lazy_schema_preflight(source: str) -> str:
+    if LAZY_SCHEMA_MARKER in source:
+        if (source.count(LAZY_SCHEMA_MARKER) != 1
+                or source.count(LAZY_SCHEMA_ROOT_LINE) != 1
+                or source.count("let baiduMapRoot;") != 1
+                or source.index("if (!hasBaiduTargetAds(binaryBody, 0, binaryBody.byteLength))")
+                   > source.index(LAZY_SCHEMA_ROOT_LINE)
+                or source.index(LAZY_SCHEMA_ROOT_LINE) > source.index(LAZY_SCHEMA_PREFIX_ANCHOR)
+                or source.index(LAZY_SCHEMA_ROOT_LINE) < source.index("const binaryBody = responseBytes instanceof Uint8Array")
+                or not source.rstrip().endswith("}")):
+            raise ValueError("BaiduMap lazy schema preflight marker/structure drift")
+        return source
+    old_root = "const baiduMapRoot = protobuf.Root.fromJSON(baiduMapJson);"
+    if source.count(old_root) != 1 or source.count(LAZY_SCHEMA_PREFIX_ANCHOR) != 1:
+        raise ValueError("BaiduMap schema initialization anchors changed; refusing lazy initialization")
+    source = source.replace(old_root, "let baiduMapRoot;", 1)
+    preflight = """// loon-change: Baidu protobuf lazy schema preflight v1
+if (!hasBaiduTargetAds(binaryBody, 0, binaryBody.byteLength)) {
+  $done({});
+} else {
+  baiduMapRoot = protobuf.Root.fromJSON(baiduMapJson);
+"""
+    source = source.replace(LAZY_SCHEMA_PREFIX_ANCHOR, preflight + LAZY_SCHEMA_PREFIX_ANCHOR, 1)
+    return source.rstrip() + "\n}\n"
+
+
 def optimize_source(source: str) -> str:
+    source = optimize_lazy_schema_preflight(source)
     if MARKER in source:
         if source.count(MARKER) != 1 or source.count("const targetDataOffset = messageHead.offset;") != 1:
             raise ValueError("BaiduMap target segment offset cache marker/structure drift")
