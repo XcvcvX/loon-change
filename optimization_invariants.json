@@ -544,7 +544,13 @@
         "if (profileCards != null)",
         "deleteIfPresent(obj.data, \"wallet\");",
         "// loon-change: Amap cached route dispatch v1",
-        "const isAmapRoute01 = url.includes("
+        "const isAmapRoute01 = url.includes(",
+        "// loon-change: Amap splash creative nested reference cache v1",
+        "const splashAds = obj?.data?.ad;",
+        "const setting = item.set.setting;",
+        "const creative = item.creative[0];",
+        "setIfDifferent(creative, \"start_time\", 3818332800);",
+        "setIfDifferent(creative, \"end_time\", 3818419199);"
       ],
       "forbidden": [
         "AMAP_STATIC_ITEMS_06",
@@ -569,7 +575,9 @@
         "compactInPlace(content.entranceList_1,",
         "compactInPlace(content.entranceList_2,",
         "if (Array.isArray(profileCards))",
-        "if (obj?.data?.cardList?.length > 0) {\n    compactInPlace(obj.data.cardList, \"myOrder\");"
+        "if (obj?.data?.cardList?.length > 0) {\n    compactInPlace(obj.data.cardList, \"myOrder\");",
+        "setIfDifferent(item.creative[0], \"start_time\", 3818332800);",
+        "setIfDifferent(item.creative[0], \"end_time\", 3818419199);"
       ]
     },
     {

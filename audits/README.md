@@ -1,3 +1,4 @@
+- [phase11 batch68 Amap splash creative nested-reference cache](phase11-batch68-amap-splash-creative-reference-cache.md)
 - [phase11 batch67 Meituan AI-skill single-hit object reset](phase11-batch67-meituan-ai-skill-single-hit-reset.md)
 - [phase11 batch66 Jingdong array helper length-read ownership](phase11-batch66-jingdong-array-length-ownership.md)
 - [phase11 batch65 SMZDM single-pass cached route dispatch](phase11-batch65-smzdm-single-pass-route-dispatch.md)

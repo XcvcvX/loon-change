@@ -22,6 +22,7 @@ BEFORENAVI_MARKER = "// loon-change: Amap beforeNavi bottom-tip cleanup v1"
 NODEFAAS_MARKER = "// loon-change: Amap nodefaasv3 merged profile cleanup v1"
 NODEFAAS_SINGLE_PASS_MARKER = "// loon-change: Amap nodefaasv3 single-pass profile cleanup v1"
 NODEFAAS_PROFILE_ARRAY_MARKER = "// loon-change: Amap nodefaasv3 profile card-list reference cache v1"
+SPLASH_CREATIVE_CACHE_MARKER = "// loon-change: Amap splash creative nested reference cache v1"
 DYNAMIC_MATCHER_LITERAL = "/ads-\\d+/.test(i?.dynamic_id_s)"
 DYNAMIC_MATCHER_CALL = "AMAP_AD_DYNAMIC_ID.test(i?.dynamic_id_s)"
 DYNAMIC_MATCHER_ITEM_LITERAL = "/ads-\\d+/.test(item?.dynamic_id_s)"
@@ -1003,6 +1004,57 @@ def optimize_cached_route_dispatch(source):
     return source
 
 
+
+def optimize_splash_creative_reference_cache(source):
+    marker = SPLASH_CREATIVE_CACHE_MARKER
+    if source.count(marker) > 1:
+        raise ValueError("Amap splash creative cache marker is duplicated")
+    start = "} else if (isAmapRoute26) {"
+    end = "\n}"
+    if source.count(start) != 1:
+        raise ValueError("Amap splash route branch boundary drift")
+    i = source.index(start)
+    j = source.index(end, i + len(start))
+    block = source[i:j + 2]
+    if marker in block:
+        required = (
+            "const splashAds = obj?.data?.ad;",
+            "const setting = item.set.setting;",
+            "const creative = item.creative[0];",
+            'setIfDifferent(creative, "start_time", 3818332800);',
+            'setIfDifferent(creative, "end_time", 3818419199);',
+        )
+        if any(value not in block for value in required):
+            raise ValueError("Amap splash creative cached references drift")
+        return source
+    old = """} else if (isAmapRoute26) {
+  // 开屏广告
+  if (obj?.data?.ad?.length > 0) {
+    for (let item of obj.data.ad) {
+      setIfDifferent(item.set.setting, "display_time", 0);
+      setIfDifferent(item.creative[0], "start_time", 3818332800); // Unix 时间戳 2090-12-31 00:00:00
+      setIfDifferent(item.creative[0], "end_time", 3818419199); // Unix 时间戳 2090-12-31 23:59:59
+    }
+  }
+}"""
+    new = """} else if (isAmapRoute26) {
+  // 开屏广告
+  """ + marker + """
+  const splashAds = obj?.data?.ad;
+  if (splashAds?.length > 0) {
+    for (let item of splashAds) {
+      const setting = item.set.setting;
+      setIfDifferent(setting, "display_time", 0);
+      const creative = item.creative[0];
+      setIfDifferent(creative, "start_time", 3818332800); // Unix 时间戳 2090-12-31 00:00:00
+      setIfDifferent(creative, "end_time", 3818419199); // Unix 时间戳 2090-12-31 23:59:59
+    }
+  }
+}"""
+    if block != old:
+        raise ValueError("Amap splash route mutation inventory changed")
+    return source[:i] + new + source[j + 2:]
+
 def optimize_source(source, commit="unknown"):
     if MARKER in source:
         if source.count(MARKER) != 1 or source.count(GUARD_MARKER) != 1:
@@ -1022,6 +1074,7 @@ def optimize_source(source, commit="unknown"):
         source = optimize_before_navi_tips(source)
         source = instrument_mutations(source)
         source = optimize_cached_route_dispatch(source)
+        source = optimize_splash_creative_reference_cache(source)
         if ".filter(" in source or "function compactInPlace(items, mode)" not in source:
             raise ValueError("Amap optimized runtime has drifted")
         return source
@@ -1063,6 +1116,7 @@ def optimize_source(source, commit="unknown"):
     source = optimize_before_navi_tips(source)
     source = instrument_mutations(source)
     source = optimize_cached_route_dispatch(source)
+    source = optimize_splash_creative_reference_cache(source)
     return MARKER + commit + "\n" + source
 
 def rewrite_plugin(plugin):
