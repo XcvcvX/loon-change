@@ -785,7 +785,8 @@
         "targetDataLength > binaryBody.byteLength - dataBeginOffset - targetDataOffset",
         "// loon-change: Baidu protobuf lazy schema preflight v1",
         "if (!hasBaiduTargetAds(binaryBody, 0, binaryBody.byteLength))",
-        "const baiduMapRoot = protobuf.Root.fromJSON(baiduMapJson);"
+        "let baiduMapRoot;",
+        "baiduMapRoot = protobuf.Root.fromJSON(baiduMapJson);"
       ],
       "forbidden": [
         "newResult = binaryBody.subarray(currentOffset, currentOffset + targetDataLength);",
