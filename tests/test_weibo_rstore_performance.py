@@ -220,7 +220,7 @@ process.stdout.write(JSON.stringify({
         self.assertNotRegex(source, r"\[[^\]\n]+\]\??\.includes\(")
         self.assertIn("cardType === 120 || cardType === 145 || cardType === 192", source)
         self.assertIn("item?.data?.card_type === 19 || item?.data?.card_type === 118", source)
-        self.assertIn("!(item?.data?.card_type === 4 || item?.data?.card_type === 197", source)
+        self.assertIn("if (!(cardType === 4 || cardType === 197 || cardType === 1012))", source)
 
 
 
