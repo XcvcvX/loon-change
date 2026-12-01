@@ -151,34 +151,47 @@ if (cacheMiss) {
 let obj = JSON.parse(rsp_body);
 // 信息流 图片
 if (isImageFeedRoute) {
-  if (obj?.data?.length > 0) {
-    if (obj.data[0]?.note_list?.length > 0) {
-      for (let item of obj.data[0].note_list) {
-        if (item?.media_save_config) {
+  // loon-change: Xiaohongshu imagefeed note-list single-read indexed traversal v1
+  const imageFeedData = obj?.data;
+  const imageFeedDataLength = imageFeedData?.length || 0;
+  if (imageFeedDataLength > 0) {
+    const firstFeedItem = imageFeedData[0];
+    const noteList = firstFeedItem?.note_list;
+    const noteListLength = noteList?.length || 0;
+    if (noteListLength > 0) {
+      for (let noteIndex = 0; noteIndex < noteListLength; noteIndex++) {
+        const item = noteList[noteIndex];
+        const mediaSaveConfig = item?.media_save_config;
+        if (mediaSaveConfig) {
           // 水印开关
-          item.media_save_config.disable_save = false;
-          item.media_save_config.disable_watermark = true;
-          item.media_save_config.disable_weibo_cover = true;
+          mediaSaveConfig.disable_save = false;
+          mediaSaveConfig.disable_watermark = true;
+          mediaSaveConfig.disable_weibo_cover = true;
         }
-        if (item?.share_info?.function_entries?.length > 0) {
+        const shareInfo = item?.share_info;
+        const functionEntries = shareInfo?.function_entries;
+        const functionEntriesLength = functionEntries?.length || 0;
+        if (functionEntriesLength > 0) {
           // 下载限制
           const addItem = {type: "video_download"};
-          let func = item.share_info.function_entries[0];
+          const func = functionEntries[0];
           if (func?.type !== "video_download") {
             // 向数组开头添加对象
-            item.share_info.function_entries.unshift(addItem);
+            functionEntries.unshift(addItem);
           }
         }
         // 处理帖子引用的标签
-        if (item.hash_tag) {
-          compactXhsInPlace(item.hash_tag, "removeVoteTags");
+        const hashTag = item?.hash_tag;
+        if (hashTag) {
+          compactXhsInPlace(hashTag, "removeVoteTags");
         }
       }
 
-      const images_list = obj.data[0].note_list[0].images_list;
+      const firstNote = noteList[0];
+      const imagesList = firstNote.images_list;
       // Collect live-photo save fields during the image-enhancement traversal.
       const livePhotoCache = [];
-      imageEnhance(images_list, livePhotoCache);
+      imageEnhance(imagesList, livePhotoCache);
       $.setdata(JSON.stringify(livePhotoCache), "redBookLivePhoto");
     }
   }
