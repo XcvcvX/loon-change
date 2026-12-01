@@ -1036,7 +1036,6 @@
         "defaultWord.defaultWordItems.length = 0;",
         "response.HotWordInfos.length = 0;",
         "function clearArea(root, key)",
-        "delete data.skills[key];",
         "// loon-change: Meituan area array property single-read cache v1",
         "const mappedArea = resourcesMap[key];",
         "const directArea = resource[key];",
@@ -1064,7 +1063,8 @@
         "resourcesMap[key].length",
         "resource[key].length",
         "delete data.skills[key]",
-        "for (const key in data.skills)"
+        "for (const key in data.skills)",
+        "delete data.skills[key];"
       ]
     },
     {
