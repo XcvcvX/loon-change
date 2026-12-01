@@ -212,7 +212,8 @@ process.stdout.write(nativeJSON.stringify({
         nested = json.loads(result["done"]["body"] and json.loads(result["done"]["body"])["data"])
         self.assertEqual(nested, {"skills": {}, "other": {"keep": True}})
         self.assertEqual(result["parseCalls"], 2)
-        self.assertEqual(result["stringifyCalls"], 1)
+        # One nested skills JSON encode plus one outer response-body encode.
+        self.assertEqual(result["stringifyCalls"], 2)
         self.assertEqual(result["aiSkillOwnKeysCalls"], 1)
         self.assertLess(result["aiSkillDescriptorReads"], len(skills))
         self.assertEqual(result["aiSkillDeleteCalls"], 0)
