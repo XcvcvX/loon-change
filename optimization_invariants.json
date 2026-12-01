@@ -214,7 +214,19 @@
         "// loon-change: R-Store Xiaohongshu cached video-feed version routes v1",
         "const isSearchBannerRoute = url.includes(\"/search/banner_list\");",
         "const isVideoFeedV3Route = isVideoFeedRoute && url.includes(\"/v3/\");",
-        "if (isOtherFollowFeedRoute) {"
+        "if (isOtherFollowFeedRoute) {",
+        "// loon-change: Xiaohongshu imagefeed note-list single-read indexed traversal v1",
+        "const imageFeedData = obj?.data;",
+        "const imageFeedDataLength = imageFeedData?.length || 0;",
+        "const firstFeedItem = imageFeedData[0];",
+        "const noteList = firstFeedItem?.note_list;",
+        "const noteListLength = noteList?.length || 0;",
+        "for (let noteIndex = 0; noteIndex < noteListLength; noteIndex++) {",
+        "const mediaSaveConfig = item?.media_save_config;",
+        "const shareInfo = item?.share_info;",
+        "const functionEntries = shareInfo?.function_entries;",
+        "const functionEntriesLength = functionEntries?.length || 0;",
+        "const hashTag = item?.hash_tag;"
       ],
       "forbidden": [
         "JSON.stringify(images_list), \"redBookLivePhoto\"",
