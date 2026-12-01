@@ -1015,7 +1015,7 @@ def optimize_splash_creative_reference_cache(source):
         raise ValueError("Amap splash route branch boundary drift")
     i = source.index(start)
     j = source.index(end, i + len(start))
-    block = source[i:j]
+    block = source[i:j + 2]
     if marker in block:
         required = (
             "const splashAds = obj?.data?.ad;",
@@ -1053,7 +1053,7 @@ def optimize_splash_creative_reference_cache(source):
 }"""
     if block != old:
         raise ValueError("Amap splash route mutation inventory changed")
-    return source[:i] + new + source[j:]
+    return source[:i] + new + source[j + 2:]
 
 def optimize_source(source, commit="unknown"):
     if MARKER in source:
