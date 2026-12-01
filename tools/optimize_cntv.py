@@ -907,6 +907,37 @@ def optimize_static_filter_arrays(source):
     return source.replace(anchor, "\n".join(declarations) + "\n" + anchor, 1)
 
 
+IQIYI_PLAYER_DETAIL_SWITCH_MARKER = "// loon-change: CNTV iQIYI player-detail switch compaction v1"
+IQIYI_PLAYER_DETAIL_SWITCH_ROUTE_MARKER = "// loon-change: CNTV iQIYI player-detail switch route v1"
+
+def optimize_iqiyi_player_detail_switch_compaction(source):
+    """Replace per-card literal-array creation and callback dispatch with a switch loop."""
+    start = '  } else if (url.includes("/views_plt/")) {'
+    end = '  } else if (url.includes("/views_search/")) {'
+    if source.count(start) != 1 or source.count(end) != 1:
+        raise ValueError("CNTV iQIYI player-detail route anchors changed")
+    a = source.index(start)
+    b = source.index(end, a + len(start))
+    branch = source[a:b]
+    if IQIYI_PLAYER_DETAIL_SWITCH_MARKER in source or IQIYI_PLAYER_DETAIL_SWITCH_ROUTE_MARKER in source:
+        if (source.count(IQIYI_PLAYER_DETAIL_SWITCH_MARKER) != 1 or
+                source.count(IQIYI_PLAYER_DETAIL_SWITCH_ROUTE_MARKER) != 1 or
+                "compactCntvIqiyiPlayerCards(playerCards, playerCardsLength);" not in branch or
+                "compactInPlace(" in branch or "=>" in branch):
+            raise ValueError("CNTV iQIYI player-detail switch marker/structure drift")
+        return source
+    old_branch = "  } else if (url.includes(\"/views_plt/\")) {\n    // 爱奇艺 播放详情页组件\n    if (obj?.kv_pair) {\n      // activity_tab活动标签页 cloud_cinema云影院卡片 vip_fixed_card会员优惠购买卡片\n      const items = [\"activity_tab\", \"cloud_cinema\", \"vip_fixed_card\"];\n      for (let i of items) {\n        delete obj.kv_pair[i];\n      }\n    }\n    if (obj?.cards?.length > 0) {\n      compactInPlace(obj.cards, \n          (i) =>\n              ![\n                \"bi_playlist\", // 必播单 当下最热电影推荐\n                // \"cloud_cinema_detail_character\", // 云影院演员列表\n                // \"cloud_cinema_detail_synopsis\", // 云影院详情简介\n                // \"cloud_cinema_play_detail_tag\", // 云影院详情标签\n                \"cloud_cinema_play_privilege\", // 云影院底部文字\n                \"cloud_cinema_playlist\", // 云影院播单\n                \"cloud_cinema_playlist_1\", // 云影院播单2\n                \"cloud_cinema_playlist_2\", // 云影院播单3\n                // \"cloud_cinema_preview_collection\", // 云影院预告片选集\n                \"cloud_cinema_privilege_icon\", // 云影院内容权益\n                \"cloud_cinema_star_activities\", // 云影院推广横幅\n                \"play_ad_no_vip\", // 视频关联广告\n                \"play_around\", // 周边视频 短视频\n                // \"play_collection\", // 选集\n                \"play_custom_card\", // 偶像练习生定制卡片\n                // \"play_detail_tag\", // 详情标签\n                // \"play_rap_custom\", // 综艺 svip舞台纯享\n                // \"play_series_collection\", // 综艺 选集 看点\n                \"play_splendid_collection\", // 综艺 合集 正片没有的都在这里\n                \"play_type_topical_card_3\", // 综艺 幕后花絮\n                \"play_type_topical_card_4\", // 综艺 精彩二创\n                \"play_variety_custom_2\", // 综艺 精彩看点\n                \"play_vertical\", // 综艺 竖屏内容\n                \"play_vip_promotion\", // 会员推广\n                \"play_water_fall_like\", // 猜你喜欢\n                \"play_water_fall_like_title\", // 猜你喜欢标题\n                \"plt_cloud_cinema_photo\", // 云影院剧照 清晰度低\n                // \"plt_cloud_cinema_short1\", // 云影院官方短视频\n                \"plt_cloud_cinema_short2\", // 云影院短视频剪辑\n                \"plt_playlist\", // 播单\n                \"plt_playlist_1\", // 播单2\n                \"plt_playlist_2\", // 播单3\n                \"funny_short_video\" // 精彩短视频\n              ]?.includes(i?.alias_name)\n      );\n    }\n"
+    if branch != old_branch:
+        raise ValueError("CNTV iQIYI player-detail predicate changed; refusing rewrite")
+    new_branch = "  } else if (url.includes(\"/views_plt/\")) {\n    // 爱奇艺 播放详情页组件\n    if (obj?.kv_pair) {\n      delete obj.kv_pair.activity_tab;\n      delete obj.kv_pair.cloud_cinema;\n      delete obj.kv_pair.vip_fixed_card;\n    }\n    const playerCards = obj?.cards;\n    const playerCardsLength = playerCards?.length || 0;\n    if (playerCardsLength > 0) {\n      compactCntvIqiyiPlayerCards(playerCards, playerCardsLength);\n    }\n    // loon-change: CNTV iQIYI player-detail switch route v1\n"
+    source = source[:a] + new_branch + source[b:]
+    helper_anchor = 'const isIQY = url.includes("iqiyi.com/");'
+    if source.count(helper_anchor) != 1:
+        raise ValueError("CNTV iQIYI player-detail helper anchor changed")
+    helper = "// loon-change: CNTV iQIYI player-detail switch compaction v1\nfunction compactCntvIqiyiPlayerCards(cards, knownLength) {\n  const length = knownLength === undefined ? cards.length : knownLength;\n  let write = 0;\n  for (let read = 0; read < length; read++) {\n    const card = cards[read];\n    const aliasName = card?.alias_name;\n    let keep = true;\n    switch (aliasName) {\n      case \"bi_playlist\":\n      case \"cloud_cinema_play_privilege\":\n      case \"cloud_cinema_playlist\":\n      case \"cloud_cinema_playlist_1\":\n      case \"cloud_cinema_playlist_2\":\n      case \"cloud_cinema_privilege_icon\":\n      case \"cloud_cinema_star_activities\":\n      case \"play_ad_no_vip\":\n      case \"play_around\":\n      case \"play_custom_card\":\n      case \"play_splendid_collection\":\n      case \"play_type_topical_card_3\":\n      case \"play_type_topical_card_4\":\n      case \"play_variety_custom_2\":\n      case \"play_vertical\":\n      case \"play_vip_promotion\":\n      case \"play_water_fall_like\":\n      case \"play_water_fall_like_title\":\n      case \"plt_cloud_cinema_photo\":\n      case \"plt_cloud_cinema_short2\":\n      case \"plt_playlist\":\n      case \"plt_playlist_1\":\n      case \"plt_playlist_2\":\n      case \"funny_short_video\":\n        keep = false;\n        break;\n    }\n    if (keep) {\n      if (write !== read) cards[write] = card;\n      write++;\n    }\n  }\n  if (write !== length) cards.length = write;\n  return cards;\n}"
+    return source.replace(helper_anchor, helper + "\n\n" + helper_anchor, 1)
+
+
 def optimize_source(source, commit="unknown"):
     def apply_optimizers(result):
         for optimizer in (
@@ -919,6 +950,7 @@ def optimize_source(source, commit="unknown"):
             optimize_pre_parse_route_guard,
             optimize_static_filter_arrays,
             optimize_iqiyi_home_feed_callback_free,
+            optimize_iqiyi_player_detail_switch_compaction,
         ):
             result = optimizer(result)
         return result

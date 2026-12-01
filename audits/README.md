@@ -92,6 +92,8 @@
 - [phase10 batch69 xiaohongshu comment array length cache](phase10-batch69-xiaohongshu-comment-array-length-cache.md)
 - [phase10 batch70 xiaohongshu v4 feed array length snapshot](phase10-batch70-xiaohongshu-v4-feed-array-length-snapshot.md)
 
+- [phase11 batch57 CNTV iQIYI player-detail switch compaction](phase11-batch57-cntv-iqiyi-player-detail-switch-compaction.md)
+
 ## 第十一阶段专项记录
 
 - [phase11 batch50 Amap cached route dispatch](phase11-batch50-amap-cached-route-dispatch.md)
