@@ -102,7 +102,8 @@ def optimize_lazy_schema_preflight(source: str) -> str:
                 or source.count("let baiduMapRoot;") != 1
                 or source.index("if (!hasBaiduTargetAds(binaryBody, 0, binaryBody.byteLength))")
                    > source.index(LAZY_SCHEMA_ROOT_LINE)
-                or source.index(LAZY_SCHEMA_ROOT_LINE) < source.index(LAZY_SCHEMA_PREFIX_ANCHOR)
+                or source.index(LAZY_SCHEMA_ROOT_LINE) > source.index(LAZY_SCHEMA_PREFIX_ANCHOR)
+                or source.index(LAZY_SCHEMA_ROOT_LINE) < source.index("const binaryBody = responseBytes instanceof Uint8Array")
                 or not source.rstrip().endswith("}")):
             raise ValueError("BaiduMap lazy schema preflight marker/structure drift")
         return source
