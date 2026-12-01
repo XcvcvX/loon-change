@@ -1146,22 +1146,33 @@ const trackedJSON={
       if(tracking&&key==="hash_tag")counts.hashTag++;
       return Reflect.get(target,key,receiver);
     }}));
-    const entries=wrappedNotes[0].share_info.function_entries;
-    wrappedNotes[0].share_info.function_entries=new Proxy(entries,{get(target,key,receiver){
-      if(tracking&&key==="length")counts.functionEntriesLength++;
-      if(tracking&&key===Symbol.iterator)counts.functionEntriesIterator++;
-      return Reflect.get(target,key,receiver);
-    }});
+    for(const note of wrappedNotes){
+      const shareInfo=new Proxy(note.share_info,{get(target,key,receiver){
+        if(tracking&&key==="function_entries")counts.functionEntries++;
+        return Reflect.get(target,key,receiver);
+      }});
+      const entries=shareInfo.function_entries;
+      shareInfo.function_entries=new Proxy(entries,{get(target,key,receiver){
+        if(tracking&&key==="length")counts.functionEntriesLength++;
+        if(tracking&&key===Symbol.iterator)counts.functionEntriesIterator++;
+        return Reflect.get(target,key,receiver);
+      }});
+      note.share_info=shareInfo;
+    }
     const noteList=new Proxy(wrappedNotes,{get(target,key,receiver){
       if(tracking&&key==="length")counts.noteListLength++;
       if(tracking&&key===Symbol.iterator)counts.noteListIterator++;
       return Reflect.get(target,key,receiver);
     }});
+    const firstNote=new Proxy(noteList[0],{get(target,key,receiver){
+      if(tracking&&key==="images_list")counts.imagesList++;
+      return Reflect.get(target,key,receiver);
+    }});
     const first=new Proxy(root.data[0],{get(target,key,receiver){
       if(tracking&&key==="note_list")counts.noteList++;
-      if(tracking&&key==="images_list")counts.imagesList++;
       return key==="note_list"?noteList:Reflect.get(target,key,receiver);
     }});
+    noteList[0]=firstNote;
     const data=new Proxy([first],{get(target,key,receiver){
       if(tracking&&key==="length")counts.dataLength++;
       return Reflect.get(target,key,receiver);
