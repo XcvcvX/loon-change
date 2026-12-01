@@ -7,7 +7,7 @@ import unittest
 sys.setrecursionlimit(10000)
 from pathlib import Path
 
-from optimize_xiaohongshu_rstore import LOCAL, REMOTE, MARKER, optimize_source, rewrite_plugin, XIAOHONGSHU_V4_FUNCTION_ENTRY_MARKER, optimize_v4_function_entry_scan, VIDEO_FEED_HOTPATH_MARKER, optimize_videofeed_hotpath_references, VIDEO_SAVE_LOOKUP_MARKER, optimize_video_save_lookup, VIDEO_SAVE_LAZY_CACHE_LOAD_MARKER, optimize_video_save_lazy_cache_load, COMPACTION_MARKER, optimize_callback_free_compaction, IMAGE_ARRAY_CLASSIFICATION_MARKER, optimize_imagefeed_single_traversal, PRE_PARSE_ROUTE_GUARD_MARKER, apply_preparse_route_guard, CACHED_ROUTE_DISPATCH_MARKER, optimize_cached_route_dispatch
+from optimize_xiaohongshu_rstore import LOCAL, REMOTE, MARKER, optimize_source, rewrite_plugin, XIAOHONGSHU_V4_FUNCTION_ENTRY_MARKER, optimize_v4_function_entry_scan, VIDEO_FEED_HOTPATH_MARKER, optimize_videofeed_hotpath_references, VIDEO_SAVE_LOOKUP_MARKER, optimize_video_save_lookup, VIDEO_SAVE_LAZY_CACHE_LOAD_MARKER, optimize_video_save_lazy_cache_load, COMPACTION_MARKER, optimize_callback_free_compaction, IMAGE_ARRAY_CLASSIFICATION_MARKER, optimize_imagefeed_single_traversal, PRE_PARSE_ROUTE_GUARD_MARKER, apply_preparse_route_guard, CACHED_ROUTE_DISPATCH_MARKER, optimize_cached_route_dispatch, IMAGEFEED_NOTE_LIST_CACHE_MARKER, optimize_imagefeed_note_list_cache
 
 ROOT = Path(__file__).resolve().parent
 SCRIPT = ROOT / "scripts/xiaohongshu/xiaohongshu-rstore.js"
@@ -1101,3 +1101,100 @@ process.stdout.write(JSON.stringify(output));
 
 if __name__ == "__main__":
     unittest.main()
+
+class XiaohongshuRStoreImagefeedNoteListCacheTests(unittest.TestCase):
+    SCRIPT = ROOT / "scripts/xiaohongshu/xiaohongshu-rstore.js"
+
+    def test_optimizer_is_idempotent_and_fails_closed(self):
+        source = self.SCRIPT.read_text(encoding="utf-8")
+        self.assertIn(IMAGEFEED_NOTE_LIST_CACHE_MARKER, source)
+        self.assertEqual(optimize_imagefeed_note_list_cache(source), source)
+        for token in (
+            "const imageFeedData = obj?.data;",
+            "const imageFeedDataLength = imageFeedData?.length || 0;",
+            "const firstFeedItem = imageFeedData[0];",
+            "const noteList = firstFeedItem?.note_list;",
+            "const noteListLength = noteList?.length || 0;",
+            "for (let noteIndex = 0; noteIndex < noteListLength; noteIndex++) {",
+            "const mediaSaveConfig = item?.media_save_config;",
+            "const shareInfo = item?.share_info;",
+            "const functionEntries = shareInfo?.function_entries;",
+            "const functionEntriesLength = functionEntries?.length || 0;",
+            "const hashTag = item?.hash_tag;",
+        ):
+            self.assertIn(token, source)
+        self.assertNotIn("for (let item of obj.data[0].note_list)", source)
+        damaged = source.replace("const noteListLength = noteList?.length || 0;", "const noteListLength = 0;", 1)
+        with self.assertRaisesRegex(ValueError, "marker/structure drift"):
+            optimize_imagefeed_note_list_cache(damaged)
+
+    @unittest.skipUnless(NODE, "Node.js is required for imagefeed getter-count regression tests")
+    def test_imagefeed_caches_note_list_and_item_properties_without_iterator(self):
+        runner = r"""
+const fs=require("fs"),vm=require("vm"),source=fs.readFileSync(process.argv[1],"utf8");
+const nativeParse=JSON.parse.bind(JSON),nativeStringify=JSON.stringify.bind(JSON);
+const payload=JSON.parse(fs.readFileSync(0,"utf8"));
+let tracking=false,done;
+const counts={dataLength:0,noteList:0,noteListLength:0,noteListIterator:0,mediaSaveConfig:0,shareInfo:0,functionEntries:0,functionEntriesLength:0,functionEntriesIterator:0,hashTag:0,imagesList:0};
+const trackedJSON={
+  parse(raw){
+    const root=nativeParse(raw);
+    const note=root.data[0].note_list;
+    const wrappedNotes=note.map(item=>new Proxy(item,{get(target,key,receiver){
+      if(tracking&&key==="media_save_config")counts.mediaSaveConfig++;
+      if(tracking&&key==="share_info")counts.shareInfo++;
+      if(tracking&&key==="hash_tag")counts.hashTag++;
+      return Reflect.get(target,key,receiver);
+    }}));
+    const entries=wrappedNotes[0].share_info.function_entries;
+    wrappedNotes[0].share_info.function_entries=new Proxy(entries,{get(target,key,receiver){
+      if(tracking&&key==="length")counts.functionEntriesLength++;
+      if(tracking&&key===Symbol.iterator)counts.functionEntriesIterator++;
+      return Reflect.get(target,key,receiver);
+    }});
+    const noteList=new Proxy(wrappedNotes,{get(target,key,receiver){
+      if(tracking&&key==="length")counts.noteListLength++;
+      if(tracking&&key===Symbol.iterator)counts.noteListIterator++;
+      return Reflect.get(target,key,receiver);
+    }});
+    const first=new Proxy(root.data[0],{get(target,key,receiver){
+      if(tracking&&key==="note_list")counts.noteList++;
+      if(tracking&&key==="images_list")counts.imagesList++;
+      return key==="note_list"?noteList:Reflect.get(target,key,receiver);
+    }});
+    const data=new Proxy([first],{get(target,key,receiver){
+      if(tracking&&key==="length")counts.dataLength++;
+      return Reflect.get(target,key,receiver);
+    }});
+    root.data=data;tracking=true;return root;
+  },
+  stringify(value){tracking=false;return nativeStringify(value);}
+};
+const store=new Map();
+const ctx={JSON:trackedJSON,$loon:{},$persistentStore:{
+  read(key){return store.get(key)||null;},
+  write(value,key){store.set(key,value);return true;}
+},$request:{url:"https://edith.xiaohongshu.com/api/sns/web/v1/note/imagefeed"},$response:{body:nativeStringify(payload)},
+$done:value=>done=value,console:{log(){},warn(){},error(){}}};
+vm.runInNewContext(source,ctx,{timeout:5000});
+const output=done&&done.body?nativeParse(done.body):payload;
+process.stdout.write(nativeStringify({counts,output,store:Object.fromEntries(store)}));
+"""
+        body={"data":[{"note_list":[
+            {"media_save_config":{"disable_save":True},"share_info":{"function_entries":[{"type":"share"}]},"hash_tag":[{"type":"interact_vote"},{"type":"normal"}]},
+            {"media_save_config":{"disable_save":True},"share_info":{"function_entries":[{"type":"video_download"}]},"hash_tag":[{"type":"normal"}]}
+        ],"images_list":[]}]}
+        run=subprocess.run([NODE,"-e",runner,str(self.SCRIPT)],input=json.dumps(body),capture_output=True,text=True,check=False,timeout=10)
+        self.assertEqual(run.returncode,0,run.stderr)
+        result=json.loads(run.stdout)
+        self.assertEqual(result["counts"],{
+            "dataLength":1,"noteList":1,"noteListLength":1,"noteListIterator":0,
+            "mediaSaveConfig":2,"shareInfo":2,"functionEntries":2,"functionEntriesLength":2,
+            "functionEntriesIterator":0,"hashTag":2,"imagesList":1
+        })
+        notes=result["output"]["data"][0]["note_list"]
+        self.assertEqual(notes[0]["media_save_config"],{"disable_save":False,"disable_watermark":True,"disable_weibo_cover":True})
+        self.assertEqual(notes[0]["share_info"]["function_entries"][0],{"type":"video_download"})
+        self.assertEqual(notes[1]["share_info"]["function_entries"],[{"type":"video_download"}])
+        self.assertEqual(notes[0]["hash_tag"],[{"type":"normal"}])
+        self.assertEqual(result["store"]["redBookLivePhoto"],"[]")
