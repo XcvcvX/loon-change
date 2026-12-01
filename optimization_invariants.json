@@ -576,8 +576,11 @@
         "// loon-change: RRTV ad-list in-place clearing v1",
         "if (Array.isArray(adList)) adList.length = 0;",
         "else obj.data.adList = [];",
+        "// loon-change: RRTV pre-runtime supported-route guard v1",
+        "const isSupportedRoute =",
+        "if (!isSupportedRoute)",
         "// loon-change: RRTV cached substring route dispatch v1",
-        "const requestUrl = magicJS.request.url || \"\";",
+        "const requestUrl = typeof $request !== \"undefined\" && $request ? ($request.url || \"\") : \"\"",
         "requestUrl.includes(rrtv_tab_home)",
         "requestUrl.includes(rrtv_watch_v4)"
       ],

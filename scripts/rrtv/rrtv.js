@@ -60,9 +60,22 @@ const scriptName = "RRTV";
 if (!$response || !$response.body) {
   $done({});
 } else {
+// loon-change: RRTV pre-runtime supported-route guard v1
+const requestUrl = typeof $request !== "undefined" && $request ? ($request.url || "") : "";
+const isSupportedRoute =
+  requestUrl.includes("/v3plus/index/channel?pageNum=1&position=CHANNEL_INDEX") ||
+  requestUrl.includes("/v3plus/index/channel?pageNum=1&position=CHANNEL_MY") ||
+  requestUrl.includes("/app/config/h5NativeBar") ||
+  requestUrl.includes("/drama/detail?") ||
+  requestUrl.includes("/user/personal") ||
+  requestUrl.includes("/level/info") ||
+  requestUrl.includes("/ad/getAll") ||
+  requestUrl.includes("/watch/v4");
+if (!isSupportedRoute) {
+  $done({});
+} else {
 const magicJS = createLoonRuntime(scriptName);
 // loon-change: RRTV cached substring route dispatch v1
-const requestUrl = magicJS.request.url || "";
 const rrtv_tab_home = "/v3plus/index/channel?pageNum=1&position=CHANNEL_INDEX";
 const rrtv_tab_my = "/v3plus/index/channel?pageNum=1&position=CHANNEL_MY";
 const rrtv_tab_cfg = "/app/config/h5NativeBar";
@@ -395,4 +408,5 @@ const rrtv_watch_v4 = "/watch/v4";
     magicJS.done();
   }
 })();
+}
 }

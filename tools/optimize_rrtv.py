@@ -12,6 +12,7 @@ EXPECTED_TRIGGERS = 9
 MARKER = "// loon-change: RRTV lightweight runtime and response fast paths v1; upstream zirawell/R-Store@"
 HOME_SECTIONS_MARKER = "// loon-change: RRTV homepage callback-free section compaction v1"
 AD_LIST_IN_PLACE_MARKER = "// loon-change: RRTV ad-list in-place clearing v1"
+EARLY_ROUTE_MARKER = "// loon-change: RRTV pre-runtime supported-route guard v1"
 
 RUNTIME = '''function createLoonRuntime(name) {
   return {
@@ -75,6 +76,12 @@ def optimize_source(source: str, commit: str = "unknown") -> str:
             raise ValueError("RRTV optimized snapshot still contains the unused MagicJS framework")
         if source.count("function createLoonRuntime(name)") != 1:
             raise ValueError("RRTV lightweight runtime helper count drift")
+        if source.count(EARLY_ROUTE_MARKER) != 1:
+            raise ValueError("RRTV pre-runtime route guard marker count drift")
+        if source.count("const isSupportedRoute =") != 1 or source.count("if (!isSupportedRoute)") != 1:
+            raise ValueError("RRTV pre-runtime route guard structure drift")
+        if source.index(EARLY_ROUTE_MARKER) > source.index("const magicJS = createLoonRuntime(scriptName);"):
+            raise ValueError("RRTV pre-runtime route guard must precede runtime allocation")
         if source.count("// loon-change: RRTV cached substring route dispatch v1") != 1 or ".test(magicJS.request.url)" in source:
             raise ValueError("RRTV cached substring route dispatch is missing")
         for route_name in ("rrtv_tab_home", "rrtv_tab_my", "rrtv_tab_cfg", "rrtv_drama_detail", "rrtv_user_info", "rrtv_level", "rrtv_ad_getall", "rrtv_watch_v4"):
@@ -119,6 +126,27 @@ def optimize_source(source: str, commit: str = "unknown") -> str:
         'const magicJS = createLoonRuntime(scriptName);',
         "MagicJS construction",
     )
+    early_guard = """// loon-change: RRTV pre-runtime supported-route guard v1
+const requestUrl = typeof $request !== "undefined" && $request ? ($request.url || "") : "";
+const isSupportedRoute =
+  requestUrl.includes("/v3plus/index/channel?pageNum=1&position=CHANNEL_INDEX") ||
+  requestUrl.includes("/v3plus/index/channel?pageNum=1&position=CHANNEL_MY") ||
+  requestUrl.includes("/app/config/h5NativeBar") ||
+  requestUrl.includes("/drama/detail?") ||
+  requestUrl.includes("/user/personal") ||
+  requestUrl.includes("/level/info") ||
+  requestUrl.includes("/ad/getAll") ||
+  requestUrl.includes("/watch/v4");
+if (!isSupportedRoute) {
+  $done({});
+} else {
+const magicJS = createLoonRuntime(scriptName);"""
+    source = replace_once(
+        source,
+        "const magicJS = createLoonRuntime(scriptName);",
+        early_guard.strip("\n"),
+        "pre-runtime route guard insertion",
+    )
 
     old_home = '''          for (i = 0; i < obj.data.sections.length; i++) {
             if (obj.data.sections[i].sectionType === "AD" ||
@@ -159,7 +187,6 @@ def optimize_source(source: str, commit: str = "unknown") -> str:
     if route_start < 0 or route_end_start < 0 or route_end <= route_end_start:
         raise ValueError("RRTV upstream route declaration inventory changed")
     route_block = """// loon-change: RRTV cached substring route dispatch v1
-const requestUrl = magicJS.request.url || "";
 const rrtv_tab_home = "/v3plus/index/channel?pageNum=1&position=CHANNEL_INDEX";
 const rrtv_tab_my = "/v3plus/index/channel?pageNum=1&position=CHANNEL_MY";
 const rrtv_tab_cfg = "/app/config/h5NativeBar";
@@ -175,6 +202,9 @@ const rrtv_watch_v4 = "/watch/v4";"""
             raise ValueError("RRTV upstream route matcher changed: " + route_name)
         source = source.replace(old_match, "requestUrl.includes(" + route_name + ")")
     source = MARKER + commit + "\n" + source
+    if not source.rstrip().endswith("}"):
+        raise ValueError("RRTV generated response handler has an unexpected ending")
+    source = source.rstrip() + "\n}\n"
 
     if "function MagicJS(" in source or "new MagicJS(" in source:
         raise ValueError("RRTV MagicJS framework removal incomplete")
@@ -186,6 +216,8 @@ const rrtv_watch_v4 = "/watch/v4";"""
         raise ValueError("RRTV ad-list in-place clearing missing")
     if "if (!$response || !$response.body)" not in source:
         raise ValueError("RRTV empty-body guard missing")
+    if source.count(EARLY_ROUTE_MARKER) != 1 or source.count("if (!isSupportedRoute)") != 1:
+        raise ValueError("RRTV pre-runtime route guard missing")
     return source
 
 

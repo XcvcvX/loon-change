@@ -21,7 +21,16 @@ class RRTVOptimizerTests(unittest.TestCase):
         self.assertNotIn("$httpClient", source)
         self.assertIn("function createLoonRuntime(name)", source)
         self.assertIn("// loon-change: RRTV cached substring route dispatch v1", source)
-        self.assertIn('const requestUrl = magicJS.request.url || "";', source)
+        self.assertIn('const requestUrl = typeof $request !== "undefined" && $request ? ($request.url || "") : "";', source)
+        self.assertIn("// loon-change: RRTV pre-runtime supported-route guard v1", source)
+        self.assertLess(source.index("if (!isSupportedRoute)"), source.index("const magicJS = createLoonRuntime(scriptName);"))
+        for route in (
+            "/v3plus/index/channel?pageNum=1&position=CHANNEL_INDEX",
+            "/v3plus/index/channel?pageNum=1&position=CHANNEL_MY",
+            "/app/config/h5NativeBar", "/drama/detail?", "/user/personal",
+            "/level/info", "/ad/getAll", "/watch/v4",
+        ):
+            self.assertIn('requestUrl.includes("' + route + '")', source)
         self.assertNotIn(".test(magicJS.request.url)", source)
         self.assertEqual(source.count("requestUrl.includes(rrtv_"), 8)
         self.assertIn(HOME_SECTIONS_MARKER, source)
@@ -279,8 +288,9 @@ process.stdout.write(nativeStringify({
         self.assertEqual(user["output"]["data"]["user"]["vipInfo"]["level"], "1")
         self.assertEqual(len(user["output"]["data"]["user"]["privilegeList"]), 10)
         unmatched = self.run_script("https://api.rr.tv/unmatched", '{"ok":true}')
-        self.assertIsNone(unmatched["done"])
+        self.assertEqual(unmatched["done"], {})
         self.assertEqual(unmatched["parseCount"], 0)
+        self.assertEqual(unmatched["stringifyCount"], 0)
 
 
 if __name__ == "__main__":

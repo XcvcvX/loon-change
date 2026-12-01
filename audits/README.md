@@ -164,6 +164,8 @@
 - [phase11 batch54 Xiaohongshu V4 pre-parse supported-route gate](phase11-batch54-xiaohongshu-v4-preparse-supported-route-gate.md)
 - [phase11 batch55 SMZDM pre-parse supported-route gate](phase11-batch55-smzdm-preparse-route-gate.md)
 
+- [phase11 batch56 RRTV pre-runtime supported-route fast exit](phase11-batch56-rrtv-pre-runtime-supported-route-fast-exit.md)
+
 ## 其他专项审计
 
 - [amap rstore runtime optimization](amap-rstore-runtime-optimization.md)
