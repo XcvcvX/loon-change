@@ -458,7 +458,7 @@ class BaiduMapAdsPreflightTests(unittest.TestCase):
         marker = "// loon-change: Baidu protobuf lazy schema preflight v1"
         self.assertIn(marker, self.source)
         preflight = self.source.index("if (!hasBaiduTargetAds(binaryBody, 0, binaryBody.byteLength))")
-        root = self.source.index("const baiduMapRoot = protobuf.Root.fromJSON(baiduMapJson);")
+        root = self.source.index("baiduMapRoot = protobuf.Root.fromJSON(baiduMapJson);")
         prefix = self.source.index("const binaryBody = responseBytes instanceof Uint8Array")
         self.assertLess(prefix, preflight)
         self.assertLess(preflight, root)
@@ -490,6 +490,7 @@ class BaiduMapAdsPreflightTests(unittest.TestCase):
                 result = BaiduMapNoopRebuildRuntimeTests().run_script(content_type, 1, 2)
                 self.assertEqual(result["hasBody"], expected_body)
                 self.assertEqual(result["rootInitCount"], 1 if expected_body else 0)
+                self.assertEqual(result["rootInitCount"], 1 if expected_body else 0)
                 if not expected_body:
                     self.assertEqual(result["subarrayCount"], 0)
                     self.assertEqual(result["adsContentReads"], 0)
@@ -502,7 +503,7 @@ const fs = require("fs");
 const vm = require("vm");
 let source = fs.readFileSync(process.argv[1], "utf8").replace(
   "const baiduMapRoot = protobuf.Root.fromJSON(baiduMapJson);",
-  "globalThis.__rootInitCount = (globalThis.__rootInitCount || 0) + 1; const baiduMapRoot = protobuf.Root.fromJSON(baiduMapJson);"
+  "globalThis.__rootInitCount = (globalThis.__rootInitCount || 0) + 1; baiduMapRoot = protobuf.Root.fromJSON(baiduMapJson);"
 ).replace(
   "function createBaiduMd5() {",
   "function createBaiduMd5() { globalThis.__md5InitCount = (globalThis.__md5InitCount || 0) + 1;"
@@ -615,6 +616,7 @@ if (doneResult.body) {
   process.stdout.write(JSON.stringify({
     hasBody: true,
     rootInitCount: context.__rootInitCount || 0,
+    rootInitCount: context.__rootInitCount || 0,
     originalLength: input.length,
     outputLength: output.length,
     md5: decoded.md5,
@@ -629,6 +631,7 @@ if (doneResult.body) {
 } else {
   process.stdout.write(JSON.stringify({
     hasBody: false,
+    rootInitCount: context.__rootInitCount || 0,
     rootInitCount: context.__rootInitCount || 0,
     originalLength: input.length,
     md5InitCount: context.__md5InitCount || 0,
