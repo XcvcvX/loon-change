@@ -630,7 +630,6 @@ if (doneResult.body) {
   process.stdout.write(JSON.stringify({
     hasBody: false,
     rootInitCount: context.__rootInitCount || 0,
-    rootInitCount: context.__rootInitCount || 0,
     originalLength: input.length,
     md5InitCount: context.__md5InitCount || 0,
     subarrayCount: context.__subarrayCount || 0,
