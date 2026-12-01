@@ -374,12 +374,28 @@ def add_preparse_route_guard(source: str) -> str:
     parse_anchor = "let obj = JSON.parse(body);"
     if source.count(body_anchor) != 1 or source.count(parse_anchor) != 1:
         raise ValueError("SMZDM pre-parse route guard parse anchor drift")
-    block = "// loon-change: SMZDM pre-parse supported-route gate v1\\nconst isSupportedRoute =\\n    url.includes(\\\"/vip\\\") ||\\n    url.includes(\\\"/util/update\\\") ||\\n    url.includes(\\\"/util/loading\\\") ||\\n    url.includes(\\\"/home/list\\\") ||\\n    (url.includes(\\\"/home\\\") && url.includes(\\\"homepage-api\\\")) ||\\n    url.includes(\\\"/publish/get_bubble\\\") ||\\n    url.includes(\\\"/app/home\\\") ||\\n    url.includes(\\\"/detail_modul/user_related_modul\\\") ||\\n    url.includes(\\\"/ranking_list/articles\\\") ||\\n    url.includes(\\\"/sou/list_v\\\") ||\\n    url.includes(\\\"/sou/filter/tags/hot_tags\\\");\\nif (!isSupportedRoute) {\\n    $done({});\\n} else {\\n"
+    block = """// loon-change: SMZDM pre-parse supported-route gate v1
+const isSupportedRoute =
+    url.includes("/vip") ||
+    url.includes("/util/update") ||
+    url.includes("/util/loading") ||
+    url.includes("/home/list") ||
+    (url.includes("/home") && url.includes("homepage-api")) ||
+    url.includes("/publish/get_bubble") ||
+    url.includes("/app/home") ||
+    url.includes("/detail_modul/user_related_modul") ||
+    url.includes("/ranking_list/articles") ||
+    url.includes("/sou/list_v") ||
+    url.includes("/sou/filter/tags/hot_tags");
+if (!isSupportedRoute) {
+    $done({});
+} else {
+"""
     source = source.replace(parse_anchor, block + parse_anchor, 1)
     stripped = source.rstrip()
     if not stripped.endswith("}"):
         raise ValueError("SMZDM pre-parse route guard outer boundary drift")
-    return add_preparse_route_guard(stripped + "\\n}\\n")
+    return add_preparse_route_guard(stripped + "\n}\n")
 
 
 
