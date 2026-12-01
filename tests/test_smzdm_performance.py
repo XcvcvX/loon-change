@@ -210,7 +210,7 @@ process.stdout.write(nativeStringify({
 
     def test_cached_route_dispatch_avoids_rechecking_routes_after_json_parse(self):
         cases = [
-            ("https://api.smzdm.com/v1/util/loading", {"data": {"operation_float": {"id": 1}}}, 4, {"data": {}}),
+            ("https://api.smzdm.com/v1/util/loading", {"data": {"operation_float": {"id": 1}}}, 4, {}),
             ("https://homepage-api.smzdm.com/v1/home", {"data": {"component": [{"zz_type": "circular_banner", "pos": 8}]}}, 6, {"data": {"component": [{"zz_type": "circular_banner", "pos": 1}]}}),
             ("https://haojia-api.smzdm.com/vip/creator_user_center", {"data": {"big_banner": {"id": 1}, "profile": "ok"}}, 3, {"data": {}}),
         ]
