@@ -1151,7 +1151,6 @@ def optimize_source(source, commit="unknown"):
     if MARKER in source:
         source = optimize_video_save_lookup(source)
         source = optimize_video_save_lazy_cache_load(source)
-        source = optimize_imagefeed_note_list_cache(source)
         source = optimize_v4_function_entry_scan(source)
         source = optimize_videofeed_hotpath_references(source)
         required = ("function imageEnhance(images, livePhotoCache)", "appendUniqueLivePhotos",
@@ -1173,6 +1172,7 @@ def optimize_source(source, commit="unknown"):
         elif '} else if (isNoteCommentRoute) {' not in source:
             raise ValueError("R-Store comment dispatch route anchor missing; refusing upgrade")
         source = apply_live_photo_cache_optimization(source)
+        source = optimize_imagefeed_note_list_cache(source)
         source = optimize_imagefeed_single_traversal(source)
         source = optimize_callback_free_compaction(source)
         if (COMMENT_TREE_MARKER not in source or "Xiaohongshu flat comment stack frames v2;" not in source or "const commentFrameTag = {};" not in source or "new WeakSet()" in source or "visited.has(current)" in source or "const visited = new WeakSet()" in source):
