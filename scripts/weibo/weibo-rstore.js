@@ -51,36 +51,44 @@ if (!shouldProcess) { $done({}); } else {
 
 
 if (url.includes("/interface/sdk/sdkad.php")) {
+  // loon-change: Weibo SDK ad lazy serialization v1
   // 开屏广告
   let obj = JSON.parse(body.substring(0, body.length - 2));
-  if (obj?.needlocation) {
+  let sdkAdModified = false;
+  if (obj?.needlocation && obj.needlocation !== false) {
     obj.needlocation = false;
+    sdkAdModified = true;
   }
-  if (obj?.show_push_splash_ad) {
+  if (obj?.show_push_splash_ad && obj.show_push_splash_ad !== false) {
     obj.show_push_splash_ad = false;
+    sdkAdModified = true;
   }
-  if (obj?.background_delay_display_time) {
+  if (obj?.background_delay_display_time && obj.background_delay_display_time !== 31536000) {
     obj.background_delay_display_time = 31536000; // 60 * 60 * 24 * 365 = 31536000
+    sdkAdModified = true;
   }
-  if (obj?.lastAdShow_delay_display_time) {
+  if (obj?.lastAdShow_delay_display_time && obj.lastAdShow_delay_display_time !== 31536000) {
     obj.lastAdShow_delay_display_time = 31536000;
+    sdkAdModified = true;
   }
-  if (obj?.realtime_ad_video_stall_time) {
+  if (obj?.realtime_ad_video_stall_time && obj.realtime_ad_video_stall_time !== 0) {
     obj.realtime_ad_video_stall_time = 0;
+    sdkAdModified = true;
   }
-  if (obj?.realtime_ad_timeout_duration) {
+  if (obj?.realtime_ad_timeout_duration && obj.realtime_ad_timeout_duration !== 0) {
     obj.realtime_ad_timeout_duration = 0;
+    sdkAdModified = true;
   }
   if (obj?.ads?.length > 0) {
     for (let item of obj.ads) {
-      item.displaytime = 0;
-      item.displayintervel = 31536000;
-      item.allowdaydisplaynum = 0;
-      item.begintime = "2040-01-01 00:00:00";
-      item.endtime = "2040-01-01 23:59:59";
+      if (item.displaytime !== 0) { item.displaytime = 0; sdkAdModified = true; }
+      if (item.displayintervel !== 31536000) { item.displayintervel = 31536000; sdkAdModified = true; }
+      if (item.allowdaydisplaynum !== 0) { item.allowdaydisplaynum = 0; sdkAdModified = true; }
+      if (item.begintime !== "2040-01-01 00:00:00") { item.begintime = "2040-01-01 00:00:00"; sdkAdModified = true; }
+      if (item.endtime !== "2040-01-01 23:59:59") { item.endtime = "2040-01-01 23:59:59"; sdkAdModified = true; }
     }
   }
-  $done({body: JSON.stringify(obj) + "OK"});
+  $done(sdkAdModified ? {body: JSON.stringify(obj) + "OK"} : {});
 } else {
   let obj = JSON.parse(body);
   if (url.includes("/2/cardlist")) {
