@@ -378,7 +378,8 @@
         "else if (itemCategory === \"group\")",
         "// loon-change: Weibo topic-feed item category/data/card-type single-read cache v1",
         "// loon-change: Weibo search timeline item category single-read cache v1",
-        "else if (itemCategory === \"cell\")"
+        "else if (itemCategory === \"cell\")",
+        "const shouldProcess = /(?:"
       ],
       "forbidden": [
         "[120, 145, 192]?.includes(cardType)",
@@ -437,7 +438,8 @@
         "/_selfrecomm/.test(flowId)",
         "/_chaohua/.test(flowId)",
         "/_img_search_stick/.test(i?.data?.pic)",
-        "/reward_/.test(item?.identifier)"
+        "/reward_/.test(item?.identifier)",
+        "const shouldProcess = url.includes("
       ]
     },
     {

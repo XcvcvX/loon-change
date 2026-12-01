@@ -986,25 +986,68 @@ def optimize_cardlist_mblog_reference_cache(source):
     return source[:left] + block + source[right:]
 
 PRE_PARSE_ROUTE_GUARD_MARKER = "// loon-change: Weibo pre-parse supported-route guard v1"
+
+WEIBO_SUPPORTED_ROUTE_PATTERNS = (
+    "/2/cardlist",
+    "/2/comments/build_comments",
+    "/interface/sdk/sdkad.php",
+    "/2/checkin/show",
+    "/2/client/publisher_list",
+    "/2/container/asyn",
+    "/2/direct_messages/user_list",
+    "/2/flowlist",
+    "/2/flowpage",
+    "/2/groups/allgroups/v2",
+    "/2/messageflow/notice",
+    "/2/page",
+    "/2/profile/container_timeline",
+    "/2/profile/dealatt",
+    "/2/friendships/",
+    "/2/profile/me",
+    "/2/profile/statuses/tab",
+    "/2/profile/userinfo",
+    "/2/push/active",
+    "/2/search/",
+    "container_timeline",
+    "finder",
+    "/2/searchall",
+    "/2/statuses/container_timeline_hot",
+    "/2/statuses/unread_hot_timeline",
+    "/2/statuses/container_timeline?",
+    "/2/statuses/container_timeline_unread",
+    "/2/statuses/container_timeline_topic",
+    "/2/statuses/extend",
+    "/2/statuses/show",
+    "/2/video/tiny_stream_video_list",
+    "/2/!/huati/discovery_home_bottom_channels",
+    "/aj/appicon/list",
+    "/v1/ad/preload",
+    "/v2/ad/preload",
+    "/wbapplua/wbpullad.lua",
+    "/preload/get_ad",
+)
+WEIBO_SUPPORTED_ROUTE_REGEX = "(?:" + "|".join(
+    re.escape(route).replace("/", r"\/") for route in WEIBO_SUPPORTED_ROUTE_PATTERNS
+) + ")"
+
 PRE_PARSE_ROUTE_GUARD = """// loon-change: Weibo pre-parse supported-route guard v1
-const shouldProcess = url.includes("/2/cardlist") || url.includes("/2/comments/build_comments") || url.includes("/interface/sdk/sdkad.php") || url.includes("/2/checkin/show") || url.includes("/2/client/publisher_list") || url.includes("/2/container/asyn") || url.includes("/2/direct_messages/user_list") || url.includes("/2/flowlist") || url.includes("/2/flowpage") || url.includes("/2/groups/allgroups/v2") || url.includes("/2/messageflow/notice") || url.includes("/2/page") || url.includes("/2/profile/container_timeline") || url.includes("/2/profile/dealatt") || url.includes("/2/friendships/") || url.includes("/2/profile/me") || url.includes("/2/profile/statuses/tab") || url.includes("/2/profile/userinfo") || url.includes("/2/push/active") || url.includes("/2/search/") || url.includes("container_timeline") || url.includes("finder") || url.includes("/2/searchall") || url.includes("/2/statuses/container_timeline_hot") || url.includes("/2/statuses/unread_hot_timeline") || url.includes("/2/statuses/container_timeline?") || url.includes("/2/statuses/container_timeline_unread") || url.includes("/2/statuses/container_timeline_topic") || url.includes("/2/statuses/extend") || url.includes("/2/statuses/show") || url.includes("/2/video/tiny_stream_video_list") || url.includes("/2/!/huati/discovery_home_bottom_channels") || url.includes("/aj/appicon/list") || url.includes("/v1/ad/preload") || url.includes("/v2/ad/preload") || url.includes("/wbapplua/wbpullad.lua") || url.includes("/preload/get_ad");
-if (!shouldProcess) { $done({}); } else {"""
+const shouldProcess = /%s/.test(url);
+if (!shouldProcess) { $done({}); } else {""" % WEIBO_SUPPORTED_ROUTE_REGEX
 
 PRE_PARSE_ROUTE_GUARD_CLOSE_MARKER = "// loon-change: Weibo pre-parse route guard scope close v1"
 
 
 def optimize_preparse_route_guard(source):
     close_marker = PRE_PARSE_ROUTE_GUARD_CLOSE_MARKER
+    source_routes = set(re.findall(r"url\.includes\(['\"]([^'\"]+)['\"]\)", source))
+    if source_routes != set(WEIBO_SUPPORTED_ROUTE_PATTERNS):
+        raise ValueError("Weibo pre-parse route-guard route inventory drift")
     if PRE_PARSE_ROUTE_GUARD_MARKER in source:
         if (source.count(PRE_PARSE_ROUTE_GUARD_MARKER) != 1 or
                 source.count(PRE_PARSE_ROUTE_GUARD) != 1 or
                 source.count(close_marker) != 1 or
                 "if (!shouldProcess) { $done({}); } else {" not in source):
             raise ValueError("Weibo pre-parse route-guard marker/structure drift")
-        guarded_routes = set(re.findall(r"url\.includes\(['\"]([^'\"]+)['\"]\)", PRE_PARSE_ROUTE_GUARD))
-        source_routes = set(re.findall(r"url\.includes\(['\"]([^'\"]+)['\"]\)", source))
-        if not source_routes.issubset(guarded_routes):
-            raise ValueError("Weibo pre-parse route-guard route inventory drift")
         return source
     anchor = "let body = $response.body;\n"
     helper_anchor = "\n// 判断信息流"
@@ -1013,8 +1056,6 @@ def optimize_preparse_route_guard(source):
     source = source.replace(anchor, anchor + "\n" + PRE_PARSE_ROUTE_GUARD + "\n", 1)
     close = "}\n\n" + close_marker + helper_anchor
     return source.replace(helper_anchor, "\n" + close, 1)
-
-
 
 HOT_LOOP_SUBSTRING_MARKER = "// loon-change: Weibo hot-loop literal substring checks v1"
 HOT_LOOP_SUBSTRING_REWRITES = (
