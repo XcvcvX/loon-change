@@ -782,7 +782,10 @@
         "// loon-change: Baidu protobuf target segment offset cache v1",
         "const targetDataOffset = messageHead.offset;",
         "targetDataOffset > binaryBody.byteLength - dataBeginOffset",
-        "targetDataLength > binaryBody.byteLength - dataBeginOffset - targetDataOffset"
+        "targetDataLength > binaryBody.byteLength - dataBeginOffset - targetDataOffset",
+        "// loon-change: Baidu protobuf lazy schema preflight v1",
+        "if (!hasBaiduTargetAds(binaryBody, 0, binaryBody.byteLength))",
+        "const baiduMapRoot = protobuf.Root.fromJSON(baiduMapJson);"
       ],
       "forbidden": [
         "newResult = binaryBody.subarray(currentOffset, currentOffset + targetDataLength);",
