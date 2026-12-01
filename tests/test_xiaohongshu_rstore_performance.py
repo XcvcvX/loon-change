@@ -1261,7 +1261,7 @@ const trackedJSON={
       const wrapped=new Proxy(records,{get(target,key,receiver){
         if(tracking&&key==="length")counts.length++;
         if(tracking&&key===Symbol.iterator)counts.iterator++;
-        if(tracking&&typeof key==="string"&&/^\\d+$/.test(key))counts.index++;
+        if(tracking&&typeof key==="string"&&/^\d+$/.test(key))counts.index++;
         return Reflect.get(target,key,receiver);
       }});
       tracking=true;
