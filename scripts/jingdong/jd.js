@@ -48,6 +48,7 @@ https://raw.githubusercontent.com/zirawell/R-Store/main/Rule/Surge/Adblock/App/J
 
   let modified = false;
 
+  // loon-change: Jingdong array helper owns length checks v1
   function compactJdServiceList(items) {
     const length = items.length;
     let write = 0;
@@ -113,7 +114,7 @@ https://raw.githubusercontent.com/zirawell/R-Store/main/Rule/Surge/Adblock/App/J
             for (let centerIndex = 0; centerIndex < centerLength; centerIndex++) {
               const center = centers[centerIndex];
               const serviceList = center && center.serviceList;
-              if (Array.isArray(serviceList) && serviceList.length > 0) compactJdServiceList(serviceList);
+              if (Array.isArray(serviceList)) compactJdServiceList(serviceList);
             }
           }
         } else if (id === "customerServiceFloor") {
@@ -175,10 +176,8 @@ if (route === "start") {
   }
 } else if (route === "welcomeHome") {
   // 首页配置
-  if (obj?.floorList?.length > 0) {
-    // 首页 图层列表
-    compactJdInPlace(obj.floorList, "welcome", welcomeExtraEnabled);
-  }
+  // 首页 图层列表
+  compactJdInPlace(obj.floorList, "welcome", welcomeExtraEnabled);
   // 首页 下拉二楼
   clearArrayIfNeeded(obj, "webViewFloorList");
   // 首页 顶部右部推荐
@@ -188,23 +187,17 @@ if (route === "start") {
 } else if (route === "readCustomSurfaceList") {
   const modeMap = obj.result && obj.result.modeMap;
   const darkNavigation = modeMap && modeMap.dark && modeMap.dark.navigationAll;
-  if (Array.isArray(darkNavigation) && darkNavigation.length > 0) {
-    compactJdInPlace(darkNavigation, "custom");
-  }
+  compactJdInPlace(darkNavigation, "custom");
   const normalNavigation = modeMap && modeMap.normal && modeMap.normal.navigationAll;
-  if (Array.isArray(normalNavigation) && normalNavigation.length > 0) {
-    compactJdInPlace(normalNavigation, "custom");
-  }
+  compactJdInPlace(normalNavigation, "custom");
 } else if (route === "deliverLayer" || route === "orderTrackBusiness") {
   // 物流页面
   if (obj?.bannerInfo) {
     // 收货时寄快递享八折 享受条件苛刻 故移除
     deleteIfPresent(obj, "bannerInfo");
   }
-  if (obj?.floors?.length > 0) {
-    // 运费八折
-    compactJdInPlace(obj.floors, "delivery");
-  }
+  // 运费八折
+  compactJdInPlace(obj.floors, "delivery");
 } else if (route === "getTabHomeInfo") {
   // 新品页面
   if (obj?.result?.iconInfo) {
@@ -216,16 +209,16 @@ if (route === "start") {
     deleteIfPresent(obj.result, "roofTop");
   }
 } else if (route === "myOrderInfo") {
-  if (Array.isArray(obj.floors) && obj.floors.length > 0) {
-    compactJdInPlace(obj.floors, "order");
-  }
+  compactJdInPlace(obj.floors, "order");
 } else if (route === "personinfoBusiness") {
-  if (obj?.floors?.length > 0) {
-    obj.floors = processFloors(obj.floors);
+  const personalFloors = obj?.floors;
+  if (Array.isArray(personalFloors)) {
+    obj.floors = processFloors(personalFloors);
   }
-  
-  if (obj?.others?.floors?.length > 0) {
-    obj.others.floors = processFloors(obj.others.floors);
+  const others = obj?.others;
+  const othersFloors = others?.floors;
+  if (Array.isArray(othersFloors)) {
+    others.floors = processFloors(othersFloors);
   }
 }
 
@@ -256,8 +249,9 @@ function cleanFloorData(floor, id) {
 }
 
 function processFloors(floors) {
-  if (!Array.isArray(floors) || floors.length === 0) return floors;
+  if (!Array.isArray(floors)) return floors;
   const length = floors.length;
+  if (length === 0) return floors;
   let write = 0;
   for (let read = 0; read < length; read++) {
     const floor = floors[read];

@@ -33,6 +33,9 @@ class OptimizationGuardTests(unittest.TestCase):
             "scripts/jingdong/jd.js": [
                 "function compactJdInPlace(items, mode, welcomeExtraEnabled)",
                 "function compactJdServiceList(items)",
+                "// loon-change: Jingdong array helper owns length checks v1",
+                "const length = floors.length;",
+                "if (length === 0) return floors;",
                 'compactJdInPlace(obj.floorList, "welcome", welcomeExtraEnabled);',
                 'compactJdInPlace(obj.floors, "order");',
                 "$done(modified ? { body: JSON.stringify(obj) } : {});",

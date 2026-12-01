@@ -18,7 +18,7 @@ class JingdongLazySerializationTests(unittest.TestCase):
         self.assertEqual(plugin.count("script-path=" + LOCAL), 1)
         self.assertNotIn("script-path=" + REMOTE, plugin)
 
-    def run_script(self, url, body, argument=None, track_array_property=False):
+    def run_script(self, url, body, argument=None, track_array_property=False, track_array_length_paths=None):
         runner = r"""
 const fs = require("fs");
 const vm = require("vm");
@@ -26,6 +26,8 @@ const payload = JSON.parse(fs.readFileSync(0, "utf8"));
 const source = fs.readFileSync(process.argv[1], "utf8");
 let doneResult, parseCalls = 0, stringifyCalls = 0, routeIncludes = 0;
 let propertyReads = 0, propertyWrites = 0;
+let trackArrayLengthReads = true;
+const arrayLengthReads = {};
 const nativeJSON = JSON;
 const trackedJSON = {
   parse(value) {
@@ -39,9 +41,26 @@ const trackedJSON = {
         set(value) { propertyWrites++; current = value; }
       });
     }
+    for (const path of (payload.trackArrayLengthPaths || [])) {
+      const parts = path.split(".");
+      const property = parts.pop();
+      let parent = parsed;
+      for (const part of parts) parent = parent == null ? null : parent[part];
+      if (parent && Array.isArray(parent[property])) {
+        const current = parent[property];
+        parent[property] = new Proxy(current, {
+          get(target, key, receiver) {
+            if (trackArrayLengthReads && key === "length") {
+              arrayLengthReads[path] = (arrayLengthReads[path] || 0) + 1;
+            }
+            return Reflect.get(target, key, receiver);
+          }
+        });
+      }
+    }
     return parsed;
   },
-  stringify(value) { stringifyCalls++; return nativeJSON.stringify(value); }
+  stringify(value) { trackArrayLengthReads = false; stringifyCalls++; return nativeJSON.stringify(value); }
 };
 vm.runInNewContext(source, {
   JSON: trackedJSON,
@@ -54,12 +73,12 @@ const output = doneResult && typeof doneResult.body === "string"
   ? nativeJSON.parse(doneResult.body) : null;
 process.stdout.write(nativeJSON.stringify({
   done: doneResult || null, body: output, parseCalls, stringifyCalls, routeIncludes,
-  propertyReads, propertyWrites
+  propertyReads, propertyWrites, arrayLengthReads
 }));
 """
         completed = subprocess.run(
             [NODE, "-e", runner, str(ROOT / "scripts/jingdong/jd.js")],
-            input=json.dumps({"url": url, "body": body, "argument": argument, "trackArrayProperty": track_array_property}),
+            input=json.dumps({"url": url, "body": body, "argument": argument, "trackArrayProperty": track_array_property, "trackArrayLengthPaths": track_array_length_paths or []}),
             capture_output=True, text=True, check=True, timeout=10,
         )
         return json.loads(completed.stdout)
@@ -126,6 +145,57 @@ process.stdout.write(nativeJSON.stringify({
                 self.assertIsNotNone(result["body"])
                 self.assertTrue(verify(result["body"]))
 
+
+    def test_array_helpers_own_the_single_length_read_for_each_target_array(self):
+        cases = [
+            (
+                "functionId=welcomeHome",
+                {"floorList": [{"type": "notAllowed"}, {"type": "topTab"}]},
+                ["floorList"],
+            ),
+            (
+                "functionId=readCustomSurfaceList",
+                {"result": {"modeMap": {
+                    "dark": {"navigationAll": [{"functionId": "ad"}, {"functionId": "index"}]},
+                    "normal": {"navigationAll": [{"functionId": "ad"}, {"functionId": "cart"}]},
+                }}},
+                ["result.modeMap.dark.navigationAll", "result.modeMap.normal.navigationAll"],
+            ),
+            (
+                "functionId=deliverLayer",
+                {"floors": [{"mId": "banner"}, {"mId": "normal"}]},
+                ["floors"],
+            ),
+            (
+                "functionId=myOrderInfo",
+                {"floors": [
+                    {"mId": "bannerFloor"},
+                    {"mId": "virtualServiceCenter", "data": {"virtualServiceCenters": [
+                        {"serviceList": [{"serviceTitle": "精选特惠"}, {"serviceTitle": "普通"}]}
+                    ]}},
+                ]},
+                ["floors", "floors.1.data.virtualServiceCenters.0.serviceList"],
+            ),
+            (
+                "functionId=personinfoBusiness",
+                {
+                    "floors": [{"mId": "bigSaleFloor"}, {"mId": "basefloorinfo", "data": {}}],
+                    "others": {"floors": [{"mId": "newsFloor"}, {"mId": "userinfo", "data": {}}]},
+                },
+                ["floors", "others.floors"],
+            ),
+        ]
+        for marker, body, paths in cases:
+            with self.subTest(route=marker, paths=paths):
+                result = self.run_script(
+                    "https://api.m.jd.com/client.action?" + marker,
+                    body,
+                    track_array_length_paths=paths,
+                )
+                self.assertEqual(result["parseCalls"], 1)
+                self.assertEqual(result["stringifyCalls"], 1)
+                self.assertEqual(result["arrayLengthReads"], {path: 1 for path in paths})
+
     def test_optional_welcome_exclusions_remain_gated(self):
         body = {"floorList": [{"type": "topTab"}, {"type": "float"}]}
         result = self.run_script("https://api.m.jd.com/client.action?functionId=welcomeHome", body, {"jkds_enable": True})
@@ -143,6 +213,13 @@ class JingdongOptimizerTests(unittest.TestCase):
         self.assertIn("function compactJdInPlace(items, mode, welcomeExtraEnabled)", optimized)
         self.assertIn("function compactJdServiceList(items)", optimized)
         self.assertIn("function processFloors(floors)", optimized)
+        self.assertIn("// loon-change: Jingdong array helper owns length checks v1", optimized)
+        self.assertIn("if (length === 0) return floors;", optimized)
+        self.assertIn("const personalFloors = obj?.floors;", optimized)
+        self.assertIn("const othersFloors = others?.floors;", optimized)
+        self.assertNotIn("serviceList.length > 0", optimized)
+        self.assertNotIn("if (obj?.floorList?.length > 0)", optimized)
+        self.assertNotIn("if (Array.isArray(obj.floors) && obj.floors.length > 0)", optimized)
         self.assertIn("function cleanFloorData(floor, id)", optimized)
         self.assertIn("cleanFloorData(floor, id);", optimized)
         clean_helper = optimized.split("function cleanFloorData(floor, id)", 1)[1].split("function processFloors(floors)", 1)[0]
