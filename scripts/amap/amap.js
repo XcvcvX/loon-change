@@ -883,11 +883,15 @@ if (isAmapRoute14) {
   }
 } else if (isAmapRoute26) {
   // 开屏广告
-  if (obj?.data?.ad?.length > 0) {
-    for (let item of obj.data.ad) {
-      setIfDifferent(item.set.setting, "display_time", 0);
-      setIfDifferent(item.creative[0], "start_time", 3818332800); // Unix 时间戳 2090-12-31 00:00:00
-      setIfDifferent(item.creative[0], "end_time", 3818419199); // Unix 时间戳 2090-12-31 23:59:59
+  // loon-change: Amap splash creative nested reference cache v1
+  const splashAds = obj?.data?.ad;
+  if (splashAds?.length > 0) {
+    for (let item of splashAds) {
+      const setting = item.set.setting;
+      setIfDifferent(setting, "display_time", 0);
+      const creative = item.creative[0];
+      setIfDifferent(creative, "start_time", 3818332800); // Unix 时间戳 2090-12-31 00:00:00
+      setIfDifferent(creative, "end_time", 3818419199); // Unix 时间戳 2090-12-31 23:59:59
     }
   }
 }
