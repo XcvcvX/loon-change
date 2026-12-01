@@ -453,6 +453,18 @@ class BaiduMapAdsPreflightTests(unittest.TestCase):
     def setUp(self):
         self.source = (ROOT / "scripts/baidumap/baidu-map-protobuf.js").read_text(encoding="utf-8")
 
+
+    def test_lazy_schema_preflight_runs_before_protobuf_root_creation(self):
+        marker = "// loon-change: Baidu protobuf lazy schema preflight v1"
+        self.assertIn(marker, self.source)
+        preflight = self.source.index("if (!hasBaiduTargetAds(binaryBody, 0, binaryBody.byteLength))")
+        root = self.source.index("const baiduMapRoot = protobuf.Root.fromJSON(baiduMapJson);")
+        prefix = self.source.index("const binaryBody = responseBytes instanceof Uint8Array")
+        self.assertLess(prefix, preflight)
+        self.assertLess(preflight, root)
+        self.assertLess(root, self.source.index("const repHeadData ="))
+        self.assertIn("$done({});", self.source[preflight:root])
+
     def test_ads_preflight_runs_before_payload_view_and_protobuf_decode(self):
         self.assertIn("// loon-change: Baidu protobuf raw-signature Ads preflight v2", self.source)
         start = self.source.index("}else if(name === 'Ads'){")
@@ -477,9 +489,11 @@ class BaiduMapAdsPreflightTests(unittest.TestCase):
             with self.subTest(content_type=content_type):
                 result = BaiduMapNoopRebuildRuntimeTests().run_script(content_type, 1, 2)
                 self.assertEqual(result["hasBody"], expected_body)
+                self.assertEqual(result["rootInitCount"], 1 if expected_body else 0)
                 if not expected_body:
-                    self.assertEqual(result["subarrayCount"], 1)
+                    self.assertEqual(result["subarrayCount"], 0)
                     self.assertEqual(result["adsContentReads"], 0)
+                    self.assertEqual(result["rootInitCount"], 0)
 
 
 class BaiduMapNoopRebuildRuntimeTests(unittest.TestCase):
@@ -487,6 +501,9 @@ class BaiduMapNoopRebuildRuntimeTests(unittest.TestCase):
 const fs = require("fs");
 const vm = require("vm");
 let source = fs.readFileSync(process.argv[1], "utf8").replace(
+  "const baiduMapRoot = protobuf.Root.fromJSON(baiduMapJson);",
+  "globalThis.__rootInitCount = (globalThis.__rootInitCount || 0) + 1; const baiduMapRoot = protobuf.Root.fromJSON(baiduMapJson);"
+).replace(
   "function createBaiduMd5() {",
   "function createBaiduMd5() { globalThis.__md5InitCount = (globalThis.__md5InitCount || 0) + 1;"
 );
@@ -576,10 +593,10 @@ let doneResult;
 const context = {
   $response: { body: input },
   $done(value) { doneResult = value; },
+  __rootInitCount: 0,
   console: { log() {}, warn() {}, error() {} }
 };
 vm.runInNewContext(source, context, { timeout: 10000 });
-const testRoot = vm.runInContext("baiduMapRoot", context);
 if (!doneResult) throw new Error("script did not call $done");
 
 let output = null;
@@ -597,6 +614,7 @@ if (doneResult.body) {
   })()`, context);
   process.stdout.write(JSON.stringify({
     hasBody: true,
+    rootInitCount: context.__rootInitCount || 0,
     originalLength: input.length,
     outputLength: output.length,
     md5: decoded.md5,
@@ -611,6 +629,7 @@ if (doneResult.body) {
 } else {
   process.stdout.write(JSON.stringify({
     hasBody: false,
+    rootInitCount: context.__rootInitCount || 0,
     originalLength: input.length,
     md5InitCount: context.__md5InitCount || 0,
     subarrayCount: context.__subarrayCount || 0,
@@ -648,13 +667,15 @@ if (doneResult.body) {
         result = self.run_script("normal", 1, 2, include_ads=False)
         self.assertFalse(result["hasBody"])
         self.assertEqual(result["md5InitCount"], 0)
-        self.assertEqual(result["subarrayCount"], 1)
+        self.assertEqual(result["subarrayCount"], 0)
+        self.assertEqual(result["rootInitCount"], 0)
 
     def test_non_target_ads_skip_protobuf_decode_encode_md5_and_payload_view(self):
         result = self.run_script("normal", 1, 2)
         self.assertFalse(result["hasBody"])
         self.assertEqual(result["md5InitCount"], 0)
-        self.assertEqual(result["subarrayCount"], 1)
+        self.assertEqual(result["subarrayCount"], 0)
+        self.assertEqual(result["rootInitCount"], 0)
         self.assertEqual(result["adsContentReads"], 0)
         self.assertEqual(result["adsStartReads"], 0)
         self.assertEqual(result["adsEndReads"], 0)
