@@ -106,9 +106,10 @@ def optimize_lazy_schema_preflight(source: str) -> str:
                 or not source.rstrip().endswith("}")):
             raise ValueError("BaiduMap lazy schema preflight marker/structure drift")
         return source
-    if source.count(LAZY_SCHEMA_ROOT_LINE) != 1 or source.count(LAZY_SCHEMA_PREFIX_ANCHOR) != 1:
+    old_root = "const baiduMapRoot = protobuf.Root.fromJSON(baiduMapJson);"
+    if source.count(old_root) != 1 or source.count(LAZY_SCHEMA_PREFIX_ANCHOR) != 1:
         raise ValueError("BaiduMap schema initialization anchors changed; refusing lazy initialization")
-    source = source.replace("const baiduMapRoot = protobuf.Root.fromJSON(baiduMapJson);", "let baiduMapRoot;", 1)
+    source = source.replace(old_root, "let baiduMapRoot;", 1)
     preflight = """// loon-change: Baidu protobuf lazy schema preflight v1
 if (!hasBaiduTargetAds(binaryBody, 0, binaryBody.byteLength)) {
   $done({});
