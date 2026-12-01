@@ -490,7 +490,6 @@ class BaiduMapAdsPreflightTests(unittest.TestCase):
                 result = BaiduMapNoopRebuildRuntimeTests().run_script(content_type, 1, 2)
                 self.assertEqual(result["hasBody"], expected_body)
                 self.assertEqual(result["rootInitCount"], 1 if expected_body else 0)
-                self.assertEqual(result["rootInitCount"], 1 if expected_body else 0)
                 if not expected_body:
                     self.assertEqual(result["subarrayCount"], 0)
                     self.assertEqual(result["adsContentReads"], 0)
@@ -502,7 +501,7 @@ class BaiduMapNoopRebuildRuntimeTests(unittest.TestCase):
 const fs = require("fs");
 const vm = require("vm");
 let source = fs.readFileSync(process.argv[1], "utf8").replace(
-  "const baiduMapRoot = protobuf.Root.fromJSON(baiduMapJson);",
+  "baiduMapRoot = protobuf.Root.fromJSON(baiduMapJson);",
   "globalThis.__rootInitCount = (globalThis.__rootInitCount || 0) + 1; baiduMapRoot = protobuf.Root.fromJSON(baiduMapJson);"
 ).replace(
   "function createBaiduMd5() {",
@@ -615,7 +614,6 @@ if (doneResult.body) {
   })()`, context);
   process.stdout.write(JSON.stringify({
     hasBody: true,
-    rootInitCount: context.__rootInitCount || 0,
     rootInitCount: context.__rootInitCount || 0,
     originalLength: input.length,
     outputLength: output.length,
