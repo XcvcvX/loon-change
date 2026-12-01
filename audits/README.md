@@ -4,6 +4,7 @@
 
 - [phase11 batch58 BaiduMap lazy Protobuf schema preflight](phase11-batch58-baidumap-lazy-protobuf-schema-preflight.md)
 - [phase11 batch59 Weibo searchall card mblog cache](phase11-batch59-weibo-searchall-card-mblog-cache.md)
+- [phase11 batch60 Xiaohongshu R-Store imagefeed note-list cache](phase11-batch60-xiaohongshu-rstore-imagefeed-note-list-cache.md)
 
 ## 综合历史汇总
 
