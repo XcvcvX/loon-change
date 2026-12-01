@@ -861,7 +861,6 @@
         "const shouldProcess =",
         "$done(modified ? { body: JSON.stringify(obj) } : {});",
         "const darkNavigation = modeMap && modeMap.dark && modeMap.dark.navigationAll;",
-        "Array.isArray(darkNavigation)",
         "const normalNavigation = modeMap && modeMap.normal && modeMap.normal.navigationAll;",
         "function compactJdInPlace(items, mode, welcomeExtraEnabled)",
         "function compactJdServiceList(items)",
