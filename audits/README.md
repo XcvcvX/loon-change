@@ -1,3 +1,4 @@
+- [phase11 batch66 Jingdong array helper length-read ownership](phase11-batch66-jingdong-array-length-ownership.md)
 - [phase11 batch65 SMZDM single-pass cached route dispatch](phase11-batch65-smzdm-single-pass-route-dispatch.md)
 - [phase11 batch64 Weibo pre-parse supported-route regex matcher](phase11-batch64-weibo-preparse-route-regex.md)
 - [phase11 batch63 Xiaohongshu R-Store live-photo save single-pass index](phase11-batch63-xiaohongshu-rstore-live-photo-save-single-pass.md)

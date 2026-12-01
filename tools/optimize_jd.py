@@ -13,6 +13,7 @@ LOCAL_FULL_TRIGGER = r"http-response ^https?:\/\/api\.m\.jd\.com\/client\.action
 LOCAL_CORE_TRIGGER = r"http-response ^https?:\/\/api\.m\.jd\.com\/client\.action\?functionId=(?:deliverLayer|getTabHomeInfo|myOrderInfo|orderTrackBusiness|personinfoBusiness|start|readCustomSurfaceList) script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/jingdong/jd.js,tag=JD-CONSOLIDATED,requires-body=true"
 LOCAL_OPTIONAL_WELCOME_TRIGGER = r'response if ${url} ~= /^https:\/\/api\.m\.jd\.com\/client\.action\?functionId=welcomeHome/i then script("https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/jingdong/jd.js", {${jkds_enable}}) with tag="JD-CONSOLIDATED-WELCOME", timeout=60, requires_body=true'
 MARKER_PREFIX = "// loon-change: Jingdong in-place response compaction and lazy serialization v1; upstream zirawell/R-Store@"
+ARRAY_LENGTH_OWNERSHIP_MARKER = "// loon-change: Jingdong array helper owns length checks v1"
 ROUTES = (
     "start",
     "welcomeHome",
@@ -226,8 +227,102 @@ def _validate_upstream(source: str) -> None:
             raise ValueError("Jingdong upstream behavior marker missing: " + token)
 
 
+
+def optimize_array_length_ownership(source: str) -> str:
+    """Let indexed compaction helpers own the one array-length read."""
+    marker = ARRAY_LENGTH_OWNERSHIP_MARKER
+    required = (
+        marker,
+        "if (Array.isArray(serviceList)) compactJdServiceList(serviceList);",
+        "const length = floors.length;\n  if (length === 0) return floors;",
+        'compactJdInPlace(obj.floorList, "welcome", welcomeExtraEnabled);',
+        'compactJdInPlace(darkNavigation, "custom");',
+        'compactJdInPlace(normalNavigation, "custom");',
+        'compactJdInPlace(obj.floors, "delivery");',
+        'compactJdInPlace(obj.floors, "order");',
+        "const personalFloors = obj?.floors;",
+        "const othersFloors = others?.floors;",
+    )
+    forbidden = (
+        "serviceList.length > 0",
+        "if (obj?.floorList?.length > 0)",
+        "if (Array.isArray(darkNavigation) && darkNavigation.length > 0)",
+        "if (Array.isArray(normalNavigation) && normalNavigation.length > 0)",
+        "if (obj?.floors?.length > 0)",
+        "if (Array.isArray(obj.floors) && obj.floors.length > 0)",
+        "if (!Array.isArray(floors) || floors.length === 0)",
+        "obj?.others?.floors?.length > 0",
+    )
+    if marker in source:
+        if any(token not in source for token in required):
+            raise ValueError("Jingdong array length ownership marker exists but structure is incomplete")
+        if any(token in source for token in forbidden):
+            raise ValueError("Jingdong duplicate array length guard remains after optimization")
+        return source
+
+    replacements = (
+        (
+            "if (Array.isArray(serviceList) && serviceList.length > 0) compactJdServiceList(serviceList);",
+            "if (Array.isArray(serviceList)) compactJdServiceList(serviceList);",
+            "Jingdong nested service-list guard",
+        ),
+        (
+            '  if (obj?.floorList?.length > 0) {\n    // 首页 图层列表\n    compactJdInPlace(obj.floorList, "welcome", welcomeExtraEnabled);\n  }',
+            '  // 首页 图层列表\n  compactJdInPlace(obj.floorList, "welcome", welcomeExtraEnabled);',
+            "Jingdong welcome floor guard",
+        ),
+        (
+            '  if (Array.isArray(darkNavigation) && darkNavigation.length > 0) {\n    compactJdInPlace(darkNavigation, "custom");\n  }',
+            '  compactJdInPlace(darkNavigation, "custom");',
+            "Jingdong dark navigation guard",
+        ),
+        (
+            '  if (Array.isArray(normalNavigation) && normalNavigation.length > 0) {\n    compactJdInPlace(normalNavigation, "custom");\n  }',
+            '  compactJdInPlace(normalNavigation, "custom");',
+            "Jingdong normal navigation guard",
+        ),
+        (
+            '  if (obj?.floors?.length > 0) {\n    // 运费八折\n    compactJdInPlace(obj.floors, "delivery");\n  }',
+            '  // 运费八折\n  compactJdInPlace(obj.floors, "delivery");',
+            "Jingdong delivery floor guard",
+        ),
+        (
+            '  if (Array.isArray(obj.floors) && obj.floors.length > 0) {\n    compactJdInPlace(obj.floors, "order");\n  }',
+            '  compactJdInPlace(obj.floors, "order");',
+            "Jingdong order floor guard",
+        ),
+        (
+            "  if (!Array.isArray(floors) || floors.length === 0) return floors;\n  const length = floors.length;",
+            "  if (!Array.isArray(floors)) return floors;\n  const length = floors.length;\n  if (length === 0) return floors;",
+            "Jingdong processFloors length owner",
+        ),
+        (
+            '  if (obj?.floors?.length > 0) {\n    obj.floors = processFloors(obj.floors);\n  }\n  \n  if (obj?.others?.floors?.length > 0) {\n    obj.others.floors = processFloors(obj.others.floors);\n  }',
+            '  const personalFloors = obj?.floors;\n  if (Array.isArray(personalFloors)) {\n    obj.floors = processFloors(personalFloors);\n  }\n  const others = obj?.others;\n  const othersFloors = others?.floors;\n  if (Array.isArray(othersFloors)) {\n    others.floors = processFloors(othersFloors);\n  }',
+            "Jingdong profile floor references",
+        ),
+    )
+    for old, new, label in replacements:
+        count = source.count(old)
+        if count != 1:
+            raise ValueError("%s anchor changed: expected 1, got %d" % (label, count))
+        source = source.replace(old, new, 1)
+
+    marker_anchor = "  function compactJdServiceList(items) {"
+    if source.count(marker_anchor) != 1:
+        raise ValueError("Jingdong array helper marker anchor changed")
+    source = source.replace(marker_anchor, "  " + marker + "\n" + marker_anchor, 1)
+
+    if any(token not in source for token in required):
+        raise ValueError("Jingdong array length ownership postcondition failed")
+    if any(token in source for token in forbidden):
+        raise ValueError("Jingdong duplicate array length guard remains after optimization")
+    return source
+
+
 def optimize_source(source: str, upstream_commit: str = "unknown") -> str:
     if MARKER_PREFIX in source:
+        source = optimize_array_length_ownership(source)
         required = (
             "function compactJdInPlace(items, mode, welcomeExtraEnabled)",
             "function compactJdServiceList(items)",
@@ -431,6 +526,7 @@ def optimize_source(source: str, upstream_commit: str = "unknown") -> str:
     for old_route, new_route in route_branches:
         source = replace_once(source, old_route, new_route, "Jingdong cached route dispatch")
 
+    source = optimize_array_length_ownership(source)
     source = source.rstrip() + "\n})();\n"
     required = (
         MARKER_PREFIX + upstream_commit,
