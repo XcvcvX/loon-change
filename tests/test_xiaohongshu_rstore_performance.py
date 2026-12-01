@@ -1276,7 +1276,7 @@ const context={$loon:{},Map:CountedMap,JSON:trackedJSON,
   $persistentStore:{read(key){return store.get(key)||null;},write(value,key){store.set(key,value);return true;}},
   $request:{url:payload.url},$response:{body:nativeStringify(payload.body)},
   $done(value){done=value;},console:{log(){},warn(){},error(){}}};
-vm.runInContext(source,context,{timeout:5000});
+vm.runInNewContext(source,context,{timeout:5000});
 const output=done&&done.body?nativeParse(done.body):payload.body;
 process.stdout.write(nativeStringify({counts,output}));
 """;
@@ -1331,7 +1331,7 @@ let done;
 const context={$loon:{},$persistentStore:{read(key){return store.get(key)||null;},write(){return true;}},
 $request:{url:payload.url},$response:{body:JSON.stringify(payload.body)},
 $done(value){done=value;},console:{log(){},warn(){},error(){}}};
-vm.runInContext(source,context,{timeout:5000});
+vm.runInNewContext(source,context,{timeout:5000});
 process.stdout.write(JSON.stringify(JSON.parse(done.body)));
 """;
         completed = subprocess.run(
