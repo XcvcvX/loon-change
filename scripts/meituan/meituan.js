@@ -168,15 +168,15 @@
     if (!isObj(obj) || typeof obj.data !== "string") return false;
     const data = JSON.parse(obj.data);
     if (!isObj(data) || !isObj(data.skills)) return false;
-    let hasSkills = false;
-    for (const key in data.skills) {
-      if (!Object.prototype.hasOwnProperty.call(data.skills, key)) continue;
-      delete data.skills[key];
-      hasSkills = true;
+    // loon-change: Meituan AI-skill single-hit reset v1
+    const skills = data.skills;
+    for (const key in skills) {
+      if (!Object.prototype.hasOwnProperty.call(skills, key)) continue;
+      data.skills = {};
+      obj.data = JSON.stringify(data);
+      return true;
     }
-    if (!hasSkills) return false;
-    obj.data = JSON.stringify(data);
-    return true;
+    return false;
   }
 
   function clearArea(root, key) {

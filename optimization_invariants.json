@@ -1036,7 +1036,6 @@
         "defaultWord.defaultWordItems.length = 0;",
         "response.HotWordInfos.length = 0;",
         "function clearArea(root, key)",
-        "delete data.skills[key];",
         "// loon-change: Meituan area array property single-read cache v1",
         "const mappedArea = resourcesMap[key];",
         "const directArea = resource[key];",
@@ -1049,7 +1048,10 @@
         "const shouldProcess = route !== \"\";",
         "if (route === \"miniProgram\")",
         "else if (route === \"tabArea\")",
-        "else if (route === \"hotRecommend\")"
+        "else if (route === \"hotRecommend\")",
+        "// loon-change: Meituan AI-skill single-hit reset v1",
+        "const skills = data.skills;",
+        "data.skills = {};"
       ],
       "forbidden": [
         ".filter(",
@@ -1059,7 +1061,10 @@
         "const kept = [];",
         "compactInPlace(",
         "resourcesMap[key].length",
-        "resource[key].length"
+        "resource[key].length",
+        "delete data.skills[key]",
+        "for (const key in data.skills)",
+        "delete data.skills[key];"
       ]
     },
     {
