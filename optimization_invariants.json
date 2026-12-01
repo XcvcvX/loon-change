@@ -343,7 +343,13 @@
         "itemId?.includes(\"infeed_may_interest_in\")",
         "flowId?.includes(\"_selfrecomm\")",
         "flowId?.includes(\"_chaohua\")",
-        "i?.data?.pic?.includes(\"_img_search_stick\")"
+        "i?.data?.pic?.includes(\"_img_search_stick\")",
+        "// loon-change: Weibo searchall card mblog/page-card reference cache v1",
+        "const cardPageInfo = cardMblog?.page_info;",
+        "removeVoteInfo(cardMblog, cardPageInfo, true);",
+        "const cardPageCards = cardPageInfo?.cards;",
+        "const cardPageCardsLength = cardPageCards?.length || 0;",
+        "for (let pageCardIndex = 0; pageCardIndex < cardPageCardsLength; pageCardIndex++) {"
       ],
       "forbidden": [
         "[120, 145, 192]?.includes(cardType)",
