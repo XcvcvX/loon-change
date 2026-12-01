@@ -9,6 +9,7 @@ REMOTE = "https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/An
 LOCAL = "https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/weibo/weibo-rstore.js"
 MARKER = "// loon-change: R-Store Weibo in-place response compaction v1; upstream zirawell/R-Store@"
 LAZY_MARKER = "// loon-change: Weibo feed and comment lazy serialization v1"
+SDKAD_LAZY_MARKER = "// loon-change: Weibo SDK ad lazy serialization v1"
 GUARD_DECLARATION = "let modified = !url.includes(\"/2/cardlist\") && !url.includes(\"/2/comments/build_comments\");"
 EXPECTED = 32
 
@@ -1089,12 +1090,28 @@ def optimize_hot_loop_substring_checks(source):
     return source
 
 
+def optimize_sdkad_lazy_serialization(source):
+    """Skip response reserialization when the SDK splash-ad payload is already normalized."""
+    if SDKAD_LAZY_MARKER in source:
+        if source.count(SDKAD_LAZY_MARKER) != 1 or '$done(sdkAdModified ? {body: JSON.stringify(obj) + "OK"} : {});' not in source:
+            raise ValueError("Weibo SDK-ad lazy-serialization marker/structure drift")
+        return source
+    old = "if (url.includes(\"/interface/sdk/sdkad.php\")) {\n  // 开屏广告\n  let obj = JSON.parse(body.substring(0, body.length - 2));\n  if (obj?.needlocation) {\n    obj.needlocation = false;\n  }\n  if (obj?.show_push_splash_ad) {\n    obj.show_push_splash_ad = false;\n  }\n  if (obj?.background_delay_display_time) {\n    obj.background_delay_display_time = 31536000; // 60 * 60 * 24 * 365 = 31536000\n  }\n  if (obj?.lastAdShow_delay_display_time) {\n    obj.lastAdShow_delay_display_time = 31536000;\n  }\n  if (obj?.realtime_ad_video_stall_time) {\n    obj.realtime_ad_video_stall_time = 0;\n  }\n  if (obj?.realtime_ad_timeout_duration) {\n    obj.realtime_ad_timeout_duration = 0;\n  }\n  if (obj?.ads?.length > 0) {\n    for (let item of obj.ads) {\n      item.displaytime = 0;\n      item.displayintervel = 31536000;\n      item.allowdaydisplaynum = 0;\n      item.begintime = \"2040-01-01 00:00:00\";\n      item.endtime = \"2040-01-01 23:59:59\";\n    }\n  }\n  $done({body: JSON.stringify(obj) + \"OK\"});\n}"
+    new = "if (url.includes(\"/interface/sdk/sdkad.php\")) {\n  // loon-change: Weibo SDK ad lazy serialization v1\n  // 开屏广告\n  let obj = JSON.parse(body.substring(0, body.length - 2));\n  let sdkAdModified = false;\n  if (obj?.needlocation && obj.needlocation !== false) {\n    obj.needlocation = false;\n    sdkAdModified = true;\n  }\n  if (obj?.show_push_splash_ad && obj.show_push_splash_ad !== false) {\n    obj.show_push_splash_ad = false;\n    sdkAdModified = true;\n  }\n  if (obj?.background_delay_display_time && obj.background_delay_display_time !== 31536000) {\n    obj.background_delay_display_time = 31536000; // 60 * 60 * 24 * 365 = 31536000\n    sdkAdModified = true;\n  }\n  if (obj?.lastAdShow_delay_display_time && obj.lastAdShow_delay_display_time !== 31536000) {\n    obj.lastAdShow_delay_display_time = 31536000;\n    sdkAdModified = true;\n  }\n  if (obj?.realtime_ad_video_stall_time && obj.realtime_ad_video_stall_time !== 0) {\n    obj.realtime_ad_video_stall_time = 0;\n    sdkAdModified = true;\n  }\n  if (obj?.realtime_ad_timeout_duration && obj.realtime_ad_timeout_duration !== 0) {\n    obj.realtime_ad_timeout_duration = 0;\n    sdkAdModified = true;\n  }\n  if (obj?.ads?.length > 0) {\n    for (let item of obj.ads) {\n      if (item.displaytime !== 0) { item.displaytime = 0; sdkAdModified = true; }\n      if (item.displayintervel !== 31536000) { item.displayintervel = 31536000; sdkAdModified = true; }\n      if (item.allowdaydisplaynum !== 0) { item.allowdaydisplaynum = 0; sdkAdModified = true; }\n      if (item.begintime !== \"2040-01-01 00:00:00\") { item.begintime = \"2040-01-01 00:00:00\"; sdkAdModified = true; }\n      if (item.endtime !== \"2040-01-01 23:59:59\") { item.endtime = \"2040-01-01 23:59:59\"; sdkAdModified = true; }\n    }\n  }\n  $done(sdkAdModified ? {body: JSON.stringify(obj) + \"OK\"} : {});\n}"
+    if source.count(old) != 1:
+        raise ValueError("Weibo SDK-ad lazy-serialization anchor drift")
+    source = source.replace(old, new, 1)
+    if source.count(SDKAD_LAZY_MARKER) != 1:
+        raise ValueError("Weibo SDK-ad lazy-serialization postcondition failed")
+    return source
+
+
 def optimize_source(source, commit="unknown"):
     if MARKER in source:
         if "__loonSource32" not in source or not any(signature in source for signature in ("compactWeiboInPlace(items, mode)", "compactWeiboInPlace(items, mode, knownLength")):
             raise ValueError("marked Weibo script is incomplete")
         optimized = optimize_comment_status_page_info_cache(optimize_vote_info_nested_reference_cache(optimize_shared_feed_cleanup_cache(optimize_is_ad_property_cache(optimize_profile_timeline_property_cache(optimize_search_timeline_category_cache(optimize_search_timeline_nested_reference_cache(optimize_flowlist_asyn_nested_reference_cache(optimize_hot_timeline_data_cache(optimize_following_timeline_data_cache(optimize_comment_array_reference_cache(optimize_profile_timeline_data_cache(optimize_comment_decoration_single_read(optimize_remove_avatar_property_cache(optimize_comment_user_reference_cache(optimize_comment_data_reference_cache(optimize_root_comment_user_cache(optimize_topic_group_nested_data_cache(optimize_topic_group_in_place(optimize_page_filter_cached_itemid(optimize_scalar_membership(add_lazy_serialization_guard(source)))))))))))))))))) ))))
-        return optimize_topic_feed_item_cache(optimize_searchall_card_mblog_cache(optimize_hot_loop_substring_checks(optimize_preparse_route_guard(optimize_status_extend_menu_compaction(optimize_cardlist_mblog_reference_cache(optimize_page_route_array_reference_cache(optimize_cardlist_array_reference_length_cache(optimize_callback_free_compaction(optimize_profile_statuses_tab_array_cache(optimize_profile_me_array_cache(optimize_reply_comment_noop_compaction(optimize_comment_array_length_cache(optimized)))))))))))))
+        return optimize_topic_feed_item_cache(optimize_searchall_card_mblog_cache(optimize_hot_loop_substring_checks(optimize_preparse_route_guard(optimize_status_extend_menu_compaction(optimize_cardlist_mblog_reference_cache(optimize_page_route_array_reference_cache(optimize_cardlist_array_reference_length_cache(optimize_callback_free_compaction(optimize_profile_statuses_tab_array_cache(optimize_profile_me_array_cache(optimize_reply_comment_noop_compaction(optimize_comment_array_length_cache(optimize_sdkad_lazy_serialization(optimized))))))))))))))
     source = source.replace("const url = $request.url;", "const url = $request.url;\n" + GUARD_DECLARATION + "\n\n" + HELPER, 1)
     if source.count(HELPER) != 1:
         raise ValueError("Weibo helper insertion failed")
@@ -1107,7 +1124,7 @@ def optimize_source(source, commit="unknown"):
     if sorted(remaining) != ["newActions", "newII"]:
         raise ValueError("unexpected remaining Weibo temporary arrays: " + repr(remaining))
     optimized = optimize_comment_status_page_info_cache(optimize_vote_info_nested_reference_cache(optimize_shared_feed_cleanup_cache(optimize_is_ad_property_cache(optimize_profile_timeline_property_cache(optimize_search_timeline_category_cache(optimize_search_timeline_nested_reference_cache(optimize_flowlist_asyn_nested_reference_cache(optimize_hot_timeline_data_cache(optimize_following_timeline_data_cache(optimize_comment_array_reference_cache(optimize_profile_timeline_data_cache(optimize_comment_decoration_single_read(optimize_remove_avatar_property_cache(optimize_comment_user_reference_cache(optimize_comment_data_reference_cache(optimize_root_comment_user_cache(optimize_topic_group_nested_data_cache(optimize_topic_group_in_place(optimize_page_filter_cached_itemid(optimize_scalar_membership(add_lazy_serialization_guard(MARKER + commit + "\n" + source)))))))))))))))))) ))))
-    return optimize_topic_feed_item_cache(optimize_searchall_card_mblog_cache(optimize_hot_loop_substring_checks(optimize_preparse_route_guard(optimize_status_extend_menu_compaction(optimize_cardlist_mblog_reference_cache(optimize_page_route_array_reference_cache(optimize_cardlist_array_reference_length_cache(optimize_callback_free_compaction(optimize_profile_statuses_tab_array_cache(optimize_profile_me_array_cache(optimize_reply_comment_noop_compaction(optimize_comment_array_length_cache(optimized)))))))))))))
+    return optimize_topic_feed_item_cache(optimize_searchall_card_mblog_cache(optimize_hot_loop_substring_checks(optimize_preparse_route_guard(optimize_status_extend_menu_compaction(optimize_cardlist_mblog_reference_cache(optimize_page_route_array_reference_cache(optimize_cardlist_array_reference_length_cache(optimize_callback_free_compaction(optimize_profile_statuses_tab_array_cache(optimize_profile_me_array_cache(optimize_reply_comment_noop_compaction(optimize_comment_array_length_cache(optimize_sdkad_lazy_serialization(optimized))))))))))))))
 
 SCALAR_MEMBERSHIP_MARKER = "// loon-change: Weibo hot-loop scalar membership v1"
 SCALAR_MEMBERSHIP_REWRITES = [
