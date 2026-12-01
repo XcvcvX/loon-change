@@ -1053,7 +1053,7 @@ def optimize_source(source, commit="unknown"):
         if "__loonSource32" not in source or not any(signature in source for signature in ("compactWeiboInPlace(items, mode)", "compactWeiboInPlace(items, mode, knownLength")):
             raise ValueError("marked Weibo script is incomplete")
         optimized = optimize_comment_status_page_info_cache(optimize_vote_info_nested_reference_cache(optimize_shared_feed_cleanup_cache(optimize_is_ad_property_cache(optimize_profile_timeline_property_cache(optimize_search_timeline_nested_reference_cache(optimize_flowlist_asyn_nested_reference_cache(optimize_hot_timeline_data_cache(optimize_following_timeline_data_cache(optimize_comment_array_reference_cache(optimize_profile_timeline_data_cache(optimize_comment_decoration_single_read(optimize_remove_avatar_property_cache(optimize_comment_user_reference_cache(optimize_comment_data_reference_cache(optimize_root_comment_user_cache(optimize_topic_group_nested_data_cache(optimize_topic_group_in_place(optimize_page_filter_cached_itemid(optimize_scalar_membership(add_lazy_serialization_guard(source))))))))))))))))) ))))
-        return optimize_searchall_card_mblog_cache(optimize_hot_loop_substring_checks(optimize_preparse_route_guard(optimize_status_extend_menu_compaction(optimize_cardlist_mblog_reference_cache(optimize_page_route_array_reference_cache(optimize_cardlist_array_reference_length_cache(optimize_callback_free_compaction(optimize_profile_statuses_tab_array_cache(optimize_profile_me_array_cache(optimize_reply_comment_noop_compaction(optimize_comment_array_length_cache(optimized))))))))))))
+        return optimize_topic_feed_item_cache(optimize_searchall_card_mblog_cache(optimize_hot_loop_substring_checks(optimize_preparse_route_guard(optimize_status_extend_menu_compaction(optimize_cardlist_mblog_reference_cache(optimize_page_route_array_reference_cache(optimize_cardlist_array_reference_length_cache(optimize_callback_free_compaction(optimize_profile_statuses_tab_array_cache(optimize_profile_me_array_cache(optimize_reply_comment_noop_compaction(optimize_comment_array_length_cache(optimized)))))))))))))
     source = source.replace("const url = $request.url;", "const url = $request.url;\n" + GUARD_DECLARATION + "\n\n" + HELPER, 1)
     if source.count(HELPER) != 1:
         raise ValueError("Weibo helper insertion failed")
@@ -1066,7 +1066,7 @@ def optimize_source(source, commit="unknown"):
     if sorted(remaining) != ["newActions", "newII"]:
         raise ValueError("unexpected remaining Weibo temporary arrays: " + repr(remaining))
     optimized = optimize_comment_status_page_info_cache(optimize_vote_info_nested_reference_cache(optimize_shared_feed_cleanup_cache(optimize_is_ad_property_cache(optimize_profile_timeline_property_cache(optimize_search_timeline_nested_reference_cache(optimize_flowlist_asyn_nested_reference_cache(optimize_hot_timeline_data_cache(optimize_following_timeline_data_cache(optimize_comment_array_reference_cache(optimize_profile_timeline_data_cache(optimize_comment_decoration_single_read(optimize_remove_avatar_property_cache(optimize_comment_user_reference_cache(optimize_comment_data_reference_cache(optimize_root_comment_user_cache(optimize_topic_group_nested_data_cache(optimize_topic_group_in_place(optimize_page_filter_cached_itemid(optimize_scalar_membership(add_lazy_serialization_guard(MARKER + commit + "\n" + source))))))))))))))))) ))))
-    return optimize_searchall_card_mblog_cache(optimize_hot_loop_substring_checks(optimize_preparse_route_guard(optimize_status_extend_menu_compaction(optimize_cardlist_mblog_reference_cache(optimize_page_route_array_reference_cache(optimize_cardlist_array_reference_length_cache(optimize_callback_free_compaction(optimize_profile_statuses_tab_array_cache(optimize_profile_me_array_cache(optimize_reply_comment_noop_compaction(optimize_comment_array_length_cache(optimized))))))))))))
+    return optimize_topic_feed_item_cache(optimize_searchall_card_mblog_cache(optimize_hot_loop_substring_checks(optimize_preparse_route_guard(optimize_status_extend_menu_compaction(optimize_cardlist_mblog_reference_cache(optimize_page_route_array_reference_cache(optimize_cardlist_array_reference_length_cache(optimize_callback_free_compaction(optimize_profile_statuses_tab_array_cache(optimize_profile_me_array_cache(optimize_reply_comment_noop_compaction(optimize_comment_array_length_cache(optimized)))))))))))))
 
 SCALAR_MEMBERSHIP_MARKER = "// loon-change: Weibo hot-loop scalar membership v1"
 SCALAR_MEMBERSHIP_REWRITES = [
@@ -2795,6 +2795,61 @@ def optimize_searchall_card_mblog_cache(source):
     source = source[:right] + "    " + SEARCHALL_CARD_MBLOG_CACHE_MARKER + "\n" + source[right:]
     return source
 
+
+
+TOPIC_FEED_ITEM_CACHE_MARKER = "// loon-change: Weibo topic-feed item category/data/card-type single-read cache v1"
+TOPIC
+
+TOPIC_FEED_ITEM_CACHE_REQUIRED = (
+    TOPIC_FEED_ITEM_CACHE_MARKER,
+    "const itemCategory = item?.category;",
+    "const itemData = item?.data;",
+    "const cardType = itemData?.card_type;",
+    "if (itemCategory === \"feed\")",
+    "else if (itemCategory === \"card\")",
+    "else if (itemCategory === \"group\")",
+)
+
+
+def optimize_topic_feed_item_cache(source):
+    """Cache category/data/card-type once per topic timeline item without eager reads."""
+    start = '  } else if (url.includes("/2/statuses/container_timeline_topic")) {'
+    end = '  } else if (url.includes("/2/statuses/extend")) {'
+    if source.count(start) != 1 or source.count(end) != 1:
+        raise ValueError("Weibo topic-feed route boundary drift")
+    left = source.index(start)
+    right = source.index(end, left + len(start))
+    block = source[left:right]
+    if TOPIC_FEED_ITEM_CACHE_MARKER in block:
+        if block.count(TOPIC_FEED_ITEM_CACHE_MARKER) != 1 or any(token not in block for token in TOPIC_FEED_ITEM_CACHE_REQUIRED):
+            raise ValueError("Weibo topic-feed item-cache marker/structure drift")
+        if any(token in block for token in (
+            'item?.category === "feed"',
+            'item?.category === "card"',
+            'item?.category === "group"',
+            "item?.data?.card_type ===",
+            "removeAvatar(item?.data)",
+            "isAd(item?.data)",
+        )):
+            raise ValueError("Weibo topic-feed repeated item property reads remain")
+        return source
+    old = "        let item = __loonSource1[__loonRead1];\n        if (item?.category === \"feed\") {\n          if (item.data) {\n            // 头像挂件,关注按钮\n            removeAvatar(item?.data);\n            if (!isAd(item?.data)) {\n              if (item?.data?.title?.text?.includes(\"新人导师\")) {\n                // 萌新帖 互动赢新人导师\n                delete item.data.title;\n              }\n              __loonSource1[__loonWrite1++] = item;\n            }\n          }\n        } else if (item?.category === \"card\") {\n          if (!(item?.data?.card_type === 4 || item?.data?.card_type === 197 || item?.data?.card_type === 1012)) {\n            // 4 你可能感兴趣的超话\n            // 197 你可能感兴趣的超话\n            // 1012 热门超话\n            __loonSource1[__loonWrite1++] = item;\n          }\n        } else if (item?.category === \"group\") {"
+    new = "        let item = __loonSource1[__loonRead1];\n        // loon-change: Weibo topic-feed item category/data/card-type single-read cache v1\n        const itemCategory = item?.category;\n        if (itemCategory === \"feed\") {\n          const itemData = item?.data;\n          if (itemData) {\n            // 头像挂件,关注按钮\n            removeAvatar(itemData);\n            if (!isAd(itemData)) {\n              if (itemData?.title?.text?.includes(\"新人导师\")) {\n                // 萌新帖 互动赢新人导师\n                delete itemData.title;\n              }\n              __loonSource1[__loonWrite1++] = item;\n            }\n          }\n        } else if (itemCategory === \"card\") {\n          const itemData = item?.data;\n          const cardType = itemData?.card_type;\n          if (!(cardType === 4 || cardType === 197 || cardType === 1012)) {\n            // 4 你可能感兴趣的超话\n            // 197 你可能感兴趣的超话\n            // 1012 热门超话\n            __loonSource1[__loonWrite1++] = item;\n          }\n        } else if (itemCategory === \"group\") {"
+    if block.count(old) != 1:
+        raise ValueError("Weibo topic-feed item-cache anchor drift")
+    block = block.replace(old, new, 1)
+    if block.count(TOPIC_FEED_ITEM_CACHE_MARKER) != 1 or any(token not in block for token in TOPIC_FEED_ITEM_CACHE_REQUIRED):
+        raise ValueError("Weibo topic-feed item-cache postcondition failed")
+    if any(token in block for token in (
+        'item?.category === "feed"',
+        'item?.category === "card"',
+        'item?.category === "group"',
+        "item?.data?.card_type ===",
+        "removeAvatar(item?.data)",
+        "isAd(item?.data)",
+    )):
+        raise ValueError("Weibo topic-feed repeated item property reads remain")
+    return source[:left] + block + source[right:]
 
 if __name__ == "__main__":
     main()
