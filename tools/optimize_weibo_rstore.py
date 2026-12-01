@@ -1052,7 +1052,7 @@ def optimize_source(source, commit="unknown"):
     if MARKER in source:
         if "__loonSource32" not in source or not any(signature in source for signature in ("compactWeiboInPlace(items, mode)", "compactWeiboInPlace(items, mode, knownLength")):
             raise ValueError("marked Weibo script is incomplete")
-        optimized = optimize_comment_status_page_info_cache(optimize_vote_info_nested_reference_cache(optimize_shared_feed_cleanup_cache(optimize_is_ad_property_cache(optimize_profile_timeline_property_cache(optimize_search_timeline_nested_reference_cache(optimize_flowlist_asyn_nested_reference_cache(optimize_hot_timeline_data_cache(optimize_following_timeline_data_cache(optimize_comment_array_reference_cache(optimize_profile_timeline_data_cache(optimize_comment_decoration_single_read(optimize_remove_avatar_property_cache(optimize_comment_user_reference_cache(optimize_comment_data_reference_cache(optimize_root_comment_user_cache(optimize_topic_group_nested_data_cache(optimize_topic_group_in_place(optimize_page_filter_cached_itemid(optimize_scalar_membership(add_lazy_serialization_guard(source))))))))))))))))) ))))
+        optimized = optimize_comment_status_page_info_cache(optimize_vote_info_nested_reference_cache(optimize_shared_feed_cleanup_cache(optimize_is_ad_property_cache(optimize_profile_timeline_property_cache(optimize_search_timeline_category_cache(optimize_search_timeline_nested_reference_cache(optimize_flowlist_asyn_nested_reference_cache(optimize_hot_timeline_data_cache(optimize_following_timeline_data_cache(optimize_comment_array_reference_cache(optimize_profile_timeline_data_cache(optimize_comment_decoration_single_read(optimize_remove_avatar_property_cache(optimize_comment_user_reference_cache(optimize_comment_data_reference_cache(optimize_root_comment_user_cache(optimize_topic_group_nested_data_cache(optimize_topic_group_in_place(optimize_page_filter_cached_itemid(optimize_scalar_membership(add_lazy_serialization_guard(source)))))))))))))))))) ))))
         return optimize_topic_feed_item_cache(optimize_searchall_card_mblog_cache(optimize_hot_loop_substring_checks(optimize_preparse_route_guard(optimize_status_extend_menu_compaction(optimize_cardlist_mblog_reference_cache(optimize_page_route_array_reference_cache(optimize_cardlist_array_reference_length_cache(optimize_callback_free_compaction(optimize_profile_statuses_tab_array_cache(optimize_profile_me_array_cache(optimize_reply_comment_noop_compaction(optimize_comment_array_length_cache(optimized)))))))))))))
     source = source.replace("const url = $request.url;", "const url = $request.url;\n" + GUARD_DECLARATION + "\n\n" + HELPER, 1)
     if source.count(HELPER) != 1:
@@ -1065,7 +1065,7 @@ def optimize_source(source, commit="unknown"):
     remaining = re.findall(r"\b(new[A-Za-z0-9_]*)\s*=\s*\[\s*\]", source)
     if sorted(remaining) != ["newActions", "newII"]:
         raise ValueError("unexpected remaining Weibo temporary arrays: " + repr(remaining))
-    optimized = optimize_comment_status_page_info_cache(optimize_vote_info_nested_reference_cache(optimize_shared_feed_cleanup_cache(optimize_is_ad_property_cache(optimize_profile_timeline_property_cache(optimize_search_timeline_nested_reference_cache(optimize_flowlist_asyn_nested_reference_cache(optimize_hot_timeline_data_cache(optimize_following_timeline_data_cache(optimize_comment_array_reference_cache(optimize_profile_timeline_data_cache(optimize_comment_decoration_single_read(optimize_remove_avatar_property_cache(optimize_comment_user_reference_cache(optimize_comment_data_reference_cache(optimize_root_comment_user_cache(optimize_topic_group_nested_data_cache(optimize_topic_group_in_place(optimize_page_filter_cached_itemid(optimize_scalar_membership(add_lazy_serialization_guard(MARKER + commit + "\n" + source))))))))))))))))) ))))
+    optimized = optimize_comment_status_page_info_cache(optimize_vote_info_nested_reference_cache(optimize_shared_feed_cleanup_cache(optimize_is_ad_property_cache(optimize_profile_timeline_property_cache(optimize_search_timeline_category_cache(optimize_search_timeline_nested_reference_cache(optimize_flowlist_asyn_nested_reference_cache(optimize_hot_timeline_data_cache(optimize_following_timeline_data_cache(optimize_comment_array_reference_cache(optimize_profile_timeline_data_cache(optimize_comment_decoration_single_read(optimize_remove_avatar_property_cache(optimize_comment_user_reference_cache(optimize_comment_data_reference_cache(optimize_root_comment_user_cache(optimize_topic_group_nested_data_cache(optimize_topic_group_in_place(optimize_page_filter_cached_itemid(optimize_scalar_membership(add_lazy_serialization_guard(MARKER + commit + "\n" + source)))))))))))))))))) ))))
     return optimize_topic_feed_item_cache(optimize_searchall_card_mblog_cache(optimize_hot_loop_substring_checks(optimize_preparse_route_guard(optimize_status_extend_menu_compaction(optimize_cardlist_mblog_reference_cache(optimize_page_route_array_reference_cache(optimize_cardlist_array_reference_length_cache(optimize_callback_free_compaction(optimize_profile_statuses_tab_array_cache(optimize_profile_me_array_cache(optimize_reply_comment_noop_compaction(optimize_comment_array_length_cache(optimized)))))))))))))
 
 SCALAR_MEMBERSHIP_MARKER = "// loon-change: Weibo hot-loop scalar membership v1"
@@ -2847,6 +2847,65 @@ def optimize_topic_feed_item_cache(source):
         "isAd(item?.data)",
     )):
         raise ValueError("Weibo topic-feed repeated item property reads remain")
+    return source[:left] + block + source[right:]
+
+
+SEARCH_TIMELINE_CATEGORY_CACHE_MARKER = "// loon-change: Weibo search timeline item category single-read cache v1"
+
+
+def optimize_search_timeline_category_cache(source):
+    """Read each search-timeline item's category once before branch dispatch."""
+    start = '    if (url.includes("container_timeline")) {'
+    end = '    } else if (url.includes("finder")) {'
+    if source.count(start) != 1 or source.count(end) != 1:
+        raise ValueError("Weibo search timeline category-cache route boundary drift")
+    left = source.index(start)
+    right = source.index(end, left + len(start))
+    block = source[left:right]
+    required = (
+        SEARCH_TIMELINE_CATEGORY_CACHE_MARKER,
+        "const itemCategory = item?.category;",
+        'if (itemCategory === "feed")',
+        'else if (itemCategory === "card")',
+        'else if (itemCategory === "cell")',
+        'else if (itemCategory === "group")',
+    )
+    legacy = (
+        'item?.category === "feed"',
+        'item?.category === "card"',
+        'item?.category === "cell"',
+        'item?.category === "group"',
+    )
+    if SEARCH_TIMELINE_CATEGORY_CACHE_MARKER in block:
+        if block.count(SEARCH_TIMELINE_CATEGORY_CACHE_MARKER) != 1 or any(token not in block for token in required):
+            raise ValueError("Weibo search timeline category-cache marker/structure drift")
+        stripped = block.replace("const itemCategory = item?.category;", "")
+        if any(token in stripped for token in legacy):
+            raise ValueError("Weibo repeated search-timeline category reads remain")
+        return source
+
+    old_anchor = '          let item = __loonSource12[__loonRead12];\n          if (item?.category === "feed") {'
+    new_anchor = ('          let item = __loonSource12[__loonRead12];\n'
+                  '          const itemCategory = item?.category;\n'
+                  '          if (itemCategory === "feed") {')
+    if block.count(old_anchor) != 1:
+        raise ValueError("Weibo search timeline category-cache item-loop anchor drift")
+    block = block.replace(old_anchor, new_anchor, 1)
+    replacements = (
+        ('} else if (item?.category === "card") {', '} else if (itemCategory === "card") {'),
+        ('} else if (item?.category === "cell") {', '} else if (itemCategory === "cell") {'),
+        ('} else if (item?.category === "group") {', '} else if (itemCategory === "group") {'),
+    )
+    for old, new in replacements:
+        if block.count(old) != 1:
+            raise ValueError("Weibo search timeline category-cache branch anchor drift: " + old)
+        block = block.replace(old, new, 1)
+    block = block.replace(start, start + "\n      " + SEARCH_TIMELINE_CATEGORY_CACHE_MARKER, 1)
+    if any(token not in block for token in required):
+        raise ValueError("Weibo search timeline category-cache postcondition failed")
+    stripped = block.replace("const itemCategory = item?.category;", "")
+    if any(token in stripped for token in legacy):
+        raise ValueError("Weibo repeated search-timeline category reads remain")
     return source[:left] + block + source[right:]
 
 if __name__ == "__main__":
