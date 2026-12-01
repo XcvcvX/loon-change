@@ -1398,7 +1398,6 @@ def optimize_source(source, commit="unknown"):
                      "\nfunction replaceUrlContent(", IMAGE, "imageEnhance")
     source = between(source, "function replaceUrlContent(collectionA, collectionB) {",
                      "\nfunction deDuplicateLivePhotos(", REPLACE_URL, "live-photo lookup")
-    source = optimize_live_photo_save_single_pass(source)
     source = between(source, "function deDuplicateLivePhotos(livePhotos) {",
                      "\nfunction removeRedId(", DEDUP, "live-photo deduplication")
     source = between(source, "function removeRedId(obj) {",
@@ -1419,6 +1418,7 @@ def optimize_source(source, commit="unknown"):
     source = apply_cache_miss_fast_exit(source)
     source = apply_preparse_route_guard(source)
     source = optimize_cached_route_dispatch(source)
+    source = optimize_live_photo_save_single_pass(source)
     source = optimize_imagefeed_note_list_cache(source)
     result = MARKER + commit + "\n" + source
     invariants = (
