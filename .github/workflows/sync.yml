@@ -295,14 +295,12 @@ jobs:
         run: node --check scripts/weibo/weibo-rstore.js
       - name: 检查知乎本地响应脚本语法
         run: node --check scripts/zhihu/zhihu.js
-      - name: 检查高德本地响应脚本语法
+      - name: 检查高德与 R-Store 高德本地响应脚本语法
         run: node --check sources/amap/rucu6_amap.js && node --check scripts/amap/amap.js
       - name: 检查 CNFTP 本地响应脚本语法
         run: node --check scripts/cnftp/cnftp.js
       - name: 检查 CNTV 本地响应脚本语法
         run: node --check scripts/cntv/cntv.js
-      - name: 检查 R-Store 高德本地响应脚本语法
-        run: node --check scripts/amap/amap.js
       - name: 检查滴滴本地响应脚本语法
         run: node --check scripts/didi/didi.js
       - name: 检查闲鱼本地响应脚本语法
