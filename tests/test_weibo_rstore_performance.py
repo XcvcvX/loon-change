@@ -2285,13 +2285,15 @@ class WeiboPreParseRouteGuardTests(unittest.TestCase):
         from optimize_weibo_rstore import (
             PRE_PARSE_ROUTE_GUARD_MARKER,
             PRE_PARSE_ROUTE_GUARD_CLOSE_MARKER,
+            WEIBO_SUPPORTED_ROUTE_PATTERNS,
+            WEIBO_SUPPORTED_ROUTE_REGEX,
             optimize_preparse_route_guard,
         )
         source = SCRIPT.read_text(encoding="utf-8")
         self.assertEqual(source.count(PRE_PARSE_ROUTE_GUARD_MARKER), 1)
         self.assertEqual(source.count(PRE_PARSE_ROUTE_GUARD_CLOSE_MARKER), 1)
         self.assertEqual(optimize_preparse_route_guard(source), source)
-        self.assertIn("const shouldProcess = ", source)
+        self.assertIn("const shouldProcess = /" + WEIBO_SUPPORTED_ROUTE_REGEX + "/.test(url);", source)
         self.assertIn("if (!shouldProcess) { $done({}); } else {", source)
         self.assertIn('url.includes("/interface/sdk/sdkad.php")', source)
         self.assertIn('url.includes("/2/statuses/container_timeline_topic")', source)
@@ -2300,7 +2302,7 @@ class WeiboPreParseRouteGuardTests(unittest.TestCase):
             'url.includes("/interface/sdk/sdkad-disabled.php")',
             1,
         )
-        with self.assertRaisesRegex(ValueError, "route-guard marker/structure drift"):
+        with self.assertRaisesRegex(ValueError, "route inventory drift"):
             optimize_preparse_route_guard(damaged)
         upstream_drift = source.replace(
             "const url = $request.url;",
@@ -2347,6 +2349,42 @@ process.stdout.write(nativeStringify({
         self.assertEqual(result["unmatched"]["doneResult"], {})
         self.assertEqual(result["matched"]["parseCount"], 1)
         self.assertEqual(result["matched"]["stringifyCount"], 1)
+
+
+    @unittest.skipUnless(NODE, "Node.js is required for Weibo route-regex parity tests")
+    def test_route_regex_preserves_substring_matching_semantics(self):
+        from optimize_weibo_rstore import WEIBO_SUPPORTED_ROUTE_PATTERNS, WEIBO_SUPPORTED_ROUTE_REGEX
+
+        runner = r"""
+const routes = JSON.parse(process.argv[1]);
+const matcher = new RegExp(process.argv[2]);
+const urls = [];
+for (const route of routes) {
+  urls.push(route);
+  urls.push("https://api.weibo.cn" + route + "?fixture=1");
+  urls.push("prefix" + route + "suffix");
+  urls.push("https://api.weibo.cn/unrelated?value=" + encodeURIComponent(route));
+}
+urls.push(
+  "https://api.weibo.cn/2/unrelated/large-response",
+  "https://api.weibo.cn/2/new-endpoint",
+  "https://api.weibo.cn/2/statuses/not-a-supported-route",
+  "https://api.weibo.cn/2/profilex",
+  "https://api.weibo.cn/2/searching"
+);
+const legacy = url => routes.some(route => url.includes(route));
+const mismatches = urls.filter(url => matcher.test(url) !== legacy(url));
+if (mismatches.length) throw new Error("route matcher mismatch: " + JSON.stringify(mismatches));
+process.stdout.write(JSON.stringify({routeCount:routes.length,sampleCount:urls.length}));
+"""
+        completed = subprocess.run(
+            [NODE, "-e", runner, json.dumps(WEIBO_SUPPORTED_ROUTE_PATTERNS), WEIBO_SUPPORTED_ROUTE_REGEX],
+            capture_output=True, text=True, check=False, timeout=10,
+        )
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        result = json.loads(completed.stdout)
+        self.assertEqual(result["routeCount"], 37)
+        self.assertGreaterEqual(result["sampleCount"], 150)
 
 
 class WeiboSearchallCardMblogCacheTests(unittest.TestCase):
