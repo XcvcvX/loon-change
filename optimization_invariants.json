@@ -361,7 +361,13 @@
         "removeVoteInfo(cardMblog, cardPageInfo, true);",
         "const cardPageCards = cardPageInfo?.cards;",
         "const cardPageCardsLength = cardPageCards?.length || 0;",
-        "for (let pageCardIndex = 0; pageCardIndex < cardPageCardsLength; pageCardIndex++) {"
+        "for (let pageCardIndex = 0; pageCardIndex < cardPageCardsLength; pageCardIndex++) {",
+        "const itemCategory = item?.category;",
+        "const cardType = itemData?.card_type;",
+        "if (itemCategory === \"feed\")",
+        "else if (itemCategory === \"card\")",
+        "else if (itemCategory === \"group\")",
+        "// loon-change: Weibo topic-feed item category/data/card-type single-read cache v1"
       ],
       "forbidden": [
         "[120, 145, 192]?.includes(cardType)",

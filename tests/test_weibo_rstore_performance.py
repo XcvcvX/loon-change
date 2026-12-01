@@ -5,7 +5,7 @@ import subprocess
 import unittest
 from pathlib import Path
 
-from optimize_weibo_rstore import LOCAL, REMOTE, MARKER, LAZY_MARKER, GUARD_DECLARATION, HELPER, LEGACY_HELPER, optimize_source, HOT_LOOP_SUBSTRING_MARKER, optimize_hot_loop_substring_checks, rewrite_plugin, optimize_page_filter_cached_itemid, TOPIC_GROUP_MARKER, optimize_topic_group_in_place, COMMENT_DATA_CACHE_MARKER, COMMENT_DATA_CACHE_OLD, COMMENT_DATA_CACHE_NEW, optimize_comment_data_reference_cache, REMOVE_AVATAR_USER_CACHE_MARKER, COMMENT_USER_CACHE_MARKER, COMMENT_USER_CACHE_OLD, COMMENT_USER_CACHE_NEW, optimize_comment_user_reference_cache, TOPIC_GROUP_NESTED_DATA_MARKER, optimize_topic_group_nested_data_cache, ROOT_COMMENT_USER_CACHE_MARKER, optimize_root_comment_user_cache, REMOVE_AVATAR_PROPERTY_CACHE_MARKER, REMOVE_AVATAR_HELPER_NEW, optimize_remove_avatar_property_cache, COMMENT_DECORATION_SINGLE_READ_MARKER, ROOT_COMMENT_DECORATION_SINGLE_READ_MARKER, REPLY_DECORATION_SINGLE_READ_MARKER, ROOT_COMMENT_BUBBLE_SINGLE_READ_MARKER, optimize_comment_decoration_single_read, COMMENT_ARRAY_REFERENCE_CACHE_MARKER, optimize_comment_array_reference_cache, FOLLOWING_TIMELINE_DATA_CACHE_MARKER, optimize_following_timeline_data_cache, HOT_TIMELINE_DATA_CACHE_MARKER, optimize_hot_timeline_data_cache, FLOWLIST_ASYN_REFERENCE_CACHE_MARKER, optimize_flowlist_asyn_nested_reference_cache, SEARCH_TIMELINE_REFERENCE_CACHE_MARKER, optimize_search_timeline_nested_reference_cache, PROFILE_TIMELINE_PROPERTY_CACHE_MARKER, optimize_profile_timeline_property_cache, IS_AD_PROPERTY_CACHE_MARKER, optimize_is_ad_property_cache, REMOVE_FEED_AD_CACHE_MARKER, optimize_shared_feed_cleanup_cache, VOTE_INFO_NESTED_REFERENCE_CACHE_MARKER, optimize_vote_info_nested_reference_cache, CARDLIST_ARRAY_CACHE_MARKER, optimize_cardlist_array_reference_length_cache, CARDLIST_MBLOG_REFERENCE_CACHE_MARKER, optimize_cardlist_mblog_reference_cache, PAGE_ROUTE_ARRAY_CACHE_MARKER, optimize_page_route_array_reference_cache, STATUS_EXTEND_MENU_COMPACTION_MARKER, optimize_status_extend_menu_compaction, SEARCHALL_CARD_MBLOG_CACHE_MARKER, optimize_searchall_card_mblog_cache
+from optimize_weibo_rstore import LOCAL, REMOTE, MARKER, LAZY_MARKER, GUARD_DECLARATION, HELPER, LEGACY_HELPER, optimize_source, HOT_LOOP_SUBSTRING_MARKER, optimize_hot_loop_substring_checks, rewrite_plugin, optimize_page_filter_cached_itemid, TOPIC_GROUP_MARKER, optimize_topic_group_in_place, COMMENT_DATA_CACHE_MARKER, COMMENT_DATA_CACHE_OLD, COMMENT_DATA_CACHE_NEW, optimize_comment_data_reference_cache, REMOVE_AVATAR_USER_CACHE_MARKER, COMMENT_USER_CACHE_MARKER, COMMENT_USER_CACHE_OLD, COMMENT_USER_CACHE_NEW, optimize_comment_user_reference_cache, TOPIC_GROUP_NESTED_DATA_MARKER, optimize_topic_group_nested_data_cache, ROOT_COMMENT_USER_CACHE_MARKER, optimize_root_comment_user_cache, REMOVE_AVATAR_PROPERTY_CACHE_MARKER, REMOVE_AVATAR_HELPER_NEW, optimize_remove_avatar_property_cache, COMMENT_DECORATION_SINGLE_READ_MARKER, ROOT_COMMENT_DECORATION_SINGLE_READ_MARKER, REPLY_DECORATION_SINGLE_READ_MARKER, ROOT_COMMENT_BUBBLE_SINGLE_READ_MARKER, optimize_comment_decoration_single_read, COMMENT_ARRAY_REFERENCE_CACHE_MARKER, optimize_comment_array_reference_cache, FOLLOWING_TIMELINE_DATA_CACHE_MARKER, optimize_following_timeline_data_cache, HOT_TIMELINE_DATA_CACHE_MARKER, optimize_hot_timeline_data_cache, FLOWLIST_ASYN_REFERENCE_CACHE_MARKER, optimize_flowlist_asyn_nested_reference_cache, SEARCH_TIMELINE_REFERENCE_CACHE_MARKER, optimize_search_timeline_nested_reference_cache, PROFILE_TIMELINE_PROPERTY_CACHE_MARKER, optimize_profile_timeline_property_cache, IS_AD_PROPERTY_CACHE_MARKER, optimize_is_ad_property_cache, REMOVE_FEED_AD_CACHE_MARKER, optimize_shared_feed_cleanup_cache, VOTE_INFO_NESTED_REFERENCE_CACHE_MARKER, optimize_vote_info_nested_reference_cache, CARDLIST_ARRAY_CACHE_MARKER, optimize_cardlist_array_reference_length_cache, CARDLIST_MBLOG_REFERENCE_CACHE_MARKER, optimize_cardlist_mblog_reference_cache, PAGE_ROUTE_ARRAY_CACHE_MARKER, optimize_page_route_array_reference_cache, STATUS_EXTEND_MENU_COMPACTION_MARKER, optimize_status_extend_menu_compaction, SEARCHALL_CARD_MBLOG_CACHE_MARKER, optimize_searchall_card_mblog_cache, TOPIC_FEED_ITEM_CACHE_MARKER, optimize_topic_feed_item_cache
 
 ROOT = Path(__file__).resolve().parent
 SCRIPT = ROOT.parent / "scripts/weibo/weibo-rstore.js"
@@ -220,7 +220,7 @@ process.stdout.write(JSON.stringify({
         self.assertNotRegex(source, r"\[[^\]\n]+\]\??\.includes\(")
         self.assertIn("cardType === 120 || cardType === 145 || cardType === 192", source)
         self.assertIn("item?.data?.card_type === 19 || item?.data?.card_type === 118", source)
-        self.assertIn("!(item?.data?.card_type === 4 || item?.data?.card_type === 197", source)
+        self.assertIn("if (!(cardType === 4 || cardType === 197 || cardType === 1012))", source)
 
 
 
@@ -1975,6 +1975,68 @@ process.stdout.write(nativeStringify({doneResult,counts}));
         self.assertEqual(len(output["datas"]), 1)
         self.assertEqual(output["datas"][0]["data"]["text"], "保留")
 
+
+
+class WeiboTopicFeedItemCacheTests(unittest.TestCase):
+    def test_optimizer_is_idempotent_and_fails_closed(self):
+        source = SCRIPT.read_text(encoding="utf-8")
+        self.assertEqual(optimize_topic_feed_item_cache(source), source)
+        self.assertIn(TOPIC_FEED_ITEM_CACHE_MARKER, source)
+        with self.assertRaises(ValueError):
+            optimize_topic_feed_item_cache(source.replace("const cardType = itemData?.card_type;", "const cardType = item?.data?.card_type;"))
+
+    def test_topic_feed_item_semantics_are_preserved(self):
+        body = {"items": [
+            {"category": "feed", "data": {"id": "keep", "title": {"text": "普通内容"}}},
+            {"category": "feed", "data": {"id": "drop", "mblogtypename": "广告"}},
+            {"category": "card", "data": {"card_type": 4, "id": "drop-card"}},
+            {"category": "card", "data": {"card_type": 1, "id": "keep-card"}},
+            {"category": "group", "itemId": "keep-group", "items": [{"data": {"buttons": [{"type": "follow"}]}}]},
+        ]}
+        runner = r"""
+const fs=require("fs"),vm=require("vm"),source=fs.readFileSync(process.argv[1],"utf8");
+const payload=JSON.parse(fs.readFileSync(0,"utf8"));
+let doneResult;
+const context={JSON,$request:{url:payload.url},$response:{body:JSON.stringify(payload.body)},$done(value){doneResult=value;},console:{log(){},warn(){},error(){}}};
+vm.runInNewContext(source,context,{timeout:5000});
+process.stdout.write(JSON.stringify({doneResult}));
+"""
+        completed = subprocess.run(
+            [NODE, "-e", runner, str(SCRIPT)],
+            input=json.dumps({"url":"https://api.weibo.cn/2/statuses/container_timeline_topic?fixture=cache","body":body}),
+            capture_output=True, text=True, check=False, timeout=10,
+        )
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        result = json.loads(completed.stdout)
+        output = json.loads(result["doneResult"]["body"])
+        self.assertEqual([item.get("data", {}).get("id") for item in output["items"][:2]], ["keep", "keep-card"])
+        self.assertNotIn("buttons", output["items"][2]["items"][0]["data"])
+
+    def test_hot_item_category_data_and_card_type_getters_are_single_read(self):
+        runner = r"""
+const fs=require("fs"),vm=require("vm"),source=fs.readFileSync(process.argv[1],"utf8");
+const nativeParse=JSON.parse.bind(JSON),nativeStringify=JSON.stringify.bind(JSON);
+let tracking=false,doneResult;
+const counts={category:0,feedData:0,cardData:0,cardType:0};
+const feedData={mblogtypename:"normal"};
+const cardData={};
+Object.defineProperty(cardData,"card_type",{get(){if(tracking)counts.cardType++;return 1;}});
+const feed=new Proxy({},{get(target,key,receiver){if(tracking&&key==="category")counts.category++;if(tracking&&key==="data")counts.feedData++;return key==="category"?"feed":key==="data"?feedData:Reflect.get(target,key,receiver);}});
+const card=new Proxy({},{get(target,key,receiver){if(tracking&&key==="category")counts.category++;if(tracking&&key==="data")counts.cardData++;return key==="category"?"card":key==="data"?cardData:Reflect.get(target,key,receiver);}});
+const response={items:[feed,card]};
+const trackedJSON={parse(value){if(value==="__topic_fixture__"){tracking=true;return response;}return nativeParse(value);},stringify(value){return nativeStringify(value);}};
+const context={JSON:trackedJSON,$request:{url:"https://api.weibo.cn/2/statuses/container_timeline_topic?fixture=proxy"},$response:{body:"__topic_fixture__"},$done(value){doneResult=value;},console:{log(){},warn(){},error(){}}};
+vm.runInNewContext(source,context,{timeout:5000});
+process.stdout.write(JSON.stringify({counts,doneResult}));
+"""
+        completed = subprocess.run(
+            [NODE, "-e", runner, str(SCRIPT)],
+            input=json.dumps({}),
+            capture_output=True, text=True, check=False, timeout=10,
+        )
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        result = json.loads(completed.stdout)
+        self.assertEqual(result["counts"], {"category": 2, "feedData": 1, "cardData": 1, "cardType": 1})
 
 if __name__ == "__main__":
     unittest.main()

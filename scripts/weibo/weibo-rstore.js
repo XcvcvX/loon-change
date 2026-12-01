@@ -1310,26 +1310,31 @@ if (url.includes("/interface/sdk/sdkad.php")) {
       const __loonLength1 = __loonSource1.length;
       for (let __loonRead1 = 0; __loonRead1 < __loonLength1; __loonRead1++) {
         let item = __loonSource1[__loonRead1];
-        if (item?.category === "feed") {
-          if (item.data) {
+        // loon-change: Weibo topic-feed item category/data/card-type single-read cache v1
+        const itemCategory = item?.category;
+        if (itemCategory === "feed") {
+          const itemData = item?.data;
+          if (itemData) {
             // 头像挂件,关注按钮
-            removeAvatar(item?.data);
-            if (!isAd(item?.data)) {
-              if (item?.data?.title?.text?.includes("新人导师")) {
+            removeAvatar(itemData);
+            if (!isAd(itemData)) {
+              if (itemData?.title?.text?.includes("新人导师")) {
                 // 萌新帖 互动赢新人导师
-                delete item.data.title;
+                delete itemData.title;
               }
               __loonSource1[__loonWrite1++] = item;
             }
           }
-        } else if (item?.category === "card") {
-          if (!(item?.data?.card_type === 4 || item?.data?.card_type === 197 || item?.data?.card_type === 1012)) {
+        } else if (itemCategory === "card") {
+          const itemData = item?.data;
+          const cardType = itemData?.card_type;
+          if (!(cardType === 4 || cardType === 197 || cardType === 1012)) {
             // 4 你可能感兴趣的超话
             // 197 你可能感兴趣的超话
             // 1012 热门超话
             __loonSource1[__loonWrite1++] = item;
           }
-        } else if (item?.category === "group") {
+        } else if (itemCategory === "group") {
           // loon-change: Weibo topic-group nested array reference cache v1
           const nestedItems = item?.items;
           if (nestedItems?.length > 0) {
