@@ -861,7 +861,6 @@
         "const shouldProcess =",
         "$done(modified ? { body: JSON.stringify(obj) } : {});",
         "const darkNavigation = modeMap && modeMap.dark && modeMap.dark.navigationAll;",
-        "Array.isArray(darkNavigation)",
         "const normalNavigation = modeMap && modeMap.normal && modeMap.normal.navigationAll;",
         "function compactJdInPlace(items, mode, welcomeExtraEnabled)",
         "function compactJdServiceList(items)",
@@ -878,7 +877,13 @@
         "const current = target[key];",
         "clearArrayIfNeeded(obj, \"webViewFloorList\");",
         "function cleanFloorData(floor, id)",
-        "cleanFloorData(floor, id);"
+        "cleanFloorData(floor, id);",
+        "// loon-change: Jingdong array helper owns length checks v1",
+        "if (Array.isArray(serviceList)) compactJdServiceList(serviceList);",
+        "const length = floors.length;",
+        "if (length === 0) return floors;",
+        "const personalFloors = obj?.floors;",
+        "const othersFloors = others?.floors;"
       ],
       "forbidden": [
         ".filter(",
@@ -889,7 +894,15 @@
         "newCards = []",
         "compactInPlace(",
         "if (url.includes(\"functionId=start\"))",
-        "obj?.webViewFloorList?.length"
+        "obj?.webViewFloorList?.length",
+        "serviceList.length > 0",
+        "if (obj?.floorList?.length > 0)",
+        "if (Array.isArray(darkNavigation) && darkNavigation.length > 0)",
+        "if (Array.isArray(normalNavigation) && normalNavigation.length > 0)",
+        "if (obj?.floors?.length > 0)",
+        "if (Array.isArray(obj.floors) && obj.floors.length > 0)",
+        "if (!Array.isArray(floors) || floors.length === 0)",
+        "obj?.others?.floors?.length > 0"
       ]
     },
     {
