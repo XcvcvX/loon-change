@@ -54,7 +54,7 @@ class RStoreXiaohongshuOptimizerTests(unittest.TestCase):
         self.assertNotIn("let newItems = []", source)
         self.assertIn(COMPACTION_MARKER, source)
         self.assertNotIn("compactInPlace(", source)
-        self.assertIn('compactXhsInPlace(item.hash_tag, "removeVoteTags");', source)
+        self.assertIn('compactXhsInPlace(hashTag, "removeVoteTags");', source)
         self.assertIn('compactXhsInPlace(obj.data, "removeHomefeedAds");', source)
 
     def test_video_save_lazy_cache_load_optimizer_is_idempotent_and_fails_closed(self):
