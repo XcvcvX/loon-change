@@ -187,7 +187,8 @@ if (isImageFeedRoute) {
         }
       }
 
-      const imagesList = firstFeedItem.images_list;
+      const firstNote = noteList[0];
+      const imagesList = firstNote.images_list;
       // Collect live-photo save fields during the image-enhancement traversal.
       const livePhotoCache = [];
       imageEnhance(imagesList, livePhotoCache);
