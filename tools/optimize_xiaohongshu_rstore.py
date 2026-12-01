@@ -1130,6 +1130,129 @@ def optimize_imagefeed_note_list_cache(source):
         raise ValueError("Xiaohongshu imagefeed note-list cache source anchor drift")
     return source.replace(IMAGEFEED_NOTE_LIST_CACHE_OLD, IMAGEFEED_NOTE_LIST_CACHE_NEW, 1)
 
+
+
+LIVE_PHOTO_SAVE_SINGLE_PASS_MARKER = "// loon-change: Xiaohongshu live-photo save cache single-pass index v1"
+
+
+def optimize_live_photo_save_single_pass(source):
+    """Build the file-ID index while compacting live-photo cache records."""
+    helper_old = r'''function replaceUrlContent(collectionA, collectionB) {
+  const byFileId = new Map();
+  for (const item of collectionB) {
+    if (item && !byFileId.has(item.file_id)) byFileId.set(item.file_id, item);
+  }
+  for (const item of collectionA) {
+    const found = byFileId.get(item.file_id);
+    if (!found) continue;
+    item.url = item.url !== ""
+      ? item.url.replace(/^https?:\/\/.*\.mp4(\?[^"]*)?/g, found.url.match(/(.*)\.mp4/)[1] + ".mp4")
+      : found.url;
+  }
+}'''
+    helper_new = r'''function replaceUrlContent(collectionA, byFileId) {
+  for (const item of collectionA) {
+    const found = byFileId.get(item.file_id);
+    if (!found) continue;
+    item.url = item.url !== ""
+      ? item.url.replace(/^https?:\/\/.*\.mp4(\?[^"]*)?/g, found.url.match(/(.*)\.mp4/)[1] + ".mp4")
+      : found.url;
+  }
+}'''
+    route_old = r'''} else if (isLivePhotoSaveRoute) {
+  let livePhoto;
+  let newDatas = [];
+  let rsp = livePhotoSaveCache;
+  if (rsp == null || rsp.length === 0) {
+    $done({body: rsp_body});
+  }
+  livePhoto = JSON.parse(rsp);
+  for (const item of livePhoto) {
+    if (item?.file_id) {
+      newDatas.push({
+        file_id: item.file_id,
+        video_id: item.video_id,
+        url: item.url
+      });
+    }
+  }
+  if (obj?.data?.datas?.length > 0) {
+    replaceUrlContent(obj.data.datas, newDatas);
+  } else {
+    // 原始数据有问题 强制返回成功响应
+    obj = {"code": 0, "success": true, "msg": "成功", "data": {"datas": newDatas}};
+  }
+'''
+    route_new = r'''} else if (isLivePhotoSaveRoute) {
+  // loon-change: Xiaohongshu live-photo save cache single-pass index v1
+  let newDatas = [];
+  let rsp = livePhotoSaveCache;
+  if (rsp == null || rsp.length === 0) {
+    $done({body: rsp_body});
+  }
+  const livePhoto = JSON.parse(rsp);
+  const livePhotoLength = livePhoto?.length || 0;
+  const byFileId = new Map();
+  for (let read = 0; read < livePhotoLength; read++) {
+    const item = livePhoto[read];
+    const fileId = item?.file_id;
+    if (fileId) {
+      const videoId = item.video_id;
+      const itemUrl = item.url;
+      const cacheItem = {file_id: fileId, video_id: videoId, url: itemUrl};
+      newDatas.push(cacheItem);
+      if (!byFileId.has(fileId)) byFileId.set(fileId, cacheItem);
+    }
+  }
+  if (obj?.data?.datas?.length > 0) {
+    replaceUrlContent(obj.data.datas, byFileId);
+  } else {
+    // 原始数据有问题 强制返回成功响应
+    obj = {"code": 0, "success": true, "msg": "成功", "data": {"datas": newDatas}};
+  }
+'''
+    start = '} else if (isLivePhotoSaveRoute) {'
+    end = '} else if (isSearchBannerRoute) {'
+    if source.count(start) != 1 or source.count(end) != 1:
+        raise ValueError("Xiaohongshu live-photo single-pass route boundary drift")
+    if LIVE_PHOTO_SAVE_SINGLE_PASS_MARKER in source:
+        left = source.index(start)
+        right = source.index(end, left + len(start))
+        block = source[left:right]
+        required = (
+            LIVE_PHOTO_SAVE_SINGLE_PASS_MARKER,
+            "const livePhotoLength = livePhoto?.length || 0;",
+            "const byFileId = new Map();",
+            "const fileId = item?.file_id;",
+            "const videoId = item.video_id;",
+            "const itemUrl = item.url;",
+            "if (!byFileId.has(fileId)) byFileId.set(fileId, cacheItem);",
+            "replaceUrlContent(obj.data.datas, byFileId);",
+        )
+        if any(token not in block for token in required):
+            raise ValueError("Xiaohongshu live-photo save marker/route structure drift")
+        if "for (const item of livePhoto)" in block or "replaceUrlContent(obj.data.datas, newDatas);" in block:
+            raise ValueError("Xiaohongshu live-photo cache traversal was not consolidated")
+        helper_start = "function replaceUrlContent(collectionA, byFileId) {"
+        helper_end = "\nfunction deDuplicateLivePhotos("
+        if source.count(helper_start) != 1 or source.count(helper_end) != 1:
+            raise ValueError("Xiaohongshu live-photo lookup helper boundary drift")
+        hleft = source.index(helper_start)
+        hright = source.index(helper_end, hleft + len(helper_start))
+        helper = source[hleft:hright]
+        if "for (const item of collectionB)" in helper or "const byFileId = new Map();" in helper:
+            raise ValueError("Xiaohongshu live-photo lookup still rebuilds the index")
+        if "const found = byFileId.get(item.file_id);" not in helper:
+            raise ValueError("Xiaohongshu live-photo lookup map access drift")
+        return source
+    if source.count(helper_old) != 1 or source.count(route_old) != 1:
+        raise ValueError("Xiaohongshu live-photo single-pass source anchor drift")
+    source = source.replace(helper_old, helper_new, 1)
+    source = source.replace(route_old, route_new, 1)
+    if source.count(LIVE_PHOTO_SAVE_SINGLE_PASS_MARKER) != 1 or helper_new not in source or route_new not in source:
+        raise ValueError("Xiaohongshu live-photo single-pass postcondition failed")
+    return source
+
 def optimize_source(source, commit="unknown"):
     COMMENT_BRANCH = r"""} else if (url.includes("/note/comment")) {
   const commentData = obj.data;
@@ -1153,6 +1276,7 @@ def optimize_source(source, commit="unknown"):
 """
     if MARKER in source:
         source = optimize_video_save_lookup(source)
+        source = optimize_live_photo_save_single_pass(source)
         source = optimize_video_save_lazy_cache_load(source)
         source = optimize_v4_function_entry_scan(source)
         source = optimize_videofeed_hotpath_references(source)
@@ -1274,6 +1398,7 @@ def optimize_source(source, commit="unknown"):
                      "\nfunction replaceUrlContent(", IMAGE, "imageEnhance")
     source = between(source, "function replaceUrlContent(collectionA, collectionB) {",
                      "\nfunction deDuplicateLivePhotos(", REPLACE_URL, "live-photo lookup")
+    source = optimize_live_photo_save_single_pass(source)
     source = between(source, "function deDuplicateLivePhotos(livePhotos) {",
                      "\nfunction removeRedId(", DEDUP, "live-photo deduplication")
     source = between(source, "function removeRedId(obj) {",
