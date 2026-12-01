@@ -2456,11 +2456,15 @@ class WeiboSearchTimelineCategoryCacheTests(unittest.TestCase):
             'else if (itemCategory === "group")',
         ):
             self.assertIn(token, source)
-        damaged = source.replace(
+        start = source.index('    if (url.includes("container_timeline")) {')
+        end = source.index('    } else if (url.includes("finder")) {', start)
+        block = source[start:end]
+        damaged_block = block.replace(
             'const itemCategory = item?.category;',
             'const itemCategory = null;',
             1,
         )
+        damaged = source[:start] + damaged_block + source[end:]
         with self.assertRaisesRegex(ValueError, "marker/structure drift"):
             optimize_search_timeline_category_cache(damaged)
 
