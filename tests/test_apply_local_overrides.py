@@ -3675,32 +3675,20 @@ class UnneededMgwEcnyResponseBodyReadTests(unittest.TestCase):
 
 class AlipanOnboardResponseDedupTests(unittest.TestCase):
     def setUp(self):
-        from pathlib import Path
-        plugin = Path(__file__).with_name("allAdRewrite.plugin").read_text(encoding="utf-8")
-        self.lines = plugin.splitlines()
-        self.wool = next(
-            line for line in self.lines
-            if "member.alipan.com" in line.replace(chr(92), "").lower()
-            and "/v1/users/onboard_list" in line.replace(chr(92), "")
-            and "Scripts/adrive/adrive.js" in line
+        # Use self-contained fixtures: these unit tests must not depend on the
+        # generated allAdRewrite.plugin snapshot or upstream source inventory.
+        self.wool = (
+            r'response if ${url} ~= /^https?:\\/\\/member\\.alipan\\.com\\/v1\\/users\\/onboard_list/'
+            r' then script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/adrive/adrive.js'
         )
-        romeo_matches = [
-            line for line in self.lines
-            if "member.alipan.com" in line.replace(chr(92), "").lower()
-            and "/v1/users/onboard_list" in line.replace(chr(92), "")
-            and "rucu6_adrive.js" in line
-        ]
-        self.has_romeo_snapshot = bool(romeo_matches)
-        self.romeo = romeo_matches[0] if romeo_matches else self.wool.replace(
-            "Scripts/adrive/adrive.js", "rucu6_adrive.js"
+        self.romeo = (
+            r'response if ${url} ~= /^https?:\\/\\/member\\.alipan\\.com\\/v1\\/users\\/onboard_list/'
+            r' then script-path=https://raw.githubusercontent.com/ifflagged/Romeo/main/rucu6_adrive.js'
         )
-        unique_matches = [
-            line for line in self.lines
-            if "api.alipan.com" in line.replace(chr(92), "").lower() and "rucu6_adrive.js" in line
-        ]
-        self.romeo_unique = unique_matches[0] if unique_matches else self.romeo.replace(
-            "member.alipan.com", "api.alipan.com"
-        ).replace("/v1/users/onboard_list", "/v1/other")
+        self.romeo_unique = (
+            r'response if ${url} ~= /^https?:\\/\\/api\\.alipan\\.com\\/v1\\/other/'
+            r' then script-path=https://raw.githubusercontent.com/ifflagged/Romeo/main/rucu6_adrive.js'
+        )
 
     def test_removes_only_the_duplicate_romeo_onboard_handler(self):
         from apply_local_overrides import remove_redundant_alipan_onboard_response_script
