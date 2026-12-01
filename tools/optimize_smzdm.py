@@ -482,8 +482,12 @@ def add_cached_route_dispatch(source: str) -> str:
         raise ValueError("SMZDM cached route-dispatch parse boundary drift")
     source = source[:marker_index] + ROUTE_DISPATCH_BLOCK + source[parse_index:]
 
+    homepage_old = 'if (url.includes("/home") && url.includes("homepage-api")) {'
+    if source.count(homepage_old) != 2:
+        raise ValueError("SMZDM homepage route inventory drift: expected standalone + dispatch checks")
+    source = source.replace(homepage_old, "if (isHomepageApi) {", 1)
+
     replacements = (
-        ('\\nif (url.includes("/home") && url.includes("homepage-api")) {', "\\nif (isHomepageApi) {", 1),
         ('} else if (url.includes("/home") && url.includes("homepage-api")) {', '} else if (route === "homepageApi") {', 1),
         ('if (url.includes("/vip")) {', 'if (route === "vip") {', 1),
         ('} else if (url.includes("/util/update")) {', '} else if (route === "utilUpdate") {', 1),
