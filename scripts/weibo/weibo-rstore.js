@@ -862,6 +862,7 @@ if (url.includes("/interface/sdk/sdkad.php")) {
   } else if (url.includes("/2/search/")) {
     // 搜索页信息流
     if (url.includes("container_timeline")) {
+      // loon-change: Weibo search timeline item category single-read cache v1
       // loon-change: Weibo search timeline nested reference cache v1
       const searchItems = obj?.items;
       const searchItemsLength = searchItems?.length || 0;
@@ -871,14 +872,15 @@ if (url.includes("/interface/sdk/sdkad.php")) {
         const __loonLength12 = searchItemsLength;
         for (let __loonRead12 = 0; __loonRead12 < __loonLength12; __loonRead12++) {
           let item = __loonSource12[__loonRead12];
-          if (item?.category === "feed") {
+          const itemCategory = item?.category;
+          if (itemCategory === "feed") {
             const itemData = item?.data;
             if (!isAd(itemData)) {
               // 信息流推广
               removeFeedAd(itemData);
               __loonSource12[__loonWrite12++] = item;
             }
-          } else if (item?.category === "card") {
+          } else if (itemCategory === "card") {
             // 19热议等tab 118横版广告图片 206,249横版视频广告 208实况热聊 217错过了热词 236微博趋势 261奥运滚动横幅
             const cardData = item?.data;
             const cardType = cardData?.card_type;
@@ -893,10 +895,10 @@ if (url.includes("/interface/sdk/sdkad.php")) {
             } else {
               __loonSource12[__loonWrite12++] = item;
             }
-          } else if (item?.category === "cell") {
+          } else if (itemCategory === "cell") {
             // 保留信息流分割线
             __loonSource12[__loonWrite12++] = item;
-          } else if (item?.category === "group") {
+          } else if (itemCategory === "group") {
             const groupItems = item?.items;
             const groupItemsLength = groupItems?.length || 0;
             if (groupItemsLength > 0) {
