@@ -862,7 +862,7 @@ def optimize_callback_free_compaction(source):
         required = (
             COMPACTION_MARKER,
             "function compactXhsInPlace(items, mode, seen)",
-            'compactXhsInPlace(item.hash_tag, "removeVoteTags");',
+
             'compactXhsInPlace(obj.data.items, "keepFriendPosts");',
             'compactXhsInPlace(obj.data.items, "removeRecommendUsers");',
             'compactXhsInPlace(obj.data, "removeHomefeedAds");',
@@ -870,7 +870,10 @@ def optimize_callback_free_compaction(source):
             'compactXhsInPlace(existing, "dedupeLivePhotos", seen);',
             'return compactXhsInPlace(livePhotos, "dedupeLivePhotos", seen);',
         )
-        if source.count(COMPACTION_MARKER) != 1 or any(token not in source for token in required):
+        if (source.count(COMPACTION_MARKER) != 1
+                or any(token not in source for token in required)
+                or not ('compactXhsInPlace(item.hash_tag, "removeVoteTags");' in source
+                        or 'compactXhsInPlace(hashTag, "removeVoteTags");' in source)):
             raise ValueError("Xiaohongshu callback-free compaction marker/structure drift")
         if "compactInPlace(" in source or "keep(item, read)" in source:
             raise ValueError("Xiaohongshu predicate-callback compaction remains")
@@ -1098,7 +1101,7 @@ def optimize_cached_route_dispatch(source):
 
 IMAGEFEED_NOTE_LIST_CACHE_MARKER = "// loon-change: Xiaohongshu imagefeed note-list single-read indexed traversal v1"
 IMAGEFEED_NOTE_LIST_CACHE_OLD = "  if (obj?.data?.length > 0) {\n    if (obj.data[0]?.note_list?.length > 0) {\n      for (let item of obj.data[0].note_list) {\n        if (item?.media_save_config) {\n          // 水印开关\n          item.media_save_config.disable_save = false;\n          item.media_save_config.disable_watermark = true;\n          item.media_save_config.disable_weibo_cover = true;\n        }\n        if (item?.share_info?.function_entries?.length > 0) {\n          // 下载限制\n          const addItem = {type: \"video_download\"};\n          let func = item.share_info.function_entries[0];\n          if (func?.type !== \"video_download\") {\n            // 向数组开头添加对象\n            item.share_info.function_entries.unshift(addItem);\n          }\n        }\n        // 处理帖子引用的标签\n        if (item.hash_tag) {\n          compactXhsInPlace(item.hash_tag, \"removeVoteTags\");\n        }\n      }\n\n      const images_list = obj.data[0].note_list[0].images_list;\n      // Collect live-photo save fields during the image-enhancement traversal.\n      const livePhotoCache = [];\n      imageEnhance(images_list, livePhotoCache);\n      $.setdata(JSON.stringify(livePhotoCache), \"redBookLivePhoto\");\n    }\n  }"
-IMAGEFEED_NOTE_LIST_CACHE_NEW = "  // loon-change: Xiaohongshu imagefeed note-list single-read indexed traversal v1\n  const imageFeedData = obj?.data;\n  const imageFeedDataLength = imageFeedData?.length || 0;\n  if (imageFeedDataLength > 0) {\n    const firstFeedItem = imageFeedData[0];\n    const noteList = firstFeedItem?.note_list;\n    const noteListLength = noteList?.length || 0;\n    if (noteListLength > 0) {\n      for (let noteIndex = 0; noteIndex < noteListLength; noteIndex++) {\n        const item = noteList[noteIndex];\n        const mediaSaveConfig = item?.media_save_config;\n        if (mediaSaveConfig) {\n          // 水印开关\n          mediaSaveConfig.disable_save = false;\n          mediaSaveConfig.disable_watermark = true;\n          mediaSaveConfig.disable_weibo_cover = true;\n        }\n        const shareInfo = item?.share_info;\n        const functionEntries = shareInfo?.function_entries;\n        const functionEntriesLength = functionEntries?.length || 0;\n        if (functionEntriesLength > 0) {\n          // 下载限制\n          const addItem = {type: \"video_download\"};\n          const func = functionEntries[0];\n          if (func?.type !== \"video_download\") {\n            // 向数组开头添加对象\n            functionEntries.unshift(addItem);\n          }\n        }\n        // 处理帖子引用的标签\n        const hashTag = item?.hash_tag;\n        if (hashTag) {\n          compactXhsInPlace(hashTag, \"removeVoteTags\");\n        }\n      }\n\n      const imagesList = firstFeedItem.images_list;\n      // Collect live-photo save fields during the image-enhancement traversal.\n      const livePhotoCache = [];\n      imageEnhance(imagesList, livePhotoCache);\n      $.setdata(JSON.stringify(livePhotoCache), \"redBookLivePhoto\");\n    }\n  }"
+IMAGEFEED_NOTE_LIST_CACHE_NEW = "  // loon-change: Xiaohongshu imagefeed note-list single-read indexed traversal v1\n  const imageFeedData = obj?.data;\n  const imageFeedDataLength = imageFeedData?.length || 0;\n  if (imageFeedDataLength > 0) {\n    const firstFeedItem = imageFeedData[0];\n    const noteList = firstFeedItem?.note_list;\n    const noteListLength = noteList?.length || 0;\n    if (noteListLength > 0) {\n      for (let noteIndex = 0; noteIndex < noteListLength; noteIndex++) {\n        const item = noteList[noteIndex];\n        const mediaSaveConfig = item?.media_save_config;\n        if (mediaSaveConfig) {\n          // 水印开关\n          mediaSaveConfig.disable_save = false;\n          mediaSaveConfig.disable_watermark = true;\n          mediaSaveConfig.disable_weibo_cover = true;\n        }\n        const shareInfo = item?.share_info;\n        const functionEntries = shareInfo?.function_entries;\n        const functionEntriesLength = functionEntries?.length || 0;\n        if (functionEntriesLength > 0) {\n          // 下载限制\n          const addItem = {type: \"video_download\"};\n          const func = functionEntries[0];\n          if (func?.type !== \"video_download\") {\n            // 向数组开头添加对象\n            functionEntries.unshift(addItem);\n          }\n        }\n        // 处理帖子引用的标签\n        const hashTag = item?.hash_tag;\n        if (hashTag) {\n          compactXhsInPlace(hashTag, \"removeVoteTags\");\n        }\n      }\n\n      const firstNote = noteList[0];\n      const imagesList = firstNote.images_list;\n      // Collect live-photo save fields during the image-enhancement traversal.\n      const livePhotoCache = [];\n      imageEnhance(imagesList, livePhotoCache);\n      $.setdata(JSON.stringify(livePhotoCache), \"redBookLivePhoto\");\n    }\n  }"
 
 def optimize_imagefeed_note_list_cache(source):
     if IMAGEFEED_NOTE_LIST_CACHE_MARKER in source:
@@ -1171,7 +1174,8 @@ def optimize_source(source, commit="unknown"):
                              COMMENT_BRANCH, "comment branch")
         elif '} else if (isNoteCommentRoute) {' not in source:
             raise ValueError("R-Store comment dispatch route anchor missing; refusing upgrade")
-        source = apply_live_photo_cache_optimization(source)
+        if IMAGEFEED_NOTE_LIST_CACHE_MARKER not in source:
+            source = apply_live_photo_cache_optimization(source)
         source = optimize_imagefeed_note_list_cache(source)
         source = optimize_imagefeed_single_traversal(source)
         source = optimize_callback_free_compaction(source)
