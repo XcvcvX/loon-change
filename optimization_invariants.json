@@ -226,7 +226,16 @@
         "const functionEntriesLength = functionEntries?.length || 0;",
         "const hashTag = item?.hash_tag;",
         "compactXhsInPlace(hashTag, \"removeVoteTags\");",
-        "imageEnhance(imagesList, livePhotoCache);"
+        "imageEnhance(imagesList, livePhotoCache);",
+        "// loon-change: Xiaohongshu live-photo save cache single-pass index v1",
+        "const livePhotoLength = livePhoto?.length || 0;",
+        "const byFileId = new Map();",
+        "const fileId = item?.file_id;",
+        "const videoId = item.video_id;",
+        "const itemUrl = item.url;",
+        "if (!byFileId.has(fileId)) byFileId.set(fileId, cacheItem);",
+        "replaceUrlContent(obj.data.datas, byFileId);",
+        "function replaceUrlContent(collectionA, byFileId) {"
       ],
       "forbidden": [
         "JSON.stringify(images_list), \"redBookLivePhoto\"",
