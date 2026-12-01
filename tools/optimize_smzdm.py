@@ -362,22 +362,164 @@ def add_preparse_route_guard(source: str) -> str:
         if parse_index < 0:
             raise ValueError("SMZDM pre-parse route guard order drift")
         gate = source[marker_index:parse_index]
+        if "SMZDM single-pass cached route dispatch v1" in gate:
+            if 'if (route === "" && !isHomepageApi)' not in gate:
+                raise ValueError("SMZDM pre-parse route guard route inventory drift")
+            return source
         for token in ('url.includes("/vip")', 'url.includes("/util/update")', 'url.includes("/util/loading")', 'url.includes("/home/list")', 'url.includes("homepage-api")', 'url.includes("/publish/get_bubble")', 'url.includes("/app/home")', 'url.includes("/detail_modul/user_related_modul")', 'url.includes("/ranking_list/articles")', 'url.includes("/sou/list_v")', 'url.includes("/sou/filter/tags/hot_tags")', "if (!isSupportedRoute)"):
             if token not in gate:
                 raise ValueError("SMZDM pre-parse route guard route inventory drift")
         return source
-    anchor = "let body = $response.body;\nlet obj = JSON.parse(body);"
-    if source.count(anchor) != 1:
+    body_anchor = "let body = $response.body;"
+    parse_anchor = "let obj = JSON.parse(body);"
+    if source.count(body_anchor) != 1 or source.count(parse_anchor) != 1:
         raise ValueError("SMZDM pre-parse route guard parse anchor drift")
-    block = "// loon-change: SMZDM pre-parse supported-route gate v1\nconst isSupportedRoute =\n    url.includes(\"/vip\") ||\n    url.includes(\"/util/update\") ||\n    url.includes(\"/util/loading\") ||\n    url.includes(\"/home/list\") ||\n    (url.includes(\"/home\") && url.includes(\"homepage-api\")) ||\n    url.includes(\"/publish/get_bubble\") ||\n    url.includes(\"/app/home\") ||\n    url.includes(\"/detail_modul/user_related_modul\") ||\n    url.includes(\"/ranking_list/articles\") ||\n    url.includes(\"/sou/list_v\") ||\n    url.includes(\"/sou/filter/tags/hot_tags\");\nif (!isSupportedRoute) {\n    $done({});\n} else {\n"
-    source = source.replace(anchor, "let body = $response.body;\n" + block + "let obj = JSON.parse(body);", 1)
+    block = """// loon-change: SMZDM pre-parse supported-route gate v1
+const isSupportedRoute =
+    url.includes("/vip") ||
+    url.includes("/util/update") ||
+    url.includes("/util/loading") ||
+    url.includes("/home/list") ||
+    (url.includes("/home") && url.includes("homepage-api")) ||
+    url.includes("/publish/get_bubble") ||
+    url.includes("/app/home") ||
+    url.includes("/detail_modul/user_related_modul") ||
+    url.includes("/ranking_list/articles") ||
+    url.includes("/sou/list_v") ||
+    url.includes("/sou/filter/tags/hot_tags");
+if (!isSupportedRoute) {
+    $done({});
+} else {
+"""
+    source = source.replace(parse_anchor, block + parse_anchor, 1)
     stripped = source.rstrip()
     if not stripped.endswith("}"):
         raise ValueError("SMZDM pre-parse route guard outer boundary drift")
     return add_preparse_route_guard(stripped + "\n}\n")
 
+
+
+ROUTE_DISPATCH_MARKER = "// loon-change: SMZDM single-pass cached route dispatch v1"
+ROUTE_DISPATCH_BLOCK = """// loon-change: SMZDM pre-parse supported-route gate v1
+// loon-change: SMZDM single-pass cached route dispatch v1
+const isHomepageApi = url.includes("/home") && url.includes("homepage-api");
+const route =
+    url.includes("/vip") ? "vip" :
+    url.includes("/util/update") ? "utilUpdate" :
+    url.includes("/util/loading") ? "utilLoading" :
+    url.includes("/home/list") ? "homeList" :
+    isHomepageApi ? "homepageApi" :
+    url.includes("/publish/get_bubble") ? "publishBubble" :
+    url.includes("/app/home") ? "appHome" :
+    url.includes("/detail_modul/user_related_modul") ? "detailRelated" :
+    (url.includes("/ranking_list/articles") || url.includes("/sou/list_v")) ? "ranking" :
+    url.includes("/sou/filter/tags/hot_tags") ? "hotTags" : "";
+if (route === "" && !isHomepageApi) {
+    $done({});
+} else {
+"""
+
+
+def add_cached_route_dispatch(source: str) -> str:
+    """Classify the SMZDM URL once and reuse the route for pre-parse gating and dispatch."""
+    required = (
+        ROUTE_DISPATCH_MARKER,
+        'const isHomepageApi = url.includes("/home") && url.includes("homepage-api");',
+        'url.includes("/vip") ? "vip" :',
+        'url.includes("/util/update") ? "utilUpdate" :',
+        'url.includes("/util/loading") ? "utilLoading" :',
+        'url.includes("/home/list") ? "homeList" :',
+        'isHomepageApi ? "homepageApi" :',
+        'url.includes("/publish/get_bubble") ? "publishBubble" :',
+        'url.includes("/app/home") ? "appHome" :',
+        'url.includes("/detail_modul/user_related_modul") ? "detailRelated" :',
+        '(url.includes("/ranking_list/articles") || url.includes("/sou/list_v")) ? "ranking" :',
+        'url.includes("/sou/filter/tags/hot_tags") ? "hotTags" : "";',
+        'if (route === "" && !isHomepageApi)',
+        "if (isHomepageApi) {",
+        'if (route === "vip") {',
+        '} else if (route === "utilUpdate") {',
+        '} else if (route === "utilLoading") {',
+        '} else if (route === "homeList") {',
+        '} else if (route === "homepageApi") {',
+        '} else if (route === "publishBubble") {',
+        '} else if (route === "appHome") {',
+        '} else if (route === "detailRelated") {',
+        '} else if (route === "ranking") {',
+        '} else if (route === "hotTags") {',
+    )
+    forbidden = (
+        "const isSupportedRoute =",
+        "if (!isSupportedRoute)",
+        'if (url.includes("/home") && url.includes("homepage-api")) {',
+        'if (url.includes("/vip")) {',
+        '} else if (url.includes("/util/update")) {',
+        '} else if (url.includes("/util/loading")) {',
+        '} else if (url.includes("/home/list")) {',
+        '} else if (url.includes("/publish/get_bubble")) {',
+        '} else if (url.includes("/app/home")) {',
+        '} else if (url.includes("/detail_modul/user_related_modul")) {',
+        '} else if (url.includes("/ranking_list/articles") || url.includes("/sou/list_v")) {',
+        '} else if (url.includes("/sou/filter/tags/hot_tags")) {',
+    )
+    if ROUTE_DISPATCH_MARKER in source:
+        if source.count(ROUTE_DISPATCH_MARKER) != 1:
+            raise ValueError("SMZDM cached route-dispatch marker count drift")
+        missing = [token for token in required if token not in source]
+        present_forbidden = [token for token in forbidden if token in source]
+        if missing or present_forbidden:
+            raise ValueError(
+                "SMZDM cached route-dispatch marker/structure drift: missing=%r forbidden=%r"
+                % (missing, present_forbidden)
+            )
+        return source
+
+    if source.count(ROUTE_GUARD_MARKER) != 1:
+        raise ValueError("SMZDM cached route-dispatch guard marker drift")
+    marker_index = source.index(ROUTE_GUARD_MARKER)
+    parse_index = source.find("let obj = JSON.parse(body);", marker_index)
+    if parse_index < 0:
+        raise ValueError("SMZDM cached route-dispatch parse boundary drift")
+    source = source[:marker_index] + ROUTE_DISPATCH_BLOCK + source[parse_index:]
+
+    homepage_old = 'if (url.includes("/home") && url.includes("homepage-api")) {'
+    if source.count(homepage_old) != 2:
+        raise ValueError("SMZDM homepage route inventory drift: expected standalone + dispatch checks")
+    source = source.replace(homepage_old, "if (isHomepageApi) {", 1)
+
+    replacements = (
+        ('} else if (url.includes("/home") && url.includes("homepage-api")) {', '} else if (route === "homepageApi") {', 1),
+        ('if (url.includes("/vip")) {', 'if (route === "vip") {', 1),
+        ('} else if (url.includes("/util/update")) {', '} else if (route === "utilUpdate") {', 1),
+        ('} else if (url.includes("/util/loading")) {', '} else if (route === "utilLoading") {', 1),
+        ('} else if (url.includes("/home/list")) {', '} else if (route === "homeList") {', 1),
+        ('} else if (url.includes("/publish/get_bubble")) {', '} else if (route === "publishBubble") {', 1),
+        ('} else if (url.includes("/app/home")) {', '} else if (route === "appHome") {', 1),
+        ('} else if (url.includes("/detail_modul/user_related_modul")) {', '} else if (route === "detailRelated") {', 1),
+        ('} else if (url.includes("/ranking_list/articles") || url.includes("/sou/list_v")) {', '} else if (route === "ranking") {', 1),
+        ('} else if (url.includes("/sou/filter/tags/hot_tags")) {', '} else if (route === "hotTags") {', 1),
+    )
+    for old, new, expected_count in replacements:
+        count = source.count(old)
+        if count != expected_count:
+            raise ValueError(
+                "SMZDM cached route-dispatch anchor drift: expected %d for %s, found %d"
+                % (expected_count, old, count)
+            )
+        source = source.replace(old, new, expected_count)
+
+    missing = [token for token in required if token not in source]
+    present_forbidden = [token for token in forbidden if token in source]
+    if missing or present_forbidden:
+        raise ValueError(
+            "SMZDM cached route-dispatch postcondition failed: missing=%r forbidden=%r"
+            % (missing, present_forbidden)
+        )
+    return source
+
+
 def optimize_source(source: str, commit: str = "unknown") -> str:
-    return add_preparse_route_guard(_BASE_OPTIMIZE_SOURCE(source, commit))
+    return add_cached_route_dispatch(add_preparse_route_guard(_BASE_OPTIMIZE_SOURCE(source, commit)))
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)

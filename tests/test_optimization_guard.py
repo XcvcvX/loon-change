@@ -55,6 +55,15 @@ class OptimizationGuardTests(unittest.TestCase):
                 "let hasKeys = false",
                 "for (const key in node)",
             ],
+            "scripts/smzdm/smzdm.js": [
+                "// loon-change: SMZDM single-pass cached route dispatch v1",
+                "const isHomepageApi = url.includes(\"/home\") && url.includes(\"homepage-api\");",
+                "const route =",
+                "if (route === \"\" && !isHomepageApi)",
+                "if (route === \"vip\")",
+                "} else if (route === \"utilUpdate\") {",
+                "} else if (route === \"homepageApi\") {",
+            ],
         }
         for path, tokens in expected.items():
             self.assertIn(path, artifacts)

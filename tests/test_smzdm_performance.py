@@ -10,6 +10,8 @@ from optimize_smzdm import (
     LOCAL,
     MARKER,
     SMZDM_MODE_MARKER,
+    ROUTE_DISPATCH_MARKER,
+    add_cached_route_dispatch,
     REMOTE,
     optimize_source,
     rewrite_plugin,
@@ -39,8 +41,22 @@ class SMZDMOptimizerTests(unittest.TestCase):
         self.assertIn("if (!$response.body) {", source)
         self.assertIn("// loon-change: SMZDM pre-parse supported-route gate v1", source)
         self.assertLess(source.index("// loon-change: SMZDM pre-parse supported-route gate v1"), source.index("let obj = JSON.parse(body);"))
-        self.assertIn("if (!isSupportedRoute)", source)
+        self.assertIn(ROUTE_DISPATCH_MARKER, source)
+        self.assertIn("const route =", source)
+        self.assertIn('if (route === "" && !isHomepageApi)', source)
         self.assertIn("if (modified) {", source)
+
+    def test_single_pass_route_dispatch_is_idempotent_and_fails_closed(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        self.assertIn(ROUTE_DISPATCH_MARKER, source)
+        self.assertEqual(add_cached_route_dispatch(source), source)
+        damaged = source.replace(
+            'const isHomepageApi = url.includes("/home") && url.includes("homepage-api");',
+            "const isHomepageApi = false;",
+            1,
+        )
+        with self.assertRaisesRegex(ValueError, "marker/structure drift"):
+            add_cached_route_dispatch(damaged)
 
     def test_specialized_modes_remove_per_item_callbacks_and_fuse_position_reindexing(self):
         source = SOURCE.read_text(encoding="utf-8")
@@ -103,12 +119,17 @@ const fs = require("fs");
 const vm = require("vm");
 const source = fs.readFileSync(process.argv[1], "utf8");
 const payload = JSON.parse(fs.readFileSync(0, "utf8"));
+let urlIncludesCalls = 0;
+const trackedUrl = {
+  includes(value) { urlIncludesCalls++; return payload.url.includes(value); },
+  toString() { return payload.url; }
+};
 const nativeParse = JSON.parse.bind(JSON);
 const nativeStringify = JSON.stringify.bind(JSON);
 let doneResult;
 let doneCount = 0;
 const context = {
-  $request: { url: payload.url },
+  $request: { url: trackedUrl },
   $response: { body: payload.body === null ? "" : nativeStringify(payload.body) },
   $done(value) { doneResult = value; doneCount++; },
   parseCount: 0,
@@ -132,7 +153,8 @@ process.stdout.write(nativeStringify({
   output,
   parseCount: context.parseCount,
   stringifyCount: context.stringifyCount,
-  doneCount
+  doneCount,
+  urlIncludesCalls
 }));
 """
         completed = subprocess.run(
@@ -170,8 +192,51 @@ process.stdout.write(nativeStringify({
         marker_index = source.index("// loon-change: SMZDM pre-parse supported-route gate v1")
         parse_index = source.index("let obj = JSON.parse(body);", marker_index)
         gate = source[marker_index:parse_index]
-        for token in ('url.includes("/vip")', 'url.includes("/util/update")', 'url.includes("/util/loading")', 'url.includes("/home/list")', 'url.includes("homepage-api")', 'url.includes("/publish/get_bubble")', 'url.includes("/app/home")', 'url.includes("/detail_modul/user_related_modul")', 'url.includes("/ranking_list/articles")', 'url.includes("/sou/list_v")', 'url.includes("/sou/filter/tags/hot_tags")'):
+        for token in (
+            'url.includes("/vip") ? "vip" :',
+            'url.includes("/util/update") ? "utilUpdate" :',
+            'url.includes("/util/loading") ? "utilLoading" :',
+            'url.includes("/home/list") ? "homeList" :',
+            'isHomepageApi ? "homepageApi" :',
+            'url.includes("/publish/get_bubble") ? "publishBubble" :',
+            'url.includes("/app/home") ? "appHome" :',
+            'url.includes("/detail_modul/user_related_modul") ? "detailRelated" :',
+            '(url.includes("/ranking_list/articles") || url.includes("/sou/list_v")) ? "ranking" :',
+            'url.includes("/sou/filter/tags/hot_tags") ? "hotTags" :',
+            'if (route === "" && !isHomepageApi)',
+        ):
             self.assertIn(token, gate)
+        self.assertNotIn("isSupportedRoute", gate)
+
+    def test_cached_route_dispatch_avoids_rechecking_routes_after_json_parse(self):
+        cases = [
+            ("https://api.smzdm.com/v1/util/loading", {"data": {"operation_float": {"id": 1}}}, 4, {}),
+            ("https://homepage-api.smzdm.com/v1/home", {"data": {"component": [{"zz_type": "circular_banner", "pos": 8}]}}, 6, {"data": {"component": [{"zz_type": "circular_banner", "pos": 1}]}}),
+            ("https://haojia-api.smzdm.com/vip/creator_user_center", {"data": {"big_banner": {"id": 1}, "profile": "ok"}}, 3, {"data": {}}),
+        ]
+        for url, body, expected_includes, expected_output in cases:
+            with self.subTest(url=url):
+                result = self.run_script(url, body)
+                self.assertEqual(result["parseCount"], 1)
+                self.assertEqual(result["urlIncludesCalls"], expected_includes)
+                self.assertEqual(result["doneCount"], 1)
+                self.assertEqual(result["stringifyCount"], 1)
+                self.assertEqual(result["output"], expected_output)
+
+    def test_homepage_api_and_home_list_overlap_preserves_both_cleanup_paths(self):
+        body = {"data": {
+            "banner_v2": [{"id": "banner"}],
+            "nested": [{"cell_type": "23008", "id": "ad"}],
+        }}
+        result = self.run_script(
+            "https://homepage-api.smzdm.com/home/list?source=homepage-api",
+            body,
+        )
+        self.assertEqual(result["urlIncludesCalls"], 6)
+        self.assertEqual(result["output"], {"data": {"nested": []}})
+        self.assertEqual(result["parseCount"], 1)
+        self.assertEqual(result["stringifyCount"], 1)
+
     def test_homepage_compacts_nested_and_target_arrays_in_place(self):
         body = {
             "data": {

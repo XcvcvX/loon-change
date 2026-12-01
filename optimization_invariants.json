@@ -592,9 +592,15 @@
         "function deleteIfPresent(target, key)",
         "if (modified) {",
         "// loon-change: SMZDM pre-parse supported-route gate v1",
-        "const isSupportedRoute =",
-        "if (!isSupportedRoute)",
-        "url.includes(\"/sou/filter/tags/hot_tags\")"
+        "url.includes(\"/sou/filter/tags/hot_tags\")",
+        "// loon-change: SMZDM single-pass cached route dispatch v1",
+        "const isHomepageApi = url.includes(\"/home\") && url.includes(\"homepage-api\");",
+        "const route =",
+        "if (route === \"\" && !isHomepageApi)",
+        "if (route === \"vip\")",
+        "} else if (route === \"utilUpdate\") {",
+        "} else if (route === \"homepageApi\") {",
+        "} else if (route === \"hotTags\") {"
       ],
       "forbidden": [
         "function compactInPlace(items, keep)",
@@ -603,7 +609,17 @@
         "[\"ad_campaign_id_\", \"ad_campaign_name\", \"abs_position\"]?.includes",
         ".filter(",
         ".map(",
-        "/ajax_app/ajax_get_footer_list"
+        "/ajax_app/ajax_get_footer_list",
+        "if (url.includes(\"/home\") && url.includes(\"homepage-api\")) {",
+        "if (url.includes(\"/vip\")) {",
+        "} else if (url.includes(\"/util/update\")) {",
+        "} else if (url.includes(\"/util/loading\")) {",
+        "} else if (url.includes(\"/home/list\")) {",
+        "} else if (url.includes(\"/publish/get_bubble\")) {",
+        "} else if (url.includes(\"/app/home\")) {",
+        "} else if (url.includes(\"/detail_modul/user_related_modul\")) {",
+        "} else if (url.includes(\"/ranking_list/articles\") || url.includes(\"/sou/list_v\")) {",
+        "} else if (url.includes(\"/sou/filter/tags/hot_tags\")) {"
       ]
     },
     {
