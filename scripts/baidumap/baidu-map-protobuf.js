@@ -248,10 +248,11 @@ const binaryBody = responseBytes instanceof Uint8Array
 
 const beginOffset = 4;
 // loon-change: Baidu protobuf lazy schema preflight v1
+let baiduMapRoot;
 if (!hasBaiduTargetAds(binaryBody, 0, binaryBody.byteLength)) {
   $done({});
 } else {
-  const baiduMapRoot = protobuf.Root.fromJSON(baiduMapJson);
+  baiduMapRoot = protobuf.Root.fromJSON(baiduMapJson);
 const prefixLength = new DataView(binaryBody.buffer, binaryBody.byteOffset, beginOffset).getInt32(0);
 
 // 解析RepHead
