@@ -367,7 +367,9 @@
         "if (itemCategory === \"feed\")",
         "else if (itemCategory === \"card\")",
         "else if (itemCategory === \"group\")",
-        "// loon-change: Weibo topic-feed item category/data/card-type single-read cache v1"
+        "// loon-change: Weibo topic-feed item category/data/card-type single-read cache v1",
+        "// loon-change: Weibo search timeline item category single-read cache v1",
+        "else if (itemCategory === \"cell\")"
       ],
       "forbidden": [
         "[120, 145, 192]?.includes(cardType)",
