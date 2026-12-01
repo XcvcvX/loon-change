@@ -2312,6 +2312,59 @@ class WeiboPreParseRouteGuardTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "route inventory drift"):
             optimize_preparse_route_guard(upstream_drift)
 
+    def test_sdkad_lazy_serialization_optimizer_is_idempotent_and_fails_closed(self):
+        from optimize_weibo_rstore import SDKAD_LAZY_MARKER, optimize_sdkad_lazy_serialization
+        source = SCRIPT.read_text(encoding="utf-8")
+        self.assertIn(SDKAD_LAZY_MARKER, source)
+        self.assertEqual(optimize_sdkad_lazy_serialization(source), source)
+        damaged = source.replace('$done(sdkAdModified ? {body: JSON.stringify(obj) + "OK"} : {});', '$done({body: JSON.stringify(obj) + "OK"});', 1)
+        with self.assertRaisesRegex(ValueError, "marker/structure drift"):
+            optimize_sdkad_lazy_serialization(damaged)
+
+    @unittest.skipUnless(NODE, "Node.js is required for Weibo SDK-ad lazy-serialization tests")
+    def test_normalized_sdkad_response_skips_stringify_and_dirty_response_serializes_once(self):
+        runner = r"""
+const fs=require("fs"),vm=require("vm"),source=fs.readFileSync(process.argv[1],"utf8");
+const payload=JSON.parse(fs.readFileSync(0,"utf8"));
+const nativeParse=JSON.parse.bind(JSON),nativeStringify=JSON.stringify.bind(JSON);
+let parseCount=0,stringifyCount=0,doneResult;
+const trackedJSON={
+  parse(value){parseCount++;return nativeParse(value);},
+  stringify(value){stringifyCount++;return nativeStringify(value);}
+};
+const context={
+  JSON:trackedJSON,$request:{url:"https://api.weibo.cn/interface/sdk/sdkad.php"},
+  $response:{body:nativeStringify(payload.body)+"OK"},
+  $done(value){doneResult=value;},console:{log(){},warn(){},error(){}}
+};
+vm.runInNewContext(source,context,{timeout:5000});
+const output=doneResult&&typeof doneResult.body==="string"?doneResult.body:null;
+process.stdout.write(nativeStringify({parseCount,stringifyCount,doneResult,output:output===null?null:output.slice(-2)==="OK"?nativeParse(output.slice(0,-2)):null}));
+"""
+        normalized = {
+            "needlocation": False, "show_push_splash_ad": False,
+            "background_delay_display_time": 31536000, "lastAdShow_delay_display_time": 31536000,
+            "realtime_ad_video_stall_time": 0, "realtime_ad_timeout_duration": 0,
+            "ads": [{"displaytime": 0, "displayintervel": 31536000, "allowdaydisplaynum": 0,
+                     "begintime": "2040-01-01 00:00:00", "endtime": "2040-01-01 23:59:59"}]
+        }
+        def run(body):
+            completed = subprocess.run(
+                [NODE, "-e", runner, str(SCRIPT)],
+                input=json.dumps({"body": body}), capture_output=True, text=True, check=False, timeout=10
+            )
+            self.assertEqual(completed.returncode, 0, completed.stderr)
+            return json.loads(completed.stdout)
+        clean = run(normalized)
+        self.assertEqual(clean["parseCount"], 1)
+        self.assertEqual(clean["stringifyCount"], 0)
+        self.assertEqual(clean["doneResult"], {})
+        dirty = run({"needlocation": True, "ads": [{"displaytime": 5}]})
+        self.assertEqual(dirty["parseCount"], 1)
+        self.assertEqual(dirty["stringifyCount"], 1)
+        self.assertFalse(dirty["output"]["needlocation"])
+        self.assertEqual(dirty["output"]["ads"][0]["displaytime"], 0)
+
     @unittest.skipUnless(NODE, "Node.js is required for Weibo pre-parse route-guard tests")
     def test_unmatched_routes_skip_json_parse_and_stringify(self):
         runner = r"""
