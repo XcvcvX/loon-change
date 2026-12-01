@@ -17,8 +17,8 @@ const vm = require("vm");
 const source = fs.readFileSync(process.argv[1], "utf8");
 const input = JSON.parse(fs.readFileSync(0, "utf8"));
 let doneResult, parseCalls = 0, stringifyCalls = 0, segmentLengthReads = 0, urlIncludesCalls = 0;
-let areaPropertyReads = 0;
-let trackSegmentLength = false, trackAreaProperty = false;
+let areaPropertyReads = 0, aiSkillOwnKeysCalls = 0, aiSkillDescriptorReads = 0, aiSkillDeleteCalls = 0;
+let trackSegmentLength = false, trackAreaProperty = false, trackAiSkillTraversal = false;
 const nativeJSON = JSON;
 const trackedJSON = {
   parse(value) {
@@ -48,12 +48,31 @@ const trackedJSON = {
       }
       trackAreaProperty = true;
     }
+    if (input.trackAiSkillTraversal && parsed?.skills && typeof parsed.skills === "object" && !Array.isArray(parsed.skills)) {
+      const skills = parsed.skills;
+      parsed.skills = new Proxy(skills, {
+        ownKeys(target) {
+          if (trackAiSkillTraversal) aiSkillOwnKeysCalls++;
+          return Reflect.ownKeys(target);
+        },
+        getOwnPropertyDescriptor(target, key) {
+          if (trackAiSkillTraversal) aiSkillDescriptorReads++;
+          return Reflect.getOwnPropertyDescriptor(target, key);
+        },
+        deleteProperty(target, key) {
+          if (trackAiSkillTraversal) aiSkillDeleteCalls++;
+          return Reflect.deleteProperty(target, key);
+        }
+      });
+      trackAiSkillTraversal = true;
+    }
     return parsed;
   },
   stringify(value) {
     stringifyCalls++;
     trackSegmentLength = false;
     trackAreaProperty = false;
+    trackAiSkillTraversal = false;
     return nativeJSON.stringify(value);
   }
 };
@@ -71,14 +90,19 @@ const context = {
 };
 vm.runInNewContext(source, context, { timeout: 5000 });
 process.stdout.write(nativeJSON.stringify({
-  done: doneResult || null, parseCalls, stringifyCalls, segmentLengthReads, areaPropertyReads, urlIncludesCalls
+  done: doneResult || null, parseCalls, stringifyCalls, segmentLengthReads, areaPropertyReads, urlIncludesCalls,
+  aiSkillOwnKeysCalls, aiSkillDescriptorReads, aiSkillDeleteCalls
 }));
 """
 
-    def run_script(self, path, body):
+    def run_script(self, path, body, track_ai_skill_traversal=False):
         completed = subprocess.run(
             [NODE, "-e", self.runner, str(SCRIPT)],
-            input=json.dumps({"url": "https://api.meituan.com" + path, "body": body}),
+            input=json.dumps({
+                "url": "https://api.meituan.com" + path,
+                "body": body,
+                "trackAiSkillTraversal": track_ai_skill_traversal
+            }),
             capture_output=True, text=True, check=True, timeout=10,
         )
         return json.loads(completed.stdout)
@@ -179,6 +203,20 @@ process.stdout.write(nativeJSON.stringify({
         output = json.loads(result["done"]["body"])
         self.assertEqual(json.loads(output["data"]), {"skills":{},"other":True})
 
+    def test_ai_skill_reset_stops_after_first_own_key_without_per_key_deletes(self):
+        skills = {f"skill_{index}": {"payload": index} for index in range(512)}
+        body = {"data": json.dumps({"skills": skills, "other": {"keep": True}})}
+        result = self.run_script(
+            "/assistant/getAppClientHornConfig", body, track_ai_skill_traversal=True
+        )
+        nested = json.loads(result["done"]["body"] and json.loads(result["done"]["body"])["data"])
+        self.assertEqual(nested, {"skills": {}, "other": {"keep": True}})
+        self.assertEqual(result["parseCalls"], 2)
+        self.assertEqual(result["stringifyCalls"], 1)
+        self.assertEqual(result["aiSkillOwnKeysCalls"], 1)
+        self.assertLess(result["aiSkillDescriptorReads"], len(skills))
+        self.assertEqual(result["aiSkillDeleteCalls"], 0)
+
 
 
     def test_unmatched_routes_skip_response_json_parsing_and_serialization(self):
@@ -223,6 +261,11 @@ class MeituanSourceInvariantTests(unittest.TestCase):
         self.assertNotIn(".map(", source)
         self.assertNotIn(".forEach(", source)
         self.assertNotIn("Object.keys(data.skills)", source)
+        self.assertIn("// loon-change: Meituan AI-skill single-hit reset v1", source)
+        self.assertIn("const skills = data.skills;", source)
+        self.assertIn("data.skills = {};", source)
+        self.assertNotIn("delete data.skills[key]", source)
+        self.assertNotIn("for (const key in data.skills)", source)
         self.assertNotIn("const kept = []", source)
         self.assertIn("tabs.length = write;", source)
         self.assertIn("hotwords.length = hotwordWrite;", source)
