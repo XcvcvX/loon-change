@@ -670,6 +670,20 @@ jobs:
           python3 tools/check_script_v2.py /tmp/loon-build/allAdRewrite.plugin
           python3 tools/finalize_provenance.py --before /tmp/loon-build/allAdRewrite.after-merge.plugin --after-spotify /tmp/loon-build/allAdRewrite.after-spotify.plugin --final /tmp/loon-build/allAdRewrite.plugin --provenance /tmp/loon-build/rule-provenance.json
 
+      - name: 在新构建产物上运行完整本地覆盖快照回归
+        run: |
+          set -euo pipefail
+          snapshot="tests/allAdRewrite.plugin"
+          backup="$(mktemp)"
+          cp "$snapshot" "$backup"
+          restore_snapshot() {
+            cp "$backup" "$snapshot"
+            rm -f "$backup"
+          }
+          trap restore_snapshot EXIT
+          cp /tmp/loon-build/allAdRewrite.plugin "$snapshot"
+          python3 -m unittest -v tests.test_apply_local_overrides
+
       - name: 校验临时产物并同步 README 统计
         run: python3 tools/validate_plugin.py /tmp/loon-build/allAdRewrite.plugin --update-readme README.md
 
