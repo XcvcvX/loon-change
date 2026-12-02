@@ -2166,8 +2166,12 @@ class WeiboPreloadLazySerializationTests(unittest.TestCase):
         self.assertIn(WEIBO_SPLASH_PRELOAD_LAZY_MARKER, source)
         self.assertEqual(optimize_preload_lazy_serialization(source), source)
         self.assertEqual(optimize_source(source), source)
-        damaged = source.replace("    modified = false;", "    modified = true;", 1)
-        with self.assertRaisesRegex(ValueError, "lazy-serialization reset drift"):
+        damaged = source.replace(
+            WEIBO_SPLASH_PRELOAD_LAZY_MARKER + "\n    modified = false;",
+            WEIBO_SPLASH_PRELOAD_LAZY_MARKER + "\n    modified = true;",
+            1,
+        )
+        with self.assertRaisesRegex(ValueError, "app-icon lazy-serialization reset drift"):
             optimize_preload_lazy_serialization(damaged)
 
     @unittest.skipUnless(NODE, "Node.js is required for Weibo preload lazy-serialization tests")
