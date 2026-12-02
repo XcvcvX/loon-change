@@ -215,7 +215,7 @@ def optimize_story_feed_single_length(source: str) -> str:
         "if (obj?.data?.items?.length > 0) {",
         "const originalItemLength = items.length;",
         "itemLength = items.length",
-        "items.length = itemWrite;\\n    if (itemWrite !== originalItemLength) modified = true;",
+        "items.length = itemWrite;\n    if (itemWrite !== originalItemLength) modified = true;",
     )
     if STORY_FEED_LENGTH_MARKER in block:
         if block.count(STORY_FEED_LENGTH_MARKER) != 1 or any(token not in block for token in required) or any(token in block for token in forbidden):
@@ -236,8 +236,8 @@ def optimize_story_feed_single_length(source: str) -> str:
         "for (let itemRead = 0; itemRead < originalItemLength; itemRead++) {",
         "story-feed loop length reuse")
     block = replace_once(block,
-        "    items.length = itemWrite;\\n    if (itemWrite !== originalItemLength) modified = true;",
-        "    if (itemWrite !== originalItemLength) {\\n      items.length = itemWrite;\\n      modified = true;\\n    }",
+        "    items.length = itemWrite;\n    if (itemWrite !== originalItemLength) modified = true;",
+        "    if (itemWrite !== originalItemLength) {\n      items.length = itemWrite;\n      modified = true;\n    }",
         "story-feed no-op length-write guard")
     if any(token not in block for token in required) or any(token in block for token in forbidden):
         raise ValueError("Bilibili story-feed length-cache postcondition failed")
