@@ -596,8 +596,12 @@ process.stdout.write(NativeJSON.stringify({
             "  // loon-change: Bilibili story-feed array length single-read v1\n"
             "  const items = obj?.data?.items;\n"
             "  const originalItemLength = items?.length || 0;\n"
-            "  if (originalItemLength > 0) {",
+            "  if (originalItemLength > 0) {\n"
+            "    // vertical_live 直播内容\n"
+            "    // vertical_pgc 大会员专享",
             "  if (obj?.data?.items?.length > 0) {\n"
+            "    // vertical_live 直播内容\n"
+            "    // vertical_pgc 大会员专享\n"
             "    const items = obj.data.items;\n"
             "    const originalItemLength = items.length;",
             1,
