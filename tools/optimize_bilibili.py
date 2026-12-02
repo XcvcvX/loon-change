@@ -318,8 +318,7 @@ def optimize_pgc_module_cache(source: str) -> str:
         }
       }
     }
-  }
-}'''
+  }'''
     new_block = '''} else if (url.includes("/pgc/page/")) {
   // 观影页
   // loon-change: Bilibili PGC module reference and length cache v1
@@ -357,8 +356,7 @@ def optimize_pgc_module_cache(source: str) -> str:
         }
       }
     }
-  }
-}'''
+  }'''
     if block.count(old_block) != 1:
         raise ValueError("Bilibili PGC legacy module-walker anchor drift")
     source = source[:left] + block.replace(old_block, new_block, 1) + source[right:]
