@@ -6,7 +6,7 @@ import subprocess
 import unittest
 from pathlib import Path
 
-from optimize_xianyu import MARKER, optimize_source, validate_optimized_source
+from optimize_xianyu import MARKER, COMPACTION_CHANGE_MARKER, optimize_source, validate_optimized_source, optimize_compaction_change_signal
 
 ROOT = Path(__file__).resolve().parent
 SOURCE = ROOT / "scripts" / "xianyu" / "goofish.js"
@@ -44,6 +44,23 @@ class GoofishAllocationOptimizerTests(unittest.TestCase):
         )
         with self.assertRaisesRegex(ValueError, "optimized source drift"):
             optimize_source(source)
+
+
+    def test_compaction_change_signal_is_idempotent_and_fails_closed(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        self.assertEqual(source.count(COMPACTION_CHANGE_MARKER), 1)
+        self.assertEqual(optimize_compaction_change_signal(source), source)
+        self.assertEqual(optimize_source(source), source)
+        self.assertIn("if (write !== length) {", source)
+        self.assertIn("if (compactInPlace(items, keep)) modified = true;", source)
+        self.assertNotIn("const originalLength = items.length;", source)
+        self.assertNotIn("if (items.length !== originalLength) modified = true;", source)
+        self.assertEqual(source.count("compactInPlace("), 2)
+
+        damaged = source.replace("if (write !== length) {", "if (write === length) {", 1)
+        with self.assertRaisesRegex(ValueError, "compaction change-signal optimized structure drift"):
+            optimize_compaction_change_signal(damaged)
+
 
 
 @unittest.skipUnless(NODE, "Node.js is required for Goofish runtime tests")
@@ -185,6 +202,90 @@ process.stdout.write(nativeJSON.stringify({
             ]}},
         )
         self.assertEqual([x["data"]["id"] for x in search["body"]["data"]["resultList"]], ["keep"])
+
+
+    def test_compaction_skips_all_noop_array_writes_and_reports_real_changes(self):
+        runner = r"""
+const fs = require("fs"), vm = require("vm");
+const source = fs.readFileSync(process.argv[1], "utf8");
+const nativeJSON = JSON;
+function run(url, body) {
+  let doneResult, parseCalls = 0, stringifyCalls = 0, tracking = false;
+  const writes = { index: 0, length: 0 };
+  const trackedJSON = {
+    parse(raw) {
+      parseCalls++;
+      const parsed = nativeJSON.parse(raw);
+      const sections = parsed.data.sections;
+      parsed.data.sections = new Proxy(sections, {
+        set(target, key, value, receiver) {
+          if (tracking) {
+            if (key === "length") writes.length++;
+            else if (/^(0|[1-9][0-9]*)$/.test(String(key))) writes.index++;
+          }
+          return Reflect.set(target, key, value, receiver);
+        }
+      });
+      tracking = true;
+      return parsed;
+    },
+    stringify(value) {
+      tracking = false;
+      stringifyCalls++;
+      return nativeJSON.stringify(value);
+    }
+  };
+  const context = {
+    JSON: trackedJSON,
+    $request: { url },
+    $response: { body: nativeJSON.stringify(body) },
+    $done(value) { doneResult = value; },
+    console: { log() {} }
+  };
+  vm.runInNewContext(source, context, { timeout: 5000 });
+  return {
+    done: doneResult,
+    body: doneResult && typeof doneResult.body === "string"
+      ? nativeJSON.parse(doneResult.body) : null,
+    parseCalls, stringifyCalls, writes
+  };
+}
+const clean = run(
+  "https://acs.m.goofish.com/gw/mtop.taobao.idle.local.home/1.0/",
+  {data:{sections:[
+    {template:{name:"organic"},data:{bizType:"FEED",cardTypeValue:"Item",id:"keep-1"}},
+    {template:{name:"organic"},data:{bizType:"FEED",cardTypeValue:"Item",id:"keep-2"}}
+  ]}}
+);
+const filtered = run(
+  "https://acs.m.goofish.com/gw/mtop.taobao.idlehome.home.nextfresh/1.0/",
+  {data:{homeTopList:[],sections:[
+    {template:{name:"organic"},data:{bizType:"AD",cardTypeValue:"Item",id:"drop"}},
+    {template:{name:"organic"},data:{bizType:"FEED",cardTypeValue:"Item",id:"keep"}}
+  ]}}
+);
+process.stdout.write(nativeJSON.stringify({clean,filtered}));
+"""
+        completed = subprocess.run(
+            [NODE, "-e", runner, str(SOURCE)],
+            capture_output=True, text=True, check=False, timeout=10,
+        )
+        self.assertEqual(completed.returncode, 0, completed.stderr or completed.stdout)
+        result = json.loads(completed.stdout)
+        clean = result["clean"]
+        self.assertEqual(clean["parseCalls"], 1)
+        self.assertEqual(clean["stringifyCalls"], 0)
+        self.assertEqual(clean["writes"], {"index": 0, "length": 0})
+        self.assertEqual(clean["done"], {})
+
+        filtered = result["filtered"]
+        self.assertEqual(filtered["parseCalls"], 1)
+        self.assertEqual(filtered["stringifyCalls"], 1)
+        self.assertEqual(filtered["writes"], {"index": 1, "length": 1})
+        self.assertEqual(
+            [item["data"]["id"] for item in filtered["body"]["data"]["sections"]],
+            ["keep"],
+        )
 
     def test_supported_route_is_classified_once_before_dispatch(self):
         result = self.run_script(

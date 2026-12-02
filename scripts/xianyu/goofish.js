@@ -13,6 +13,7 @@ const AD_TEMPLATE_NAMES = new Set([
 function main() {
   const url = ($request && $request.url) || "";
 
+// loon-change: Goofish compaction changed-result fast path v1
   function compactInPlace(items, keep) {
     const length = items.length;
     let write = 0;
@@ -23,8 +24,11 @@ function main() {
         write++;
       }
     }
-    items.length = write;
-    return items;
+    if (write !== length) {
+      items.length = write;
+      return true;
+    }
+    return false;
   }
 
   const body = $response && $response.body;
@@ -92,9 +96,7 @@ function main() {
   let modified = false;
 
   function compactTracked(items, keep) {
-    const originalLength = items.length;
-    compactInPlace(items, keep);
-    if (items.length !== originalLength) modified = true;
+    if (compactInPlace(items, keep)) modified = true;
     return items;
   }
 

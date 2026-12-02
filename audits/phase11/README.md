@@ -1,6 +1,6 @@
 # 阶段 11 历史审计索引
 
-本目录归档 84 份专项审计记录。历史报告仅供追溯；当前行为以主分支脚本、生成器与自动化测试为准。
+本目录归档 85 份专项审计记录。历史报告仅供追溯；当前行为以主分支脚本、生成器与自动化测试为准。
 
 - [Phase 11 · Batch 1 · xiaohongshu feed nested loop cache](phase11-batch1-xiaohongshu-feed-nested-loop-cache.md)
 - [Phase 11 · Batch 2 · youku profile comment array compaction](phase11-batch2-youku-profile-comment-array-compaction.md)
@@ -83,3 +83,4 @@
 - [Phase 11 · Batch 78 · Weibo status-extend lazy serialization](phase11-batch78-weibo-status-extend-lazy-serialization.md)
 - [Phase 11 · Batch 79 · Zhihu compaction no-op length-write elision](phase11-batch79-zhihu-compaction-noop-length-write-elision.md)
 - [Phase 11 · Batch 80 · CNTV Youku no-op array write elision](phase11-batch80-cntv-youku-noop-array-write-elision.md)
+- [Phase 11 · Batch 81 · Goofish compaction changed-result fast path](phase11-batch81-goofish-compaction-change-signal.md)
