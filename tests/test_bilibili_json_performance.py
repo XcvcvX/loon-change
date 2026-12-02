@@ -253,7 +253,7 @@ process.stdout.write(NativeJSON.stringify({
         self.assertNotIn('["vertical_ad_av", "vertical_live", "vertical_pgc"]', story)
         pgc = dispatch.split('url.includes("/pgc/page/")', 1)[1].split('url.includes("/index/getInfoByRoom")', 1)[0]
         for module_id in (241, 1283, 1284, 1441):
-            self.assertIn(f"moduleId === {module_id}", pgc)
+            self.assertIn((f"(moduleId = i?.module_id) === {module_id}" if module_id == 241 else f"moduleId === {module_id}"), pgc)
         self.assertNotIn("[241, 1283, 1284, 1441]", pgc)
 
     def test_story_feed_scalar_membership_preserves_exact_filter_behavior(self):
@@ -318,8 +318,7 @@ process.stdout.write(NativeJSON.stringify({
         }
       }
     }
-  }
-}'''
+  }'''
         current_block = source[source.index('} else if (url.includes("/pgc/page/")) {'):
                                source.index('} else if (url.includes("/index/getInfoByRoom")) {')]
         legacy = source.replace(current_block, legacy_block + "\n", 1)
