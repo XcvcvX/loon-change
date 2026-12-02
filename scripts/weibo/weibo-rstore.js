@@ -1473,6 +1473,7 @@ if (url.includes("/interface/sdk/sdkad.php")) {
       let title = obj.trend.titles.title;
       if (/(博主好物种草|相关推荐|专区)/?.test(title)) {
         delete obj.trend;
+        modified = true;
       }
     }
     // loon-change: Weibo status-extend in-place menu compaction v1
