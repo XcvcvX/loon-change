@@ -2153,6 +2153,134 @@ process.stdout.write(nativeStringify({
             )
 
 
+
+
+class WeiboPreloadLazySerializationTests(unittest.TestCase):
+    def test_optimizer_is_idempotent_and_fails_closed(self):
+        from optimize_weibo_rstore import (
+            WEIBO_SPLASH_PRELOAD_LAZY_MARKER,
+            optimize_preload_lazy_serialization,
+            optimize_source,
+        )
+        source = SCRIPT.read_text(encoding="utf-8")
+        self.assertIn(WEIBO_SPLASH_PRELOAD_LAZY_MARKER, source)
+        self.assertEqual(optimize_preload_lazy_serialization(source), source)
+        self.assertEqual(optimize_source(source), source)
+        damaged = source.replace(
+            WEIBO_SPLASH_PRELOAD_LAZY_MARKER + "\n    modified = false;",
+            WEIBO_SPLASH_PRELOAD_LAZY_MARKER + "\n    modified = true;",
+            1,
+        )
+        with self.assertRaisesRegex(ValueError, "app-icon lazy-serialization reset drift"):
+            optimize_preload_lazy_serialization(damaged)
+
+    @unittest.skipUnless(NODE, "Node.js is required for Weibo preload lazy-serialization tests")
+    def test_clean_preload_routes_skip_stringify_and_dirty_routes_preserve_values(self):
+        runner = r"""
+const fs=require("fs"),vm=require("vm"),source=fs.readFileSync(process.argv[1],"utf8");
+const nativeParse=JSON.parse.bind(JSON),nativeStringify=JSON.stringify.bind(JSON);
+function run(url,body){
+  let tracking=false,doneResult,parseCount=0,stringifyCount=0;
+  const reads={},writes={};
+  function tracked(items,fields,prefix){
+    return (items||[]).map(item=>new Proxy(item,{
+      get(target,key,receiver){
+        if(tracking&&fields.includes(key)) reads[prefix+String(key)]=(reads[prefix+String(key)]||0)+1;
+        return Reflect.get(target,key,receiver);
+      },
+      set(target,key,value,receiver){
+        if(tracking&&fields.includes(key)) writes[prefix+String(key)]=(writes[prefix+String(key)]||0)+1;
+        return Reflect.set(target,key,value,receiver);
+      }
+    }));
+  }
+  const context={
+    JSON:{
+      parse(raw){
+        parseCount++;
+        const obj=nativeParse(raw);
+        if(url.includes("/aj/appicon/list")) obj.data.list=tracked(obj.data.list,["cardType"],"icon.");
+        if(url.includes("/v1/ad/preload")||url.includes("/v2/ad/preload")){
+          const fields=["start_time","end_time","daily_display_cnt","display_duration"];
+          const ads=tracked(obj.ads,fields,"ad.");
+          const creatives=tracked([{start_time:obj.creativeStart,end_time:obj.creativeEnd,daily_display_cnt:obj.creativeCount,display_duration:obj.creativeDuration}],fields,"creative.");
+          ads.creatives=creatives;
+          obj.ads=ads;
+        }
+        if(url.includes("/wbapplua/wbpullad.lua")||url.includes("/preload/get_ad")){
+          obj.cached_ad.ads=tracked(obj.cached_ad.ads,["show_count","duration","start_date","end_date"],"cached.");
+        }
+        tracking=true;
+        return obj;
+      },
+      stringify(value){tracking=false;stringifyCount++;return nativeStringify(value);}
+    },
+    $request:{url},
+    $response:{body:nativeStringify(body)},
+    $done(value){doneResult=value===undefined?null:value;},
+    console:{log(){},warn(){},error(){}}
+  };
+  vm.runInNewContext(source,context,{timeout:5000});
+  const output=doneResult&&typeof doneResult.body==="string"?nativeParse(doneResult.body):body;
+  return {doneResult,output,parseCount,stringifyCount,reads,writes,
+    creative:context.$response.body?null:null};
+}
+process.stdout.write(nativeStringify({
+  iconClean:run("https://api.weibo.cn/aj/appicon/list",{data:{list:[{cardType:2},{cardType:0}]}}),
+  iconDirty:run("https://api.weibo.cn/aj/appicon/list",{data:{list:[{cardType:1},{cardType:0}]}}),
+  preloadClean:run("https://api.weibo.cn/v1/ad/preload",{ads:[{start_time:3818332800,end_time:3818419199,daily_display_cnt:50,display_duration:0}],creativeStart:3818332800,creativeEnd:3818419199,creativeCount:50,creativeDuration:0}),
+  preloadDirty:run("https://api.weibo.cn/v2/ad/preload",{ads:[{start_time:1,end_time:2,daily_display_cnt:3,display_duration:4}],creativeStart:1,creativeEnd:2,creativeCount:3,creativeDuration:4}),
+  cachedClean:run("https://api.weibo.cn/preload/get_ad",{cached_ad:{ads:[{show_count:50,duration:0,start_date:3818332800,end_date:3818419199}]} }),
+  cachedDirty:run("https://api.weibo.cn/wbapplua/wbpullad.lua",{cached_ad:{ads:[{show_count:1,duration:2,start_date:3,end_date:4}]}})
+}));
+"""
+        completed = subprocess.run(
+            [NODE, "-e", runner, str(SCRIPT)],
+            capture_output=True, text=True, check=False, timeout=10,
+        )
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        result = json.loads(completed.stdout)
+
+        for name in ("iconClean", "preloadClean", "cachedClean"):
+            self.assertEqual(result[name]["parseCount"], 1, name)
+            self.assertEqual(result[name]["stringifyCount"], 0, name)
+            self.assertEqual(result[name]["doneResult"], {}, name)
+            self.assertEqual(result[name]["writes"], {}, name)
+
+        self.assertEqual(result["iconClean"]["reads"], {"icon.cardType": 2})
+        self.assertEqual(result["iconDirty"]["parseCount"], 1)
+        self.assertEqual(result["iconDirty"]["stringifyCount"], 1)
+        self.assertEqual(result["iconDirty"]["output"]["data"]["list"][0]["cardType"], 2)
+        self.assertEqual(result["iconDirty"]["output"]["data"]["list"][1]["cardType"], 0)
+        self.assertEqual(result["iconDirty"]["writes"], {"icon.cardType": 1})
+
+        self.assertEqual(result["preloadDirty"]["parseCount"], 1)
+        self.assertEqual(result["preloadDirty"]["stringifyCount"], 1)
+        for item in result["preloadDirty"]["output"]["ads"]:
+            self.assertEqual(
+                (item["start_time"], item["end_time"], item["daily_display_cnt"], item["display_duration"]),
+                (3818332800, 3818419199, 50, 0),
+            )
+        self.assertEqual(
+            result["preloadDirty"]["writes"],
+            {"ad.start_time": 1, "ad.end_time": 1, "ad.daily_display_cnt": 1, "ad.display_duration": 1,
+             "creative.start_time": 1, "creative.end_time": 1, "creative.daily_display_cnt": 1, "creative.display_duration": 1},
+        )
+
+        self.assertEqual(result["cachedDirty"]["parseCount"], 1)
+        self.assertEqual(result["cachedDirty"]["stringifyCount"], 1)
+        cached = result["cachedDirty"]["output"]["cached_ad"]["ads"][0]
+        self.assertEqual(
+            (cached["show_count"], cached["duration"], cached["start_date"], cached["end_date"]),
+            (50, 0, 3818332800, 3818419199),
+        )
+        self.assertEqual(
+            result["cachedDirty"]["writes"],
+            {"cached.show_count": 1, "cached.duration": 1, "cached.start_date": 1, "cached.end_date": 1},
+        )
+
+
+
 if __name__ == "__main__":
     unittest.main()
 
