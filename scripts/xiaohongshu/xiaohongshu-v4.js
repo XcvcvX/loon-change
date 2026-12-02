@@ -216,15 +216,19 @@ if (url.includes("/v4/note/videofeed")) {
 
 // 视频保存请求
 if (url.includes("/v10/note/video/save")) {
-  const noteId = obj.data?.note_id;
+  const saveData = obj.data;
+  const noteId = saveData?.note_id;
   if (noteId !== "") {
-    // loon-change: Xiaohongshu v4 video-save lazy cache read v1
+    // loon-change: Xiaohongshu v4 video-save reverse lookup v1
     const videoFeed = JSON.parse($.getdata("redBookVideoFeed"));
-    if (videoFeed?.length > 0) {
-      for (let item of videoFeed) {
-        if (item.id === noteId) {
-          obj.data.download_url = item.url;
-        }
+    const videoFeedLength = Array.isArray(videoFeed) ? videoFeed.length : 0;
+    // The previous forward scan kept the last duplicate ID; reverse lookup
+    // preserves that winner while exiting as soon as it is found.
+    for (let read = videoFeedLength - 1; read >= 0; read--) {
+      const item = videoFeed[read];
+      if (item.id === noteId) {
+        saveData.download_url = item.url;
+        break;
       }
     }
   }
