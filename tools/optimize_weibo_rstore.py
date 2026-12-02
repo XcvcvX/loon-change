@@ -1161,7 +1161,7 @@ def optimize_source(source, commit="unknown"):
         if "__loonSource32" not in source or not any(signature in source for signature in ("compactWeiboInPlace(items, mode)", "compactWeiboInPlace(items, mode, knownLength")):
             raise ValueError("marked Weibo script is incomplete")
         optimized = optimize_comment_status_page_info_cache(optimize_vote_info_nested_reference_cache(optimize_shared_feed_cleanup_cache(optimize_is_ad_property_cache(optimize_profile_timeline_property_cache(optimize_search_timeline_category_cache(optimize_search_timeline_nested_reference_cache(optimize_flowlist_asyn_nested_reference_cache(optimize_hot_timeline_data_cache(optimize_following_timeline_data_cache(optimize_comment_array_reference_cache(optimize_profile_timeline_data_cache(optimize_comment_decoration_single_read(optimize_remove_avatar_property_cache(optimize_comment_user_reference_cache(optimize_comment_data_reference_cache(optimize_root_comment_user_cache(optimize_topic_group_nested_data_cache(optimize_topic_group_in_place(optimize_page_filter_cached_itemid(optimize_scalar_membership(add_lazy_serialization_guard(source)))))))))))))))))) ))))
-        return optimize_topic_feed_item_cache(optimize_searchall_card_mblog_cache(optimize_hot_loop_substring_checks(optimize_preparse_route_guard(optimize_status_extend_menu_compaction(optimize_cardlist_mblog_reference_cache(optimize_page_route_array_reference_cache(optimize_cardlist_array_reference_length_cache(optimize_callback_free_compaction(optimize_profile_statuses_tab_array_cache(optimize_profile_me_array_cache(optimize_reply_comment_noop_compaction(optimize_comment_array_length_cache(optimize_checkin_lazy_serialization(optimize_sdkad_lazy_serialization(optimized)))))))))))))))
+        return optimize_preload_array_reference_cache(optimize_topic_feed_item_cache(optimize_searchall_card_mblog_cache(optimize_hot_loop_substring_checks(optimize_preparse_route_guard(optimize_status_extend_menu_compaction(optimize_cardlist_mblog_reference_cache(optimize_page_route_array_reference_cache(optimize_cardlist_array_reference_length_cache(optimize_callback_free_compaction(optimize_profile_statuses_tab_array_cache(optimize_profile_me_array_cache(optimize_reply_comment_noop_compaction(optimize_comment_array_length_cache(optimize_checkin_lazy_serialization(optimize_sdkad_lazy_serialization(optimized))))))))))))))))
     source = source.replace("const url = $request.url;", "const url = $request.url;\n" + GUARD_DECLARATION + "\n\n" + HELPER, 1)
     if source.count(HELPER) != 1:
         raise ValueError("Weibo helper insertion failed")
@@ -1174,7 +1174,7 @@ def optimize_source(source, commit="unknown"):
     if sorted(remaining) != ["newActions", "newII"]:
         raise ValueError("unexpected remaining Weibo temporary arrays: " + repr(remaining))
     optimized = optimize_comment_status_page_info_cache(optimize_vote_info_nested_reference_cache(optimize_shared_feed_cleanup_cache(optimize_is_ad_property_cache(optimize_profile_timeline_property_cache(optimize_search_timeline_category_cache(optimize_search_timeline_nested_reference_cache(optimize_flowlist_asyn_nested_reference_cache(optimize_hot_timeline_data_cache(optimize_following_timeline_data_cache(optimize_comment_array_reference_cache(optimize_profile_timeline_data_cache(optimize_comment_decoration_single_read(optimize_remove_avatar_property_cache(optimize_comment_user_reference_cache(optimize_comment_data_reference_cache(optimize_root_comment_user_cache(optimize_topic_group_nested_data_cache(optimize_topic_group_in_place(optimize_page_filter_cached_itemid(optimize_scalar_membership(add_lazy_serialization_guard(MARKER + commit + "\n" + source)))))))))))))))))) ))))
-    return optimize_topic_feed_item_cache(optimize_searchall_card_mblog_cache(optimize_hot_loop_substring_checks(optimize_preparse_route_guard(optimize_status_extend_menu_compaction(optimize_cardlist_mblog_reference_cache(optimize_page_route_array_reference_cache(optimize_cardlist_array_reference_length_cache(optimize_callback_free_compaction(optimize_profile_statuses_tab_array_cache(optimize_profile_me_array_cache(optimize_reply_comment_noop_compaction(optimize_comment_array_length_cache(optimize_checkin_lazy_serialization(optimize_sdkad_lazy_serialization(optimized)))))))))))))))
+    return optimize_preload_array_reference_cache(optimize_topic_feed_item_cache(optimize_searchall_card_mblog_cache(optimize_hot_loop_substring_checks(optimize_preparse_route_guard(optimize_status_extend_menu_compaction(optimize_cardlist_mblog_reference_cache(optimize_page_route_array_reference_cache(optimize_cardlist_array_reference_length_cache(optimize_callback_free_compaction(optimize_profile_statuses_tab_array_cache(optimize_profile_me_array_cache(optimize_reply_comment_noop_compaction(optimize_comment_array_length_cache(optimize_checkin_lazy_serialization(optimize_sdkad_lazy_serialization(optimized))))))))))))))))
 
 SCALAR_MEMBERSHIP_MARKER = "// loon-change: Weibo hot-loop scalar membership v1"
 SCALAR_MEMBERSHIP_REWRITES = [
@@ -3015,6 +3015,130 @@ def optimize_search_timeline_category_cache(source):
     if any(token in stripped for token in legacy):
         raise ValueError("Weibo repeated search-timeline category reads remain")
     return source[:left] + block + source[right:]
+
+
+WEIBO_PRELOAD_ARRAY_CACHE_MARKER = "// loon-change: Weibo preload array reference and length cache v1"
+
+
+def optimize_preload_array_reference_cache(source):
+    """Cache preload response arrays and lengths before indexed mutation loops."""
+    marker = WEIBO_PRELOAD_ARRAY_CACHE_MARKER
+    required = (
+        marker,
+        "const appIconItems = obj?.data?.list;",
+        "const appIconItemsLength = Array.isArray(appIconItems) ? appIconItems.length : 0;",
+        "for (let itemIndex = 0; itemIndex < appIconItemsLength; itemIndex++) {",
+        "const preloadAds = obj?.ads;",
+        "const preloadAdsLength = Array.isArray(preloadAds) ? preloadAds.length : 0;",
+        "const preloadCreatives = preloadAds.creatives;",
+        "const preloadCreativesLength = Array.isArray(preloadCreatives) ? preloadCreatives.length : 0;",
+        "const cachedAds = obj?.cached_ad?.ads;",
+        "const cachedAdsLength = Array.isArray(cachedAds) ? cachedAds.length : 0;",
+        "for (let adIndex = 0; adIndex < preloadAdsLength; adIndex++) {",
+        "for (let creativeIndex = 0; creativeIndex < preloadCreativesLength; creativeIndex++) {",
+        "for (let adIndex = 0; adIndex < cachedAdsLength; adIndex++) {",
+    )
+    if marker in source:
+        if source.count(marker) != 1 or any(token not in source for token in required):
+            raise ValueError("Weibo preload-array cache marker/structure drift")
+        if (
+            '  } else if (url.includes("/aj/appicon/list")) {\n    if (obj?.data?.list?.length > 0) {' in source
+            or '  } else if (url.includes("/v1/ad/preload") || url.includes("/v2/ad/preload")) {\n    // 开屏广告\n    if (obj?.ads?.length > 0) {' in source
+            or '  } else if (url.includes("/wbapplua/wbpullad.lua") || url.includes("/preload/get_ad")) {\n    // 开屏广告\n    if (obj?.cached_ad?.ads?.length > 0) {' in source
+        ):
+            raise ValueError("Weibo legacy preload-array traversal remains")
+        return source
+
+    app_icon_old = """  } else if (url.includes("/aj/appicon/list")) {
+    if (obj?.data?.list?.length > 0) {
+      for (let item of obj.data.list) {
+        if (item?.cardType) {
+          item.cardType = 2;
+        }
+      }
+    }"""
+    app_icon_new = """  } else if (url.includes("/aj/appicon/list")) {
+    // loon-change: Weibo preload array reference and length cache v1
+    const appIconItems = obj?.data?.list;
+    const appIconItemsLength = Array.isArray(appIconItems) ? appIconItems.length : 0;
+    for (let itemIndex = 0; itemIndex < appIconItemsLength; itemIndex++) {
+      const item = appIconItems[itemIndex];
+      if (item?.cardType) {
+        item.cardType = 2;
+      }
+    }"""
+    preload_old = """  } else if (url.includes("/v1/ad/preload") || url.includes("/v2/ad/preload")) {
+    // 开屏广告
+    if (obj?.ads?.length > 0) {
+      for (let item of obj.ads) {
+        item.start_time = 3818332800; // Unix 时间戳 2090-12-31 00:00:00
+        item.end_time = 3818419199; // Unix 时间戳 2090-12-31 23:59:59
+        item.daily_display_cnt = 50; // total_display_cnt: 50
+        item.display_duration = 0;
+      }
+      if (obj?.ads?.creatives?.length > 0) {
+        for (let item of obj.ads.creatives) {
+          item.start_time = 3818332800; // Unix 时间戳 2090-12-31 00:00:00
+          item.end_time = 3818419199; // Unix 时间戳 2090-12-31 23:59:59
+          item.daily_display_cnt = 50; // total_display_cnt: 50
+          item.display_duration = 0;
+        }
+      }
+    }"""
+    preload_new = """  } else if (url.includes("/v1/ad/preload") || url.includes("/v2/ad/preload")) {
+    // 开屏广告
+    const preloadAds = obj?.ads;
+    const preloadAdsLength = Array.isArray(preloadAds) ? preloadAds.length : 0;
+    if (preloadAdsLength > 0) {
+      for (let adIndex = 0; adIndex < preloadAdsLength; adIndex++) {
+        const item = preloadAds[adIndex];
+        item.start_time = 3818332800; // Unix 时间戳 2090-12-31 00:00:00
+        item.end_time = 3818419199; // Unix 时间戳 2090-12-31 23:59:59
+        item.daily_display_cnt = 50; // total_display_cnt: 50
+        item.display_duration = 0;
+      }
+      const preloadCreatives = preloadAds.creatives;
+      const preloadCreativesLength = Array.isArray(preloadCreatives) ? preloadCreatives.length : 0;
+      for (let creativeIndex = 0; creativeIndex < preloadCreativesLength; creativeIndex++) {
+        const item = preloadCreatives[creativeIndex];
+        item.start_time = 3818332800; // Unix 时间戳 2090-12-31 00:00:00
+        item.end_time = 3818419199; // Unix 时间戳 2090-12-31 23:59:59
+        item.daily_display_cnt = 50; // total_display_cnt: 50
+        item.display_duration = 0;
+      }
+    }"""
+    cached_old = """  } else if (url.includes("/wbapplua/wbpullad.lua") || url.includes("/preload/get_ad")) {
+    // 开屏广告
+    if (obj?.cached_ad?.ads?.length > 0) {
+      for (let item of obj.cached_ad.ads) {
+        item.show_count = 50;
+        item.duration = 0; // 60 * 60 * 24 * 365 = 31536000
+        item.start_date = 3818332800; // Unix 时间戳 2090-12-31 00:00:00
+        item.end_date = 3818419199; // Unix 时间戳 2090-12-31 23:59:59
+      }
+    }"""
+    cached_new = """  } else if (url.includes("/wbapplua/wbpullad.lua") || url.includes("/preload/get_ad")) {
+    // 开屏广告
+    const cachedAds = obj?.cached_ad?.ads;
+    const cachedAdsLength = Array.isArray(cachedAds) ? cachedAds.length : 0;
+    for (let adIndex = 0; adIndex < cachedAdsLength; adIndex++) {
+      const item = cachedAds[adIndex];
+      item.show_count = 50;
+      item.duration = 0; // 60 * 60 * 24 * 365 = 31536000
+      item.start_date = 3818332800; // Unix 时间戳 2090-12-31 00:00:00
+      item.end_date = 3818419199; // Unix 时间戳 2090-12-31 23:59:59
+    }"""
+    for old, new in (
+        (app_icon_old, app_icon_new),
+        (preload_old, preload_new),
+        (cached_old, cached_new),
+    ):
+        if source.count(old) != 1:
+            raise ValueError("Weibo preload-array optimizer anchor drift")
+        source = source.replace(old, new, 1)
+    if source.count(marker) != 1 or any(token not in source for token in required):
+        raise ValueError("Weibo preload-array cache postcondition failed")
+    return source
 
 if __name__ == "__main__":
     main()
