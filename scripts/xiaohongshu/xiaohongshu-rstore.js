@@ -1,4 +1,4 @@
-// loon-change: R-Store Xiaohongshu hot-path optimization v1; upstream zirawell/R-Store@d0fa40f0aef66dc827fa8dd2d7d33c079fddd54d
+// loon-change: R-Store Xiaohongshu hot-path optimization v1; upstream zirawell/R-Store@9926ef3c83ac6605d09758d3b863c610ed06b002
 /********************************
 XiaoHongShu Remove Ads - Version 2.0
 Checkout Source: 

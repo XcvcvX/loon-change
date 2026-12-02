@@ -1,4 +1,4 @@
-// loon-change: RRTV lightweight runtime and response fast paths v1; upstream zirawell/R-Store@d0fa40f0aef66dc827fa8dd2d7d33c079fddd54d
+// loon-change: RRTV lightweight runtime and response fast paths v1; upstream zirawell/R-Store@9926ef3c83ac6605d09758d3b863c610ed06b002
 /********************************
 RRTV Remove Ads - Version 1.0
 Checkout Source - https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/rrtv_json.js

@@ -52205,14 +52205,14 @@
       "trace_status": "mapped"
     },
     {
-      "canonical_key": "('guarded', '^https?://(?:webapi|miniapp)\\\\.qmai\\\\.cn/web/catering([0-9]-apiserver)?/advertising/ad/advertiseInfo', ('^https?:\\\\/\\\\/', '^https?:\\\\/\\\\/(?:webapi|miniapp)\\\\.qmai\\\\.cn\\\\/web\\\\/catering([0-9]-apiserver)?\\\\/advertising\\\\/ad\\\\/advertiseInfo script-path=https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/qmai.js,tag=WechatAppletGeneral,requires-body=true'))",
+      "canonical_key": "('guarded', '^https?://(?:webapi|miniapp)\\\\.qmai\\\\.cn/web/(?:catering([0-9]-apiserver)?|cmk-center)/advertising/ad/advertiseInfo', ('^https?:\\\\/\\\\/', '^https?:\\\\/\\\\/(?:webapi|miniapp)\\\\.qmai\\\\.cn\\\\/web\\\\/(?:catering([0-9]-apiserver)?|cmk-center)\\\\/advertising\\\\/ad\\\\/advertiseInfo script-path=https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/qmai.js,tag=WechatAppletGeneral,requires-body=true'))",
       "output_entry_index": 291,
-      "output_line": "http-response ^https?:\\/\\/(?:webapi|miniapp)\\.qmai\\.cn\\/web\\/catering([0-9]-apiserver)?\\/advertising\\/ad\\/advertiseInfo script-path=https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/qmai.js,tag=WechatAppletGeneral,requires-body=true",
+      "output_line": "http-response ^https?:\\/\\/(?:webapi|miniapp)\\.qmai\\.cn\\/web\\/(?:catering([0-9]-apiserver)?|cmk-center)\\/advertising\\/ad\\/advertiseInfo script-path=https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/qmai.js,tag=WechatAppletGeneral,requires-body=true",
       "section": "Script",
       "sources": [
         {
           "disposition": "selected",
-          "input_line": "http-response ^https?:\\/\\/(?:webapi|miniapp)\\.qmai\\.cn\\/web\\/catering([0-9]-apiserver)?\\/advertising\\/ad\\/advertiseInfo script-path=https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/qmai.js,tag=WechatAppletGeneral,requires-body=true",
+          "input_line": "http-response ^https?:\\/\\/(?:webapi|miniapp)\\.qmai\\.cn\\/web\\/(?:catering([0-9]-apiserver)?|cmk-center)\\/advertising\\/ad\\/advertiseInfo script-path=https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/qmai.js,tag=WechatAppletGeneral,requires-body=true",
           "input_section": "Script",
           "priority": 4,
           "source": "base",
