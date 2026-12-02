@@ -840,17 +840,20 @@ class CNTVYoukuProfileCommentArrayCompactionTests(unittest.TestCase):
         helper = source[helper_start:helper_end]
         self.assertIn("const length = items.length;", helper)
         self.assertIn("if (write !== length) items.length = write;", helper)
-        home = source.split('url.includes("columbus.home.feed/")', 1)[1].split(
-            'url.includes("columbus.home.query/")', 1)[0]
+        home_start = '  } else if (url.includes("columbus.home.feed/")) {'
+        home_end = '  } else if (url.includes("columbus.home.query/")) {'
+        home = source.rsplit(home_start, 1)[1].split(home_end, 1)[0]
         self.assertIn("const itemLength = items.length;", home)
         self.assertIn("if (write !== itemLength) items.length = write;", home)
-        profile = source.split('url.includes("columbus.uc.query/")', 1)[1].split(
-            'url.includes("columbus.ycp.query/")', 1)[0]
+        profile_start = '  } else if (url.includes("columbus.uc.query/")) {'
+        profile_end = '  } else if (url.includes("columbus.ycp.query/")) {'
+        profile = source.rsplit(profile_start, 1)[1].split(profile_end, 1)[0]
         self.assertIn("if (downloadWrite !== downloadLength)", profile)
         self.assertIn("if (settingWrite !== settingLength)", profile)
         self.assertIn("if (userCenterWrite !== userCenterLength)", profile)
-        comments = source.split('url.includes("columbus.ycp.query/")', 1)[1].split(
-            'url.includes("haidai.lantern.appconfig.get/")', 1)[0]
+        comments_start = '  } else if (url.includes("columbus.ycp.query/")) {'
+        comments_end = '  } else if (url.includes("haidai.lantern.appconfig.get/")) {'
+        comments = source.rsplit(comments_start, 1)[1].split(comments_end, 1)[0]
         self.assertIn("for (let commentRead = 0; commentRead < commentLength; commentRead++)", comments)
         self.assertIn("if (childWrite !== childLength) childNodes.length = childWrite;", comments)
         self.assertNotIn("commentWrite", comments)
