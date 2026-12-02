@@ -203,6 +203,62 @@ process.stdout.write(nativeJSON.stringify({
         self.assertEqual([x["type"] for x in result["body"]["floorList"]], ["topTab"])
 
 
+    @unittest.skipUnless(NODE, "Node.js is required for Jingdong lazy floor.data tests")
+    def test_clean_floor_data_reads_only_matching_floor_payloads(self):
+        runner = r"""
+const fs=require("fs"),vm=require("vm"),native=JSON;
+const payload=JSON.parse(fs.readFileSync(0,"utf8"));
+const source=fs.readFileSync(process.argv[1],"utf8");
+let tracking=true,done;
+const reads={};
+const trackedJSON={
+ parse(raw){
+   const parsed=native.parse(raw);
+   const groups=[parsed.floors,parsed.others&&parsed.others.floors];
+   for(const floors of groups){
+     if(!Array.isArray(floors)) continue;
+     for(const floor of floors){
+       let current=floor.data;
+       Object.defineProperty(floor,"data",{enumerable:true,configurable:true,
+         get(){if(tracking) reads[floor.mId]=(reads[floor.mId]||0)+1;return current;},
+         set(value){current=value;}
+       });
+     }
+   }
+   return parsed;
+ },
+ stringify(value){tracking=false;return native.stringify(value);}
+};
+vm.runInNewContext(source,{
+ JSON:trackedJSON,
+ $request:{url:"https://api.m.jd.com/client.action?functionId=personinfoBusiness"},
+ $response:{body:native.stringify(payload)},
+ $done(value){done=value;}
+},{timeout:5000});
+process.stdout.write(native.stringify({reads,done:done||null}));
+""";
+        body = {
+            "floors": [{"mId": "normal", "data": {"keep": i}} for i in range(32)] + [
+                {"mId": "basefloorinfo", "data": {"commonPopup": {"ad": 1}}},
+                {"mId": "orderIdFloor", "data": {"commentRemindInfo": {"infos": [1]}}},
+            ],
+            "others": {"floors": [
+                {"mId": "normal", "data": {"keep": 1}},
+                {"mId": "userinfo", "data": {"newPlusBlackCard": {"ad": 1}}},
+            ]},
+        }
+        completed = subprocess.run(
+            [NODE, "-e", runner, str(ROOT / "scripts/jingdong/jd.js")],
+            input=json.dumps(body), capture_output=True, text=True, check=True, timeout=10,
+        )
+        result = json.loads(completed.stdout)
+        self.assertEqual(result["reads"], {
+            "basefloorinfo": 1,
+            "orderIdFloor": 1,
+            "userinfo": 1,
+        })
+
+
 
 class JingdongStartSplashPropertyCacheTests(unittest.TestCase):
     def test_optimizer_is_idempotent_and_fails_closed(self):
@@ -254,6 +310,16 @@ process.stdout.write(native.stringify({reads,done:done||null,output}));
         result = json.loads(completed.stdout)
         self.assertEqual(result["reads"], {"images": 1, "showTimesDaily": 1})
         self.assertEqual(result["output"], {"images": [], "showTimesDaily": 0, "keep": 1})
+
+
+    def test_lazy_floor_data_optimizer_is_idempotent_and_fails_closed(self):
+        from optimize_jd import FLOOR_DATA_LAZY_READ_MARKER, optimize_lazy_floor_data_access
+        source = (ROOT / "scripts/jingdong/jd.js").read_text(encoding="utf-8")
+        self.assertEqual(source.count(FLOOR_DATA_LAZY_READ_MARKER), 1)
+        self.assertEqual(optimize_lazy_floor_data_access(source), source)
+        damaged = source.replace('if (id === "basefloorinfo") {\n    const data = floor.data;', 'if (id === "basefloorinfo") {\n    const data = floor.other;', 1)
+        with self.assertRaisesRegex(ValueError, "marker/structure drift"):
+            optimize_lazy_floor_data_access(damaged)
 
 
 class JingdongOptimizerTests(unittest.TestCase):

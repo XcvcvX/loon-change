@@ -980,7 +980,11 @@
         "// loon-change: Jingdong order comment-remind reference cache v1",
         "const commentRemindInfo = data && data.commentRemindInfo;",
         "const infos = commentRemindInfo && commentRemindInfo.infos;",
-        "commentRemindInfo.infos = [];"
+        "commentRemindInfo.infos = [];",
+        "// loon-change: Jingdong lazy floor.data access v1",
+        "if (id === \"basefloorinfo\") {\n    const data = floor.data;",
+        "} else if (id === \"orderIdFloor\") {\n    const data = floor.data;",
+        "} else if (id === \"userinfo\") {\n    deleteIfPresent(floor.data, \"newPlusBlackCard\");"
       ],
       "forbidden": [
         ".filter(",

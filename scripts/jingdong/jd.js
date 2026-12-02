@@ -232,15 +232,17 @@ $done(modified ? { body: JSON.stringify(obj) } : {});
 
 function cleanFloorData(floor, id) {
   if (!floor || !id) return;
-  const data = floor.data;
 
+  // loon-change: Jingdong lazy floor.data access v1
   if (id === "basefloorinfo") {
+    const data = floor.data;
     deleteIfPresent(data, "commonPopup");
     deleteIfPresent(data, "commonPopup_dynamic");
     clearArrayIfNeeded(data, "commonTips");
     clearArrayIfNeeded(data, "commonWindows");
     deleteIfPresent(data, "floatLayer");
   } else if (id === "orderIdFloor") {
+    const data = floor.data;
     // loon-change: Jingdong order comment-remind reference cache v1
     const commentRemindInfo = data && data.commentRemindInfo;
     const infos = commentRemindInfo && commentRemindInfo.infos;
@@ -249,7 +251,7 @@ function cleanFloorData(floor, id) {
       modified = true;
     }
   } else if (id === "userinfo") {
-    deleteIfPresent(data, "newPlusBlackCard");
+    deleteIfPresent(floor.data, "newPlusBlackCard");
   }
 }
 
