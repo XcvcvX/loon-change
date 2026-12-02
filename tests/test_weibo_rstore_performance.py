@@ -116,17 +116,20 @@ class RStoreWeiboOptimizerTests(unittest.TestCase):
         self.assertEqual(source.count(STATUS_EXTEND_MENU_COMPACTION_MARKER), 1)
         self.assertEqual(optimize_status_extend_menu_compaction(source), source)
         for token in (
-            "delete obj.bubble_guide_data;",
-            "delete obj.source_tag_struct;",
+            'if (Object.prototype.hasOwnProperty.call(obj, "bubble_guide_data")) {',
+            'if (Object.prototype.hasOwnProperty.call(obj, "source_tag_struct")) {',
             "const customActions = obj?.custom_action_list;",
             "const customActionsLength = customActions?.length || 0;",
             "const action = customActions[actionRead];",
             "priorityActions.push(action);",
-            "customActions[actionWrite++] = action;",
+            "if (actionWrite !== actionRead) customActions[actionWrite] = action;",
+            "else if (actionWrite !== customActionsLength) {",
             "customActions.length = actionWrite;",
+            "if (combinedLength !== customActionsLength) customActions.length = combinedLength;",
             "priorityActions[priorityLength - priorityIndex - 1]",
         ):
             self.assertIn(token, source)
+        self.assertNotIn("customActions[actionWrite++] = action;", source)
         self.assertNotIn("item.forEach((i) => {", source)
         self.assertNotIn("let newActions = [];", source)
         self.assertNotIn("obj.custom_action_list = newActions;", source)
@@ -2847,3 +2850,155 @@ process.stdout.write(nativeStringify(results));
         self.assertEqual(results[1]["parseCount"], 1)
         self.assertEqual(results[1]["stringifyCount"], 1)
         self.assertEqual(json.loads(results[1]["doneResult"]["body"]), {"show": 0, "show_time": 0, "payload": "changed"})
+
+
+
+
+class WeiboStatusExtendLazySerializationTests(unittest.TestCase):
+    def test_optimizer_is_idempotent_and_fails_closed(self):
+        from optimize_weibo_rstore import (
+            STATUS_EXTEND_LAZY_SERIALIZATION_MARKER,
+            optimize_status_extend_lazy_serialization,
+        )
+        source = SCRIPT.read_text(encoding="utf-8")
+        self.assertIn(STATUS_EXTEND_LAZY_SERIALIZATION_MARKER, source)
+        self.assertEqual(optimize_status_extend_lazy_serialization(source), source)
+        marker_at = source.index(STATUS_EXTEND_LAZY_SERIALIZATION_MARKER)
+        tail = source[marker_at:].replace("modified = false;", "modified = true;", 1)
+        damaged = source[:marker_at] + tail
+        with self.assertRaisesRegex(ValueError, "marker/structure drift"):
+            optimize_status_extend_lazy_serialization(damaged)
+
+    @unittest.skipUnless(NODE, "Node.js is required for Weibo status-extend lazy-serialization tests")
+    def test_clean_menu_skips_serialization_and_array_writes(self):
+        runner = r"""
+const fs=require("fs"),vm=require("vm"),source=fs.readFileSync(process.argv[1],"utf8");
+const payload=JSON.parse(fs.readFileSync(0,"utf8"));
+const nativeParse=JSON.parse.bind(JSON),nativeStringify=JSON.stringify.bind(JSON);
+let responseObject,doneResult,tracking=false;
+const counts={parse:0,stringify:0,arrayIndexWrites:0,arrayLengthWrites:0};
+const trackedJSON={
+  parse(raw){
+    counts.parse++;
+    responseObject=nativeParse(raw);
+    const actions=responseObject.custom_action_list;
+    responseObject.custom_action_list=new Proxy(actions,{
+      set(target,key,value,receiver){
+        if(tracking){
+          if(key==="length")counts.arrayLengthWrites++;
+          else if(typeof key==="string"&&/^(0|[1-9]\d*)$/.test(key))counts.arrayIndexWrites++;
+        }
+        return Reflect.set(target,key,value,receiver);
+      }
+    });
+    tracking=true;
+    return responseObject;
+  },
+  stringify(value){tracking=false;counts.stringify++;return nativeStringify(value);}
+};
+const context={
+  JSON:trackedJSON,
+  $request:{url:"https://api.weibo.cn/2/statuses/extend?fixture=clean"},
+  $response:{body:nativeStringify(payload)},
+  $done(value){doneResult=value;},
+  console:{log(){},warn(){},error(){}}
+};
+vm.runInNewContext(source,context,{timeout:5000});
+process.stdout.write(nativeStringify({doneResult,counts,response:responseObject}));
+"""
+        clean = {
+            "custom_action_list": [
+                {"type": "mblog_menus_follow"},
+                {"type": "mblog_menus_delete"},
+                {"type": "mblog_menus_edit"},
+            ],
+            "has_common_struct": False,
+            "enable_comment_guide": False,
+            "payload": "preserve",
+        }
+        completed = subprocess.run(
+            [NODE, "-e", runner, str(SCRIPT)],
+            input=json.dumps(clean),
+            capture_output=True, text=True, check=False, timeout=10,
+        )
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        result = json.loads(completed.stdout)
+        self.assertEqual(result["doneResult"], {})
+        self.assertEqual(result["counts"], {
+            "parse": 1, "stringify": 0, "arrayIndexWrites": 0, "arrayLengthWrites": 0
+        })
+
+    @unittest.skipUnless(NODE, "Node.js is required for Weibo status-extend lazy-serialization tests")
+    def test_dirty_menu_keeps_priority_order_and_serializes_once(self):
+        runner = r"""
+const fs=require("fs"),vm=require("vm"),source=fs.readFileSync(process.argv[1],"utf8");
+const payload=JSON.parse(fs.readFileSync(0,"utf8"));
+const nativeParse=JSON.parse.bind(JSON),nativeStringify=JSON.stringify.bind(JSON);
+let responseObject,doneResult,tracking=false;
+const counts={parse:0,stringify:0,arrayIndexWrites:0,arrayLengthWrites:0};
+const trackedJSON={
+  parse(raw){
+    counts.parse++;
+    responseObject=nativeParse(raw);
+    const actions=responseObject.custom_action_list;
+    responseObject.custom_action_list=new Proxy(actions,{
+      set(target,key,value,receiver){
+        if(tracking){
+          if(key==="length")counts.arrayLengthWrites++;
+          else if(typeof key==="string"&&/^(0|[1-9]\d*)$/.test(key))counts.arrayIndexWrites++;
+        }
+        return Reflect.set(target,key,value,receiver);
+      }
+    });
+    tracking=true;
+    return responseObject;
+  },
+  stringify(value){tracking=false;counts.stringify++;return nativeStringify(value);}
+};
+const context={
+  JSON:trackedJSON,
+  $request:{url:"https://api.weibo.cn/2/statuses/extend?fixture=dirty"},
+  $response:{body:nativeStringify(payload)},
+  $done(value){doneResult=value;},
+  console:{log(){},warn(){},error(){}}
+};
+vm.runInNewContext(source,context,{timeout:5000});
+process.stdout.write(nativeStringify({doneResult,counts,response:responseObject}));
+"""
+        body = {
+            "trend": {"extra_struct": {"extBtnInfo": {"btn_picurl": "https://ad.example/banner.png"}}},
+            "bubble_guide_data": {},
+            "button_extra_info": {},
+            "custom_action_list": [
+                {"type": "mblog_menus_follow", "id": "follow"},
+                {"type": "mblog_menus_unknown", "id": "drop"},
+                {"type": "mblog_menus_copy_url", "id": "copy-first"},
+                {"type": "mblog_menus_delete", "id": "delete"},
+                {"type": "mblog_menus_copy_url", "id": "copy-second"},
+            ],
+            "has_common_struct": True,
+            "enable_comment_guide": True,
+            "payload": "preserve",
+        }
+        completed = subprocess.run(
+            [NODE, "-e", runner, str(SCRIPT)],
+            input=json.dumps(body),
+            capture_output=True, text=True, check=False, timeout=10,
+        )
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        result = json.loads(completed.stdout)
+        self.assertEqual(result["counts"]["parse"], 1)
+        self.assertEqual(result["counts"]["stringify"], 1)
+        self.assertEqual(result["counts"]["arrayLengthWrites"], 1)
+        self.assertEqual(result["counts"]["arrayIndexWrites"], 5)
+        output = json.loads(result["doneResult"]["body"])
+        self.assertNotIn("trend", output)
+        self.assertNotIn("bubble_guide_data", output)
+        self.assertNotIn("button_extra_info", output)
+        self.assertFalse(output["has_common_struct"])
+        self.assertFalse(output["enable_comment_guide"])
+        self.assertEqual(
+            [item["id"] for item in output["custom_action_list"]],
+            ["copy-second", "copy-first", "follow", "delete"],
+        )
+        self.assertEqual(output["payload"], "preserve")

@@ -1432,6 +1432,8 @@ if (url.includes("/interface/sdk/sdkad.php")) {
       if (__loonWrite1 !== __loonLength1) modified = true;
     }
   } else if (url.includes("/2/statuses/extend")) {
+    // loon-change: Weibo status-extend lazy response serialization v1
+    modified = false;
     // loon-change: Weibo lazy status-extend menu config v1
     // 微博详情页菜单配置
     const itemMenusConfig = {
@@ -1465,27 +1467,65 @@ if (url.includes("/interface/sdk/sdkad.php")) {
     // 微博详情页
     if (obj?.trend?.extra_struct?.extBtnInfo?.btn_picurl?.includes("ad")) {
       delete obj.trend;
+      modified = true;
     }
     if (obj.trend?.titles) {
       let title = obj.trend.titles.title;
       if (/(博主好物种草|相关推荐|专区)/?.test(title)) {
         delete obj.trend;
+        modified = true;
       }
     }
     // loon-change: Weibo status-extend in-place menu compaction v1
     if (obj) {
-      delete obj.bubble_guide_data;
-      delete obj.button_extra_info;
-      delete obj.display_info;
-      delete obj.extend_info;
-      delete obj.floating_button;
-      delete obj.follow_data;
-      delete obj.head_cards;
-      delete obj.highlight;
-      delete obj.interaction_extra_info;
-      delete obj.page_alerts;
-      delete obj.reward_info;
-      delete obj.source_tag_struct;
+      if (Object.prototype.hasOwnProperty.call(obj, "bubble_guide_data")) {
+        delete obj.bubble_guide_data;
+        modified = true;
+      }
+      if (Object.prototype.hasOwnProperty.call(obj, "button_extra_info")) {
+        delete obj.button_extra_info;
+        modified = true;
+      }
+      if (Object.prototype.hasOwnProperty.call(obj, "display_info")) {
+        delete obj.display_info;
+        modified = true;
+      }
+      if (Object.prototype.hasOwnProperty.call(obj, "extend_info")) {
+        delete obj.extend_info;
+        modified = true;
+      }
+      if (Object.prototype.hasOwnProperty.call(obj, "floating_button")) {
+        delete obj.floating_button;
+        modified = true;
+      }
+      if (Object.prototype.hasOwnProperty.call(obj, "follow_data")) {
+        delete obj.follow_data;
+        modified = true;
+      }
+      if (Object.prototype.hasOwnProperty.call(obj, "head_cards")) {
+        delete obj.head_cards;
+        modified = true;
+      }
+      if (Object.prototype.hasOwnProperty.call(obj, "highlight")) {
+        delete obj.highlight;
+        modified = true;
+      }
+      if (Object.prototype.hasOwnProperty.call(obj, "interaction_extra_info")) {
+        delete obj.interaction_extra_info;
+        modified = true;
+      }
+      if (Object.prototype.hasOwnProperty.call(obj, "page_alerts")) {
+        delete obj.page_alerts;
+        modified = true;
+      }
+      if (Object.prototype.hasOwnProperty.call(obj, "reward_info")) {
+        delete obj.reward_info;
+        modified = true;
+      }
+      if (Object.prototype.hasOwnProperty.call(obj, "source_tag_struct")) {
+        delete obj.source_tag_struct;
+        modified = true;
+      }
     }
     const customActions = obj?.custom_action_list;
     const customActionsLength = customActions?.length || 0;
@@ -1500,10 +1540,10 @@ if (url.includes("/interface/sdk/sdkad.php")) {
           if (!priorityActions) priorityActions = [];
           priorityActions.push(action);
         } else if (add) {
-          customActions[actionWrite++] = action;
+          if (actionWrite !== actionRead) customActions[actionWrite] = action;
+          actionWrite++;
         }
       }
-      customActions.length = actionWrite;
       const priorityLength = priorityActions?.length || 0;
       if (priorityLength > 0) {
         const combinedLength = actionWrite + priorityLength;
@@ -1513,16 +1553,22 @@ if (url.includes("/interface/sdk/sdkad.php")) {
         for (let priorityIndex = 0; priorityIndex < priorityLength; priorityIndex++) {
           customActions[priorityIndex] = priorityActions[priorityLength - priorityIndex - 1];
         }
-        customActions.length = combinedLength;
+        if (combinedLength !== customActionsLength) customActions.length = combinedLength;
+        modified = true;
+      } else if (actionWrite !== customActionsLength) {
+        customActions.length = actionWrite;
+        modified = true;
       }
     }
     // 商品橱窗
     if (obj?.has_common_struct) {
       obj.has_common_struct = false;
+      modified = true;
     }
     // 评论指引
     if (obj?.enable_comment_guide) {
       obj.enable_comment_guide = false;
+      modified = true;
     }
   } else if (url.includes("/2/statuses/show")) {
     // 信息流推广
