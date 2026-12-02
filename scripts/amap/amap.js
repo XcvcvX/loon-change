@@ -861,12 +861,20 @@ if (isAmapRoute01) {
   }
 } else // loon-change: Amap cached suggestion tip access v1
 if (isAmapRoute14) {
-  if (Array.isArray(obj?.tip_list) && obj.tip_list.length > 0) {
-    compactInPlace(obj.tip_list, "suggestions");
-  } else if (Array.isArray(obj?.city_list) && obj.city_list.length > 0) {
-    for (const city of obj.city_list) {
-      if (Array.isArray(city?.tip_list) && city.tip_list.length > 0) {
-        compactInPlace(city.tip_list, "citySuggestions");
+  // loon-change: Amap suggestion list reference and length cache v1
+  const tipList = obj?.tip_list;
+  if (Array.isArray(tipList) && tipList.length > 0) {
+    compactInPlace(tipList, "suggestions");
+  } else {
+    const cityList = obj?.city_list;
+    if (Array.isArray(cityList)) {
+      const cityListLength = cityList.length;
+      for (let cityIndex = 0; cityIndex < cityListLength; cityIndex++) {
+        const city = cityList[cityIndex];
+        const cityTips = city?.tip_list;
+        if (Array.isArray(cityTips) && cityTips.length > 0) {
+          compactInPlace(cityTips, "citySuggestions");
+        }
       }
     }
   }
