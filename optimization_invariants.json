@@ -1116,7 +1116,12 @@
         "if (itemWrite !== originalItemsLength) {",
         "if (sectionWrite !== originalSectionLength) {",
         "items.length = itemWrite;",
-        "sections.length = sectionWrite;"
+        "sections.length = sectionWrite;",
+        "// loon-change: Bilibili story-feed array length single-read v1",
+        "const items = obj?.data?.items;",
+        "const originalItemLength = items?.length || 0;",
+        "for (let itemRead = 0; itemRead < originalItemLength; itemRead++) {",
+        "if (itemWrite !== originalItemLength) {"
       ],
       "forbidden": [
         "[\"vertical_ad_av\", \"vertical_live\", \"vertical_pgc\"]?.includes(item?.card_goto)",
@@ -1133,7 +1138,10 @@
         "if (obj?.data?.sections_v2?.length > 0) {",
         "if (item?.items?.length > 0) {",
         "items.length = itemWrite;\n                if (itemWrite !== originalItemsLength) modified = true;",
-        "sections.length = sectionWrite;\n    if (sectionWrite !== originalSectionLength) modified = true;"
+        "sections.length = sectionWrite;\n    if (sectionWrite !== originalSectionLength) modified = true;",
+        "if (obj?.data?.items?.length > 0) {",
+        "for (let itemRead = 0, itemLength = items.length; itemRead < itemLength; itemRead++) {",
+        "items.length = itemWrite;\n    if (itemWrite !== originalItemLength) modified = true;"
       ]
     },
     {
