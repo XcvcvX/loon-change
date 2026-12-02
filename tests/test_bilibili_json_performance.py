@@ -587,5 +587,44 @@ process.stdout.write(NativeJSON.stringify({
         with self.assertRaisesRegex(ValueError, "profile compaction length guard drift"):
             optimize_profile_compaction(damaged)
 
+    def test_story_feed_length_optimizer_is_idempotent_migrates_legacy_and_fails_closed(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        self.assertIn(STORY_FEED_LENGTH_MARKER, source)
+        self.assertEqual(optimize_story_feed_single_length(source), source)
+
+        legacy = source.replace(
+            "  // loon-change: Bilibili story-feed array length single-read v1\\n"
+            "  const items = obj?.data?.items;\\n"
+            "  const originalItemLength = items?.length || 0;\\n"
+            "  if (originalItemLength > 0) {",
+            "  if (obj?.data?.items?.length > 0) {\\n"
+            "    const items = obj.data.items;\\n"
+            "    const originalItemLength = items.length;",
+            1,
+        )
+        legacy = legacy.replace(
+            "for (let itemRead = 0; itemRead < originalItemLength; itemRead++) {",
+            "for (let itemRead = 0, itemLength = items.length; itemRead < itemLength; itemRead++) {",
+            1,
+        )
+        legacy = legacy.replace(
+            "    if (itemWrite !== originalItemLength) {\\n"
+            "      items.length = itemWrite;\\n"
+            "      modified = true;\\n"
+            "    }",
+            "    items.length = itemWrite;\\n"
+            "    if (itemWrite !== originalItemLength) modified = true;",
+            1,
+        )
+        self.assertNotIn(STORY_FEED_LENGTH_MARKER, legacy)
+        self.assertEqual(optimize_story_feed_single_length(legacy), source)
+
+        damaged = source.replace(
+            "for (let itemRead = 0; itemRead < originalItemLength; itemRead++)",
+            "for (let itemRead = 0; itemRead < items.length; itemRead++)",
+            1,
+        )
+        with self.assertRaisesRegex(ValueError, "story-feed length-cache marker/structure drift"):
+            optimize_story_feed_single_length(damaged)
 if __name__ == "__main__":
     unittest.main()
