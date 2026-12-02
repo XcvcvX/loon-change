@@ -379,7 +379,19 @@
         "// loon-change: Weibo topic-feed item category/data/card-type single-read cache v1",
         "// loon-change: Weibo search timeline item category single-read cache v1",
         "else if (itemCategory === \"cell\")",
-        "const shouldProcess = /(?:"
+        "const shouldProcess = /(?:",
+        "// loon-change: Weibo preload array reference and length cache v1",
+        "const appIconItems = obj?.data?.list;",
+        "const appIconItemsLength = Array.isArray(appIconItems) ? appIconItems.length : 0;",
+        "const preloadAds = obj?.ads;",
+        "const preloadAdsLength = Array.isArray(preloadAds) ? preloadAds.length : 0;",
+        "const preloadCreatives = preloadAds.creatives;",
+        "const preloadCreativesLength = Array.isArray(preloadCreatives) ? preloadCreatives.length : 0;",
+        "const cachedAds = obj?.cached_ad?.ads;",
+        "const cachedAdsLength = Array.isArray(cachedAds) ? cachedAds.length : 0;",
+        "for (let adIndex = 0; adIndex < preloadAdsLength; adIndex++) {",
+        "for (let creativeIndex = 0; creativeIndex < preloadCreativesLength; creativeIndex++) {",
+        "for (let adIndex = 0; adIndex < cachedAdsLength; adIndex++) {"
       ],
       "forbidden": [
         "[120, 145, 192]?.includes(cardType)",
@@ -439,7 +451,10 @@
         "/_chaohua/.test(flowId)",
         "/_img_search_stick/.test(i?.data?.pic)",
         "/reward_/.test(item?.identifier)",
-        "const shouldProcess = url.includes("
+        "const shouldProcess = url.includes(",
+        "  } else if (url.includes(\"/aj/appicon/list\")) {\n    if (obj?.data?.list?.length > 0) {",
+        "  } else if (url.includes(\"/v1/ad/preload\") || url.includes(\"/v2/ad/preload\")) {\n    // 开屏广告\n    if (obj?.ads?.length > 0) {",
+        "  } else if (url.includes(\"/wbapplua/wbpullad.lua\") || url.includes(\"/preload/get_ad\")) {\n    // 开屏广告\n    if (obj?.cached_ad?.ads?.length > 0) {"
       ]
     },
     {

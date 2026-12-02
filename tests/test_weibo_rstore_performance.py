@@ -2044,6 +2044,112 @@ process.stdout.write(JSON.stringify({counts,doneResult}));
         result = json.loads(completed.stdout)
         self.assertEqual(result["counts"], {"category": 2, "feedData": 1, "cardData": 1, "cardType": 1})
 
+class WeiboPreloadArrayReferenceCacheTests(unittest.TestCase):
+    def test_optimizer_is_idempotent_and_fails_closed(self):
+        from optimize_weibo_rstore import (
+            WEIBO_PRELOAD_ARRAY_CACHE_MARKER,
+            optimize_preload_array_reference_cache,
+            optimize_source,
+        )
+        source = SCRIPT.read_text(encoding="utf-8")
+        self.assertIn(WEIBO_PRELOAD_ARRAY_CACHE_MARKER, source)
+        self.assertEqual(optimize_preload_array_reference_cache(source), source)
+        self.assertEqual(optimize_source(source), source)
+        damaged = source.replace(
+            "const appIconItemsLength = Array.isArray(appIconItems) ? appIconItems.length : 0;",
+            "const appIconItemsLength = 0;",
+            1,
+        )
+        with self.assertRaisesRegex(ValueError, "marker/structure drift"):
+            optimize_preload_array_reference_cache(damaged)
+
+    @unittest.skipUnless(NODE, "Node.js is required for Weibo preload-array cache tests")
+    def test_preload_routes_read_each_array_length_once_and_preserve_mutations(self):
+        runner = r"""
+const fs=require("fs"),vm=require("vm"),source=fs.readFileSync(process.argv[1],"utf8");
+const nativeParse=JSON.parse.bind(JSON),nativeStringify=JSON.stringify.bind(JSON);
+function run(kind,url,body){
+  let doneResult,tracking=false,extraCreatives=null;
+  const counts={list:0,ads:0,creatives:0,cachedAds:0,iterator:0};
+  const trackedArray=(array,name)=>new Proxy(array,{
+    get(target,key,receiver){
+      if(tracking&&key==="length")counts[name]++;
+      if(key===Symbol.iterator){counts.iterator++;throw new Error("array iterator used on preload hot path");}
+      return Reflect.get(target,key,receiver);
+    }
+  });
+  const trackedJSON={
+    parse(raw){
+      const parsed=nativeParse(raw);
+      if(kind==="appIcon") parsed.data.list=trackedArray(parsed.data.list,"list");
+      if(kind==="preload"){
+        const ads=trackedArray(parsed.ads,"ads");
+        extraCreatives=trackedArray([{start_time:1,end_time:2,daily_display_cnt:0,display_duration:3}],"creatives");
+        ads.creatives=extraCreatives;
+        parsed.ads=ads;
+      }
+      if(kind==="cached") parsed.cached_ad.ads=trackedArray(parsed.cached_ad.ads,"cachedAds");
+      tracking=true;
+      return parsed;
+    },
+    stringify(value){tracking=false;return nativeStringify(value);}
+  };
+  const context={
+    JSON:trackedJSON,
+    $request:{url},
+    $response:{body:nativeStringify(body)},
+    $done(value){doneResult=value;},
+    console:{log(){},warn(){},error(){}}
+  };
+  vm.createContext(context);
+  vm.runInContext(source,context,{timeout:5000});
+  const output=doneResult&&typeof doneResult.body==="string"?nativeParse(doneResult.body):body;
+  const creativeState=extraCreatives?{
+    start_time:extraCreatives[0].start_time,
+    end_time:extraCreatives[0].end_time,
+    daily_display_cnt:extraCreatives[0].daily_display_cnt,
+    display_duration:extraCreatives[0].display_duration
+  }:null;
+  return {counts,doneResult,output,creativeState};
+}
+process.stdout.write(nativeStringify({
+  appIcon:run("appIcon","https://api.weibo.cn/aj/appicon/list",{data:{list:[{cardType:1},{cardType:0},{cardType:7}]}}),
+  preload:run("preload","https://api.weibo.cn/v1/ad/preload",{ads:[{start_time:1,end_time:2,daily_display_cnt:0,display_duration:3},{start_time:4,end_time:5,daily_display_cnt:1,display_duration:6}]}),
+  cached:run("cached","https://api.weibo.cn/wbapplua/wbpullad.lua",{cached_ad:{ads:[{show_count:0,duration:12},{show_count:2,duration:24}]}})
+}));
+"""
+        completed = subprocess.run(
+            [NODE, "-e", runner, str(SCRIPT)],
+            input=json.dumps({}), capture_output=True, text=True, check=False, timeout=10,
+        )
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        result = json.loads(completed.stdout)
+
+        app_icon = result["appIcon"]
+        self.assertEqual(app_icon["counts"], {"list": 1, "ads": 0, "creatives": 0, "cachedAds": 0, "iterator": 0})
+        self.assertEqual([item["cardType"] for item in app_icon["output"]["data"]["list"]], [2, 0, 2])
+
+        preload = result["preload"]
+        self.assertEqual(preload["counts"], {"list": 0, "ads": 1, "creatives": 1, "cachedAds": 0, "iterator": 0})
+        for item in preload["output"]["ads"]:
+            self.assertEqual(
+                (item["start_time"], item["end_time"], item["daily_display_cnt"], item["display_duration"]),
+                (3818332800, 3818419199, 50, 0),
+            )
+        self.assertEqual(
+            tuple(preload["creativeState"].values()),
+            (3818332800, 3818419199, 50, 0),
+        )
+
+        cached = result["cached"]
+        self.assertEqual(cached["counts"], {"list": 0, "ads": 0, "creatives": 0, "cachedAds": 1, "iterator": 0})
+        for item in cached["output"]["cached_ad"]["ads"]:
+            self.assertEqual(
+                (item["show_count"], item["duration"], item["start_date"], item["end_date"]),
+                (50, 0, 3818332800, 3818419199),
+            )
+
+
 if __name__ == "__main__":
     unittest.main()
 
