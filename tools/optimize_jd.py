@@ -320,12 +320,57 @@ def optimize_array_length_ownership(source: str) -> str:
     return source
 
 
+
+START_SPLASH_PROPERTY_CACHE_MARKER = "// loon-change: Jingdong start splash property read cache v1"
+
+
+def optimize_start_splash_property_reads(source: str) -> str:
+    marker = START_SPLASH_PROPERTY_CACHE_MARKER
+    required = (
+        marker,
+        "const splashImages = obj?.images;",
+        "if (splashImages?.length > 0) {",
+        "const showTimesDaily = obj?.showTimesDaily;",
+        "if (showTimesDaily) {",
+        "obj.images = [];",
+        "obj.showTimesDaily = 0;",
+    )
+    if marker in source:
+        if source.count(marker) != 1 or any(token not in source for token in required):
+            raise ValueError("Jingdong start splash property-cache marker/structure drift")
+        if "if (obj?.images?.length > 0)" in source or "if (obj?.showTimesDaily)" in source:
+            raise ValueError("Jingdong start splash repeated property reads remain")
+        return source
+
+    old_images = """  if (obj?.images?.length > 0) {
+    obj.images = [];"""
+    new_images = """  // loon-change: Jingdong start splash property read cache v1
+  const splashImages = obj?.images;
+  if (splashImages?.length > 0) {
+    obj.images = [];"""
+    old_daily = """  if (obj?.showTimesDaily) {
+    obj.showTimesDaily = 0;"""
+    new_daily = """  const showTimesDaily = obj?.showTimesDaily;
+  if (showTimesDaily) {
+    obj.showTimesDaily = 0;"""
+    if source.count(old_images) != 1 or source.count(old_daily) != 1:
+        raise ValueError("Jingdong start splash property-cache anchors changed; refusing optimization")
+    source = source.replace(old_images, new_images, 1)
+    source = source.replace(old_daily, new_daily, 1)
+    if source.count(marker) != 1 or any(token not in source for token in required):
+        raise ValueError("Jingdong start splash property-cache postcondition failed")
+    return source
+
 def optimize_source(source: str, upstream_commit: str = "unknown") -> str:
     if MARKER_PREFIX in source:
         source = optimize_array_length_ownership(source)
+        source = optimize_start_splash_property_reads(source)
         required = (
             "function compactJdInPlace(items, mode, welcomeExtraEnabled)",
             "function compactJdServiceList(items)",
+            START_SPLASH_PROPERTY_CACHE_MARKER,
+            "const splashImages = obj?.images;",
+            "const showTimesDaily = obj?.showTimesDaily;",
             "function processFloors(floors)",
             "function cleanFloorData(floor, id)",
             "cleanFloorData(floor, id);",
@@ -527,9 +572,13 @@ def optimize_source(source: str, upstream_commit: str = "unknown") -> str:
         source = replace_once(source, old_route, new_route, "Jingdong cached route dispatch")
 
     source = optimize_array_length_ownership(source)
+    source = optimize_start_splash_property_reads(source)
     source = source.rstrip() + "\n})();\n"
     required = (
         MARKER_PREFIX + upstream_commit,
+        START_SPLASH_PROPERTY_CACHE_MARKER,
+        "const splashImages = obj?.images;",
+        "const showTimesDaily = obj?.showTimesDaily;",
         "function compactJdInPlace(items, mode, welcomeExtraEnabled)",
         "function compactJdServiceList(items)",
         "function processFloors(floors)",

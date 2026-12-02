@@ -166,11 +166,14 @@ https://raw.githubusercontent.com/zirawell/R-Store/main/Rule/Surge/Adblock/App/J
 
 // 开屏广告
 if (route === "start") {
-  if (obj?.images?.length > 0) {
+  // loon-change: Jingdong start splash property read cache v1
+  const splashImages = obj?.images;
+  if (splashImages?.length > 0) {
     obj.images = [];
     modified = true;
   }
-  if (obj?.showTimesDaily) {
+  const showTimesDaily = obj?.showTimesDaily;
+  if (showTimesDaily) {
     obj.showTimesDaily = 0;
     modified = true;
   }

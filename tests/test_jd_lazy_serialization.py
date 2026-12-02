@@ -204,6 +204,57 @@ process.stdout.write(nativeJSON.stringify({
 
 
 
+class JingdongStartSplashPropertyCacheTests(unittest.TestCase):
+    def test_optimizer_is_idempotent_and_fails_closed(self):
+        from optimize_jd import START_SPLASH_PROPERTY_CACHE_MARKER, optimize_start_splash_property_reads
+        source = (ROOT / "scripts/jingdong/jd.js").read_text(encoding="utf-8")
+        self.assertEqual(source.count(START_SPLASH_PROPERTY_CACHE_MARKER), 1)
+        self.assertEqual(optimize_start_splash_property_reads(source), source)
+        damaged = source.replace("const splashImages = obj?.images;", "const splashImages = obj?.other;", 1)
+        with self.assertRaisesRegex(ValueError, "property-cache marker/structure drift"):
+            optimize_start_splash_property_reads(damaged)
+
+    @unittest.skipUnless(NODE, "Node.js is required for Jingdong start splash property-cache tests")
+    def test_start_splash_reads_images_and_daily_count_once(self):
+        runner = r"""
+const fs=require("fs"),vm=require("vm");
+const source=fs.readFileSync(process.argv[1],"utf8");
+const payload=JSON.parse(fs.readFileSync(0,"utf8"));
+let done,tracking=true;
+const reads={images:0,showTimesDaily:0};
+const native=JSON;
+const trackedJSON={
+ parse(raw){
+   const obj=native.parse(raw);
+   for(const key of Object.keys(reads)){
+     let current=obj[key];
+     Object.defineProperty(obj,key,{enumerable:true,configurable:true,
+       get(){if(tracking)reads[key]++;return current;},
+       set(value){current=value;}
+     });
+   }
+   return obj;
+ },
+ stringify(value){tracking=false;return native.stringify(value);}
+};
+vm.runInNewContext(source,{
+ JSON:trackedJSON,
+ $request:{url:"https://api.m.jd.com/client.action?functionId=start"},
+ $response:{body:native.stringify(payload)},
+ $done(value){done=value;}
+},{timeout:5000});
+const output=done&&done.body?native.parse(done.body):payload;
+process.stdout.write(native.stringify({reads,done:done||null,output}));
+""";
+        body = {"images": ["splash.png"], "showTimesDaily": 3, "keep": 1}
+        completed = subprocess.run(
+            [NODE, "-e", runner, str(ROOT / "scripts/jingdong/jd.js")],
+            input=json.dumps(body), capture_output=True, text=True, check=True, timeout=10,
+        )
+        result = json.loads(completed.stdout)
+        self.assertEqual(result["reads"], {"images": 1, "showTimesDaily": 1})
+        self.assertEqual(result["output"], {"images": [], "showTimesDaily": 0, "keep": 1})
+
 
 class JingdongOptimizerTests(unittest.TestCase):
     def test_upstream_source_is_rebuilt_as_in_place_lazy_runtime(self):

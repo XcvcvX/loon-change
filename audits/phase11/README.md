@@ -85,3 +85,4 @@
 - [Phase 11 · Batch 80 · CNTV Youku no-op array write elision](phase11-batch80-cntv-youku-noop-array-write-elision.md)
 - [Phase 11 · Batch 81 · Goofish compaction changed-result fast path](phase11-batch81-goofish-compaction-change-signal.md)
 - Batch 82 — Weibo splash/preload lazy serialization: skip unchanged writes and response serialization on the targeted startup-ad routes.
+- Batch 83 — Jingdong start-splash response property cache: read `images` and `showTimesDaily` once before applying the existing cleanup.

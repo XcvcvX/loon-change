@@ -971,7 +971,12 @@
         "const length = floors.length;",
         "if (length === 0) return floors;",
         "const personalFloors = obj?.floors;",
-        "const othersFloors = others?.floors;"
+        "const othersFloors = others?.floors;",
+        "// loon-change: Jingdong start splash property read cache v1",
+        "const splashImages = obj?.images;",
+        "if (splashImages?.length > 0) {",
+        "const showTimesDaily = obj?.showTimesDaily;",
+        "if (showTimesDaily) {"
       ],
       "forbidden": [
         ".filter(",
