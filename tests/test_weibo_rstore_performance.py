@@ -2271,6 +2271,135 @@ process.stdout.write(nativeStringify(results));
         self.assertEqual(results[3]["output"]["comments"][0]["user"]["icons"], [{"type": "vip"}])
 
 
+class WeiboCommentCompactionWriteElisionTests(unittest.TestCase):
+    def test_optimizer_is_idempotent_and_fails_closed(self):
+        from optimize_weibo_rstore import (
+            COMMENT_COMPACTION_WRITE_ELISION_MARKER,
+            optimize_comment_compaction_write_elision,
+        )
+        source = SCRIPT.read_text(encoding="utf-8")
+        self.assertIn(COMMENT_COMPACTION_WRITE_ELISION_MARKER, source)
+        self.assertEqual(optimize_comment_compaction_write_elision(source), source)
+        for token in (
+            "if (__loonWrite30 !== __loonRead30) {",
+            "if (__loonWrite29 !== __loonRead29) {",
+            "if (__loonWrite30 !== __loonLength30) {",
+            "if (__loonWrite29 !== __loonLength29) {",
+        ):
+            self.assertIn(token, source)
+        damaged = source.replace(
+            "__loonSource30[__loonWrite30] = item;",
+            "__loonSource30[0] = item;",
+            1,
+        )
+        with self.assertRaisesRegex(ValueError, "marker/structure drift"):
+            optimize_comment_compaction_write_elision(damaged)
+
+    @unittest.skipUnless(NODE, "Node.js is required for Weibo comment-array write-elision tests")
+    def test_unchanged_comments_do_not_rewrite_array_slots_or_lengths(self):
+        runner = r"""
+const fs=require("fs"),vm=require("vm"),source=fs.readFileSync(process.argv[1],"utf8");
+const cases=JSON.parse(fs.readFileSync(0,"utf8"));
+const nativeParse=JSON.parse.bind(JSON),nativeStringify=JSON.stringify.bind(JSON);
+const results=[];
+for(const testCase of cases){
+  let tracking=false,doneResult,parsed;
+  const counts={};
+  const trackedJSON={
+    parse(raw){
+      parsed=nativeParse(raw);
+      for(const key of ["datas","root_comments"]){
+        if(!Array.isArray(parsed[key])) continue;
+        counts[key]={lengthReads:0,lengthWrites:0,indexWrites:0};
+        parsed[key]=new Proxy(parsed[key],{
+          get(target,property,receiver){
+            if(tracking&&property==="length") counts[key].lengthReads++;
+            return Reflect.get(target,property,receiver);
+          },
+          set(target,property,value,receiver){
+            if(tracking){
+              if(property==="length") counts[key].lengthWrites++;
+              else if(typeof property==="string"&&/^(0|[1-9][0-9]*)$/.test(property)) counts[key].indexWrites++;
+            }
+            return Reflect.set(target,property,value,receiver);
+          }
+        });
+      }
+      tracking=true;
+      return parsed;
+    },
+    stringify(value){tracking=false;return nativeStringify(value);}
+  };
+  const context={
+    JSON:trackedJSON,
+    $request:{url:"https://api.weibo.cn/2/comments/build_comments?fixture=write-elision"},
+    $response:{body:nativeStringify(testCase.body)},
+    $done(value){doneResult=value;},
+    console:{log(){},warn(){},error(){}}
+  };
+  vm.runInNewContext(source,context,{timeout:5000});
+  const output=doneResult&&doneResult.body?nativeParse(doneResult.body):parsed;
+  results.push({name:testCase.name,counts,output});
+}
+process.stdout.write(nativeStringify(results));
+"""
+        cases = [
+            {
+                "name": "datas_unchanged",
+                "body": {"datas": [{
+                    "type": 1, "adType": "普通评论",
+                    "data": {"user": {"name": "普通用户"}}
+                }]}
+            },
+            {
+                "name": "datas_filtered",
+                "body": {"datas": [
+                    {"type": 1, "adType": "相关内容", "data": {"user": {"name": "普通用户"}}},
+                    {"type": 1, "adType": "普通评论", "data": {"user": {"name": "另一个用户"}}}
+                ]}
+            },
+            {
+                "name": "root_comments_unchanged",
+                "body": {"root_comments": [
+                    {"user": {"name": "普通用户"}}
+                ]}
+            },
+            {
+                "name": "root_comments_filtered",
+                "body": {"root_comments": [
+                    {"user": {"name": "微博视频"}},
+                    {"user": {"name": "普通用户"}}
+                ]}
+            },
+        ]
+        completed = subprocess.run(
+            [NODE, "-e", runner, str(SCRIPT)],
+            input=json.dumps(cases), capture_output=True, text=True,
+            check=False, timeout=15
+        )
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        results = json.loads(completed.stdout)
+        self.assertEqual(
+            results[0]["counts"]["datas"],
+            {"lengthReads": 1, "lengthWrites": 0, "indexWrites": 0},
+        )
+        self.assertEqual(
+            results[1]["counts"]["datas"],
+            {"lengthReads": 1, "lengthWrites": 1, "indexWrites": 1},
+        )
+        self.assertEqual(len(results[1]["output"]["datas"]), 1)
+        self.assertEqual(
+            results[2]["counts"]["root_comments"],
+            {"lengthReads": 1, "lengthWrites": 0, "indexWrites": 0},
+        )
+        self.assertEqual(
+            results[3]["counts"]["root_comments"],
+            {"lengthReads": 1, "lengthWrites": 1, "indexWrites": 1},
+        )
+        self.assertEqual(len(results[3]["output"]["root_comments"]), 1)
+        self.assertEqual(results[3]["output"]["root_comments"][0]["user"]["name"], "普通用户")
+
+
 class WeiboCallbackFreeCompactionTests(unittest.TestCase):
     def test_callback_free_optimizer_is_idempotent_and_fails_closed(self):
         from optimize_weibo_rstore import CALLBACK_FREE_COMPACTION_MARKER, optimize_callback_free_compaction
