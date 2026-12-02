@@ -116,17 +116,20 @@ class RStoreWeiboOptimizerTests(unittest.TestCase):
         self.assertEqual(source.count(STATUS_EXTEND_MENU_COMPACTION_MARKER), 1)
         self.assertEqual(optimize_status_extend_menu_compaction(source), source)
         for token in (
-            "delete obj.bubble_guide_data;",
-            "delete obj.source_tag_struct;",
+            'if (Object.prototype.hasOwnProperty.call(obj, "bubble_guide_data")) {',
+            'if (Object.prototype.hasOwnProperty.call(obj, "source_tag_struct")) {',
             "const customActions = obj?.custom_action_list;",
             "const customActionsLength = customActions?.length || 0;",
             "const action = customActions[actionRead];",
             "priorityActions.push(action);",
-            "customActions[actionWrite++] = action;",
+            "if (actionWrite !== actionRead) customActions[actionWrite] = action;",
+            "else if (actionWrite !== customActionsLength) {",
             "customActions.length = actionWrite;",
+            "if (combinedLength !== customActionsLength) customActions.length = combinedLength;",
             "priorityActions[priorityLength - priorityIndex - 1]",
         ):
             self.assertIn(token, source)
+        self.assertNotIn("customActions[actionWrite++] = action;", source)
         self.assertNotIn("item.forEach((i) => {", source)
         self.assertNotIn("let newActions = [];", source)
         self.assertNotIn("obj.custom_action_list = newActions;", source)
