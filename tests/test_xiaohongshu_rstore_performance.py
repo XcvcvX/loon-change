@@ -1343,3 +1343,175 @@ process.stdout.write(JSON.stringify(JSON.parse(done.body)));
         output = json.loads(completed.stdout)
         self.assertEqual(output["data"]["datas"], cache[:2])
 
+
+
+def native_parse_for_test(value):
+    return json.loads(value)
+
+
+
+
+class XiaohongshuVideoFeedLazySerializationTests(unittest.TestCase):
+    def test_optimizer_is_idempotent_and_fails_closed(self):
+        from optimize_xiaohongshu_rstore import (
+            VIDEO_FEED_LAZY_SERIALIZATION_MARKER,
+            optimize_videofeed_lazy_serialization,
+        )
+        source = SCRIPT.read_text(encoding="utf-8")
+        self.assertIn(VIDEO_FEED_LAZY_SERIALIZATION_MARKER, source)
+        self.assertEqual(optimize_videofeed_lazy_serialization(source), source)
+        for token in (
+            "let shouldSerializeResponse = true;",
+            "let videoFeedResponseModified = false;",
+            "mediaSaveConfig.disable_save !== false",
+            "mediaSaveConfig.disable_watermark !== true",
+            "mediaSaveConfig.disable_weibo_cover !== true",
+            "shouldSerializeResponse = videoFeedResponseModified;",
+            '$done(shouldSerializeResponse ? {body: JSON.stringify(obj)} : {});',
+        ):
+            self.assertIn(token, source)
+        damaged = source.replace(
+            "shouldSerializeResponse = videoFeedResponseModified;",
+            "shouldSerializeResponse = true;",
+            1,
+        )
+        with self.assertRaisesRegex(ValueError, "marker/structure drift"):
+            optimize_videofeed_lazy_serialization(damaged)
+
+    @unittest.skipUnless(NODE, "Node.js is required for Xiaohongshu video-feed lazy-serialization tests")
+    def test_v3_v4_skip_only_unchanged_response_serialization(self):
+        runner = r"""
+const fs=require("fs"),vm=require("vm"),source=fs.readFileSync(process.argv[1],"utf8");
+const cases=JSON.parse(fs.readFileSync(0,"utf8"));
+const nativeParse=JSON.parse.bind(JSON),nativeStringify=JSON.stringify.bind(JSON);
+const results=[];
+for(const testCase of cases){
+  let responseObject,doneResult;
+  const counts={parse:0,stringify:0,responseStringify:0,cacheStringify:0};
+  const store=new Map();
+  const trackedJSON={
+    parse(raw){counts.parse++;responseObject=nativeParse(raw);return responseObject;},
+    stringify(value){
+      counts.stringify++;
+      if(value===responseObject)counts.responseStringify++;
+      else counts.cacheStringify++;
+      return nativeStringify(value);
+    }
+  };
+  const context={
+    $loon:{},
+    $persistentStore:{
+      read(key){return store.has(key)?store.get(key):null;},
+      write(value,key){store.set(key,value);return true;}
+    },
+    $request:{url:testCase.url},
+    $response:{body:nativeStringify(testCase.body)},
+    $done(value){doneResult=value;},
+    JSON:trackedJSON,
+    console:{log(){},warn(){},error(){}}
+  };
+  vm.runInNewContext(source,context,{timeout:5000});
+  results.push({name:testCase.name,doneResult,counts,store:Object.fromEntries(store)});
+}
+process.stdout.write(nativeStringify(results));
+"""
+        clean_v3 = {
+            "name": "clean_v3",
+            "url": "https://edith.xiaohongshu.com/api/sns/v3/note/videofeed?fixture=clean",
+            "body": {"data": [{
+                "id": "v3-clean",
+                "media_save_config": {
+                    "disable_save": False,
+                    "disable_watermark": True,
+                    "disable_weibo_cover": True,
+                },
+                "share_info": {"function_entries": [{"type": "video_download"}]},
+            }]},
+        }
+        dirty_v3 = {
+            "name": "dirty_v3",
+            "url": "https://edith.xiaohongshu.com/api/sns/v3/note/videofeed?fixture=dirty",
+            "body": {"data": [{
+                "id": "v3-dirty",
+                "media_save_config": {
+                    "disable_save": True,
+                    "disable_watermark": False,
+                    "disable_weibo_cover": False,
+                },
+                "share_info": {"function_entries": [{"type": "share"}]},
+            }]},
+        }
+        clean_v4 = {
+            "name": "clean_v4",
+            "url": "https://edith.xiaohongshu.com/api/sns/v4/note/videofeed?fixture=clean",
+            "body": {"data": [{
+                "id": "v4-clean",
+                "share_info": {"function_entries": [{"type": "video_download"}]},
+                "video_info_v2": {"media": {"stream": {"h265": [
+                    {"master_url": "https://video.example/1080.mp4", "height": "1080"}
+                ]}}},
+            }]},
+        }
+        dirty_v4 = {
+            "name": "dirty_v4",
+            "url": "https://edith.xiaohongshu.com/api/sns/v4/note/videofeed?fixture=dirty",
+            "body": {"data": [{
+                "id": "v4-dirty",
+                "share_info": {"function_entries": [{"type": "share"}]},
+                "video_info_v2": {"media": {"stream": {"h265": [
+                    {"master_url": "https://video.example/720.mp4", "height": "720"},
+                    {"master_url": "https://video.example/1080.mp4", "height": "1080"},
+                ]}}},
+            }]},
+        }
+        completed = subprocess.run(
+            [NODE, "-e", runner, str(SCRIPT)],
+            input=json.dumps([clean_v3, dirty_v3, clean_v4, dirty_v4]),
+            capture_output=True, text=True, check=False, timeout=15,
+        )
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        results = json.loads(completed.stdout)
+        by_name = {result["name"]: result for result in results}
+
+        self.assertEqual(by_name["clean_v3"]["doneResult"], {})
+        self.assertEqual(by_name["clean_v3"]["counts"], {
+            "parse": 1, "stringify": 0, "responseStringify": 0, "cacheStringify": 0
+        })
+
+        dirty_v3_result = by_name["dirty_v3"]
+        self.assertEqual(dirty_v3_result["counts"], {
+            "parse": 1, "stringify": 1, "responseStringify": 1, "cacheStringify": 0
+        })
+        dirty_v3_output = native_parse_for_test(dirty_v3_result["doneResult"]["body"])
+        self.assertEqual(dirty_v3_output["data"][0]["media_save_config"], {
+            "disable_save": False, "disable_watermark": True, "disable_weibo_cover": True
+        })
+        self.assertEqual(
+            [entry["type"] for entry in dirty_v3_output["data"][0]["share_info"]["function_entries"]],
+            ["video_download", "share"],
+        )
+
+        clean_v4_result = by_name["clean_v4"]
+        self.assertEqual(clean_v4_result["doneResult"], {})
+        self.assertEqual(clean_v4_result["counts"], {
+            "parse": 1, "stringify": 1, "responseStringify": 0, "cacheStringify": 1
+        })
+        self.assertEqual(
+            json.loads(clean_v4_result["store"]["redBookVideoFeed"]),
+            [{"id": "v4-clean", "url": "https://video.example/1080.mp4"}],
+        )
+
+        dirty_v4_result = by_name["dirty_v4"]
+        self.assertEqual(dirty_v4_result["counts"], {
+            "parse": 1, "stringify": 2, "responseStringify": 1, "cacheStringify": 1
+        })
+        dirty_v4_output = native_parse_for_test(dirty_v4_result["doneResult"]["body"])
+        self.assertEqual(
+            [entry["type"] for entry in dirty_v4_output["data"][0]["share_info"]["function_entries"]],
+            ["share", "video_download"],
+        )
+        self.assertEqual(
+            json.loads(dirty_v4_result["store"]["redBookVideoFeed"]),
+            [{"id": "v4-dirty", "url": "https://video.example/1080.mp4"}],
+        )
+
