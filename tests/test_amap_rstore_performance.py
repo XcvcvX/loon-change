@@ -754,8 +754,11 @@ process.stdout.write(nativeJSON.stringify({output, metrics, stringifyCount}));
         i = source.index(start)
         j = source.index(end, i + len(start))
         block = source[i:j]
-        self.assertIn('compactInPlace(obj.tip_list, "suggestions")', block)
-        self.assertIn('compactInPlace(city.tip_list, "citySuggestions")', block)
+        self.assertIn('compactInPlace(tipList, "suggestions")', block)
+        self.assertIn("const tipList = obj?.tip_list;", block)
+        self.assertIn('compactInPlace(cityTips, "citySuggestions")', block)
+        self.assertIn("const cityList = obj?.city_list;", block)
+        self.assertIn("const cityListLength = cityList.length;", block)
         self.assertEqual(source.count("const tip = item?.tip;"), 2)
         self.assertNotIn("item?.tip?.", source)
         self.assertEqual(source.count("// loon-change: Amap suggestion scalar property cache v1"), 2)
@@ -793,8 +796,8 @@ process.stdout.write(nativeJSON.stringify({output, metrics, stringifyCount}));
         damaged = source[:i] + upstream_block + source[j:]
         repaired = optimize_source(damaged)
         self.assertIn(COMPACTION_MARKER, repaired)
-        self.assertIn('compactInPlace(obj.tip_list, "suggestions")', repaired)
-        self.assertIn('compactInPlace(city.tip_list, "citySuggestions")', repaired)
+        self.assertIn('compactInPlace(tipList, "suggestions")', repaired)
+        self.assertIn('compactInPlace(cityTips, "citySuggestions")', repaired)
         self.assertEqual(optimize_source(repaired), repaired)
 
     def test_search_suggestion_filters_use_in_place_compaction(self):
@@ -802,8 +805,11 @@ process.stdout.write(nativeJSON.stringify({output, metrics, stringifyCount}));
         start = source.index('if (url.includes("/shield/search_poi/sug")) {')
         end = source.index('} else if (url.includes("/shield/search_poi/tips_operation_location")) {', start)
         block = source[start:end]
-        self.assertIn('compactInPlace(obj.tip_list, "suggestions")', block)
-        self.assertIn('compactInPlace(city.tip_list, "citySuggestions")', block)
+        self.assertIn('compactInPlace(tipList, "suggestions")', block)
+        self.assertIn("const tipList = obj?.tip_list;", block)
+        self.assertIn('compactInPlace(cityTips, "citySuggestions")', block)
+        self.assertIn("const cityList = obj?.city_list;", block)
+        self.assertIn("const cityListLength = cityList.length;", block)
         self.assertNotIn("newLists", block)
         self.assertNotIn("newTips", block)
         self.assertEqual(optimize_source(source), SOURCE.read_text(encoding="utf-8"))
