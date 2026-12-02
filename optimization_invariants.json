@@ -409,7 +409,12 @@
         "__loonSource29[__loonWrite29] = item;",
         "if (__loonWrite30 !== __loonLength30) {",
         "if (__loonWrite29 !== __loonLength29) {",
-        "modified = true;"
+        "modified = true;",
+        "// loon-change: Weibo status-extend lazy response serialization v1",
+        "modified = false;",
+        "if (Object.prototype.hasOwnProperty.call(obj, \"bubble_guide_data\")) {",
+        "if (actionWrite !== actionRead) customActions[actionWrite] = action;",
+        "if (combinedLength !== customActionsLength) customActions.length = combinedLength;"
       ],
       "forbidden": [
         "[120, 145, 192]?.includes(cardType)",
@@ -476,7 +481,8 @@
         "__loonSource30[__loonWrite30++] = item;",
         "__loonSource29[__loonWrite29++] = item;",
         "__loonSource30.length = __loonWrite30;\n      if (__loonWrite30 !== __loonLength30) modified = true;",
-        "__loonSource29.length = __loonWrite29;\n      if (__loonWrite29 !== __loonLength29) modified = true;"
+        "__loonSource29.length = __loonWrite29;\n      if (__loonWrite29 !== __loonLength29) modified = true;",
+        "customActions[actionWrite++] = action;"
       ]
     },
     {
