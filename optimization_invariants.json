@@ -360,7 +360,6 @@
         "const customActionsLength = customActions?.length || 0;",
         "const action = customActions[actionRead];",
         "priorityActions.push(action);",
-        "customActions[actionWrite++] = action;",
         "customActions.length = actionWrite;",
         "customActions[priorityIndex] = priorityActions[priorityLength - priorityIndex - 1];",
         "customActions.length = combinedLength;",
