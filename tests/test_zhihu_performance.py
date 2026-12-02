@@ -1,6 +1,6 @@
 import json, shutil, subprocess, unittest
 from pathlib import Path
-from optimize_zhihu import LOCAL, REMOTE, MARKER, PRE_PARSE_GUARD_MARKER, add_preparse_route_guard, optimize_zhihu_route_dispatch_cache, optimize_source, rewrite_plugin
+from optimize_zhihu import LOCAL, REMOTE, MARKER, PRE_PARSE_GUARD_MARKER, NOOP_LENGTH_WRITE_MARKER, add_preparse_route_guard, optimize_zhihu_route_dispatch_cache, optimize_compaction_noop_length_write, optimize_source, rewrite_plugin
 
 ROOT=Path(__file__).resolve().parent
 NODE=shutil.which("node")
@@ -138,3 +138,75 @@ vm.runInNewContext(source,ctx,{timeout:5000});process.stdout.write(JSON.stringif
 """
         run=subprocess.run([NODE,"-e",runner],cwd=ROOT,capture_output=True,text=True,check=True,timeout=10)
         self.assertEqual(json.loads(run.stdout),[{}])
+
+class ZhihuCompactionNoopLengthWriteTests(unittest.TestCase):
+    def test_optimizer_is_idempotent_and_fails_closed(self):
+        source = (ROOT / "scripts/zhihu/zhihu.js").read_text(encoding="utf-8")
+        self.assertIn(NOOP_LENGTH_WRITE_MARKER, source)
+        self.assertEqual(optimize_compaction_noop_length_write(source), source)
+        damaged = source.replace(
+            "const length = items.length;",
+            "const arrayLength = items.length;",
+            1,
+        )
+        with self.assertRaisesRegex(ValueError, "marker/structure drift"):
+            optimize_compaction_noop_length_write(damaged)
+
+    @unittest.skipUnless(NODE, "Node.js required for Zhihu compaction write-count tests")
+    def test_unchanged_arrays_avoid_length_write_and_filtered_arrays_truncate_once(self):
+        runner = r"""
+const fs = require("fs"), vm = require("vm");
+const source = fs.readFileSync("scripts/zhihu/zhihu.js", "utf8");
+const NativeJSON = JSON;
+function run(items) {
+  let lengthWrites = 0, indexWrites = 0, done;
+  const trackedJSON = {
+    parse(text) {
+      const value = NativeJSON.parse(text);
+      value.selected_sections = new Proxy(value.selected_sections, {
+        set(target, key, next, receiver) {
+          if (key === "length") lengthWrites++;
+          else if (/^(0|[1-9][0-9]*)$/.test(String(key))) indexWrites++;
+          return Reflect.set(target, key, next, receiver);
+        }
+      });
+      return value;
+    },
+    stringify(value) { return NativeJSON.stringify(value); }
+  };
+  const context = {
+    JSON: trackedJSON,
+    $request: { url: "https://api.zhihu.com/feed/render/tab/config?fixture=1" },
+    $response: { body: NativeJSON.stringify({ selected_sections: items }) },
+    $done(value) { done = value; },
+    console: { log() {}, warn() {}, error() {} }
+  };
+  vm.runInNewContext(source, context, { timeout: 5000 });
+  if (!done || typeof done.body !== "string") throw new Error("Zhihu response was not serialized");
+  return { output: NativeJSON.parse(done.body), lengthWrites, indexWrites };
+}
+const clean = run([{tab_type:"recommend"}, {tab_type:"following"}]);
+if (clean.lengthWrites !== 0 || clean.indexWrites !== 0) {
+  throw new Error("unchanged array performed writes: " + JSON.stringify(clean));
+}
+if (clean.output.selected_sections.length !== 2) throw new Error("clean array output changed");
+const filtered = run([{tab_type:"activity"}, {tab_type:"recommend"}]);
+if (filtered.lengthWrites !== 1 || filtered.indexWrites !== 1) {
+  throw new Error("filtered array write counts mismatch: " + JSON.stringify(filtered));
+}
+if (filtered.output.selected_sections.length !== 1 ||
+    filtered.output.selected_sections[0].tab_type !== "recommend") {
+  throw new Error("filtered array output changed");
+}
+""";
+        run = subprocess.run(
+            [NODE, "-e", runner],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=True,
+            timeout=10,
+        )
+        self.assertEqual(run.stdout, "")
+
+

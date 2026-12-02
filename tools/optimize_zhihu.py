@@ -17,7 +17,8 @@ def once(src,old,new,label):
 HELPERS=r'''
 function compactInPlace(items, keep, onKeep) {
   let write = 0;
-  for (let read = 0, length = items.length; read < length; read++) {
+  const length = items.length;
+  for (let read = 0; read < length; read++) {
     const item = items[read];
     if (keep(item)) {
       if (write !== read) items[write] = item;
@@ -25,7 +26,8 @@ function compactInPlace(items, keep, onKeep) {
       write++;
     }
   }
-  items.length = write;
+  // loon-change: Zhihu compaction no-op length write elision v1
+  if (write !== length) items.length = write;
   return items;
 }
 '''
@@ -140,10 +142,52 @@ def optimize_zhihu_route_dispatch_cache(source):
     return source
 
 
+
+NOOP_LENGTH_WRITE_MARKER = "// loon-change: Zhihu compaction no-op length write elision v1"
+
+
+def optimize_compaction_noop_length_write(source):
+    """Avoid writing an unchanged array length after stable in-place compaction."""
+    helper_start = source.find("function compactInPlace(")
+    if helper_start < 0:
+        raise ValueError("Zhihu compaction helper insertion anchor missing")
+    helper_end = source.find("\n}", helper_start)
+    if helper_end < 0:
+        raise ValueError("Zhihu compaction helper closing brace missing")
+    helper_end += 2
+    helper = source[helper_start:helper_end]
+    marker_present = NOOP_LENGTH_WRITE_MARKER in helper
+    expected_length = "  const length = items.length;"
+    expected_guard = "  if (write !== length) items.length = write;"
+    old_loop = "  for (let read = 0, length = items.length; read < length; read++) {"
+    new_loop = "  const length = items.length;\n  for (let read = 0; read < length; read++) {"
+    old_length_write = "  items.length = write;"
+    if marker_present:
+        if helper.count(NOOP_LENGTH_WRITE_MARKER) != 1:
+            raise ValueError("Zhihu compaction no-op length-write marker/structure drift")
+        if expected_length in helper and expected_guard in helper and old_loop not in helper:
+            return source
+        # Migrate the intermediate marker version that scoped the cached length inside the for initializer.
+        if helper.count(old_loop) == 1 and expected_guard in helper:
+            helper = helper.replace(old_loop, new_loop, 1)
+            return source[:helper_start] + helper + source[helper_end:]
+        raise ValueError("Zhihu compaction no-op length-write marker/structure drift")
+    if helper.count(old_loop) != 1 or helper.count(old_length_write) != 1:
+        raise ValueError("Zhihu compaction no-op length-write insertion anchor drift")
+    helper = helper.replace(old_loop, new_loop, 1)
+    helper = helper.replace(
+        old_length_write,
+        "  " + NOOP_LENGTH_WRITE_MARKER + "\n" + expected_guard,
+        1,
+    )
+    return source[:helper_start] + helper + source[helper_end:]
+
+
 def optimize_source(src, commit="unknown"):
     if MARKER in src:
         src = add_preparse_route_guard(src)
         src = optimize_zhihu_route_dispatch_cache(src)
+        src = optimize_compaction_noop_length_write(src)
         if '.split("&")' in src or "fixPos(obj.data)" in src:
             raise ValueError("Zhihu snapshot contains pre-fusion feed traversal")
         return src
@@ -216,6 +260,7 @@ def optimize_source(src, commit="unknown"):
     src=src.rstrip()+"\n}\n"
     result=add_preparse_route_guard(MARKER+commit+"\n"+src)
     result=optimize_zhihu_route_dispatch_cache(result)
+    result=optimize_compaction_noop_length_write(result)
     if (result.count("compactInPlace(")-1)!=11:
         raise ValueError("expected all 11 Zhihu filters to use stable in-place compaction")
     if '.split("&")' in result or 'split(",", 1)' in result or "fixPos(obj.data)" in result or "function fixPos(" in result:
