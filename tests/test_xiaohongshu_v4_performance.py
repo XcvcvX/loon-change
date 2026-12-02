@@ -801,6 +801,7 @@ class XiaohongshuV4VideoSaveLazyCacheTests(unittest.TestCase):
             {"id": "note-1", "url": "https://video.example/old.mp4"},
             {"id": "note-2", "url": "https://video.example/other.mp4"},
             {"id": "note-1", "url": "https://video.example/latest.mp4"},
+            {"id": "note-3", "url": "https://video.example/after-latest.mp4"},
         ]
         result = XiaohongshuV4SinglePassTests().run_script(
             "https://edith.xiaohongshu.com/api/sns/v10/note/video/save",
@@ -809,7 +810,7 @@ class XiaohongshuV4VideoSaveLazyCacheTests(unittest.TestCase):
             track_video_save_lookup=True,
         )
         self.assertEqual(result["body"]["data"]["download_url"], "https://video.example/latest.mp4")
-        self.assertEqual(result["videoFeedLookupStats"], {"lengthReads": 1, "indexReads": 1})
+        self.assertEqual(result["videoFeedLookupStats"], {"lengthReads": 1, "indexReads": 2})
 
     def test_reverse_video_save_lookup_scans_each_entry_once_on_cache_miss(self):
         cache = [
