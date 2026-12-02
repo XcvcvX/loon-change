@@ -15,3 +15,5 @@ The V4 image-feed enhancer uses an explicit depth-first stack to traverse the or
 ## Validation boundary
 
 The runtime test verifies one length read per traversed array frame and checks that the same image URLs are rewritten. This is a deterministic property-access count and functional regression test; it does not claim measured iPhone CPU, battery, thermal, or latency gains.
+
+The shared optimization manifest is updated at the repository root; the legacy `tests/optimization_invariants.json` symlink remains intact.
