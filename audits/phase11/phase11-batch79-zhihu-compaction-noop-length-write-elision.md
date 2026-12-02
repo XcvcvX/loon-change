@@ -7,7 +7,7 @@ Zhihu's shared `compactInPlace` helper already avoided assigning retained values
 ## Change
 
 - Keep the original array reference and stable in-place compaction behavior.
-- Assign the final length only when filtering actually removed one or more entries.
+- Snapshot the input length once outside the loop, then assign the final length only when filtering actually removed one or more entries.
 - Preserve filter predicates, retained item order, offset callback behavior, and response serialization behavior.
 - Make the transformation reproducible from the upstream Zhihu source and fail closed if the expected helper shape drifts.
 - Add Node.js Proxy-based runtime tests for zero writes on an unchanged array and exactly one index move plus one truncation when an item is removed.

@@ -17,7 +17,8 @@ def once(src,old,new,label):
 HELPERS=r'''
 function compactInPlace(items, keep, onKeep) {
   let write = 0;
-  for (let read = 0, length = items.length; read < length; read++) {
+  const length = items.length;
+  for (let read = 0; read < length; read++) {
     const item = items[read];
     if (keep(item)) {
       if (write !== read) items[write] = item;
@@ -147,18 +148,40 @@ NOOP_LENGTH_WRITE_MARKER = "// loon-change: Zhihu compaction no-op length write 
 
 def optimize_compaction_noop_length_write(source):
     """Avoid writing an unchanged array length after stable in-place compaction."""
-    guarded = (
-        "  " + NOOP_LENGTH_WRITE_MARKER + "\n"
-        "  if (write !== length) items.length = write;"
-    )
-    legacy = "  items.length = write;"
-    if NOOP_LENGTH_WRITE_MARKER in source:
-        if source.count(NOOP_LENGTH_WRITE_MARKER) != 1 or source.count(guarded) != 1 or legacy in source:
+    helper_start = source.find("function compactInPlace(")
+    if helper_start < 0:
+        raise ValueError("Zhihu compaction helper insertion anchor missing")
+    helper_end = source.find("\\n}", helper_start)
+    if helper_end < 0:
+        raise ValueError("Zhihu compaction helper closing brace missing")
+    helper_end += 2
+    helper = source[helper_start:helper_end]
+    marker_present = NOOP_LENGTH_WRITE_MARKER in helper
+    expected_length = "  const length = items.length;"
+    expected_guard = "  if (write !== length) items.length = write;"
+    old_loop = "  for (let read = 0, length = items.length; read < length; read++) {"
+    old_length_write = "  items.length = write;"
+    if marker_present and expected_length in helper and expected_guard in helper and old_loop not in helper:
+        if helper.count(NOOP_LENGTH_WRITE_MARKER) != 1:
             raise ValueError("Zhihu compaction no-op length-write marker/structure drift")
         return source
-    if source.count(legacy) != 1:
-        raise ValueError("Zhihu compaction length-write insertion anchor drift")
-    return source.replace(legacy, guarded, 1)
+    if marker_present:
+        # Migrate the intermediate marker version that declared the cached length in the loop initializer.
+        helper = helper.replace("  " + NOOP_LENGTH_WRITE_MARKER + "\\n", "", 1)
+    if helper.count(old_loop) != 1 or helper.count(old_length_write) != 1:
+        raise ValueError("Zhihu compaction no-op length-write marker/structure drift")
+    helper = helper.replace(
+        old_loop,
+        "  const length = items.length;\\n  for (let read = 0; read < length; read++) {",
+        1,
+    )
+    helper = helper.replace(
+        old_length_write,
+        "  " + NOOP_LENGTH_WRITE_MARKER + "\\n" + expected_guard,
+        1,
+    )
+    return source[:helper_start] + helper + source[helper_end:]
+
 
 def optimize_source(src, commit="unknown"):
     if MARKER in src:

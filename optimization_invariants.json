@@ -498,10 +498,12 @@
         "if (isZhihuTopstoryRecommend)",
         "url.includes(\"/api/cloud/config/all\")",
         "// loon-change: Zhihu compaction no-op length write elision v1",
-        "if (write !== length) items.length = write;"
+        "if (write !== length) items.length = write;",
+        "const length = items.length;"
       ],
       "forbidden": [
-        "  items.length = write;\n  return items;"
+        "  items.length = write;\n  return items;",
+        "for (let read = 0, length = items.length; read < length; read++) {"
       ]
     },
     {

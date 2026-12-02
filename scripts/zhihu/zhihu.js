@@ -17,7 +17,8 @@ if (!$response.body) {
 const url = $request.url;
 function compactInPlace(items, keep, onKeep) {
   let write = 0;
-  for (let read = 0, length = items.length; read < length; read++) {
+  const length = items.length;
+  for (let read = 0; read < length; read++) {
     const item = items[read];
     if (keep(item)) {
       if (write !== read) items[write] = item;

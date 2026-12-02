@@ -145,8 +145,8 @@ class ZhihuCompactionNoopLengthWriteTests(unittest.TestCase):
         self.assertIn(NOOP_LENGTH_WRITE_MARKER, source)
         self.assertEqual(optimize_compaction_noop_length_write(source), source)
         damaged = source.replace(
-            "if (write !== length) items.length = write;",
-            "items.length = write;",
+            "const length = items.length;",
+            "const arrayLength = items.length;",
             1,
         )
         with self.assertRaisesRegex(ValueError, "marker/structure drift"):
