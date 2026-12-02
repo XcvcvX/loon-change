@@ -3407,9 +3407,6 @@ def optimize_preload_array_reference_cache(source):
         raise ValueError("Weibo preload-array cache postcondition failed")
     return source
 
-if __name__ == "__main__":
-    main()
-
 
 WEIBO_SPLASH_PRELOAD_LAZY_MARKER = "// loon-change: Weibo splash preload lazy serialization v1"
 
@@ -3454,14 +3451,12 @@ def optimize_preload_lazy_serialization(source):
         for route, name in ((app, "app-icon"), (preload, "ad-preload"), (cached, "cached-ad")):
             if route.count("modified = false;") != 1:
                 raise ValueError("Weibo %s lazy-serialization reset drift" % name)
-        if "    if (item?.cardType) {\\n        item.cardType = 2;" in app:
+        if "    if (item?.cardType) {\n        item.cardType = 2;" in app:
             raise ValueError("Weibo app-icon unconditional cardType write remains")
         if "for (let item of obj.ads)" in preload or "for (let item of obj.cached_ad.ads)" in cached:
             raise ValueError("Weibo legacy preload iterator remains")
         return source
 
-    if "WEIBO_PRELOAD_ARRAY_CACHE_MARKER" in source:
-        pass
     if source.count("// loon-change: Weibo preload array reference and length cache v1") != 1:
         raise ValueError("Weibo preload lazy serialization requires the array-reference cache")
     if app.count("const appIconItemsLength = Array.isArray(appIconItems) ? appIconItems.length : 0;") != 1:
@@ -3473,7 +3468,7 @@ def optimize_preload_lazy_serialization(source):
 
     app_new = app.replace(
         '    // loon-change: Weibo preload array reference and length cache v1',
-        marker + '\\n    modified = false;\\n    // loon-change: Weibo preload array reference and length cache v1',
+        marker + '\n    modified = false;\n    // loon-change: Weibo preload array reference and length cache v1',
         1,
     )
     old_icon = """      const item = appIconItems[itemIndex];
@@ -3492,7 +3487,7 @@ def optimize_preload_lazy_serialization(source):
 
     preload_new = preload.replace(
         preload_start,
-        preload_start + "\\n    modified = false;",
+        preload_start + "\n    modified = false;",
         1,
     )
     old_ad_assignments = """        item.start_time = 3818332800; // Unix 时间戳 2090-12-31 00:00:00
@@ -3512,7 +3507,7 @@ def optimize_preload_lazy_serialization(source):
 
     cached_new = cached.replace(
         cached_start,
-        cached_start + "\\n    modified = false;",
+        cached_start + "\n    modified = false;",
         1,
     )
     old_cached_assignments = """      item.show_count = 50;
@@ -3531,3 +3526,7 @@ def optimize_preload_lazy_serialization(source):
     if result.count(marker) != 1:
         raise ValueError("Weibo splash/preload lazy-serialization postcondition failed")
     return result
+
+
+if __name__ == "__main__":
+    main()
