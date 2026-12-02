@@ -385,11 +385,83 @@ def optimize_order_comment_info_reference(source: str) -> str:
         raise ValueError("Jingdong order comment-remind reference-cache postcondition failed")
     return source
 
+FLOOR_DATA_LAZY_READ_MARKER = "// loon-change: Jingdong lazy floor.data access v1"
+
+
+def optimize_lazy_floor_data_access(source: str) -> str:
+    marker = FLOOR_DATA_LAZY_READ_MARKER
+    required = (
+        marker,
+        'if (id === "basefloorinfo") {\n    const data = floor.data;',
+        '} else if (id === "orderIdFloor") {\n    const data = floor.data;',
+        '} else if (id === "userinfo") {\n    deleteIfPresent(floor.data, "newPlusBlackCard");',
+    )
+    if marker in source:
+        if source.count(marker) != 1 or any(token not in source for token in required):
+            raise ValueError("Jingdong lazy floor.data marker/structure drift")
+        if "  const data = floor.data;\n\n  if (id ===" in source:
+            raise ValueError("Jingdong eager floor.data read remains")
+        return source
+    old = '''function cleanFloorData(floor, id) {
+  if (!floor || !id) return;
+  const data = floor.data;
+
+  if (id === "basefloorinfo") {
+    deleteIfPresent(data, "commonPopup");
+    deleteIfPresent(data, "commonPopup_dynamic");
+    clearArrayIfNeeded(data, "commonTips");
+    clearArrayIfNeeded(data, "commonWindows");
+    deleteIfPresent(data, "floatLayer");
+  } else if (id === "orderIdFloor") {
+    // loon-change: Jingdong order comment-remind reference cache v1
+    const commentRemindInfo = data && data.commentRemindInfo;
+    const infos = commentRemindInfo && commentRemindInfo.infos;
+    if (Array.isArray(infos) && infos.length > 0) {
+      commentRemindInfo.infos = [];
+      modified = true;
+    }
+  } else if (id === "userinfo") {
+    deleteIfPresent(data, "newPlusBlackCard");
+  }
+}'''
+    new = '''function cleanFloorData(floor, id) {
+  if (!floor || !id) return;
+
+  // loon-change: Jingdong lazy floor.data access v1
+  if (id === "basefloorinfo") {
+    const data = floor.data;
+    deleteIfPresent(data, "commonPopup");
+    deleteIfPresent(data, "commonPopup_dynamic");
+    clearArrayIfNeeded(data, "commonTips");
+    clearArrayIfNeeded(data, "commonWindows");
+    deleteIfPresent(data, "floatLayer");
+  } else if (id === "orderIdFloor") {
+    const data = floor.data;
+    // loon-change: Jingdong order comment-remind reference cache v1
+    const commentRemindInfo = data && data.commentRemindInfo;
+    const infos = commentRemindInfo && commentRemindInfo.infos;
+    if (Array.isArray(infos) && infos.length > 0) {
+      commentRemindInfo.infos = [];
+      modified = true;
+    }
+  } else if (id === "userinfo") {
+    deleteIfPresent(floor.data, "newPlusBlackCard");
+  }
+}'''
+    if source.count(old) != 1:
+        raise ValueError("Jingdong cleanFloorData anchor changed; refusing lazy access optimization")
+    source = source.replace(old, new, 1)
+    if source.count(marker) != 1 or any(token not in source for token in required):
+        raise ValueError("Jingdong lazy floor.data postcondition failed")
+    return source
+
+
 def optimize_source(source: str, upstream_commit: str = "unknown") -> str:
     if MARKER_PREFIX in source:
         source = optimize_array_length_ownership(source)
         source = optimize_start_splash_property_reads(source)
         source = optimize_order_comment_info_reference(source)
+        source = optimize_lazy_floor_data_access(source)
         required = (
             "function compactJdInPlace(items, mode, welcomeExtraEnabled)",
             "function compactJdServiceList(items)",
@@ -603,6 +675,7 @@ def optimize_source(source: str, upstream_commit: str = "unknown") -> str:
     source = optimize_array_length_ownership(source)
     source = optimize_start_splash_property_reads(source)
     source = optimize_order_comment_info_reference(source)
+    source = optimize_lazy_floor_data_access(source)
     source = source.rstrip() + "\n})();\n"
     required = (
         MARKER_PREFIX + upstream_commit,
@@ -610,6 +683,7 @@ def optimize_source(source: str, upstream_commit: str = "unknown") -> str:
         "const splashImages = obj?.images;",
         "const showTimesDaily = obj?.showTimesDaily;",
         ORDER_COMMENT_INFO_CACHE_MARKER,
+        FLOOR_DATA_LAZY_READ_MARKER,
         "const commentRemindInfo = data && data.commentRemindInfo;",
         "const infos = commentRemindInfo && commentRemindInfo.infos;",
         "commentRemindInfo.infos = [];",
