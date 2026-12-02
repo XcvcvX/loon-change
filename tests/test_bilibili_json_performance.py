@@ -593,12 +593,12 @@ process.stdout.write(NativeJSON.stringify({
         self.assertEqual(optimize_story_feed_single_length(source), source)
 
         legacy = source.replace(
-            "  // loon-change: Bilibili story-feed array length single-read v1\\n"
-            "  const items = obj?.data?.items;\\n"
-            "  const originalItemLength = items?.length || 0;\\n"
+            "  // loon-change: Bilibili story-feed array length single-read v1\n"
+            "  const items = obj?.data?.items;\n"
+            "  const originalItemLength = items?.length || 0;\n"
             "  if (originalItemLength > 0) {",
-            "  if (obj?.data?.items?.length > 0) {\\n"
-            "    const items = obj.data.items;\\n"
+            "  if (obj?.data?.items?.length > 0) {\n"
+            "    const items = obj.data.items;\n"
             "    const originalItemLength = items.length;",
             1,
         )
@@ -608,11 +608,11 @@ process.stdout.write(NativeJSON.stringify({
             1,
         )
         legacy = legacy.replace(
-            "    if (itemWrite !== originalItemLength) {\\n"
-            "      items.length = itemWrite;\\n"
-            "      modified = true;\\n"
+            "    if (itemWrite !== originalItemLength) {\n"
+            "      items.length = itemWrite;\n"
+            "      modified = true;\n"
             "    }",
-            "    items.length = itemWrite;\\n"
+            "    items.length = itemWrite;\n"
             "    if (itemWrite !== originalItemLength) modified = true;",
             1,
         )
