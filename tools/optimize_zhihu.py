@@ -148,7 +148,7 @@ NOOP_LENGTH_WRITE_MARKER = "// loon-change: Zhihu compaction no-op length write 
 def optimize_compaction_noop_length_write(source):
     """Avoid writing an unchanged array length after stable in-place compaction."""
     guarded = (
-        "  " + NOOP_LENGTH_WRITE_MARKER + "\\n"
+        "  " + NOOP_LENGTH_WRITE_MARKER + "\n"
         "  if (write !== length) items.length = write;"
     )
     legacy = "  items.length = write;"
