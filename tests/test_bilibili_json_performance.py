@@ -26,7 +26,9 @@ const profileLengthMetrics = {
   sections: { reads: 0, writes: 0 },
   items: { reads: 0, writes: 0 }
 };
-const storyFeedLengthMetrics = { reads: 0, writes: 0 };\nlet trackProfileLengths = true;\nlet trackStoryFeedLengths = true;
+const storyFeedLengthMetrics = { reads: 0, writes: 0 };
+let trackProfileLengths = true;
+let trackStoryFeedLengths = true;
 const instrumentedJSON = {
   parse(text) {
     parseCalls++;
@@ -80,7 +82,8 @@ const instrumentedJSON = {
   },
   stringify(value) {
     stringifyCalls++;
-    trackProfileLengths = false;\n    trackStoryFeedLengths = false;
+    trackProfileLengths = false;
+    trackStoryFeedLengths = false;
     return NativeJSON.stringify(value);
   }
 };
