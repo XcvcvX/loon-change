@@ -7,14 +7,14 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT.parent))
-from tools.optimize_bilibili import PROFILE_COMPACTION_MARKER, STORY_FEED_LENGTH_MARKER, optimize_profile_compaction, optimize_story_feed_single_length, optimize_source
+from tools.optimize_bilibili import PGC_MODULE_CACHE_MARKER, PROFILE_COMPACTION_MARKER, STORY_FEED_LENGTH_MARKER, optimize_pgc_module_cache, optimize_profile_compaction, optimize_story_feed_single_length, optimize_source
 NODE = shutil.which("node")
 SOURCE = ROOT / "scripts" / "bilibili" / "bilibili-json.js"
 
 
 @unittest.skipUnless(NODE, "Node.js is required for Bilibili response runtime tests")
 class BilibiliResponseCompactionTests(unittest.TestCase):
-    def run_body(self, url, body, guard_object_keys=False, guard_array_callbacks=False, track_profile_array_lengths=False, track_story_array_lengths=False):
+    def run_body(self, url, body, guard_object_keys=False, guard_array_callbacks=False, track_profile_array_lengths=False, track_story_array_lengths=False, track_pgc_properties=False):
         runner = r"""
 const fs = require("fs");
 const vm = require("vm");
@@ -27,6 +27,8 @@ const profileLengthMetrics = {
   items: { reads: 0, writes: 0 }
 };
 const storyFeedLengthMetrics = { reads: 0, writes: 0 };
+const pgcPropertyMetrics = { modulesLengthReads: 0, moduleStyleReads: 0, moduleIdReads: 0, moduleItemsReads: 0, itemArrayLengthReads: [] };
+let trackPgcProperties = true;
 let trackProfileLengths = true;
 let trackStoryFeedLengths = true;
 const instrumentedJSON = {
@@ -46,6 +48,39 @@ const instrumentedJSON = {
           return Reflect.set(target, key, next, receiver);
         }
       });
+    }
+    if (payload.trackPgcProperties) {
+      const modules = value?.result?.modules;
+      if (Array.isArray(modules)) {
+        for (let index = 0; index < modules.length; index++) {
+          const module = modules[index];
+          const moduleItems = module?.items;
+          if (Array.isArray(moduleItems)) {
+            const itemIndex = pgcPropertyMetrics.itemArrayLengthReads.length;
+            pgcPropertyMetrics.itemArrayLengthReads.push(0);
+            module.items = new Proxy(moduleItems, {
+              get(target, key, receiver) {
+                if (trackPgcProperties && key === "length") pgcPropertyMetrics.itemArrayLengthReads[itemIndex]++;
+                return Reflect.get(target, key, receiver);
+              }
+            });
+          }
+          modules[index] = new Proxy(module, {
+            get(target, key, receiver) {
+              if (trackPgcProperties && key === "style") pgcPropertyMetrics.moduleStyleReads++;
+              if (trackPgcProperties && key === "module_id") pgcPropertyMetrics.moduleIdReads++;
+              if (trackPgcProperties && key === "items") pgcPropertyMetrics.moduleItemsReads++;
+              return Reflect.get(target, key, receiver);
+            }
+          });
+        }
+        value.result.modules = new Proxy(modules, {
+          get(target, key, receiver) {
+            if (trackPgcProperties && key === "length") pgcPropertyMetrics.modulesLengthReads++;
+            return Reflect.get(target, key, receiver);
+          }
+        });
+      }
     }
     if (payload.trackProfileArrayLengths) {
       const sections = value?.data?.sections_v2;
@@ -84,6 +119,7 @@ const instrumentedJSON = {
     stringifyCalls++;
     trackProfileLengths = false;
     trackStoryFeedLengths = false;
+    trackPgcProperties = false;
     return NativeJSON.stringify(value);
   }
 };
@@ -107,7 +143,7 @@ if (!doneResult) throw new Error("script did not call $done");
 const hasBody = typeof doneResult.body === "string";
 const output = hasBody ? NativeJSON.parse(doneResult.body) : payload.body;
 process.stdout.write(NativeJSON.stringify({
-  output, numericWrites, parseCalls, stringifyCalls, hasBody, profileLengthMetrics, storyFeedLengthMetrics
+  output, numericWrites, parseCalls, stringifyCalls, hasBody, profileLengthMetrics, storyFeedLengthMetrics, pgcPropertyMetrics
 }));
 """
         completed = subprocess.run(
@@ -115,7 +151,8 @@ process.stdout.write(NativeJSON.stringify({
             input=json.dumps({"url": url, "body": body, "guardObjectKeys": guard_object_keys,
                               "guardArrayCallbacks": guard_array_callbacks,
                               "trackProfileArrayLengths": track_profile_array_lengths,
-                              "trackStoryArrayLengths": track_story_array_lengths}),
+                              "trackStoryArrayLengths": track_story_array_lengths,
+                              "trackPgcProperties": track_pgc_properties}),
             capture_output=True, text=True, check=True, timeout=10,
         )
         return json.loads(completed.stdout)
@@ -216,7 +253,7 @@ process.stdout.write(NativeJSON.stringify({
         self.assertNotIn('["vertical_ad_av", "vertical_live", "vertical_pgc"]', story)
         pgc = dispatch.split('url.includes("/pgc/page/")', 1)[1].split('url.includes("/index/getInfoByRoom")', 1)[0]
         for module_id in (241, 1283, 1284, 1441):
-            self.assertIn(f"i?.module_id === {module_id}", pgc)
+            self.assertIn((f"(moduleId = i?.module_id) === {module_id}" if module_id == 241 else f"moduleId === {module_id}"), pgc)
         self.assertNotIn("[241, 1283, 1284, 1441]", pgc)
 
     def test_story_feed_scalar_membership_preserves_exact_filter_behavior(self):
@@ -234,6 +271,105 @@ process.stdout.write(NativeJSON.stringify({
             [item["id"] for item in result["output"]["data"]["items"]],
             ["kept-ad-live", "kept-picture", "kept-normal"],
         )
+        self.assertEqual(result["parseCalls"], 1)
+        self.assertEqual(result["stringifyCalls"], 1)
+
+    def test_pgc_module_reference_and_length_cache_is_idempotent_and_fails_closed(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        self.assertIn(PGC_MODULE_CACHE_MARKER, source)
+        self.assertEqual(optimize_pgc_module_cache(source), source)
+        for token in (
+            "const modules = obj.result?.modules;",
+            "const modulesLength = modules?.length || 0;",
+            "const moduleStyle = i?.style;",
+            "let moduleId;",
+            "else if ((moduleId = i?.module_id) === 241 || moduleId === 1283 ||",
+            "const moduleItemsLength = moduleItems?.length || 0;",
+            'compactBilibiliList(moduleItems, "pgcBanner", moduleItemsLength);',
+            'compactBilibiliList(moduleItems, "pgcFunction", moduleItemsLength);',
+        ):
+            self.assertIn(token, source)
+
+        legacy_block = '''} else if (url.includes("/pgc/page/")) {
+  // 观影页
+  if (obj.result?.modules?.length > 0) {
+    const modules = obj.result.modules;
+    const modulesLength = modules.length;
+    for (let moduleRead = 0; moduleRead < modulesLength; moduleRead++) {
+      const i = modules[moduleRead];
+      if (i?.style?.startsWith("banner")) {
+        if (i?.items?.length > 0) {
+          compactBilibiliList(i.items, "pgcBanner");
+        }
+      } else if (i?.style?.startsWith("function")) {
+        if (i?.items?.length > 0) {
+          compactBilibiliList(i.items, "pgcFunction");
+        }
+      } else if (i?.module_id === 241 || i?.module_id === 1283 ||
+                 i?.module_id === 1284 || i?.module_id === 1441) {
+        if (i?.items?.length > 0) {
+          i.items = [];
+          modified = true;
+        }
+      } else if (i?.style?.startsWith("tip")) {
+        if (i?.items?.length > 0) {
+          i.items = [];
+          modified = true;
+        }
+      }
+    }
+  }'''
+        current_block = source[source.index('} else if (url.includes("/pgc/page/")) {'):
+                               source.index('} else if (url.includes("/index/getInfoByRoom")) {')]
+        legacy = source.replace(current_block, legacy_block + "\n", 1)
+        legacy = legacy.replace(
+            "function compactBilibiliList(items, mode, knownLength) {\n    const length = knownLength === undefined ? items.length : knownLength;",
+            "function compactBilibiliList(items, mode) {\n    const length = items.length;",
+            1,
+        )
+        self.assertNotIn(PGC_MODULE_CACHE_MARKER, legacy)
+        self.assertEqual(optimize_pgc_module_cache(legacy), source)
+
+        damaged = source.replace(
+            "const modulesLength = modules?.length || 0;",
+            "const modulesLength = 0;",
+            1,
+        )
+        with self.assertRaisesRegex(ValueError, "PGC module cache marker/structure drift"):
+            optimize_pgc_module_cache(damaged)
+
+    def test_pgc_module_arrays_and_nested_properties_are_read_once(self):
+        modules = [
+            {"style": "banner", "items": [
+                {"link": "https://example.com"},
+                {"link": "bilibili://play/1"},
+            ]},
+            {"style": "function", "items": [
+                {"blink": "other://home"},
+                {"blink": "bilibili://home"},
+            ]},
+            {"module_id": 241, "items": [{"id": 1}]},
+            {"style": "tip", "items": [{"id": 2}]},
+            {"module_id": 100, "items": [{"id": 3}]},
+        ]
+        result = self.run_body(
+            "https://api.bilibili.com/pgc/page/bangumi?build=1",
+            {"result": {"modules": modules}},
+            guard_array_callbacks=True,
+            track_pgc_properties=True,
+        )
+        metrics = result["pgcPropertyMetrics"]
+        self.assertEqual(metrics["modulesLengthReads"], 1)
+        self.assertEqual(metrics["moduleStyleReads"], 5)
+        self.assertEqual(metrics["moduleIdReads"], 3)
+        self.assertEqual(metrics["moduleItemsReads"], 4)
+        self.assertEqual(metrics["itemArrayLengthReads"], [1, 1, 1, 1, 0])
+        output = result["output"]["result"]["modules"]
+        self.assertEqual(output[0]["items"], [{"link": "bilibili://play/1"}])
+        self.assertEqual(output[1]["items"], [{"blink": "bilibili://home"}])
+        self.assertEqual(output[2]["items"], [])
+        self.assertEqual(output[3]["items"], [])
+        self.assertEqual(output[4]["items"], [{"id": 3}])
         self.assertEqual(result["parseCalls"], 1)
         self.assertEqual(result["stringifyCalls"], 1)
 
@@ -445,8 +581,8 @@ process.stdout.write(NativeJSON.stringify({
     def test_compaction_loops_cache_array_lengths_and_guard_same_index_writes(self):
         source = SOURCE.read_text(encoding="utf-8")
         self.assertIn("if (write !== read) items[write] = item;", source)
-        self.assertIn("function compactBilibiliList(items, mode)", source)
-        self.assertIn("const length = items.length;", source)
+        self.assertIn("function compactBilibiliList(items, mode, knownLength)", source)
+        self.assertIn("const length = knownLength === undefined ? items.length : knownLength;", source)
         self.assertIn("for (let read = 0; read < length; read++)", source)
         self.assertNotIn("items[write++]", source)
         self.assertNotIn("sections[sectionWrite++]", source)
@@ -459,7 +595,7 @@ process.stdout.write(NativeJSON.stringify({
     def test_callback_free_list_modes_and_routes(self):
         source = SOURCE.read_text(encoding="utf-8")
         self.assertIn("// loon-change: Bilibili callback-free response list compaction v1", source)
-        self.assertIn("function compactBilibiliList(items, mode)", source)
+        self.assertIn("function compactBilibiliList(items, mode, knownLength)", source)
         self.assertNotIn("function filterInPlace(", source)
         self.assertNotIn("filterTracked(", source)
         self.assertNotIn("filterAndSortAllowed(", source)

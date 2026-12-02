@@ -39,13 +39,19 @@ def validate(source: str) -> str:
     required = (
         MARKER,
         "function bilibiliTabRank(name, mode)",
-        "function compactBilibiliList(items, mode)",
+        "function compactBilibiliList(items, mode, knownLength)",
+        "const length = knownLength === undefined ? items.length : knownLength;",
         'compactBilibiliList(obj.data.bottom, "bottomTab");',
         'compactBilibiliList(obj.data.tab, "homeTab");',
         'compactBilibiliList(obj.data.top, "topMessage");',
         'compactBilibiliList(obj.data.items, "feedAv");',
         'compactBilibiliList(obj.data.new_tab_info.outer_list, "liveOuterList");',
-        "const modulesLength = modules.length;",
+        PGC_MODULE_CACHE_MARKER,
+        "const modules = obj.result?.modules;",
+        "const modulesLength = modules?.length || 0;",
+        "const moduleStyle = i?.style;",
+        "let moduleId;",
+        "const moduleItemsLength = moduleItems?.length || 0;",
         "const splashListLength = splashList.length;",
         PROFILE_COMPACTION_MARKER,
         "const originalSectionLength = sections?.length || 0;",
@@ -60,7 +66,7 @@ def validate(source: str) -> str:
     )
     if any(token not in source for token in required):
         raise ValueError("Bilibili callback-free compaction is incomplete")
-    for forbidden in ("function filterInPlace(", "filterTracked(", "filterAndSortAllowed(", ".forEach(", ".sort(", "for (let i of "):
+    for forbidden in ("function filterInPlace(", "filterTracked(", "filterAndSortAllowed(", ".forEach(", ".sort(", "for (let i of ", "const modulesLength = modules.length;", 'i?.style?.startsWith("banner")', 'i?.style?.startsWith("function")', "i?.module_id === 241"):
         if forbidden in source:
             raise ValueError(f"Bilibili callback/iterator path remains: {forbidden}")
     if source.count(MARKER) != 1:
@@ -191,6 +197,7 @@ def optimize_profile_compaction(source: str) -> str:
 
 
 STORY_FEED_LENGTH_MARKER = "// loon-change: Bilibili story-feed array length single-read v1"
+PGC_MODULE_CACHE_MARKER = "// loon-change: Bilibili PGC module reference and length cache v1"
 
 def optimize_story_feed_single_length(source: str) -> str:
     """Read the vertical story-feed array length once and skip no-op length writes."""
@@ -243,6 +250,131 @@ def optimize_story_feed_single_length(source: str) -> str:
         raise ValueError("Bilibili story-feed length-cache postcondition failed")
     return source[:start] + block + source[end:]
 
+
+def optimize_pgc_module_cache(source: str) -> str:
+    """Cache PGC modules, per-module references and array lengths in the module walker."""
+    marker = PGC_MODULE_CACHE_MARKER
+    start = '} else if (url.includes("/pgc/page/")) {'
+    end = '} else if (url.includes("/index/getInfoByRoom")) {'
+    if source.count(start) != 1 or source.count(end) != 1:
+        raise ValueError("Bilibili PGC route boundary drift")
+    left = source.index(start)
+    right = source.index(end, left)
+    block = source[left:right]
+
+    required = (
+        marker,
+        "const modules = obj.result?.modules;",
+        "const modulesLength = modules?.length || 0;",
+        "const moduleStyle = i?.style;",
+        "let moduleId;",
+        "else if ((moduleId = i?.module_id) === 241 || moduleId === 1283 ||",
+        "const moduleItems = i.items;",
+        "const moduleItemsLength = moduleItems?.length || 0;",
+        'compactBilibiliList(moduleItems, "pgcBanner", moduleItemsLength);',
+        'compactBilibiliList(moduleItems, "pgcFunction", moduleItemsLength);',
+        "for (let moduleRead = 0; moduleRead < modulesLength; moduleRead++) {",
+    )
+    if marker in block:
+        if block.count(marker) != 1 or any(token not in block for token in required):
+            raise ValueError("Bilibili PGC module cache marker/structure drift")
+        if any(token in block for token in (
+            "obj.result?.modules?.length",
+            "const modulesLength = modules.length;",
+            'i?.style?.startsWith("banner")',
+            'i?.style?.startsWith("function")',
+            "i?.module_id === 241",
+            'compactBilibiliList(i.items, "pgcBanner")',
+            'compactBilibiliList(i.items, "pgcFunction")',
+        )):
+            raise ValueError("Bilibili legacy PGC module reads remain")
+        return source
+
+    old_block = '''} else if (url.includes("/pgc/page/")) {
+  // 观影页
+  if (obj.result?.modules?.length > 0) {
+    const modules = obj.result.modules;
+    const modulesLength = modules.length;
+    for (let moduleRead = 0; moduleRead < modulesLength; moduleRead++) {
+      const i = modules[moduleRead];
+      if (i?.style?.startsWith("banner")) {
+        if (i?.items?.length > 0) {
+          compactBilibiliList(i.items, "pgcBanner");
+        }
+      } else if (i?.style?.startsWith("function")) {
+        if (i?.items?.length > 0) {
+          compactBilibiliList(i.items, "pgcFunction");
+        }
+      } else if (i?.module_id === 241 || i?.module_id === 1283 ||
+                 i?.module_id === 1284 || i?.module_id === 1441) {
+        if (i?.items?.length > 0) {
+          i.items = [];
+          modified = true;
+        }
+      } else if (i?.style?.startsWith("tip")) {
+        if (i?.items?.length > 0) {
+          i.items = [];
+          modified = true;
+        }
+      }
+    }
+  }'''
+    new_block = '''} else if (url.includes("/pgc/page/")) {
+  // 观影页
+  // loon-change: Bilibili PGC module reference and length cache v1
+  const modules = obj.result?.modules;
+  const modulesLength = modules?.length || 0;
+  if (modulesLength > 0) {
+    for (let moduleRead = 0; moduleRead < modulesLength; moduleRead++) {
+      const i = modules[moduleRead];
+      const moduleStyle = i?.style;
+      let moduleId;
+      if (moduleStyle?.startsWith("banner")) {
+        const moduleItems = i.items;
+        const moduleItemsLength = moduleItems?.length || 0;
+        if (moduleItemsLength > 0) {
+          compactBilibiliList(moduleItems, "pgcBanner", moduleItemsLength);
+        }
+      } else if (moduleStyle?.startsWith("function")) {
+        const moduleItems = i.items;
+        const moduleItemsLength = moduleItems?.length || 0;
+        if (moduleItemsLength > 0) {
+          compactBilibiliList(moduleItems, "pgcFunction", moduleItemsLength);
+        }
+      } else if ((moduleId = i?.module_id) === 241 || moduleId === 1283 ||
+                 moduleId === 1284 || moduleId === 1441) {
+        const moduleItems = i?.items;
+        if (moduleItems?.length > 0) {
+          i.items = [];
+          modified = true;
+        }
+      } else if (moduleStyle?.startsWith("tip")) {
+        const moduleItems = i?.items;
+        if (moduleItems?.length > 0) {
+          i.items = [];
+          modified = true;
+        }
+      }
+    }
+  }'''
+    if block.count(old_block) != 1:
+        raise ValueError("Bilibili PGC legacy module-walker anchor drift")
+    source = source[:left] + block.replace(old_block, new_block, 1) + source[right:]
+
+    helper_old = "  function compactBilibiliList(items, mode) {\n    const length = items.length;"
+    helper_new = "  function compactBilibiliList(items, mode, knownLength) {\n    const length = knownLength === undefined ? items.length : knownLength;"
+    if source.count(helper_old) != 1:
+        raise ValueError("Bilibili compactor length-cache helper anchor drift")
+    source = source.replace(helper_old, helper_new, 1)
+
+    block_start = source.index(start)
+    block_end = source.index(end, block_start)
+    block = source[block_start:block_end]
+    if any(token not in block for token in required):
+        raise ValueError("Bilibili PGC module-cache postcondition failed")
+    return source
+
+
 def optimize_preparse_route_guard(source: str) -> str:
     routes = (
         '/x/resource/show/tab/', '/account/mine?', '/account/mine/ipad',
@@ -264,7 +396,7 @@ def optimize_preparse_route_guard(source: str) -> str:
 
 def optimize_source(source: str) -> str:
     if MARKER in source:
-        return optimize_preparse_route_guard(validate(optimize_story_feed_single_length(optimize_profile_compaction(optimize_profile_uri_regexes(source)))))
+        return optimize_preparse_route_guard(validate(optimize_pgc_module_cache(optimize_story_feed_single_length(optimize_profile_compaction(optimize_profile_uri_regexes(source))))))
 
     start_token = "  function filterInPlace(items, predicate) {"
     end_token = "  function deleteTracked(target, key) {"

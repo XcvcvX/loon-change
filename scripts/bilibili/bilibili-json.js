@@ -46,8 +46,8 @@ if (!isSupportedRoute || !$response.body) {
     return -1;
   }
 
-  function compactBilibiliList(items, mode) {
-    const length = items.length;
+  function compactBilibiliList(items, mode, knownLength) {
+    const length = knownLength === undefined ? items.length : knownLength;
     let write = 0;
 
     if (mode === "bottomTab") {
@@ -385,27 +385,36 @@ if (url.includes("/x/resource/show/tab/")) {
   }
 } else if (url.includes("/pgc/page/")) {
   // 观影页
-  if (obj.result?.modules?.length > 0) {
-    const modules = obj.result.modules;
-    const modulesLength = modules.length;
+  // loon-change: Bilibili PGC module reference and length cache v1
+  const modules = obj.result?.modules;
+  const modulesLength = modules?.length || 0;
+  if (modulesLength > 0) {
     for (let moduleRead = 0; moduleRead < modulesLength; moduleRead++) {
       const i = modules[moduleRead];
-      if (i?.style?.startsWith("banner")) {
-        if (i?.items?.length > 0) {
-          compactBilibiliList(i.items, "pgcBanner");
+      const moduleStyle = i?.style;
+      let moduleId;
+      if (moduleStyle?.startsWith("banner")) {
+        const moduleItems = i.items;
+        const moduleItemsLength = moduleItems?.length || 0;
+        if (moduleItemsLength > 0) {
+          compactBilibiliList(moduleItems, "pgcBanner", moduleItemsLength);
         }
-      } else if (i?.style?.startsWith("function")) {
-        if (i?.items?.length > 0) {
-          compactBilibiliList(i.items, "pgcFunction");
+      } else if (moduleStyle?.startsWith("function")) {
+        const moduleItems = i.items;
+        const moduleItemsLength = moduleItems?.length || 0;
+        if (moduleItemsLength > 0) {
+          compactBilibiliList(moduleItems, "pgcFunction", moduleItemsLength);
         }
-      } else if (i?.module_id === 241 || i?.module_id === 1283 ||
-                 i?.module_id === 1284 || i?.module_id === 1441) {
-        if (i?.items?.length > 0) {
+      } else if ((moduleId = i?.module_id) === 241 || moduleId === 1283 ||
+                 moduleId === 1284 || moduleId === 1441) {
+        const moduleItems = i?.items;
+        if (moduleItems?.length > 0) {
           i.items = [];
           modified = true;
         }
-      } else if (i?.style?.startsWith("tip")) {
-        if (i?.items?.length > 0) {
+      } else if (moduleStyle?.startsWith("tip")) {
+        const moduleItems = i?.items;
+        if (moduleItems?.length > 0) {
           i.items = [];
           modified = true;
         }
