@@ -11,7 +11,7 @@ NODE = shutil.which("node")
 
 @unittest.skipUnless(NODE, "Node.js is required for the Xiaohongshu runtime regression tests")
 class XiaohongshuV4SinglePassTests(unittest.TestCase):
-    def run_script(self, url, body, disable_filter=False, initial_store=None, track_feed_length=False, track_image_access=False, track_comment_arrays=False, track_video_info_parse=False, video_info_values=None, raw_response_body=None):
+    def run_script(self, url, body, disable_filter=False, initial_store=None, track_feed_length=False, track_image_access=False, track_comment_arrays=False, track_video_info_parse=False, video_info_values=None, raw_response_body=None, track_video_save_lookup=False):
         runner = r"""
 const fs = require("fs");
 const vm = require("vm");
@@ -23,6 +23,8 @@ const nativeJSON = JSON;
 const trackedVideoInfo = new Set(payload.videoInfoValues || []);
 const videoInfoParseCounts = Object.create(null);
 const responseParseStats = { count: 0 };
+const videoFeedLookupStats = { lengthReads: 0, indexReads: 0 };
+let trackVideoFeedLookupReads = true;
 const feedLengthStats = { reads: 0, writes: 0 };
 const imageAccessStats = {
   livePhoto: 0, livePhotoFileId: 0, media: 0, stream: 0,
@@ -68,6 +70,15 @@ const context = {
         videoInfoParseCounts[text] = (videoInfoParseCounts[text] || 0) + 1;
       }
       const parsed = nativeJSON.parse(text);
+      if (payload.trackVideoSaveLookup && payload.url.includes("/v10/note/video/save") && Array.isArray(parsed)) {
+        return new Proxy(parsed, {
+          get(target, property, receiver) {
+            if (trackVideoFeedLookupReads && property === "length") videoFeedLookupStats.lengthReads++;
+            else if (trackVideoFeedLookupReads && typeof property === "string" && /^(0|[1-9]\\d*)$/.test(property)) videoFeedLookupStats.indexReads++;
+            return Reflect.get(target, property, receiver);
+          }
+        });
+      }
       if (payload.trackCommentArrays) {
         const data = parsed?.data;
         const comments = data?.comments;
@@ -155,7 +166,9 @@ const context = {
       const previousLengthTracking = trackFeedLengthReads;
       const previousImageTracking = trackImageAccessReads;
       const previousCommentTracking = trackCommentArrayReads;
+      const previousVideoFeedTracking = trackVideoFeedLookupReads;
       trackFeedLengthReads = false;
+      trackVideoFeedLookupReads = false;
       trackImageAccessReads = false;
       trackCommentArrayReads = false;
       try { return nativeJSON.stringify(value); }
@@ -163,6 +176,7 @@ const context = {
         trackFeedLengthReads = previousLengthTracking;
         trackImageAccessReads = previousImageTracking;
         trackCommentArrayReads = previousCommentTracking;
+        trackVideoFeedLookupReads = previousVideoFeedTracking;
       }
     }
   }
@@ -180,11 +194,12 @@ const result = {
   imageAccessStats,
   commentArrayStats,
   videoInfoParseCounts,
-  responseParseStats
+  responseParseStats,
+  videoFeedLookupStats
 };
 process.stdout.write(JSON.stringify(result));
 """
-        payload = {"url": url, "body": body, "disableFilter": disable_filter, "store": initial_store or {}, "trackFeedLength": track_feed_length, "trackImageAccess": track_image_access, "trackCommentArrays": track_comment_arrays, "trackVideoInfoParse": track_video_info_parse, "videoInfoValues": video_info_values or []}
+        payload = {"url": url, "body": body, "disableFilter": disable_filter, "store": initial_store or {}, "trackFeedLength": track_feed_length, "trackImageAccess": track_image_access, "trackCommentArrays": track_comment_arrays, "trackVideoInfoParse": track_video_info_parse, "videoInfoValues": video_info_values or [], "trackVideoSaveLookup": track_video_save_lookup}
         if raw_response_body is None:
             payload["responseBodyText"] = json.dumps(body, ensure_ascii=False, separators=(",", ":"))
         else:
@@ -780,6 +795,48 @@ class XiaohongshuV4VideoSaveLazyCacheTests(unittest.TestCase):
         self.assertEqual(result["body"]["data"]["status"], 2)
         self.assertNotIn("disable", result["body"]["data"])
         self.assertNotIn("msg", result["body"]["data"])
+
+    def test_reverse_video_save_lookup_preserves_last_duplicate_and_exits_on_first_reverse_match(self):
+        cache = [
+            {"id": "note-1", "url": "https://video.example/old.mp4"},
+            {"id": "note-2", "url": "https://video.example/other.mp4"},
+            {"id": "note-1", "url": "https://video.example/latest.mp4"},
+        ]
+        result = XiaohongshuV4SinglePassTests().run_script(
+            "https://edith.xiaohongshu.com/api/sns/v10/note/video/save",
+            {"data": {"note_id": "note-1"}},
+            initial_store={"redBookVideoFeed": json.dumps(cache)},
+            track_video_save_lookup=True,
+        )
+        self.assertEqual(result["body"]["data"]["download_url"], "https://video.example/latest.mp4")
+        self.assertEqual(result["videoFeedLookupStats"], {"lengthReads": 1, "indexReads": 1})
+
+    def test_reverse_video_save_lookup_scans_each_entry_once_on_cache_miss(self):
+        cache = [
+            {"id": f"note-{index}", "url": f"https://video.example/{index}.mp4"}
+            for index in range(256)
+        ]
+        result = XiaohongshuV4SinglePassTests().run_script(
+            "https://edith.xiaohongshu.com/api/sns/v10/note/video/save",
+            {"data": {"note_id": "missing-note"}},
+            initial_store={"redBookVideoFeed": json.dumps(cache)},
+            track_video_save_lookup=True,
+        )
+        self.assertNotIn("download_url", result["body"]["data"])
+        self.assertEqual(result["videoFeedLookupStats"], {"lengthReads": 1, "indexReads": len(cache)})
+
+    def test_video_save_lookup_uses_cached_length_and_reverse_indexed_early_exit(self):
+        source = (ROOT / "scripts/xiaohongshu/xiaohongshu-v4.js").read_text(encoding="utf-8")
+        start = source.index('if (url.includes("/v10/note/video/save")) {')
+        end = source.index("// 关注列表", start)
+        block = source[start:end]
+        marker = "// loon-change: Xiaohongshu v4 video-save reverse lookup v1"
+        self.assertEqual(block.count(marker), 1)
+        self.assertIn("const videoFeedLength = Array.isArray(videoFeed) ? videoFeed.length : 0;", block)
+        self.assertIn("for (let read = videoFeedLength - 1; read >= 0; read--)", block)
+        self.assertIn("if (item.id === noteId)", block)
+        self.assertIn("saveData.download_url = item.url;\\n        break;", block)
+        self.assertNotIn("for (let item of videoFeed)", block)
 
     def test_video_save_lazy_cache_guard_is_present_and_outside_restriction_cleanup(self):
         source = (ROOT / "scripts/xiaohongshu/xiaohongshu-v4.js").read_text(encoding="utf-8")
