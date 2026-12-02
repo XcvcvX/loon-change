@@ -11,7 +11,7 @@ NODE = shutil.which("node")
 
 @unittest.skipUnless(NODE, "Node.js is required for the Xiaohongshu runtime regression tests")
 class XiaohongshuV4SinglePassTests(unittest.TestCase):
-    def run_script(self, url, body, disable_filter=False, initial_store=None, track_feed_length=False, track_image_access=False, track_comment_arrays=False, track_video_info_parse=False, video_info_values=None, raw_response_body=None, track_video_save_lookup=False):
+    def run_script(self, url, body, disable_filter=False, initial_store=None, track_feed_length=False, track_image_access=False, track_comment_arrays=False, track_video_info_parse=False, video_info_values=None, raw_response_body=None, track_video_save_lookup=False, track_image_array_lengths=False):
         runner = r"""
 const fs = require("fs");
 const vm = require("vm");
@@ -31,9 +31,34 @@ const imageAccessStats = {
   h265: 0, firstStream: 0, videoId: 0, masterUrl: 0
 };
 const commentArrayStats = Object.create(null);
+const imageArrayLengthStats = { arrays: 0, reads: 0 };
+let trackImageArrayLengthReads = false;
 let trackFeedLengthReads = true;
 let trackImageAccessReads = true;
 let trackCommentArrayReads = true;
+function instrumentImageArrays(value, seen) {
+  if (!value || typeof value !== "object" || seen.has(value)) return value;
+  seen.add(value);
+  if (Array.isArray(value)) {
+    imageArrayLengthStats.arrays++;
+    const length = value.length;
+    for (let index = 0; index < length; index++) {
+      value[index] = instrumentImageArrays(value[index], seen);
+    }
+    return new Proxy(value, {
+      get(target, property, receiver) {
+        if (trackImageArrayLengthReads && property === "length") imageArrayLengthStats.reads++;
+        return Reflect.get(target, property, receiver);
+      }
+    });
+  }
+  for (const key in value) {
+    if (Object.prototype.hasOwnProperty.call(value, key)) {
+      value[key] = instrumentImageArrays(value[key], seen);
+    }
+  }
+  return value;
+}
 function instrumentCommentArray(owner, key, label) {
   const values = owner && owner[key];
   if (!Array.isArray(values)) return values;
@@ -148,6 +173,13 @@ const context = {
           });
         }
       }
+      if (payload.trackImageArrayLengths) {
+        const images = parsed?.data?.[0]?.note_list?.[0]?.images_list;
+        if (Array.isArray(images)) {
+          parsed.data[0].note_list[0].images_list = instrumentImageArrays(images, new WeakSet());
+          trackImageArrayLengthReads = true;
+        }
+      }
       if (payload.trackFeedLength && Array.isArray(parsed.data)) {
         parsed.data = new Proxy(parsed.data, {
           get(target, key, receiver) {
@@ -167,7 +199,9 @@ const context = {
       const previousImageTracking = trackImageAccessReads;
       const previousCommentTracking = trackCommentArrayReads;
       const previousVideoFeedTracking = trackVideoFeedLookupReads;
+      const previousImageArrayLengthTracking = trackImageArrayLengthReads;
       trackFeedLengthReads = false;
+      trackImageArrayLengthReads = false;
       trackVideoFeedLookupReads = false;
       trackImageAccessReads = false;
       trackCommentArrayReads = false;
@@ -177,6 +211,7 @@ const context = {
         trackImageAccessReads = previousImageTracking;
         trackCommentArrayReads = previousCommentTracking;
         trackVideoFeedLookupReads = previousVideoFeedTracking;
+        trackImageArrayLengthReads = previousImageArrayLengthTracking;
       }
     }
   }
@@ -195,11 +230,12 @@ const result = {
   commentArrayStats,
   videoInfoParseCounts,
   responseParseStats,
-  videoFeedLookupStats
+  videoFeedLookupStats,
+  imageArrayLengthStats
 };
 process.stdout.write(JSON.stringify(result));
 """
-        payload = {"url": url, "body": body, "disableFilter": disable_filter, "store": initial_store or {}, "trackFeedLength": track_feed_length, "trackImageAccess": track_image_access, "trackCommentArrays": track_comment_arrays, "trackVideoInfoParse": track_video_info_parse, "videoInfoValues": video_info_values or [], "trackVideoSaveLookup": track_video_save_lookup}
+        payload = {"url": url, "body": body, "disableFilter": disable_filter, "store": initial_store or {}, "trackFeedLength": track_feed_length, "trackImageAccess": track_image_access, "trackCommentArrays": track_comment_arrays, "trackVideoInfoParse": track_video_info_parse, "videoInfoValues": video_info_values or [], "trackVideoSaveLookup": track_video_save_lookup, "trackImageArrayLengths": track_image_array_lengths}
         if raw_response_body is None:
             payload["responseBodyText"] = json.dumps(body, ensure_ascii=False, separators=(",", ":"))
         else:
@@ -442,6 +478,43 @@ process.stdout.write(JSON.stringify(result));
                 "masterUrl": 2,
             },
         )
+
+    def test_imagefeed_array_frames_snapshot_length_once(self):
+        images = [
+            {
+                "url": "https://img.example/a?imageView2/2/w/640/format",
+                "nested": [
+                    {"thumb": "https://img.example/b?imageView2/2/h/480/format"},
+                    ["https://img.example/c?imageView2/2/w/320/format"],
+                ],
+            },
+            {"url": "https://img.example/d?imageView2/2/w/800/format"},
+        ]
+        result = self.run_script(
+            "https://edith.xiaohongshu.com/api/sns/v1/note/imagefeed?cursor=array-length",
+            {"data": [{"note_list": [{"images_list": images}]}]},
+            initial_store={"fmz200.xiaohongshu.imageQuality": "2160"},
+            track_image_array_lengths=True,
+        )
+        enhanced = result["body"]["data"][0]["note_list"][0]["images_list"]
+        self.assertEqual(
+            enhanced[0]["url"],
+            "https://img.example/a?imageView2/2/w/2160/format",
+        )
+        self.assertEqual(
+            enhanced[0]["nested"][0]["thumb"],
+            "https://img.example/b?imageView2/2/h/2160/format",
+        )
+        self.assertEqual(
+            enhanced[0]["nested"][1][0],
+            "https://img.example/c?imageView2/2/w/2160/format",
+        )
+        self.assertEqual(
+            enhanced[1]["url"],
+            "https://img.example/d?imageView2/2/w/2160/format",
+        )
+        # Root images, nested image group and its nested child array.
+        self.assertEqual(result["imageArrayLengthStats"], {"arrays": 3, "reads": 3})
 
     def test_imagefeed_live_photo_and_image_quality_work_share_one_helper(self):
         source = (ROOT / "scripts/xiaohongshu/xiaohongshu-v4.js").read_text(encoding="utf-8")

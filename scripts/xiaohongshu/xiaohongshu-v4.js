@@ -484,6 +484,7 @@ function processVideoFeedItem(item, videoData) {
 
 // 小红书画质增强：加载2K分辨率的图片
 function imageEnhance(images, livePhotoCache) {
+  // loon-change: Xiaohongshu v4 image traversal array-frame length cache v1;
   if (!images || typeof images !== "object") return [];
 
   const imageQuality = $.getdata("fmz200.xiaohongshu.imageQuality");
@@ -508,12 +509,12 @@ function imageEnhance(images, livePhotoCache) {
 
   // Iterative depth-first walk preserves property/array order without recursion.
   const livePhotoTarget = Array.isArray(livePhotoCache) ? livePhotoCache : null;
-  const stack = [{ value: images, index: 0, keys: null, rootArray: Array.isArray(images) }];
+  const stack = [{ value: images, index: 0, length: Array.isArray(images) ? images.length : 0, keys: null, rootArray: Array.isArray(images) }];
   while (stack.length > 0) {
     const frame = stack[stack.length - 1];
     const value = frame.value;
     if (Array.isArray(value)) {
-      if (frame.index >= value.length) {
+      if (frame.index >= frame.length) {
         stack.pop();
         continue;
       }
@@ -539,7 +540,7 @@ function imageEnhance(images, livePhotoCache) {
       if (typeof child === "string") {
         value[index] = enhanceString(child);
       } else if (child && typeof child === "object") {
-        stack.push({ value: child, index: 0, keys: null, rootArray: false });
+        stack.push({ value: child, index: 0, length: Array.isArray(child) ? child.length : 0, keys: null, rootArray: false });
       }
     } else {
       if (frame.keys === null) frame.keys = Object.keys(value);
@@ -552,7 +553,7 @@ function imageEnhance(images, livePhotoCache) {
       if (typeof child === "string") {
         value[key] = enhanceString(child);
       } else if (child && typeof child === "object") {
-        stack.push({ value: child, index: 0, keys: null, rootArray: false });
+        stack.push({ value: child, index: 0, length: Array.isArray(child) ? child.length : 0, keys: null, rootArray: false });
       }
     }
   }
