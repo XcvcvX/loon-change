@@ -533,14 +533,25 @@
         "// loon-change: CNTV iQIYI player-detail switch route v1",
         "function compactCntvIqiyiPlayerCards(cards, knownLength)",
         "compactCntvIqiyiPlayerCards(playerCards, playerCardsLength);",
-        "case \"funny_short_video\":"
+        "case \"funny_short_video\":",
+        "// loon-change: CNTV Youku no-op array write elision v1",
+        "const length = items.length;",
+        "const itemLength = items.length;",
+        "if (write !== itemLength) items.length = write;",
+        "if (downloadWrite !== downloadLength) downloadNodes.length = downloadWrite;",
+        "if (settingWrite !== settingLength) settingNodes.length = settingWrite;",
+        "if (userCenterWrite !== userCenterLength) userCenterNodes.length = userCenterWrite;",
+        "if (childWrite !== childLength) childNodes.length = childWrite;",
+        "for (let commentRead = 0; commentRead < commentLength; commentRead++)"
       ],
       "forbidden": [
         "compactInPlace(objData.nodes, item => {",
         "compactInPlace(item.nodes, i => {",
         "compactInPlace(i.nodes, ii => {",
         "compactInPlace(ii.nodes, iii =>",
-        "CNTV_STATIC_FILTER_06.includes(card?.alias_name)"
+        "CNTV_STATIC_FILTER_06.includes(card?.alias_name)",
+        "commentWrite",
+        "commentNodes.length ="
       ]
     },
     {

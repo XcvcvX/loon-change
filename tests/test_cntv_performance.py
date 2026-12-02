@@ -10,7 +10,7 @@ from apply_local_overrides import (
     CNTV_REMOTE_SCRIPT_URL,
     migrate_cntv_script_to_local,
 )
-from optimize_cntv import MARKER, MENUS_MARKER, STATIC_FILTER_MARKER, STATIC_FILTER_PATTERN, YOUKU_HOME_FEED_MARKER, YOUKU_PROFILE_MARKER, YOUKU_COMMENT_MARKER, YOUKU_QUERY_MARKER, YOUKU_HOME_QUERY_BRANCH, YOUKU_HOME_QUERY_CALLBACK_FREE_HELPER_MARKER, YOUKU_HOME_QUERY_CALLBACK_FREE_ROUTE_MARKER, optimize_source, optimize_youku_profile_comment_arrays, optimize_youku_home_query_callback_free, IQIYI_HOME_FEED_CALLBACK_FREE_HELPER_MARKER, IQIYI_HOME_FEED_CALLBACK_FREE_ROUTE_MARKER, optimize_iqiyi_home_feed_callback_free, rewrite_plugin, IQIYI_PLAYER_DETAIL_SWITCH_MARKER, IQIYI_PLAYER_DETAIL_SWITCH_ROUTE_MARKER, optimize_iqiyi_player_detail_switch_compaction
+from optimize_cntv import MARKER, MENUS_MARKER, STATIC_FILTER_MARKER, STATIC_FILTER_PATTERN, YOUKU_HOME_FEED_MARKER, YOUKU_PROFILE_MARKER, YOUKU_COMMENT_MARKER, YOUKU_QUERY_MARKER, YOUKU_HOME_QUERY_BRANCH, YOUKU_HOME_QUERY_CALLBACK_FREE_HELPER_MARKER, YOUKU_HOME_QUERY_CALLBACK_FREE_ROUTE_MARKER, optimize_source, optimize_youku_profile_comment_arrays, optimize_youku_home_query_callback_free, IQIYI_HOME_FEED_CALLBACK_FREE_HELPER_MARKER, IQIYI_HOME_FEED_CALLBACK_FREE_ROUTE_MARKER, optimize_iqiyi_home_feed_callback_free, rewrite_plugin, IQIYI_PLAYER_DETAIL_SWITCH_MARKER, IQIYI_PLAYER_DETAIL_SWITCH_ROUTE_MARKER, optimize_iqiyi_player_detail_switch_compaction, YOUKU_NOOP_ARRAY_WRITES_MARKER, optimize_youku_noop_array_writes
 
 ROOT = Path(__file__).resolve().parent
 SOURCE = ROOT.parent / "scripts" / "cntv" / "cntv.js"
@@ -828,6 +828,185 @@ class CNTVYoukuProfileCommentArrayCompactionTests(unittest.TestCase):
         self.assertEqual(nodes[2]["name"], "unmodified-section")
         self.assertEqual(result["parseCount"], 1)
         self.assertEqual(result["stringifyCount"], 1)
+
+
+    def test_youku_noop_array_write_optimizer_is_idempotent_and_fails_closed(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        self.assertEqual(source.count(YOUKU_NOOP_ARRAY_WRITES_MARKER), 1)
+        self.assertEqual(optimize_youku_noop_array_writes(source), source)
+        self.assertEqual(optimize_source(source), source)
+        helper_start = source.index("function compactInPlace(items, keep)")
+        helper_end = source.index("\n}", helper_start)
+        helper = source[helper_start:helper_end]
+        self.assertIn("const length = items.length;", helper)
+        self.assertIn("if (write !== length) items.length = write;", helper)
+        home_start = '  } else if (url.includes("columbus.home.feed/")) {'
+        home_end = '  } else if (url.includes("columbus.home.query/")) {'
+        home = source.rsplit(home_start, 1)[1].split(home_end, 1)[0]
+        self.assertIn("const itemLength = items.length;", home)
+        self.assertIn("if (write !== itemLength) items.length = write;", home)
+        profile_start = '  } else if (url.includes("columbus.uc.query/")) {'
+        profile_end = '  } else if (url.includes("columbus.ycp.query/")) {'
+        profile = source.rsplit(profile_start, 1)[1].split(profile_end, 1)[0]
+        self.assertIn("if (downloadWrite !== downloadLength)", profile)
+        self.assertIn("if (settingWrite !== settingLength)", profile)
+        self.assertIn("if (userCenterWrite !== userCenterLength)", profile)
+        comments_start = '  } else if (url.includes("columbus.ycp.query/")) {'
+        comments_end = '  } else if (url.includes("haidai.lantern.appconfig.get/")) {'
+        comments = source.rsplit(comments_start, 1)[1].split(comments_end, 1)[0]
+        self.assertIn("for (let commentRead = 0; commentRead < commentLength; commentRead++)", comments)
+        self.assertIn("if (childWrite !== childLength) childNodes.length = childWrite;", comments)
+        self.assertNotIn("commentWrite", comments)
+        self.assertNotIn("commentNodes.length =", comments)
+
+        damaged_helper = helper.replace(
+            "if (write !== length) items.length = write;",
+            "items.length = write;",
+            1,
+        )
+        damaged = source[:helper_start] + damaged_helper + source[helper_end:]
+        with self.assertRaisesRegex(ValueError, "optimized structure drift"):
+            optimize_youku_noop_array_writes(damaged)
+
+
+    @unittest.skipUnless(NODE, "Node.js is required for CNTV runtime tests")
+    def test_youku_comment_parent_array_is_read_only_and_children_only_truncate_when_changed(self):
+        runner = r"""
+const fs = require("fs"), vm = require("vm");
+const source = fs.readFileSync(process.argv[1], "utf8");
+const input = JSON.parse(fs.readFileSync(0, "utf8"));
+const nativeJSON = JSON;
+let tracking = false, doneResult, parseCount = 0, stringifyCount = 0;
+const counts = {
+  parent: { lengthWrites: 0, indexWrites: 0 },
+  top: { lengthWrites: 0, indexWrites: 0 },
+  replies: { lengthWrites: 0, indexWrites: 0 }
+};
+function tracked(array, name) {
+  return new Proxy(array, {
+    set(target, key, value, receiver) {
+      if (tracking) {
+        if (key === "length") counts[name].lengthWrites++;
+        else if (/^(0|[1-9][0-9]*)$/.test(String(key))) counts[name].indexWrites++;
+      }
+      return Reflect.set(target, key, value, receiver);
+    }
+  });
+}
+const trackedJSON = {
+  parse(raw) {
+    parseCount++;
+    const parsed = nativeJSON.parse(raw);
+    const parent = parsed.data["2019061000"].data.nodes[0].nodes;
+    parent[0].nodes = tracked(parent[0].nodes, "top");
+    parent[1].nodes = tracked(parent[1].nodes, "replies");
+    parsed.data["2019061000"].data.nodes[0].nodes = tracked(parent, "parent");
+    tracking = true;
+    return parsed;
+  },
+  stringify(value) {
+    tracking = false;
+    stringifyCount++;
+    return nativeJSON.stringify(value);
+  }
+};
+const context = {
+  JSON: trackedJSON,
+  $request: { url: input.url },
+  $response: { body: nativeJSON.stringify(input.body) },
+  $done(value) { doneResult = value; }
+};
+vm.runInNewContext(source, context, { timeout: 5000 });
+const output = nativeJSON.parse(doneResult.body);
+const nodes = output.data["2019061000"].data.nodes[0].nodes;
+process.stdout.write(nativeJSON.stringify({
+  counts, parseCount, stringifyCount,
+  parentIds: nodes.map(item => item.id),
+  top: nodes[0].nodes,
+  replies: nodes[1].nodes
+}));
+"""
+        body = {"data": {"2019061000": {"data": {"nodes": [{
+            "nodes": [
+                {"id": 23242, "nodes": [
+                    {"typeName": "COMPONENT_YCP_NOTICE", "id": 1},
+                    {"id": 113941, "name": "celebrity-entry"},
+                    {"id": 2, "name": "keep-top"}
+                ]},
+                {"id": 23243, "nodes": [
+                    {"id": -1000, "name": "comment-ad"},
+                    {"id": 3, "name": "keep-comment"}
+                ]},
+                {"id": 99, "name": "unmodified-section"}
+            ]
+        }]}}}}
+        completed = subprocess.run(
+            [NODE, "-e", runner, str(SOURCE)],
+            input=json.dumps({
+                "url": "https://acs.youku.com/gw/mtop.youku.columbus.ycp.query/",
+                "body": body
+            }),
+            capture_output=True, text=True, check=False, timeout=10,
+        )
+        self.assertEqual(completed.returncode, 0, completed.stderr or completed.stdout)
+        result = json.loads(completed.stdout)
+        self.assertEqual(result["parseCount"], 1)
+        self.assertEqual(result["stringifyCount"], 1)
+        self.assertEqual(result["counts"]["parent"], {"lengthWrites": 0, "indexWrites": 0})
+        self.assertEqual(result["counts"]["top"], {"lengthWrites": 1, "indexWrites": 1})
+        self.assertEqual(result["counts"]["replies"], {"lengthWrites": 1, "indexWrites": 1})
+        self.assertEqual(result["parentIds"], [23242, 23243, 99])
+        self.assertEqual(result["top"], [{"id": 2, "name": "keep-top"}])
+        self.assertEqual(result["replies"], [{"id": 3, "name": "keep-comment"}])
+
+    @unittest.skipUnless(NODE, "Node.js is required for CNTV runtime tests")
+    def test_youku_generic_compaction_skips_all_noop_array_writes(self):
+        runner = r"""
+const fs = require("fs"), vm = require("vm");
+const source = fs.readFileSync(process.argv[1], "utf8");
+const nativeJSON = JSON;
+let tracking = false, doneResult, indexWrites = 0, lengthWrites = 0;
+const trackedJSON = {
+  parse(raw) {
+    const parsed = nativeJSON.parse(raw);
+    const array = parsed.data.nodes;
+    parsed.data.nodes = new Proxy(array, {
+      set(target, key, value, receiver) {
+        if (tracking) {
+          if (key === "length") lengthWrites++;
+          else if (/^(0|[1-9][0-9]*)$/.test(String(key))) indexWrites++;
+        }
+        return Reflect.set(target, key, value, receiver);
+      }
+    });
+    tracking = true;
+    return parsed;
+  },
+  stringify(value) {
+    tracking = false;
+    return nativeJSON.stringify(value);
+  }
+};
+const context = {
+  JSON: trackedJSON,
+  $request: { url: "https://acs.youku.com/gw/mtop.youku.soku.yksearch/" },
+  $response: { body: nativeJSON.stringify({data:{nodes:[{data:{id:1}},{data:{id:2}}]}}) },
+  $done(value) { doneResult = value; }
+};
+vm.runInNewContext(source, context, { timeout: 5000 });
+process.stdout.write(nativeJSON.stringify({
+  indexWrites, lengthWrites, output: nativeJSON.parse(doneResult.body)
+}));
+"""
+        completed = subprocess.run(
+            [NODE, "-e", runner, str(SOURCE)],
+            capture_output=True, text=True, check=False, timeout=10,
+        )
+        self.assertEqual(completed.returncode, 0, completed.stderr or completed.stdout)
+        result = json.loads(completed.stdout)
+        self.assertEqual(result["indexWrites"], 0)
+        self.assertEqual(result["lengthWrites"], 0)
+        self.assertEqual(result["output"]["data"]["nodes"], [{"data": {"id": 1}}, {"data": {"id": 2}}])
 
 
 class CNTVMangoTVArrayCompactionTests(unittest.TestCase):

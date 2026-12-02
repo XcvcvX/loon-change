@@ -444,7 +444,7 @@ def optimize_youku_profile_comment_arrays(source):
             "required": (
                 "const commentNodes = objNodes?.nodes;",
                 "const childNodes = item?.nodes;",
-                "commentNodes.length = commentWrite;",
+                "for (let commentRead = 0; commentRead < commentLength; commentRead++)",
             ),
             "old": "  } else if (url.includes(\"columbus.ycp.query/\")) {\n    // 优酷 播放页评论区\n    if (obj?.data?.[\"2019061000\"]?.data) {\n      let objData = obj.data[\"2019061000\"].data;\n      if (objData?.nodes?.length > 0) {\n        let objNodes = objData.nodes[0];\n        if (objNodes?.nodes?.length > 0) {\n          let newNodes = [];\n          for (let item of objNodes.nodes) {\n            if (item?.id === 23242) {\n              // 评论区顶部\n              if (item?.nodes?.length > 0) {\n                let newItems = [];\n                for (let i of item.nodes) {\n                  if (i?.typeName === \"COMPONENT_YCP_NOTICE\") {\n                    // 评论区守则 轮播通告\n                    continue;\n                  } else if (i?.id === 113941) {\n                    // 明星空降评论区\n                    continue;\n                  } else {\n                    newItems.push(i);\n                  }\n                }\n                item.nodes = newItems;\n                newNodes.push(item);\n              } else {\n                newNodes.push(item);\n              }\n            } else if (item?.id === 23243) {\n              // 评论区留言\n              if (item?.nodes?.length > 0) {\n                let newItems = [];\n                for (let i of item.nodes) {\n                  if (i?.id === -1000) {\n                    // 评论区广告\n                    continue;\n                  } else {\n                    newItems.push(i);\n                  }\n                }\n                item.nodes = newItems;\n                newNodes.push(item);\n              } else {\n                newNodes.push(item);\n              }\n            } else {\n              newNodes.push(item);\n            }\n          }\n          objNodes.nodes = newNodes;\n        }\n      }\n    }\n",
             "new": "  } else if (url.includes(\"columbus.ycp.query/\")) {\n    // loon-change: CNTV Youku comment-list nested in-place compaction v1\n    // 评论区节点及其子节点原地压缩，保持父子顺序和原有过滤条件。\n    if (obj?.data?.[\"2019061000\"]?.data) {\n      const objNodes = obj.data[\"2019061000\"].data.nodes?.[0];\n      const commentNodes = objNodes?.nodes;\n      const commentLength = commentNodes?.length || 0;\n      if (commentLength > 0) {\n        let commentWrite = 0;\n        for (let commentRead = 0; commentRead < commentLength; commentRead++) {\n          const item = commentNodes[commentRead];\n          const itemId = item?.id;\n          if (itemId === 23242 || itemId === 23243) {\n            const childNodes = item?.nodes;\n            const childLength = childNodes?.length || 0;\n            if (childLength > 0) {\n              let childWrite = 0;\n              for (let childRead = 0; childRead < childLength; childRead++) {\n                const child = childNodes[childRead];\n                const removeNotice = itemId === 23242 &&\n                  (child?.typeName === \"COMPONENT_YCP_NOTICE\" || child?.id === 113941);\n                const removeAd = itemId === 23243 && child?.id === -1000;\n                if (removeNotice || removeAd) continue;\n                if (childWrite !== childRead) childNodes[childWrite] = child;\n                childWrite++;\n              }\n              childNodes.length = childWrite;\n            }\n          }\n          if (commentWrite !== commentRead) commentNodes[commentWrite] = item;\n          commentWrite++;\n        }\n        commentNodes.length = commentWrite;\n      }\n    }\n  }\n",
@@ -938,6 +938,114 @@ def optimize_iqiyi_player_detail_switch_compaction(source):
     return source.replace(helper_anchor, helper + "\n\n" + helper_anchor, 1)
 
 
+
+YOUKU_NOOP_ARRAY_WRITES_MARKER = "// loon-change: CNTV Youku no-op array write elision v1"
+
+
+def optimize_youku_noop_array_writes(source):
+    """Elide no-op length writes in the shared helper and Youku response walkers."""
+    helper_start_token = "function compactInPlace(items, keep) {"
+    if source.count(helper_start_token) != 1:
+        raise ValueError("CNTV generic compaction helper inventory changed")
+    helper_start = source.index(helper_start_token)
+    helper_end = source.index("\n}", helper_start)
+    helper = source[helper_start:helper_end + 2]
+
+    home_start = '  } else if (url.includes("columbus.home.feed/")) {'
+    home_end = '  } else if (url.includes("columbus.home.query/")) {'
+    profile_start = '  } else if (url.includes("columbus.uc.query/")) {'
+    comment_start = '  } else if (url.includes("columbus.ycp.query/")) {'
+    comment_end = '  } else if (url.includes("haidai.lantern.appconfig.get/")) {'
+    for start, end in ((home_start, home_end), (profile_start, comment_start),
+                       (comment_start, comment_end)):
+        if source.count(start) != 1 or source.count(end) != 1:
+            raise ValueError("CNTV Youku no-op write route boundary drift: " + start)
+
+    if YOUKU_NOOP_ARRAY_WRITES_MARKER in source:
+        if source.count(YOUKU_NOOP_ARRAY_WRITES_MARKER) != 1:
+            raise ValueError("CNTV Youku no-op array write marker count drift")
+        required = (
+            "const length = items.length;",
+            "if (write !== length) items.length = write;",
+            "const itemLength = items.length;",
+            "if (write !== itemLength) items.length = write;",
+            "if (downloadWrite !== downloadLength) downloadNodes.length = downloadWrite;",
+            "if (settingWrite !== settingLength) settingNodes.length = settingWrite;",
+            "if (userCenterWrite !== userCenterLength) userCenterNodes.length = userCenterWrite;",
+            "if (childWrite !== childLength) childNodes.length = childWrite;",
+            "for (let commentRead = 0; commentRead < commentLength; commentRead++)",
+        )
+        if any(token not in source for token in required):
+            raise ValueError("CNTV Youku no-op array write optimized structure drift")
+        if ("const length = items.length;" not in helper or
+                "if (write !== length) items.length = write;" not in helper or
+                "items.length = write;" in helper.replace("if (write !== length) items.length = write;", "", 1)):
+            raise ValueError("CNTV generic compaction helper optimized structure drift")
+        comment_begin = source.index(comment_start)
+        comment_finish = source.index(comment_end, comment_begin + len(comment_start))
+        comment_branch = source[comment_begin:comment_finish]
+        if "commentWrite" in comment_branch or "commentNodes.length =" in comment_branch:
+            raise ValueError("CNTV Youku comment parent array still has no-op compaction")
+        if "for (let read = 0, itemLength = items.length; read < itemLength; read++)" in source:
+            raise ValueError("CNTV Youku home-feed length remains loop-scoped")
+        return source
+
+    old_loop = "  for (let read = 0, length = items.length; read < length; read++) {"
+    new_loop = "  const length = items.length;\n  for (let read = 0; read < length; read++) {"
+    if helper.count(old_loop) != 1 or helper.count("  items.length = write;") != 1:
+        raise ValueError("CNTV generic compaction helper body changed")
+    helper = helper.replace(old_loop, new_loop, 1)
+    helper = helper.replace("  items.length = write;", "  if (write !== length) items.length = write;", 1)
+    source = source[:helper_start] + YOUKU_NOOP_ARRAY_WRITES_MARKER + "\n" + helper + source[helper_end + 2:]
+
+    home_begin = source.index(home_start)
+    home_finish = source.index(home_end, home_begin + len(home_start))
+    branch = source[home_begin:home_finish]
+    old_loop = "          for (let read = 0, itemLength = items.length; read < itemLength; read++) {"
+    new_loop = "          const itemLength = items.length;\n          for (let read = 0; read < itemLength; read++) {"
+    if branch.count(old_loop) != 1 or branch.count("          items.length = write;") != 1:
+        raise ValueError("CNTV Youku home-feed compaction body changed")
+    branch = branch.replace(old_loop, new_loop, 1)
+    branch = branch.replace("          items.length = write;", "          if (write !== itemLength) items.length = write;", 1)
+    source = source[:home_begin] + branch + source[home_finish:]
+
+    profile_begin = source.index(profile_start)
+    profile_finish = source.index(comment_start, profile_begin + len(profile_start))
+    branch = source[profile_begin:profile_finish]
+    replacements = (
+        ("              downloadNodes.length = downloadWrite;",
+         "              if (downloadWrite !== downloadLength) downloadNodes.length = downloadWrite;"),
+        ("                settingNodes.length = settingWrite;",
+         "                if (settingWrite !== settingLength) settingNodes.length = settingWrite;"),
+        ("        userCenterNodes.length = userCenterWrite;",
+         "        if (userCenterWrite !== userCenterLength) userCenterNodes.length = userCenterWrite;"),
+    )
+    for old, new in replacements:
+        if branch.count(old) != 1:
+            raise ValueError("CNTV Youku user-center length write inventory changed: " + old.strip())
+        branch = branch.replace(old, new, 1)
+    source = source[:profile_begin] + branch + source[profile_finish:]
+
+    comment_begin = source.index(comment_start)
+    comment_finish = source.index(comment_end, comment_begin + len(comment_start))
+    branch = source[comment_begin:comment_finish]
+    edits = (
+        ("        let commentWrite = 0;\n", ""),
+        ("          if (commentWrite !== commentRead) commentNodes[commentWrite] = item;\n", ""),
+        ("          commentWrite++;\n", ""),
+        ("        commentNodes.length = commentWrite;\n", ""),
+        ("              childNodes.length = childWrite;",
+         "              if (childWrite !== childLength) childNodes.length = childWrite;"),
+    )
+    for old, new in edits:
+        if branch.count(old) != 1:
+            raise ValueError("CNTV Youku comment compaction structure changed: " + old.strip())
+        branch = branch.replace(old, new, 1)
+    if "commentWrite" in branch or "commentNodes.length =" in branch:
+        raise ValueError("CNTV Youku comment parent array write removal incomplete")
+    source = source[:comment_begin] + branch + source[comment_finish:]
+    return source
+
 def optimize_source(source, commit="unknown"):
     def apply_optimizers(result):
         for optimizer in (
@@ -945,6 +1053,7 @@ def optimize_source(source, commit="unknown"):
             optimize_youku_home_feed,
             optimize_youku_home_query,
             optimize_youku_profile_comment_arrays,
+            optimize_youku_noop_array_writes,
             optimize_iqiyi_feed_arrays,
             optimize_mgtv_arrays,
             optimize_pre_parse_route_guard,
