@@ -151,7 +151,8 @@ process.stdout.write(NativeJSON.stringify({
             input=json.dumps({"url": url, "body": body, "guardObjectKeys": guard_object_keys,
                               "guardArrayCallbacks": guard_array_callbacks,
                               "trackProfileArrayLengths": track_profile_array_lengths,
-                              "trackStoryArrayLengths": track_story_array_lengths}),
+                              "trackStoryArrayLengths": track_story_array_lengths,
+                              "trackPgcProperties": track_pgc_properties}),
             capture_output=True, text=True, check=True, timeout=10,
         )
         return json.loads(completed.stdout)
@@ -320,7 +321,7 @@ process.stdout.write(NativeJSON.stringify({
 }'''
         current_block = source[source.index('} else if (url.includes("/pgc/page/")) {'):
                                source.index('} else if (url.includes("/index/getInfoByRoom")) {')]
-        legacy = source.replace(current_block, legacy_block, 1)
+        legacy = source.replace(current_block, legacy_block + "\n", 1)
         legacy = legacy.replace(
             "function compactBilibiliList(items, mode, knownLength) {\n    const length = knownLength === undefined ? items.length : knownLength;",
             "function compactBilibiliList(items, mode) {\n    const length = items.length;",
