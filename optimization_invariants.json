@@ -1139,7 +1139,7 @@
         "if (item?.items?.length > 0) {",
         "items.length = itemWrite;\n                if (itemWrite !== originalItemsLength) modified = true;",
         "sections.length = sectionWrite;\n    if (sectionWrite !== originalSectionLength) modified = true;",
-        "if (obj?.data?.items?.length > 0) {",
+        "} else if (url.includes(\"/feed/index/story\")) {\\n  // 竖屏模式信息流\\n  if (obj?.data?.items?.length > 0) {",
         "for (let itemRead = 0, itemLength = items.length; itemRead < itemLength; itemRead++) {",
         "items.length = itemWrite;\n    if (itemWrite !== originalItemLength) modified = true;"
       ]
