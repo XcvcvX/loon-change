@@ -235,7 +235,16 @@
         "const itemUrl = item.url;",
         "if (!byFileId.has(fileId)) byFileId.set(fileId, cacheItem);",
         "replaceUrlContent(obj.data.datas, byFileId);",
-        "function replaceUrlContent(collectionA, byFileId) {"
+        "function replaceUrlContent(collectionA, byFileId) {",
+        "// loon-change: Xiaohongshu V3/V4 lazy response serialization v1",
+        "let shouldSerializeResponse = true;",
+        "let videoFeedResponseModified = false;",
+        "mediaSaveConfig.disable_save !== false",
+        "mediaSaveConfig.disable_watermark !== true",
+        "mediaSaveConfig.disable_weibo_cover !== true",
+        "videoFeedResponseModified = true;",
+        "shouldSerializeResponse = videoFeedResponseModified;",
+        "$done(shouldSerializeResponse ? {body: JSON.stringify(obj)} : {});"
       ],
       "forbidden": [
         "JSON.stringify(images_list), \"redBookLivePhoto\"",
@@ -253,7 +262,8 @@
         "const noteId = saveData?.note_id;\n  const videoFeed = JSON.parse($.getdata(\"redBookVideoFeed\"));",
         "} else if (url.includes(\"/search/hot_list\")) {",
         "} else if (url.includes(\"/note/comment\")) {",
-        "} else if (url.includes(\"/followfeed\") && !url.includes(\"/user/followings\")) {"
+        "} else if (url.includes(\"/followfeed\") && !url.includes(\"/user/followings\")) {",
+        "$done({body: JSON.stringify(obj)});"
       ]
     },
     {
