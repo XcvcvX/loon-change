@@ -976,7 +976,11 @@
         "const splashImages = obj?.images;",
         "if (splashImages?.length > 0) {",
         "const showTimesDaily = obj?.showTimesDaily;",
-        "if (showTimesDaily) {"
+        "if (showTimesDaily) {",
+        "// loon-change: Jingdong order comment-remind reference cache v1",
+        "const commentRemindInfo = data && data.commentRemindInfo;",
+        "const infos = commentRemindInfo && commentRemindInfo.infos;",
+        "commentRemindInfo.infos = [];"
       ],
       "forbidden": [
         ".filter(",
