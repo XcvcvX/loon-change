@@ -3498,12 +3498,9 @@ def optimize_preload_lazy_serialization(source):
         if (item.end_time !== 3818419199) { item.end_time = 3818419199; modified = true; }
         if (item.daily_display_cnt !== 50) { item.daily_display_cnt = 50; modified = true; }
         if (item.display_duration !== 0) { item.display_duration = 0; modified = true; }"""
-    if preload_new.count(old_ad_assignments) != 1:
-        raise ValueError("Weibo ad-preload item assignment inventory drift")
-    preload_new = preload_new.replace(old_ad_assignments, new_ad_assignments, 1)
-    if preload_new.count(old_ad_assignments) != 1:
-        raise ValueError("Weibo creative-preload item assignment inventory drift")
-    preload_new = preload_new.replace(old_ad_assignments, new_ad_assignments, 1)
+    if preload_new.count(old_ad_assignments) != 2:
+        raise ValueError("Weibo ad/creative-preload item assignment inventory drift")
+    preload_new = preload_new.replace(old_ad_assignments, new_ad_assignments, 2)
 
     cached_new = cached.replace(
         cached_start,
