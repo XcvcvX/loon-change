@@ -2956,7 +2956,7 @@ def optimize_status_extend_menu_compaction(source):
     block = block.replace(STATUS_EXTEND_MENU_COMPACTION_OLD, STATUS_EXTEND_MENU_COMPACTION_NEW, 1)
     if any(x not in block for x in required) or any(x in block for x in forbidden):
         raise ValueError("Weibo status-extend menu-compaction postcondition failed")
-    return source[:left] + block + source[right:]
+    return optimize_status_extend_lazy_serialization(source[:left] + block + source[right:])
 
 
 STATUS_EXTEND_LAZY_SERIALIZATION_MARKER = "// loon-change: Weibo status-extend lazy response serialization v1"
@@ -3110,6 +3110,166 @@ def optimize_status_extend_lazy_serialization(source):
             or block.count("modified = true;") < 5):
         raise ValueError("Weibo status-extend lazy-serialization postcondition failed")
     return optimize_status_extend_lazy_serialization(source[:left] + block + source[right:])
+
+
+STATUS_EXTEND_LAZY_SERIALIZATION_MARKER = "// loon-change: Weibo status-extend lazy response serialization v1"
+
+def optimize_status_extend_lazy_serialization(source):
+    """Serialize status-extend only when the route actually removes or changes content."""
+    start = '  } else if (url.includes("/2/statuses/extend")) {'
+    end = '  } else if (url.includes("/2/statuses/show")) {'
+    if source.count(start) != 1 or source.count(end) != 1:
+        raise ValueError("Weibo status-extend lazy-serialization route boundary drift")
+    left = source.index(start)
+    right = source.index(end, left + len(start))
+    block = source[left:right]
+    required = (
+        STATUS_EXTEND_LAZY_SERIALIZATION_MARKER,
+        "modified = false;",
+        '''if (Object.prototype.hasOwnProperty.call(obj, "bubble_guide_data")) {''',
+        "modified = true;",
+        "if (actionWrite !== actionRead) customActions[actionWrite] = action;",
+        "if (combinedLength !== customActionsLength) customActions.length = combinedLength;",
+        "else if (actionWrite !== customActionsLength) {",
+    )
+    forbidden = (
+        "customActions[actionWrite++] = action;",
+        "customActions.length = actionWrite;\\n      const priorityLength",
+    )
+    completion = '$done(modified ? {body: JSON.stringify(obj)} : {});'
+    if STATUS_EXTEND_LAZY_SERIALIZATION_MARKER in block:
+        if (block.count(STATUS_EXTEND_LAZY_SERIALIZATION_MARKER) != 1
+                or any(token not in block for token in required)
+                or any(token in block for token in forbidden)
+                or block.count("modified = true;") < 5
+                or completion not in source):
+            raise ValueError("Weibo status-extend lazy-serialization marker/structure drift")
+        return source
+
+    block = block.replace(
+        start,
+        start + "\\n    " + STATUS_EXTEND_LAZY_SERIALIZATION_MARKER + "\\n    modified = false;",
+        1,
+    )
+    trend_pattern = re.compile(r"(?m)^(\\s*)delete obj\\.trend;$")
+    block, trend_count = trend_pattern.subn(
+        lambda match: match.group(0) + "\\n" + match.group(1) + "modified = true;",
+        block,
+    )
+    if trend_count != 2:
+        raise ValueError("Weibo status-extend trend-delete inventory drift")
+
+    old_delete = """    if (obj) {
+      delete obj.bubble_guide_data;
+      delete obj.button_extra_info;
+      delete obj.display_info;
+      delete obj.extend_info;
+      delete obj.floating_button;
+      delete obj.follow_data;
+      delete obj.head_cards;
+      delete obj.highlight;
+      delete obj.interaction_extra_info;
+      delete obj.page_alerts;
+      delete obj.reward_info;
+      delete obj.source_tag_struct;
+    }"""
+    keys = (
+        "bubble_guide_data", "button_extra_info", "display_info", "extend_info",
+        "floating_button", "follow_data", "head_cards", "highlight",
+        "interaction_extra_info", "page_alerts", "reward_info", "source_tag_struct",
+    )
+    new_delete = "    if (obj) {\\n" + "".join(
+        '      if (Object.prototype.hasOwnProperty.call(obj, "%s")) {\\n'
+        "        delete obj.%s;\\n"
+        "        modified = true;\\n"
+        "      }\\n" % (key, key) for key in keys
+    ) + "    }"
+    if block.count(old_delete) != 1:
+        raise ValueError("Weibo status-extend root-delete anchor drift")
+    block = block.replace(old_delete, new_delete, 1)
+
+    old_actions = """    const customActions = obj?.custom_action_list;
+    const customActionsLength = customActions?.length || 0;
+    if (customActionsLength > 0) {
+      let priorityActions;
+      let actionWrite = 0;
+      for (let actionRead = 0; actionRead < customActionsLength; actionRead++) {
+        const action = customActions[actionRead];
+        const type = action.type;
+        const add = itemMenusConfig[type];
+        if (type === "mblog_menus_copy_url") {
+          if (!priorityActions) priorityActions = [];
+          priorityActions.push(action);
+        } else if (add) {
+          customActions[actionWrite++] = action;
+        }
+      }
+      customActions.length = actionWrite;
+      const priorityLength = priorityActions?.length || 0;
+      if (priorityLength > 0) {
+        const combinedLength = actionWrite + priorityLength;
+        for (let actionRead = actionWrite - 1; actionRead >= 0; actionRead--) {
+          customActions[actionRead + priorityLength] = customActions[actionRead];
+        }
+        for (let priorityIndex = 0; priorityIndex < priorityLength; priorityIndex++) {
+          customActions[priorityIndex] = priorityActions[priorityLength - priorityIndex - 1];
+        }
+        customActions.length = combinedLength;
+      }
+    }"""
+    new_actions = """    const customActions = obj?.custom_action_list;
+    const customActionsLength = customActions?.length || 0;
+    if (customActionsLength > 0) {
+      let priorityActions;
+      let actionWrite = 0;
+      for (let actionRead = 0; actionRead < customActionsLength; actionRead++) {
+        const action = customActions[actionRead];
+        const type = action.type;
+        const add = itemMenusConfig[type];
+        if (type === "mblog_menus_copy_url") {
+          if (!priorityActions) priorityActions = [];
+          priorityActions.push(action);
+        } else if (add) {
+          if (actionWrite !== actionRead) customActions[actionWrite] = action;
+          actionWrite++;
+        }
+      }
+      const priorityLength = priorityActions?.length || 0;
+      if (priorityLength > 0) {
+        const combinedLength = actionWrite + priorityLength;
+        for (let actionRead = actionWrite - 1; actionRead >= 0; actionRead--) {
+          customActions[actionRead + priorityLength] = customActions[actionRead];
+        }
+        for (let priorityIndex = 0; priorityIndex < priorityLength; priorityIndex++) {
+          customActions[priorityIndex] = priorityActions[priorityLength - priorityIndex - 1];
+        }
+        if (combinedLength !== customActionsLength) customActions.length = combinedLength;
+        modified = true;
+      } else if (actionWrite !== customActionsLength) {
+        customActions.length = actionWrite;
+        modified = true;
+      }
+    }"""
+    if block.count(old_actions) != 1:
+        raise ValueError("Weibo status-extend custom-action anchor drift")
+    block = block.replace(old_actions, new_actions, 1)
+
+    for old, new in (
+        ("      obj.has_common_struct = false;",
+         "      obj.has_common_struct = false;\\n      modified = true;"),
+        ("      obj.enable_comment_guide = false;",
+         "      obj.enable_comment_guide = false;\\n      modified = true;"),
+    ):
+        if block.count(old) != 1:
+            raise ValueError("Weibo status-extend flag anchor drift: " + old)
+        block = block.replace(old, new, 1)
+
+    if (any(token not in block for token in required)
+            or any(token in block for token in forbidden)
+            or block.count("modified = true;") < 5
+            or completion not in source):
+        raise ValueError("Weibo status-extend lazy-serialization postcondition failed")
+    return source[:left] + block + source[right:]
 
 
 SEARCHALL_CARD_MBLOG_CACHE_MARKER = "// loon-change: Weibo searchall card mblog/page-card reference cache v1"
