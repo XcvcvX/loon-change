@@ -1284,11 +1284,11 @@ process.stdout.write(nativeStringify({doneResult,userReads,nameReads}));
         self.assertEqual(result["parseCount"], 1)
         self.assertEqual(result["stringifyCount"], 0)
 
-    def test_other_response_routes_keep_legacy_serialization(self):
+    def test_clean_checkin_skips_response_serialization(self):
         result = self.run_script("https://api.weibo.cn/2/checkin/show", {})
         self.assertEqual(result["parseCount"], 1)
-        self.assertEqual(result["stringifyCount"], 1)
-        self.assertIn("body", result["doneResult"])
+        self.assertEqual(result["stringifyCount"], 0)
+        self.assertEqual(result["doneResult"], {})
 
     def test_hot_timeline_reads_top_level_arrays_and_item_data_once(self):
         runner = r"""
