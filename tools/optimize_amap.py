@@ -1095,7 +1095,7 @@ if (isAmapRoute14) {
 }'''.replace("SUGGESTION_LIST_CACHE_MARKER", SUGGESTION_LIST_CACHE_MARKER)
     if SUGGESTION_LIST_CACHE_MARKER in source:
         start = source.index(SUGGESTION_LIST_CACHE_MARKER)
-        end = source.index("\\n} else if (isAmapRoute15)", start)
+        end = source.index("\n} else if (isAmapRoute15)", start)
         block = source[start:end]
         required = ("const tipList = obj?.tip_list;", "const cityList = obj?.city_list;",
                     "const cityListLength = cityList.length;", "cityIndex < cityListLength",
