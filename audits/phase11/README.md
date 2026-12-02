@@ -84,3 +84,4 @@
 - [Phase 11 · Batch 79 · Zhihu compaction no-op length-write elision](phase11-batch79-zhihu-compaction-noop-length-write-elision.md)
 - [Phase 11 · Batch 80 · CNTV Youku no-op array write elision](phase11-batch80-cntv-youku-noop-array-write-elision.md)
 - [Phase 11 · Batch 81 · Goofish compaction changed-result fast path](phase11-batch81-goofish-compaction-change-signal.md)
+- Batch 82 — Weibo splash/preload lazy serialization: skip unchanged writes and response serialization on the targeted startup-ad routes.
