@@ -2250,8 +2250,8 @@ def optimize_comment_compaction_write_elision(source):
     stale = (
         "__loonSource30[__loonWrite30++] = item;",
         "__loonSource29[__loonWrite29++] = item;",
-        "__loonSource30.length = __loonWrite30;\\n      if (__loonWrite30 !== __loonLength30) modified = true;",
-        "__loonSource29.length = __loonWrite29;\\n      if (__loonWrite29 !== __loonLength29) modified = true;",
+        "__loonSource30.length = __loonWrite30;\n      if (__loonWrite30 !== __loonLength30) modified = true;",
+        "__loonSource29.length = __loonWrite29;\n      if (__loonWrite29 !== __loonLength29) modified = true;",
     )
     if COMMENT_COMPACTION_WRITE_ELISION_MARKER in block:
         if (block.count(COMMENT_COMPACTION_WRITE_ELISION_MARKER) != 1
@@ -2265,32 +2265,32 @@ def optimize_comment_compaction_write_elision(source):
     replacements = (
         (
             "            __loonSource30[__loonWrite30++] = item;",
-            "            if (__loonWrite30 !== __loonRead30) {\\n"
-            "              __loonSource30[__loonWrite30] = item;\\n"
-            "            }\\n"
+            "            if (__loonWrite30 !== __loonRead30) {\n"
+            "              __loonSource30[__loonWrite30] = item;\n"
+            "            }\n"
             "            __loonWrite30++;",
         ),
         (
             "          __loonSource29[__loonWrite29++] = item;",
-            "          if (__loonWrite29 !== __loonRead29) {\\n"
-            "            __loonSource29[__loonWrite29] = item;\\n"
-            "          }\\n"
+            "          if (__loonWrite29 !== __loonRead29) {\n"
+            "            __loonSource29[__loonWrite29] = item;\n"
+            "          }\n"
             "          __loonWrite29++;",
         ),
         (
-            "      __loonSource30.length = __loonWrite30;\\n"
+            "      __loonSource30.length = __loonWrite30;\n"
             "      if (__loonWrite30 !== __loonLength30) modified = true;",
-            "      if (__loonWrite30 !== __loonLength30) {\\n"
-            "        __loonSource30.length = __loonWrite30;\\n"
-            "        modified = true;\\n"
+            "      if (__loonWrite30 !== __loonLength30) {\n"
+            "        __loonSource30.length = __loonWrite30;\n"
+            "        modified = true;\n"
             "      }",
         ),
         (
-            "      __loonSource29.length = __loonWrite29;\\n"
+            "      __loonSource29.length = __loonWrite29;\n"
             "      if (__loonWrite29 !== __loonLength29) modified = true;",
-            "      if (__loonWrite29 !== __loonLength29) {\\n"
-            "        __loonSource29.length = __loonWrite29;\\n"
-            "        modified = true;\\n"
+            "      if (__loonWrite29 !== __loonLength29) {\n"
+            "        __loonSource29.length = __loonWrite29;\n"
+            "        modified = true;\n"
             "      }",
         ),
     )
@@ -2298,10 +2298,10 @@ def optimize_comment_compaction_write_elision(source):
         if block.count(old) != 1:
             raise ValueError("Weibo comment-compaction write-elision anchor drift: " + old[:70])
         block = block.replace(old, new, 1)
-    marker_anchor = "    // 评论区\\n"
+    marker_anchor = "    // 评论区\n"
     if block.count(marker_anchor) != 1:
         raise ValueError("Weibo comment-compaction write-elision marker anchor drift")
-    block = block.replace(marker_anchor, marker_anchor + "    " + COMMENT_COMPACTION_WRITE_ELISION_MARKER + "\\n", 1)
+    block = block.replace(marker_anchor, marker_anchor + "    " + COMMENT_COMPACTION_WRITE_ELISION_MARKER + "\n", 1)
     if any(token not in block for token in required) or any(token in block for token in stale):
         raise ValueError("Weibo comment-compaction write-elision postcondition failed")
     return source[:left] + block + source[right:]
