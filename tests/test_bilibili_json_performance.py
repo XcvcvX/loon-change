@@ -7,7 +7,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT.parent))
-from tools.optimize_bilibili import (\n    PROFILE_COMPACTION_MARKER, STORY_FEED_LENGTH_MARKER,\n    optimize_profile_compaction, optimize_story_feed_single_length, optimize_source,\n)
+from tools.optimize_bilibili import PROFILE_COMPACTION_MARKER, STORY_FEED_LENGTH_MARKER, optimize_profile_compaction, optimize_story_feed_single_length, optimize_source
 NODE = shutil.which("node")
 SOURCE = ROOT / "scripts" / "bilibili" / "bilibili-json.js"
 
