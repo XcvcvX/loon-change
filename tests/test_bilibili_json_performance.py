@@ -7,14 +7,14 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT.parent))
-from tools.optimize_bilibili import PROFILE_COMPACTION_MARKER, optimize_profile_compaction, optimize_source
+from tools.optimize_bilibili import PROFILE_COMPACTION_MARKER, STORY_FEED_LENGTH_MARKER, optimize_profile_compaction, optimize_story_feed_single_length, optimize_source
 NODE = shutil.which("node")
 SOURCE = ROOT / "scripts" / "bilibili" / "bilibili-json.js"
 
 
 @unittest.skipUnless(NODE, "Node.js is required for Bilibili response runtime tests")
 class BilibiliResponseCompactionTests(unittest.TestCase):
-    def run_body(self, url, body, guard_object_keys=False, guard_array_callbacks=False, track_profile_array_lengths=False):
+    def run_body(self, url, body, guard_object_keys=False, guard_array_callbacks=False, track_profile_array_lengths=False, track_story_array_lengths=False):
         runner = r"""
 const fs = require("fs");
 const vm = require("vm");
@@ -26,7 +26,9 @@ const profileLengthMetrics = {
   sections: { reads: 0, writes: 0 },
   items: { reads: 0, writes: 0 }
 };
+const storyFeedLengthMetrics = { reads: 0, writes: 0 };
 let trackProfileLengths = true;
+let trackStoryFeedLengths = true;
 const instrumentedJSON = {
   parse(text) {
     parseCalls++;
@@ -34,9 +36,14 @@ const instrumentedJSON = {
     const list = value && value.data && value.data.items;
     if (Array.isArray(list)) {
       value.data.items = new Proxy(list, {
-        set(target, key, next) {
+        get(target, key, receiver) {
+          if (payload.trackStoryArrayLengths && trackStoryFeedLengths && key === "length") storyFeedLengthMetrics.reads++;
+          return Reflect.get(target, key, receiver);
+        },
+        set(target, key, next, receiver) {
           if (/^(0|[1-9][0-9]*)$/.test(String(key))) numericWrites++;
-          return Reflect.set(target, key, next);
+          if (payload.trackStoryArrayLengths && trackStoryFeedLengths && key === "length") storyFeedLengthMetrics.writes++;
+          return Reflect.set(target, key, next, receiver);
         }
       });
     }
@@ -76,6 +83,7 @@ const instrumentedJSON = {
   stringify(value) {
     stringifyCalls++;
     trackProfileLengths = false;
+    trackStoryFeedLengths = false;
     return NativeJSON.stringify(value);
   }
 };
@@ -99,14 +107,15 @@ if (!doneResult) throw new Error("script did not call $done");
 const hasBody = typeof doneResult.body === "string";
 const output = hasBody ? NativeJSON.parse(doneResult.body) : payload.body;
 process.stdout.write(NativeJSON.stringify({
-  output, numericWrites, parseCalls, stringifyCalls, hasBody, profileLengthMetrics
+  output, numericWrites, parseCalls, stringifyCalls, hasBody, profileLengthMetrics, storyFeedLengthMetrics
 }));
 """
         completed = subprocess.run(
             [NODE, "-e", runner, str(SOURCE)],
             input=json.dumps({"url": url, "body": body, "guardObjectKeys": guard_object_keys,
                               "guardArrayCallbacks": guard_array_callbacks,
-                              "trackProfileArrayLengths": track_profile_array_lengths}),
+                              "trackProfileArrayLengths": track_profile_array_lengths,
+                              "trackStoryArrayLengths": track_story_array_lengths}),
             capture_output=True, text=True, check=True, timeout=10,
         )
         return json.loads(completed.stdout)
@@ -158,6 +167,35 @@ process.stdout.write(NativeJSON.stringify({
         self.assertEqual(result["stringifyCalls"], 1)
         self.assertTrue(result["hasBody"])
 
+    def test_story_feed_reads_array_length_once_and_skips_noop_length_write(self):
+        url = "https://app.bilibili.com/x/v2/feed/index/story?pull=1"
+        unchanged = self.run_body(
+            url,
+            {"data": {"items": [
+                {"id": "a", "card_goto": "vertical_av"},
+                {"id": "b", "card_goto": "vertical_av"},
+            ]}},
+            track_story_array_lengths=True,
+        )
+        self.assertEqual(unchanged["storyFeedLengthMetrics"], {"reads": 1, "writes": 0})
+        self.assertEqual([item["id"] for item in unchanged["output"]["data"]["items"]], ["a", "b"])
+        self.assertEqual(unchanged["stringifyCalls"], 0)
+        self.assertFalse(unchanged["hasBody"])
+
+        compacted = self.run_body(
+            url,
+            {"data": {"items": [
+                {"id": "ad", "card_goto": "vertical_ad_av"},
+                {"id": "a", "card_goto": "vertical_av"},
+                {"id": "live", "card_goto": "vertical_live"},
+                {"id": "b", "card_goto": "vertical_av"},
+            ]}},
+            track_story_array_lengths=True,
+        )
+        self.assertEqual(compacted["storyFeedLengthMetrics"], {"reads": 1, "writes": 1})
+        self.assertEqual([item["id"] for item in compacted["output"]["data"]["items"]], ["a", "b"])
+        self.assertEqual(compacted["stringifyCalls"], 1)
+        self.assertTrue(compacted["hasBody"])
     def test_story_feed_preserves_kept_items_without_redundant_array_writes(self):
         items = [{"id": "a", "card_goto": "vertical_av"}, {"id": "b", "card_goto": "vertical_av"}]
         result = self.run_script("https://app.bilibili.com/x/v2/feed/index/story?pull=1", items)
@@ -549,5 +587,48 @@ process.stdout.write(NativeJSON.stringify({
         with self.assertRaisesRegex(ValueError, "profile compaction length guard drift"):
             optimize_profile_compaction(damaged)
 
+    def test_story_feed_length_optimizer_is_idempotent_migrates_legacy_and_fails_closed(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        self.assertIn(STORY_FEED_LENGTH_MARKER, source)
+        self.assertEqual(optimize_story_feed_single_length(source), source)
+
+        legacy = source.replace(
+            "  // loon-change: Bilibili story-feed array length single-read v1\n"
+            "  const items = obj?.data?.items;\n"
+            "  const originalItemLength = items?.length || 0;\n"
+            "  if (originalItemLength > 0) {\n"
+            "    // vertical_live 直播内容\n"
+            "    // vertical_pgc 大会员专享",
+            "  if (obj?.data?.items?.length > 0) {\n"
+            "    // vertical_live 直播内容\n"
+            "    // vertical_pgc 大会员专享\n"
+            "    const items = obj.data.items;\n"
+            "    const originalItemLength = items.length;",
+            1,
+        )
+        legacy = legacy.replace(
+            "for (let itemRead = 0; itemRead < originalItemLength; itemRead++) {",
+            "for (let itemRead = 0, itemLength = items.length; itemRead < itemLength; itemRead++) {",
+            1,
+        )
+        legacy = legacy.replace(
+            "    if (itemWrite !== originalItemLength) {\n"
+            "      items.length = itemWrite;\n"
+            "      modified = true;\n"
+            "    }",
+            "    items.length = itemWrite;\n"
+            "    if (itemWrite !== originalItemLength) modified = true;",
+            1,
+        )
+        self.assertNotIn(STORY_FEED_LENGTH_MARKER, legacy)
+        self.assertEqual(optimize_story_feed_single_length(legacy), source)
+
+        damaged = source.replace(
+            "for (let itemRead = 0; itemRead < originalItemLength; itemRead++)",
+            "for (let itemRead = 0; itemRead < items.length; itemRead++)",
+            1,
+        )
+        with self.assertRaisesRegex(ValueError, "story-feed length-cache marker/structure drift"):
+            optimize_story_feed_single_length(damaged)
 if __name__ == "__main__":
     unittest.main()

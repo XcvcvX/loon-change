@@ -51,6 +51,11 @@ def validate(source: str) -> str:
         "const originalSectionLength = sections?.length || 0;",
         "const originalItemsLength = items?.length || 0;",
         "if (itemWrite !== originalItemsLength) {",
+        STORY_FEED_LENGTH_MARKER,
+        "const items = obj?.data?.items;",
+        "const originalItemLength = items?.length || 0;",
+        "for (let itemRead = 0; itemRead < originalItemLength; itemRead++) {",
+        "if (itemWrite !== originalItemLength) {",
         "if (sectionWrite !== originalSectionLength) {",
     )
     if any(token not in source for token in required):
@@ -185,6 +190,59 @@ def optimize_profile_compaction(source: str) -> str:
     return source
 
 
+STORY_FEED_LENGTH_MARKER = "// loon-change: Bilibili story-feed array length single-read v1"
+
+def optimize_story_feed_single_length(source: str) -> str:
+    """Read the vertical story-feed array length once and skip no-op length writes."""
+    start_token = '} else if (url.includes("/feed/index/story")) {'
+    end_token = '} else if (url.includes("/search/square")) {'
+    if source.count(start_token) != 1 or source.count(end_token) != 1:
+        raise ValueError("Bilibili story-feed route boundary drift")
+    start = source.index(start_token)
+    end = source.index(end_token, start)
+    block = source[start:end]
+    required = (
+        STORY_FEED_LENGTH_MARKER,
+        "const items = obj?.data?.items;",
+        "const originalItemLength = items?.length || 0;",
+        "if (originalItemLength > 0) {",
+        "for (let itemRead = 0; itemRead < originalItemLength; itemRead++) {",
+        "if (itemWrite !== originalItemLength) {",
+        "items.length = itemWrite;",
+        "modified = true;",
+    )
+    forbidden = (
+        "if (obj?.data?.items?.length > 0) {",
+        "const originalItemLength = items.length;",
+        "itemLength = items.length",
+        "items.length = itemWrite;\n    if (itemWrite !== originalItemLength) modified = true;",
+    )
+    if STORY_FEED_LENGTH_MARKER in block:
+        if block.count(STORY_FEED_LENGTH_MARKER) != 1 or any(token not in block for token in required) or any(token in block for token in forbidden):
+            raise ValueError("Bilibili story-feed length-cache marker/structure drift")
+        return source
+    block = replace_once(block, """  if (obj?.data?.items?.length > 0) {
+    // vertical_live 直播内容
+    // vertical_pgc 大会员专享
+    const items = obj.data.items;
+    const originalItemLength = items.length;""", """  // loon-change: Bilibili story-feed array length single-read v1
+  const items = obj?.data?.items;
+  const originalItemLength = items?.length || 0;
+  if (originalItemLength > 0) {
+    // vertical_live 直播内容
+    // vertical_pgc 大会员专享""", "story-feed array reference and length cache")
+    block = replace_once(block,
+        "for (let itemRead = 0, itemLength = items.length; itemRead < itemLength; itemRead++) {",
+        "for (let itemRead = 0; itemRead < originalItemLength; itemRead++) {",
+        "story-feed loop length reuse")
+    block = replace_once(block,
+        "    items.length = itemWrite;\n    if (itemWrite !== originalItemLength) modified = true;",
+        "    if (itemWrite !== originalItemLength) {\n      items.length = itemWrite;\n      modified = true;\n    }",
+        "story-feed no-op length-write guard")
+    if any(token not in block for token in required) or any(token in block for token in forbidden):
+        raise ValueError("Bilibili story-feed length-cache postcondition failed")
+    return source[:start] + block + source[end:]
+
 def optimize_preparse_route_guard(source: str) -> str:
     routes = (
         '/x/resource/show/tab/', '/account/mine?', '/account/mine/ipad',
@@ -206,7 +264,7 @@ def optimize_preparse_route_guard(source: str) -> str:
 
 def optimize_source(source: str) -> str:
     if MARKER in source:
-        return optimize_preparse_route_guard(validate(optimize_profile_compaction(optimize_profile_uri_regexes(source))))
+        return optimize_preparse_route_guard(validate(optimize_story_feed_single_length(optimize_profile_compaction(optimize_profile_uri_regexes(source)))))
 
     start_token = "  function filterInPlace(items, predicate) {"
     end_token = "  function deleteTracked(target, key) {"
@@ -262,7 +320,7 @@ def optimize_source(source: str) -> str:
     )
     pgc = replace_once(pgc, "    });\n  }\n", "    }\n  }\n", "PGC module loop close")
     source = source[:pgc_start] + pgc + source[pgc_end:]
-    return optimize_preparse_route_guard(validate(optimize_profile_compaction(optimize_profile_uri_regexes(source))))
+    return optimize_preparse_route_guard(validate(optimize_story_feed_single_length(optimize_profile_compaction(optimize_profile_uri_regexes(source)))))
 
 
 def main() -> None:

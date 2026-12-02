@@ -315,13 +315,14 @@ if (url.includes("/x/resource/show/tab/")) {
   }
 } else if (url.includes("/feed/index/story")) {
   // 竖屏模式信息流
-  if (obj?.data?.items?.length > 0) {
+  // loon-change: Bilibili story-feed array length single-read v1
+  const items = obj?.data?.items;
+  const originalItemLength = items?.length || 0;
+  if (originalItemLength > 0) {
     // vertical_live 直播内容
     // vertical_pgc 大会员专享
-    const items = obj.data.items;
-    const originalItemLength = items.length;
     let itemWrite = 0;
-    for (let itemRead = 0, itemLength = items.length; itemRead < itemLength; itemRead++) {
+    for (let itemRead = 0; itemRead < originalItemLength; itemRead++) {
       let item = items[itemRead];
       if (item?.hasOwnProperty("ad_info")) continue;
       const cardGoto = item?.card_goto;
@@ -333,8 +334,10 @@ if (url.includes("/x/resource/show/tab/")) {
       if (itemWrite !== itemRead) items[itemWrite] = item;
       itemWrite++;
     }
-    items.length = itemWrite;
-    if (itemWrite !== originalItemLength) modified = true;
+    if (itemWrite !== originalItemLength) {
+      items.length = itemWrite;
+      modified = true;
+    }
   }
 } else if (url.includes("/search/square")) {
   // 搜索框
