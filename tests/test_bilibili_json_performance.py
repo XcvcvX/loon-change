@@ -252,7 +252,7 @@ process.stdout.write(NativeJSON.stringify({
         self.assertNotIn('["vertical_ad_av", "vertical_live", "vertical_pgc"]', story)
         pgc = dispatch.split('url.includes("/pgc/page/")', 1)[1].split('url.includes("/index/getInfoByRoom")', 1)[0]
         for module_id in (241, 1283, 1284, 1441):
-            self.assertIn(f"i?.module_id === {module_id}", pgc)
+            self.assertIn(f"moduleId === {module_id}", pgc)
         self.assertNotIn("[241, 1283, 1284, 1441]", pgc)
 
     def test_story_feed_scalar_membership_preserves_exact_filter_behavior(self):
@@ -362,7 +362,7 @@ process.stdout.write(NativeJSON.stringify({
         self.assertEqual(metrics["moduleStyleReads"], 5)
         self.assertEqual(metrics["moduleIdReads"], 3)
         self.assertEqual(metrics["moduleItemsReads"], 4)
-        self.assertEqual(metrics["itemArrayLengthReads"], [1, 1, 1, 1])
+        self.assertEqual(metrics["itemArrayLengthReads"], [1, 1, 1, 1, 0])
         output = result["output"]["result"]["modules"]
         self.assertEqual(output[0]["items"], [{"link": "bilibili://play/1"}])
         self.assertEqual(output[1]["items"], [{"blink": "bilibili://home"}])
