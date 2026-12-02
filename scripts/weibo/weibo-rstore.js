@@ -151,12 +151,16 @@ if (url.includes("/interface/sdk/sdkad.php")) {
       }
     }
   } else if (url.includes("/2/checkin/show")) {
+    // loon-change: Weibo checkin lazy serialization v1
     // 首页签到
+    modified = false;
     if (obj?.show) {
       obj.show = 0;
+      modified = true;
     }
     if (obj?.show_time) {
       obj.show_time = 0;
+      modified = true;
     }
   } else if (url.includes("/2/client/publisher_list")) {
     // 首页右上角按钮
