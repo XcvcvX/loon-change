@@ -158,14 +158,13 @@ function isAdSection(body, start, end) {
   if (r.value !== 0x0a) return false;
   r = readVarint(body, r.pos);
   const headerEnd = r.pos + r.value;
-  const pos = r.pos;
   const limit = Math.min(headerEnd, end);
 
   // loon-change: Spotify Home byte-level section-name classifier v1
   // Match the suffix directly in the protobuf header. Normal sections avoid
   // allocating a JavaScript string; decode only when an ad is confirmed.
   let lastPipe = -1;
-  for (let i = pos; i < limit; i++) {
+  for (let i = r.pos; i < limit; i++) {
     if (body[i] === 124) lastPipe = i;
   }
   let nameIsAd = false;
@@ -202,7 +201,7 @@ function isAdSection(body, start, end) {
   }
   if (nameIsAd || AD_FIELDS.has(contentField)) {
     let name = "";
-    for (let i = pos; i < limit; i++) name += String.fromCharCode(body[i]);
+    for (let i = r.pos; i < limit; i++) name += String.fromCharCode(body[i]);
     return name;
   }
   return false;
@@ -285,6 +284,7 @@ def optimize_spotify_home_varints(source):
     source = source.replace(old_varint, new_varint, 1)
     replacements = [
         ("let r = readVarint(body, start);\n  if (r.value !== 0x0a) return false;\n  r = readVarint(body, r.pos);\n  const headerEnd = r.pos + r.value;", "let value = readVarint(body, start);\n  if (value !== 0x0a) return false;\n  let pos = readVarint.pos;\n  value = readVarint(body, pos);\n  pos = readVarint.pos;\n  const headerEnd = pos + value;"),
+        ("for (let i = r.pos; i < limit; i++) {", "for (let i = pos; i < limit; i++) {"),
         ("for (let i = r.pos; i < limit; i++) name += String.fromCharCode(body[i]);", "for (let i = pos; i < limit; i++) name += String.fromCharCode(body[i]);"),
         ("const key = readVarint(body, headerEnd);\n    contentField = Math.floor(key.value / 8);", "const key = readVarint(body, headerEnd);\n    contentField = Math.floor(key / 8);"),
         ("let r = readVarint(body, 0);\n  if (r.value !== 0x0a) return null;\n  r = readVarint(body, r.pos);\n  const listStart = r.pos;\n  const listEnd = listStart + r.value;", "let value = readVarint(body, 0);\n  if (value !== 0x0a) return null;\n  let pos = readVarint.pos;\n  value = readVarint(body, pos);\n  pos = readVarint.pos;\n  const listStart = pos;\n  const listEnd = listStart + value;"),
