@@ -116,6 +116,9 @@ hostname = api.example.com, *spotify.com, spclient.wg.spotify.com
         upstream = Path(__file__).parent / "scripts" / "spotify" / "spot-NoHomeAd.js"
         optimized = optimize_spotify_home_script(upstream.read_text(encoding="utf-8"))
         self.assertIn(HOME_FAST_PATH_MARKER, optimized)
+        self.assertIn("// loon-change: Spotify Home byte-level section-name classifier v1", optimized)
+        self.assertIn("const suffixLength = limit - suffixStart;", optimized)
+        self.assertIn("if (nameIsAd || AD_FIELDS.has(contentField))", optimized)
         from integrate_spotify import HOME_VARINT_MARKER
         self.assertIn(HOME_VARINT_MARKER, optimized)
         self.assertIn("readVarint.pos = pos;", optimized)
@@ -162,7 +165,9 @@ const vm = require("vm");
 const payload = JSON.parse(fs.readFileSync(0, "utf8"));
 const source = fs.readFileSync(process.argv[1], "utf8");
 let doneResult;
-let subarrayCount = 0, powCount = 0;
+let subarrayCount = 0, powCount = 0, fromCharCodeCount = 0;
+const nativeFromCharCode = String.fromCharCode;
+const trackedString = { fromCharCode(...args) { fromCharCodeCount++; return nativeFromCharCode.apply(String, args); } };
 const nativePow = Math.pow;
 const trackedMath = Object.create(Math);
 trackedMath.pow = function(...args) { powCount++; return nativePow.apply(Math, args); };
@@ -173,6 +178,7 @@ Uint8Array.prototype.subarray = function(...args) {
 };
 const context = {
   Uint8Array,
+  String: trackedString,
   Math: trackedMath,
   $response: { body: Uint8Array.from(payload.body) },
   $done(value) { doneResult = value; },
@@ -184,6 +190,7 @@ process.stdout.write(JSON.stringify({
   emptyRewrite: !!doneResult && Object.keys(doneResult).length === 0,
   subarrayCount,
   powCount,
+  fromCharCodeCount,
   output: doneResult && doneResult.body ? Array.from(doneResult.body) : null
 }));
 """
@@ -200,6 +207,7 @@ process.stdout.write(JSON.stringify({
             self.assertTrue(clean_result["emptyRewrite"])
             self.assertEqual(clean_result["subarrayCount"], 0)
             self.assertEqual(clean_result["powCount"], 0)
+            self.assertEqual(clean_result["fromCharCodeCount"], 0)
             sections = [normal] * 24 + [ad] + [normal] * 24
             changed = wrap(sections, tail)
             completed = subprocess.run(
@@ -214,8 +222,66 @@ process.stdout.write(JSON.stringify({
             self.assertLessEqual(changed_result["subarrayCount"], 3)
             self.assertGreater(changed_result["subarrayCount"], 0)
             self.assertEqual(changed_result["powCount"], 0)
+            self.assertEqual(changed_result["fromCharCodeCount"], len("spotify:section:home|brand-ad"))
             self.assertIn("let removedRanges = null;", source)
             self.assertNotIn("const adName = key.value === 0x0a ? isAdSection", source)
+
+
+
+    @unittest.skipUnless(shutil.which("node"), "Node.js is required for Spotify Home byte-classifier tests")
+    def test_spotify_home_byte_classifier_preserves_name_and_content_field_matching(self):
+        import json
+        import subprocess
+        import tempfile
+        from integrate_spotify import HOME_FAST_PATH_MARKER
+        source = (Path(__file__).parent / "scripts" / "spotify" / "spot-NoHomeAd.js").read_text(encoding="utf-8")
+        self.assertIn(HOME_FAST_PATH_MARKER, source)
+        def varint(value):
+            out = bytearray()
+            while value >= 128:
+                out.append((value & 127) | 128)
+                value >>= 7
+            out.append(value)
+            return bytes(out)
+        def section(name, content_field=1):
+            header = name.encode()
+            return b"\x0a" + varint(len(header)) + header + varint(content_field * 8 + 2) + b"\x01x"
+        def wrap(items):
+            payload = b"".join(b"\x0a" + varint(len(item)) + item for item in items)
+            return b"\x0a" + varint(len(payload)) + payload
+        cases = [
+            section("spotify:section:home|hpto"),
+            section("spotify:section:home|campaign-ad"),
+            section("spotify:section:home|extra|hpto"),
+            section("spotify:section:home|campaign-adx"),
+            section("spotify:section:home|Brand-ad"),
+            section("spotify:section:home|campaign-ä-ad"),
+            section("spotify:section:home|ordinary", 20),
+        ]
+        expected = wrap([cases[3], cases[4], cases[5]])
+        runner = r"""
+const fs=require("fs"),vm=require("vm"),payload=JSON.parse(fs.readFileSync(0,"utf8"));
+const source=fs.readFileSync(process.argv[1],"utf8");let done,decodeCalls=0;
+const native=String.fromCharCode;
+const tracked={fromCharCode(...args){decodeCalls++;return native.apply(String,args);}};
+const context={Uint8Array,String:tracked,$response:{body:Uint8Array.from(payload.body)},
+  $done(value){done=value;},console:{log(){}}};
+vm.createContext(context);vm.runInContext(source,context,{timeout:3000});
+process.stdout.write(JSON.stringify({body:done&&done.body?Array.from(done.body):null,decodeCalls}));
+"""
+        with tempfile.TemporaryDirectory() as tmp:
+            script=Path(tmp)/"home.js"
+            script.write_text(source,encoding="utf-8")
+            completed=subprocess.run([shutil.which("node"),"-e",runner,str(script)],
+                input=json.dumps({"body":list(wrap(cases))}),text=True,capture_output=True,check=True,timeout=10)
+            result=json.loads(completed.stdout)
+            self.assertEqual(bytes(result["body"]),expected)
+            # Only the four removed sections are decoded for the existing log message.
+            self.assertEqual(result["decodeCalls"],sum(len(x) for x in (
+                "spotify:section:home|hpto","spotify:section:home|campaign-ad",
+                "spotify:section:home|extra|hpto","spotify:section:home|ordinary"
+            )))
+
 
 
     def test_spotify_search_and_scroll_optimizers_are_idempotent(self):
