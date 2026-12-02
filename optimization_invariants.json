@@ -1258,7 +1258,10 @@
         "if (removed === 0) return null;",
         "// loon-change: Spotify varint base-128 multiplier v1",
         "let multiplier = 1;",
-        "multiplier *= 128;"
+        "multiplier *= 128;",
+        "// loon-change: Spotify Home byte-level section-name classifier v1",
+        "const suffixLength = limit - suffixStart;",
+        "if (nameIsAd || AD_FIELDS.has(contentField))"
       ],
       "forbidden": [
         "const kept = []",
