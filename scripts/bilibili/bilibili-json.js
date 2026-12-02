@@ -421,7 +421,6 @@ if (url.includes("/x/resource/show/tab/")) {
       }
     }
   }
-}
 } else if (url.includes("/index/getInfoByRoom")) {
   // 直播
   deleteTracked(obj.data, "activity_banner_info");
