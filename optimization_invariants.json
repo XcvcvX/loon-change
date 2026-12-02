@@ -1306,7 +1306,6 @@
         "const bestStream = getCommentVideoStream(child.video_info);",
         "const streams = getCommentVideoStream(videoInfo, true);",
         "// loon-change: Xiaohongshu v4 video-save lazy cache read v1",
-        "const noteId = obj.data?.note_id;",
         "if (noteId !== \"\") {",
         "const videoFeed = JSON.parse($.getdata(\"redBookVideoFeed\"));",
         "function appendUniqueByVideoId(existing, incoming)",
@@ -1322,7 +1321,14 @@
         "let obj = JSON.parse(rsp_body);",
         "url.includes(\"/api/sns/v5/note/comment/list?\")",
         "url.includes(\"/api/sns/v3/note/comment/sub_comments?\")",
-        "url.includes(\"/api/sns/v1/interaction/comment/video/download?\")"
+        "url.includes(\"/api/sns/v1/interaction/comment/video/download?\")",
+        "// loon-change: Xiaohongshu v4 video-save reverse lookup v1",
+        "const saveData = obj.data;",
+        "const noteId = saveData?.note_id;",
+        "const videoFeedLength = Array.isArray(videoFeed) ? videoFeed.length : 0;",
+        "for (let read = videoFeedLength - 1; read >= 0; read--)",
+        "saveData.download_url = item.url;",
+        "break;"
       ],
       "forbidden": [
         "for (const image of images_list)",
@@ -1339,7 +1345,9 @@
         "commitsRsp.livePhotos = deduplicateLivePhotos",
         "videosCache.videos = deduplicateLivePhotos",
         "for (const item of livePhotos) commitsRsp.livePhotos.push(item)",
-        "for (const item of commentVideos) videosCache.videos.push(item)"
+        "for (const item of commentVideos) videosCache.videos.push(item)",
+        "const noteId = obj.data?.note_id;",
+        "for (let item of videoFeed)"
       ]
     }
   ]
