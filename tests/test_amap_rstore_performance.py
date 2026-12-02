@@ -4,7 +4,7 @@ import subprocess
 import unittest
 from pathlib import Path
 
-from optimize_amap import ARRAY_MARKER, LOCAL, REMOTE, TRACKING_MARKER, SCALAR_MARKER, DYNAMIC_MATCHER_MARKER, COMPACTION_MARKER, NODEFAAS_MARKER, NODEFAAS_SINGLE_PASS_MARKER, NODEFAAS_PROFILE_ARRAY_MARKER, hoist_static_arrays, optimize_nodefaasv3_profile_cleanup, restore_cached_route_dispatch, optimize_source, rewrite_plugin
+from optimize_amap import ARRAY_MARKER, LOCAL, REMOTE, TRACKING_MARKER, SCALAR_MARKER, DYNAMIC_MATCHER_MARKER, COMPACTION_MARKER, NODEFAAS_MARKER, NODEFAAS_SINGLE_PASS_MARKER, NODEFAAS_PROFILE_ARRAY_MARKER, hoist_static_arrays, optimize_nodefaasv3_profile_cleanup, restore_cached_route_dispatch, optimize_source, rewrite_plugin, SUGGESTION_LIST_CACHE_MARKER, optimize_suggestion_list_reference_cache
 
 ROOT = Path(__file__).resolve().parent
 SOURCE = ROOT / "scripts" / "amap" / "amap.js"
@@ -846,3 +846,55 @@ process.stdout.write(nativeJSON.stringify({output, metrics, stringifyCount}));
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AmapSuggestionListReferenceCacheTests(unittest.TestCase):
+    def test_optimizer_is_idempotent_and_fails_closed(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        self.assertIn(SUGGESTION_LIST_CACHE_MARKER, source)
+        self.assertEqual(optimize_suggestion_list_reference_cache(source), source)
+        damaged = source.replace("const cityListLength = cityList.length;", "const cityListLength = 0;", 1)
+        with self.assertRaisesRegex(ValueError, "marker/structure drift"):
+            optimize_suggestion_list_reference_cache(damaged)
+
+    @unittest.skipUnless(NODE, "Node.js is required for Amap suggestion reference-cache tests")
+    def test_city_list_reference_and_length_are_read_once_and_order_is_preserved(self):
+        runner = r"""
+const fs=require("fs"),vm=require("vm"),source=fs.readFileSync(process.argv[1],"utf8");
+const nativeParse=JSON.parse.bind(JSON),nativeStringify=JSON.stringify.bind(JSON);
+let done,cityListReads=0,lengthReads=0,track=false;
+const body={city_list:[
+  {name:"A",tip_list:[
+    {tip:{datatype_spec:"1",result_type:"poi"},id:1},
+    {tip:{datatype_spec:"12",result_type:"poi"},id:2},
+    {tip:{datatype_spec:"1",result_type:"poi"},id:3}
+  ]},
+  {name:"B",tip_list:[{tip:{datatype_spec:"1",result_type:"poi"},id:4}]}
+]};
+const context={$request:{url:"https://m1.amap.com/ws/shield/search_poi/sug?city-cache=1"},
+  $response:{body:nativeStringify(body)},$done(value){done=value;},
+  console:{log(){},warn(){},error(){}}};
+context.JSON={
+  parse(raw){
+    const parsed=nativeParse(raw),list=parsed.city_list;
+    const proxy=new Proxy(list,{get(target,key,receiver){
+      if(track&&key==="length")lengthReads++;
+      return Reflect.get(target,key,receiver);
+    }});
+    Object.defineProperty(parsed,"city_list",{configurable:true,enumerable:true,
+      get(){if(track)cityListReads++;return proxy;}});
+    track=true;return parsed;
+  },
+  stringify(value){track=false;return nativeStringify(value);}
+};
+vm.runInNewContext(source,context,{timeout:5000});
+const output=nativeParse(done.body);
+process.stdout.write(nativeStringify({cityListReads,lengthReads,kept:output.city_list.map(c=>c.tip_list.map(x=>x.id))}));
+"""
+        completed = subprocess.run([NODE, "-e", runner, str(SOURCE)],
+            capture_output=True, text=True, check=False, timeout=10)
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        result = json.loads(completed.stdout)
+        self.assertEqual(result["cityListReads"], 1)
+        self.assertEqual(result["lengthReads"], 1)
+        self.assertEqual(result["kept"], [[1, 3], [4]])
