@@ -324,7 +324,7 @@ process.stdout.write(NativeJSON.stringify({
         legacy = source.replace(current_block, legacy_block + "\n", 1)
         legacy = legacy.replace(
             "function compactBilibiliList(items, mode, knownLength) {\n    const length = knownLength === undefined ? items.length : knownLength;",
-            "function compactBilibiliList(items, mode, knownLength) {\n    const length = items.length;",
+            "function compactBilibiliList(items, mode) {\n    const length = items.length;",
             1,
         )
         self.assertNotIn(PGC_MODULE_CACHE_MARKER, legacy)
