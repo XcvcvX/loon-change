@@ -1546,40 +1546,47 @@ if (url.includes("/interface/sdk/sdkad.php")) {
       compactWeiboInPlace(obj.channelInfo.channel_list, "channelList");
     }
   } else if (url.includes("/aj/appicon/list")) {
-    if (obj?.data?.list?.length > 0) {
-      for (let item of obj.data.list) {
-        if (item?.cardType) {
-          item.cardType = 2;
-        }
+    // loon-change: Weibo preload array reference and length cache v1
+    const appIconItems = obj?.data?.list;
+    const appIconItemsLength = Array.isArray(appIconItems) ? appIconItems.length : 0;
+    for (let itemIndex = 0; itemIndex < appIconItemsLength; itemIndex++) {
+      const item = appIconItems[itemIndex];
+      if (item?.cardType) {
+        item.cardType = 2;
       }
     }
   } else if (url.includes("/v1/ad/preload") || url.includes("/v2/ad/preload")) {
     // 开屏广告
-    if (obj?.ads?.length > 0) {
-      for (let item of obj.ads) {
+    const preloadAds = obj?.ads;
+    const preloadAdsLength = Array.isArray(preloadAds) ? preloadAds.length : 0;
+    if (preloadAdsLength > 0) {
+      for (let adIndex = 0; adIndex < preloadAdsLength; adIndex++) {
+        const item = preloadAds[adIndex];
         item.start_time = 3818332800; // Unix 时间戳 2090-12-31 00:00:00
         item.end_time = 3818419199; // Unix 时间戳 2090-12-31 23:59:59
         item.daily_display_cnt = 50; // total_display_cnt: 50
         item.display_duration = 0;
       }
-      if (obj?.ads?.creatives?.length > 0) {
-        for (let item of obj.ads.creatives) {
-          item.start_time = 3818332800; // Unix 时间戳 2090-12-31 00:00:00
-          item.end_time = 3818419199; // Unix 时间戳 2090-12-31 23:59:59
-          item.daily_display_cnt = 50; // total_display_cnt: 50
-          item.display_duration = 0;
-        }
+      const preloadCreatives = preloadAds.creatives;
+      const preloadCreativesLength = Array.isArray(preloadCreatives) ? preloadCreatives.length : 0;
+      for (let creativeIndex = 0; creativeIndex < preloadCreativesLength; creativeIndex++) {
+        const item = preloadCreatives[creativeIndex];
+        item.start_time = 3818332800; // Unix 时间戳 2090-12-31 00:00:00
+        item.end_time = 3818419199; // Unix 时间戳 2090-12-31 23:59:59
+        item.daily_display_cnt = 50; // total_display_cnt: 50
+        item.display_duration = 0;
       }
     }
   } else if (url.includes("/wbapplua/wbpullad.lua") || url.includes("/preload/get_ad")) {
     // 开屏广告
-    if (obj?.cached_ad?.ads?.length > 0) {
-      for (let item of obj.cached_ad.ads) {
-        item.show_count = 50;
-        item.duration = 0; // 60 * 60 * 24 * 365 = 31536000
-        item.start_date = 3818332800; // Unix 时间戳 2090-12-31 00:00:00
-        item.end_date = 3818419199; // Unix 时间戳 2090-12-31 23:59:59
-      }
+    const cachedAds = obj?.cached_ad?.ads;
+    const cachedAdsLength = Array.isArray(cachedAds) ? cachedAds.length : 0;
+    for (let adIndex = 0; adIndex < cachedAdsLength; adIndex++) {
+      const item = cachedAds[adIndex];
+      item.show_count = 50;
+      item.duration = 0; // 60 * 60 * 24 * 365 = 31536000
+      item.start_date = 3818332800; // Unix 时间戳 2090-12-31 00:00:00
+      item.end_date = 3818419199; // Unix 时间戳 2090-12-31 23:59:59
     }
   }
   $done(modified ? {body: JSON.stringify(obj)} : {});
