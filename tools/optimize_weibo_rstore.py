@@ -2963,7 +2963,7 @@ def optimize_status_extend_menu_compaction(source):
         )
         if (block.count(STATUS_EXTEND_MENU_COMPACTION_MARKER) != 1
                 or any(x not in block for x in already_optimized)
-                or any(x in block for x in already_forbidden):
+                or any(x in block for x in already_forbidden)):
             raise ValueError("Weibo status-extend menu-compaction structure drift")
         return optimize_status_extend_lazy_serialization(source)
     if block.count(STATUS_EXTEND_MENU_COMPACTION_OLD) != 1:
