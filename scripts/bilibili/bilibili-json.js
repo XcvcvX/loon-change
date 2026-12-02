@@ -405,24 +405,23 @@ if (url.includes("/x/resource/show/tab/")) {
         if (moduleItemsLength > 0) {
           compactBilibiliList(moduleItems, "pgcFunction", moduleItemsLength);
         }
-      } else {
-        if ((moduleId = i?.module_id) === 241 || moduleId === 1283 ||
-            moduleId === 1284 || moduleId === 1441) {
-          const moduleItems = i?.items;
-          if (moduleItems?.length > 0) {
-            i.items = [];
-            modified = true;
-          }
-        } else if (moduleStyle?.startsWith("tip")) {
-          const moduleItems = i?.items;
-          if (moduleItems?.length > 0) {
-            i.items = [];
-            modified = true;
-          }
+      } else if ((moduleId = i?.module_id) === 241 || moduleId === 1283 ||
+                 moduleId === 1284 || moduleId === 1441) {
+        const moduleItems = i?.items;
+        if (moduleItems?.length > 0) {
+          i.items = [];
+          modified = true;
+        }
+      } else if (moduleStyle?.startsWith("tip")) {
+        const moduleItems = i?.items;
+        if (moduleItems?.length > 0) {
+          i.items = [];
+          modified = true;
         }
       }
     }
   }
+}
 } else if (url.includes("/index/getInfoByRoom")) {
   // 直播
   deleteTracked(obj.data, "activity_banner_info");
