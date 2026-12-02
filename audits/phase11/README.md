@@ -80,4 +80,4 @@
 - [Phase 11 · Batch 75 · Bilibili PGC module reference and length cache](phase11-batch75-bilibili-pgc-module-reference-length-cache.md)
 - [Phase 11 · Batch 76 · Weibo comment compaction no-op write elision](phase11-batch76-weibo-comment-compaction-noop-write-elision.md)
 - [Phase 11 · Batch 77 · Xiaohongshu V3/V4 lazy response serialization](phase11-batch77-xiaohongshu-v3-v4-lazy-response-serialization.md)
-- [Phase 11 · Batch 78 · Weibo status-extend lazy serialization](\phase11-batch78-weibo-status-extend-lazy-serialization.md)
+- [Phase 11 · Batch 78 · Weibo status-extend lazy serialization](phase11-batch78-weibo-status-extend-lazy-serialization.md)
