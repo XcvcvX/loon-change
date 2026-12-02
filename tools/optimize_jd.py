@@ -322,6 +322,7 @@ def optimize_array_length_ownership(source: str) -> str:
 
 
 START_SPLASH_PROPERTY_CACHE_MARKER = "// loon-change: Jingdong start splash property read cache v1"
+ORDER_COMMENT_INFO_CACHE_MARKER = "// loon-change: Jingdong order comment-remind reference cache v1"
 
 
 def optimize_start_splash_property_reads(source: str) -> str:
@@ -331,6 +332,10 @@ def optimize_start_splash_property_reads(source: str) -> str:
         "const splashImages = obj?.images;",
         "if (splashImages?.length > 0) {",
         "const showTimesDaily = obj?.showTimesDaily;",
+            ORDER_COMMENT_INFO_CACHE_MARKER,
+            "const commentRemindInfo = data && data.commentRemindInfo;",
+            "const infos = commentRemindInfo && commentRemindInfo.infos;",
+            "commentRemindInfo.infos = [];",
         "if (showTimesDaily) {",
         "obj.images = [];",
         "obj.showTimesDaily = 0;",
@@ -361,10 +366,34 @@ def optimize_start_splash_property_reads(source: str) -> str:
         raise ValueError("Jingdong start splash property-cache postcondition failed")
     return source
 
+def optimize_order_comment_info_reference(source: str) -> str:
+    marker = ORDER_COMMENT_INFO_CACHE_MARKER
+    required = (
+        marker,
+        "const commentRemindInfo = data && data.commentRemindInfo;",
+        "const infos = commentRemindInfo && commentRemindInfo.infos;",
+        "commentRemindInfo.infos = [];",
+    )
+    if marker in source:
+        if source.count(marker) != 1 or any(token not in source for token in required):
+            raise ValueError("Jingdong order comment-remind reference-cache marker/structure drift")
+        if "data.commentRemindInfo.infos = [];" in source:
+            raise ValueError("Jingdong order comment-remind repeated nested access remains")
+        return source
+    old = "    const infos = data && data.commentRemindInfo && data.commentRemindInfo.infos;\n    if (Array.isArray(infos) && infos.length > 0) {\n      data.commentRemindInfo.infos = [];"
+    new = "    // loon-change: Jingdong order comment-remind reference cache v1\n    const commentRemindInfo = data && data.commentRemindInfo;\n    const infos = commentRemindInfo && commentRemindInfo.infos;\n    if (Array.isArray(infos) && infos.length > 0) {\n      commentRemindInfo.infos = [];"
+    if source.count(old) != 1:
+        raise ValueError("Jingdong order comment-remind reference-cache anchor changed; refusing optimization")
+    source = source.replace(old, new, 1)
+    if source.count(marker) != 1 or any(token not in source for token in required):
+        raise ValueError("Jingdong order comment-remind reference-cache postcondition failed")
+    return source
+
 def optimize_source(source: str, upstream_commit: str = "unknown") -> str:
     if MARKER_PREFIX in source:
         source = optimize_array_length_ownership(source)
         source = optimize_start_splash_property_reads(source)
+        source = optimize_order_comment_info_reference(source)
         required = (
             "function compactJdInPlace(items, mode, welcomeExtraEnabled)",
             "function compactJdServiceList(items)",
@@ -573,6 +602,7 @@ def optimize_source(source: str, upstream_commit: str = "unknown") -> str:
 
     source = optimize_array_length_ownership(source)
     source = optimize_start_splash_property_reads(source)
+    source = optimize_order_comment_info_reference(source)
     source = source.rstrip() + "\n})();\n"
     required = (
         MARKER_PREFIX + upstream_commit,
