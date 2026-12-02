@@ -1390,7 +1390,6 @@ def optimize_source(source, commit="unknown"):
         source = optimize_video_save_lazy_cache_load(source)
         source = optimize_v4_function_entry_scan(source)
         source = optimize_videofeed_hotpath_references(source)
-        source = optimize_videofeed_lazy_serialization(source)
         required = ("function imageEnhance(images, livePhotoCache)", "appendUniqueLivePhotos",
                     "const byFileId = new Map()", "function cleanCommentsAndCollectLivePhotos(data)",
                     "const videoInfoCache = new Map()", "let commentPictures = null;", "commentPictures = current.pictures;", COMMENT_ARRAY_LENGTH_MARKER, "const commentPictureCount = commentPictures?.length || 0;", "if (isCommentFrame && key === \"pictures\") continue;", "const currentLength = current.length;", "const commentCount = child.length;", "const subCommentCount = child.length")
@@ -1428,6 +1427,7 @@ def optimize_source(source, commit="unknown"):
         source = apply_cache_miss_fast_exit(source)
         source = apply_preparse_route_guard(source)
         source = optimize_cached_route_dispatch(source)
+        source = optimize_videofeed_lazy_serialization(source)
         return source
     source = once(source, "const url = $request.url;",
                   "const url = $request.url;\n" + HELPERS.strip(), "array helpers")
@@ -1435,7 +1435,6 @@ def optimize_source(source, commit="unknown"):
     source = optimize_video_save_lazy_cache_load(source)
     source = optimize_v4_function_entry_scan(source)
     source = optimize_videofeed_hotpath_references(source)
-        source = optimize_videofeed_lazy_serialization(source)
 
     image_block = '''      const images_list = obj.data[0].note_list[0].images_list;
       // 画质增强
@@ -1530,6 +1529,7 @@ def optimize_source(source, commit="unknown"):
     source = apply_cache_miss_fast_exit(source)
     source = apply_preparse_route_guard(source)
     source = optimize_cached_route_dispatch(source)
+    source = optimize_videofeed_lazy_serialization(source)
     source = optimize_live_photo_save_single_pass(source)
     source = optimize_imagefeed_note_list_cache(source)
     result = MARKER + commit + "\n" + source
