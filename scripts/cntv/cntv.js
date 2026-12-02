@@ -201,16 +201,18 @@ function compactCntvIqiyiPlayerCards(cards, knownLength) {
 const isIQY = url.includes("iqiyi.com/");
 const isMG = url.includes("mgtv.com/");
 const isYK = url.includes("youku.com/");
+// loon-change: CNTV Youku no-op array write elision v1
 function compactInPlace(items, keep) {
+  const length = items.length;
   let write = 0;
-  for (let read = 0, length = items.length; read < length; read++) {
+  for (let read = 0; read < length; read++) {
     const item = items[read];
     if (keep(item, read)) {
       if (write !== read) items[write] = item;
       write++;
     }
   }
-  items.length = write;
+  if (write !== length) items.length = write;
   return items;
 }
 
@@ -620,14 +622,15 @@ if (isIQY) {
           if (item?.typeName !== "PHONE_FEED_CARD_GROUP" || item?.nodes?.length <= 0) continue;
           const items = item.nodes;
           let write = 0;
-          for (let read = 0, itemLength = items.length; read < itemLength; read++) {
+          const itemLength = items.length;
+          for (let read = 0; read < itemLength; read++) {
             const card = items[read];
             if (card?.typeName !== "PHONE_FEED_CARD_S_AD" && card?.typeName !== "PHONE_H_UC_AD") {
               if (write !== read) items[write] = card;
               write++;
             }
           }
-          items.length = write;
+          if (write !== itemLength) items.length = write;
         }
       }
     }
@@ -675,7 +678,7 @@ if (isIQY) {
                 if (downloadWrite !== downloadRead) downloadNodes[downloadWrite] = downloadItem;
                 downloadWrite++;
               }
-              downloadNodes.length = downloadWrite;
+              if (downloadWrite !== downloadLength) downloadNodes.length = downloadWrite;
             }
           } else if (itemId === 36015) {
             // 功能区 卡卷包 商城 设置
@@ -692,14 +695,14 @@ if (isIQY) {
                   if (settingWrite !== settingRead) settingNodes[settingWrite] = settingItem;
                   settingWrite++;
                 }
-                settingNodes.length = settingWrite;
+                if (settingWrite !== settingLength) settingNodes.length = settingWrite;
               }
             }
           }
           if (userCenterWrite !== userCenterRead) userCenterNodes[userCenterWrite] = item;
           userCenterWrite++;
         }
-        userCenterNodes.length = userCenterWrite;
+        if (userCenterWrite !== userCenterLength) userCenterNodes.length = userCenterWrite;
       }
     }
   } else if (url.includes("columbus.ycp.query/")) {
@@ -710,7 +713,6 @@ if (isIQY) {
       const commentNodes = objNodes?.nodes;
       const commentLength = commentNodes?.length || 0;
       if (commentLength > 0) {
-        let commentWrite = 0;
         for (let commentRead = 0; commentRead < commentLength; commentRead++) {
           const item = commentNodes[commentRead];
           const itemId = item?.id;
@@ -728,13 +730,10 @@ if (isIQY) {
                 if (childWrite !== childRead) childNodes[childWrite] = child;
                 childWrite++;
               }
-              childNodes.length = childWrite;
+              if (childWrite !== childLength) childNodes.length = childWrite;
             }
           }
-          if (commentWrite !== commentRead) commentNodes[commentWrite] = item;
-          commentWrite++;
         }
-        commentNodes.length = commentWrite;
       }
     }
   } else if (url.includes("haidai.lantern.appconfig.get/")) {
