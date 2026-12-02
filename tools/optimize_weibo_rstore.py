@@ -2948,7 +2948,22 @@ def optimize_status_extend_menu_compaction(source):
         "obj.custom_action_list = newActions;",
     )
     if STATUS_EXTEND_MENU_COMPACTION_MARKER in block:
-        if block.count(STATUS_EXTEND_MENU_COMPACTION_MARKER) != 1 or any(x not in block for x in required) or any(x in block for x in forbidden):
+        already_optimized = (
+            STATUS_EXTEND_MENU_COMPACTION_MARKER,
+            "if (Object.prototype.hasOwnProperty.call(obj, \"bubble_guide_data\")) {",
+            "const customActions = obj?.custom_action_list;",
+            "if (actionWrite !== actionRead) customActions[actionWrite] = action;",
+            "if (combinedLength !== customActionsLength) customActions.length = combinedLength;",
+            "else if (actionWrite !== customActionsLength) {",
+        )
+        already_forbidden = (
+            "customActions[actionWrite++] = action;",
+            "let newActions = [];",
+            "obj.custom_action_list = newActions;",
+        )
+        if (block.count(STATUS_EXTEND_MENU_COMPACTION_MARKER) != 1
+                or any(x not in block for x in already_optimized)
+                or any(x in block for x in already_forbidden):
             raise ValueError("Weibo status-extend menu-compaction structure drift")
         return optimize_status_extend_lazy_serialization(source)
     if block.count(STATUS_EXTEND_MENU_COMPACTION_OLD) != 1:
