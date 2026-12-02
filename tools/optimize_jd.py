@@ -368,9 +368,9 @@ def optimize_source(source: str, upstream_commit: str = "unknown") -> str:
         required = (
             "function compactJdInPlace(items, mode, welcomeExtraEnabled)",
             "function compactJdServiceList(items)",
-        START_SPLASH_PROPERTY_CACHE_MARKER,
-        "const splashImages = obj?.images;",
-        "const showTimesDaily = obj?.showTimesDaily;",
+            START_SPLASH_PROPERTY_CACHE_MARKER,
+            "const splashImages = obj?.images;",
+            "const showTimesDaily = obj?.showTimesDaily;",
             "function processFloors(floors)",
             "function cleanFloorData(floor, id)",
             "cleanFloorData(floor, id);",
@@ -572,9 +572,13 @@ def optimize_source(source: str, upstream_commit: str = "unknown") -> str:
         source = replace_once(source, old_route, new_route, "Jingdong cached route dispatch")
 
     source = optimize_array_length_ownership(source)
+    source = optimize_start_splash_property_reads(source)
     source = source.rstrip() + "\n})();\n"
     required = (
         MARKER_PREFIX + upstream_commit,
+        START_SPLASH_PROPERTY_CACHE_MARKER,
+        "const splashImages = obj?.images;",
+        "const showTimesDaily = obj?.showTimesDaily;",
         "function compactJdInPlace(items, mode, welcomeExtraEnabled)",
         "function compactJdServiceList(items)",
         "function processFloors(floors)",
