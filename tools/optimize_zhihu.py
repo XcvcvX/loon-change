@@ -151,7 +151,7 @@ def optimize_compaction_noop_length_write(source):
     helper_start = source.find("function compactInPlace(")
     if helper_start < 0:
         raise ValueError("Zhihu compaction helper insertion anchor missing")
-    helper_end = source.find("\\n}", helper_start)
+    helper_end = source.find("\n}", helper_start)
     if helper_end < 0:
         raise ValueError("Zhihu compaction helper closing brace missing")
     helper_end += 2
@@ -160,24 +160,24 @@ def optimize_compaction_noop_length_write(source):
     expected_length = "  const length = items.length;"
     expected_guard = "  if (write !== length) items.length = write;"
     old_loop = "  for (let read = 0, length = items.length; read < length; read++) {"
+    new_loop = "  const length = items.length;\n  for (let read = 0; read < length; read++) {"
     old_length_write = "  items.length = write;"
-    if marker_present and expected_length in helper and expected_guard in helper and old_loop not in helper:
+    if marker_present:
         if helper.count(NOOP_LENGTH_WRITE_MARKER) != 1:
             raise ValueError("Zhihu compaction no-op length-write marker/structure drift")
-        return source
-    if marker_present:
-        # Migrate the intermediate marker version that declared the cached length in the loop initializer.
-        helper = helper.replace("  " + NOOP_LENGTH_WRITE_MARKER + "\\n", "", 1)
-    if helper.count(old_loop) != 1 or helper.count(old_length_write) != 1:
+        if expected_length in helper and expected_guard in helper and old_loop not in helper:
+            return source
+        # Migrate the intermediate marker version that scoped the cached length inside the for initializer.
+        if helper.count(old_loop) == 1 and expected_guard in helper:
+            helper = helper.replace(old_loop, new_loop, 1)
+            return source[:helper_start] + helper + source[helper_end:]
         raise ValueError("Zhihu compaction no-op length-write marker/structure drift")
-    helper = helper.replace(
-        old_loop,
-        "  const length = items.length;\\n  for (let read = 0; read < length; read++) {",
-        1,
-    )
+    if helper.count(old_loop) != 1 or helper.count(old_length_write) != 1:
+        raise ValueError("Zhihu compaction no-op length-write insertion anchor drift")
+    helper = helper.replace(old_loop, new_loop, 1)
     helper = helper.replace(
         old_length_write,
-        "  " + NOOP_LENGTH_WRITE_MARKER + "\\n" + expected_guard,
+        "  " + NOOP_LENGTH_WRITE_MARKER + "\n" + expected_guard,
         1,
     )
     return source[:helper_start] + helper + source[helper_end:]
