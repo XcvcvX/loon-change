@@ -2223,6 +2223,90 @@ def optimize_profile_statuses_tab_array_cache(source):
     return source[:left] + block + source[right:]
 
 
+COMMENT_COMPACTION_WRITE_ELISION_MARKER = "// loon-change: Weibo comment compaction no-op write elision v1"
+
+def optimize_comment_compaction_write_elision(source):
+    """Avoid same-index item writes and no-op truncation in comment-array compaction."""
+    start = '} else if (url.includes("/2/comments/build_comments")) {'
+    end = '} else if (url.includes("/2/container/asyn")) {'
+    if source.count(start) != 1 or source.count(end) != 1:
+        raise ValueError("Weibo comment-compaction write-elision route boundary drift")
+    left = source.index(start)
+    right = source.index(end, left + len(start))
+    block = source[left:right]
+    required = (
+        COMMENT_COMPACTION_WRITE_ELISION_MARKER,
+        "if (__loonWrite30 !== __loonRead30) {",
+        "__loonSource30[__loonWrite30] = item;",
+        "__loonWrite30++;",
+        "if (__loonWrite29 !== __loonRead29) {",
+        "__loonSource29[__loonWrite29] = item;",
+        "__loonWrite29++;",
+        "if (__loonWrite30 !== __loonLength30) {",
+        "__loonSource30.length = __loonWrite30;",
+        "if (__loonWrite29 !== __loonLength29) {",
+        "__loonSource29.length = __loonWrite29;",
+    )
+    stale = (
+        "__loonSource30[__loonWrite30++] = item;",
+        "__loonSource29[__loonWrite29++] = item;",
+        "__loonSource30.length = __loonWrite30;\n      if (__loonWrite30 !== __loonLength30) modified = true;",
+        "__loonSource29.length = __loonWrite29;\n      if (__loonWrite29 !== __loonLength29) modified = true;",
+    )
+    if COMMENT_COMPACTION_WRITE_ELISION_MARKER in block:
+        if (block.count(COMMENT_COMPACTION_WRITE_ELISION_MARKER) != 1
+                or any(token not in block for token in required)
+                or any(token in block for token in stale)):
+            raise ValueError("Weibo comment-compaction write-elision marker/structure drift")
+        return source
+
+    if "// loon-change: Weibo comment top-level array length cache v1" not in block:
+        raise ValueError("Weibo comment-compaction write-elision prerequisite drift")
+    replacements = (
+        (
+            "            __loonSource30[__loonWrite30++] = item;",
+            "            if (__loonWrite30 !== __loonRead30) {\n"
+            "              __loonSource30[__loonWrite30] = item;\n"
+            "            }\n"
+            "            __loonWrite30++;",
+        ),
+        (
+            "          __loonSource29[__loonWrite29++] = item;",
+            "          if (__loonWrite29 !== __loonRead29) {\n"
+            "            __loonSource29[__loonWrite29] = item;\n"
+            "          }\n"
+            "          __loonWrite29++;",
+        ),
+        (
+            "      __loonSource30.length = __loonWrite30;\n"
+            "      if (__loonWrite30 !== __loonLength30) modified = true;",
+            "      if (__loonWrite30 !== __loonLength30) {\n"
+            "        __loonSource30.length = __loonWrite30;\n"
+            "        modified = true;\n"
+            "      }",
+        ),
+        (
+            "      __loonSource29.length = __loonWrite29;\n"
+            "      if (__loonWrite29 !== __loonLength29) modified = true;",
+            "      if (__loonWrite29 !== __loonLength29) {\n"
+            "        __loonSource29.length = __loonWrite29;\n"
+            "        modified = true;\n"
+            "      }",
+        ),
+    )
+    for old, new in replacements:
+        if block.count(old) != 1:
+            raise ValueError("Weibo comment-compaction write-elision anchor drift: " + old[:70])
+        block = block.replace(old, new, 1)
+    marker_anchor = "    // 评论区\n"
+    if block.count(marker_anchor) != 1:
+        raise ValueError("Weibo comment-compaction write-elision marker anchor drift")
+    block = block.replace(marker_anchor, marker_anchor + "    " + COMMENT_COMPACTION_WRITE_ELISION_MARKER + "\n", 1)
+    if any(token not in block for token in required) or any(token in block for token in stale):
+        raise ValueError("Weibo comment-compaction write-elision postcondition failed")
+    return source[:left] + block + source[right:]
+
+
 COMMENT_ARRAY_LENGTH_CACHE_MARKER = "// loon-change: Weibo comment top-level array length cache v1"
 
 def optimize_comment_array_length_cache(source):
@@ -2265,7 +2349,7 @@ def optimize_comment_array_length_cache(source):
         )
         if any(token in block for token in repeated):
             raise ValueError("Weibo repeated top-level comment-array length reads remain")
-        return source
+        return optimize_comment_compaction_write_elision(source)
 
     replacements = (
         (
@@ -2310,7 +2394,7 @@ def optimize_comment_array_length_cache(source):
     )
     if any(token in block for token in repeated):
         raise ValueError("Weibo repeated top-level comment-array length reads remain")
-    return source[:left] + block + source[right:]
+    return optimize_comment_compaction_write_elision(source[:left] + block + source[right:])
 
 
 

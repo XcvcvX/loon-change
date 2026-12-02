@@ -169,6 +169,7 @@ if (url.includes("/interface/sdk/sdkad.php")) {
     }
   } else if (url.includes("/2/comments/build_comments")) {
     // 评论区
+    // loon-change: Weibo comment compaction no-op write elision v1
     // loon-change: Weibo comment top-level array reference cache v1
     const commentDatas = obj?.datas;
     // loon-change: Weibo comment top-level array length cache v1
@@ -232,12 +233,17 @@ if (url.includes("/interface/sdk/sdkad.php")) {
             if (commentAdType === "相关内容" || commentAdType === "相关评论" || commentAdType === "推荐") {
               continue;
             }
-            __loonSource30[__loonWrite30++] = item;
+            if (__loonWrite30 !== __loonRead30) {
+              __loonSource30[__loonWrite30] = item;
+            }
+            __loonWrite30++;
           }
         }
       }
-      __loonSource30.length = __loonWrite30;
-      if (__loonWrite30 !== __loonLength30) modified = true;
+      if (__loonWrite30 !== __loonLength30) {
+        __loonSource30.length = __loonWrite30;
+        modified = true;
+      }
     } else if ((rootComments = obj?.root_comments) && (rootCommentsLength = rootComments.length) > 0) {
       const __loonSource29 = rootComments;
       let __loonWrite29 = 0;
@@ -281,11 +287,16 @@ if (url.includes("/interface/sdk/sdkad.php")) {
             modified = true;
             delete item.vip_button;
           }
-          __loonSource29[__loonWrite29++] = item;
+          if (__loonWrite29 !== __loonRead29) {
+            __loonSource29[__loonWrite29] = item;
+          }
+          __loonWrite29++;
         }
       }
-      __loonSource29.length = __loonWrite29;
-      if (__loonWrite29 !== __loonLength29) modified = true;
+      if (__loonWrite29 !== __loonLength29) {
+        __loonSource29.length = __loonWrite29;
+        modified = true;
+      }
     } else if ((replyComments = obj?.comments) && (replyCommentsLength = replyComments.length) > 0) {
       // loon-change: Weibo reply-comment no-op array compaction removed v1
       for (let __loonRead28 = 0; __loonRead28 < replyCommentsLength; __loonRead28++) {
