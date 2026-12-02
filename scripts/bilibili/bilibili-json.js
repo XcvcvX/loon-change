@@ -392,6 +392,7 @@ if (url.includes("/x/resource/show/tab/")) {
     for (let moduleRead = 0; moduleRead < modulesLength; moduleRead++) {
       const i = modules[moduleRead];
       const moduleStyle = i?.style;
+      let moduleId;
       if (moduleStyle?.startsWith("banner")) {
         const moduleItems = i.items;
         const moduleItemsLength = moduleItems?.length || 0;
@@ -405,8 +406,7 @@ if (url.includes("/x/resource/show/tab/")) {
           compactBilibiliList(moduleItems, "pgcFunction", moduleItemsLength);
         }
       } else {
-        const moduleId = i?.module_id;
-        if (moduleId === 241 || moduleId === 1283 ||
+        if ((moduleId = i?.module_id) === 241 || moduleId === 1283 ||
             moduleId === 1284 || moduleId === 1441) {
           const moduleItems = i?.items;
           if (moduleItems?.length > 0) {
