@@ -25,7 +25,8 @@ function compactInPlace(items, keep, onKeep) {
       write++;
     }
   }
-  items.length = write;
+  // loon-change: Zhihu compaction no-op length write elision v1
+  if (write !== length) items.length = write;
   return items;
 }
 '''
@@ -140,10 +141,30 @@ def optimize_zhihu_route_dispatch_cache(source):
     return source
 
 
+
+NOOP_LENGTH_WRITE_MARKER = "// loon-change: Zhihu compaction no-op length write elision v1"
+
+
+def optimize_compaction_noop_length_write(source):
+    """Avoid writing an unchanged array length after stable in-place compaction."""
+    guarded = (
+        "  " + NOOP_LENGTH_WRITE_MARKER + "\\n"
+        "  if (write !== length) items.length = write;"
+    )
+    legacy = "  items.length = write;"
+    if NOOP_LENGTH_WRITE_MARKER in source:
+        if source.count(NOOP_LENGTH_WRITE_MARKER) != 1 or source.count(guarded) != 1 or legacy in source:
+            raise ValueError("Zhihu compaction no-op length-write marker/structure drift")
+        return source
+    if source.count(legacy) != 1:
+        raise ValueError("Zhihu compaction length-write insertion anchor drift")
+    return source.replace(legacy, guarded, 1)
+
 def optimize_source(src, commit="unknown"):
     if MARKER in src:
         src = add_preparse_route_guard(src)
         src = optimize_zhihu_route_dispatch_cache(src)
+        src = optimize_compaction_noop_length_write(src)
         if '.split("&")' in src or "fixPos(obj.data)" in src:
             raise ValueError("Zhihu snapshot contains pre-fusion feed traversal")
         return src
@@ -216,6 +237,7 @@ def optimize_source(src, commit="unknown"):
     src=src.rstrip()+"\n}\n"
     result=add_preparse_route_guard(MARKER+commit+"\n"+src)
     result=optimize_zhihu_route_dispatch_cache(result)
+    result=optimize_compaction_noop_length_write(result)
     if (result.count("compactInPlace(")-1)!=11:
         raise ValueError("expected all 11 Zhihu filters to use stable in-place compaction")
     if '.split("&")' in result or 'split(",", 1)' in result or "fixPos(obj.data)" in result or "function fixPos(" in result:

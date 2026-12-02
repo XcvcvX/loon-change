@@ -496,7 +496,12 @@
         "// loon-change: Zhihu cached route dispatch v1",
         "const isZhihuTopstoryRecommend = url.includes(\"/topstory/recommend\");",
         "if (isZhihuTopstoryRecommend)",
-        "url.includes(\"/api/cloud/config/all\")"
+        "url.includes(\"/api/cloud/config/all\")",
+        "// loon-change: Zhihu compaction no-op length write elision v1",
+        "if (write !== length) items.length = write;"
+      ],
+      "forbidden": [
+        "  items.length = write;\n  return items;"
       ]
     },
     {

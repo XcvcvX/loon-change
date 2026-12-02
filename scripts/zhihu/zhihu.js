@@ -25,7 +25,8 @@ function compactInPlace(items, keep, onKeep) {
       write++;
     }
   }
-  items.length = write;
+  // loon-change: Zhihu compaction no-op length write elision v1
+  if (write !== length) items.length = write;
   return items;
 }
 // loon-change: Zhihu pre-parse supported-route guard v1
