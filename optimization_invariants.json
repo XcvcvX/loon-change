@@ -1138,12 +1138,13 @@
         "const modules = obj.result?.modules;",
         "const modulesLength = modules?.length || 0;",
         "const moduleStyle = i?.style;",
-        "const moduleId = i?.module_id;",
         "const moduleItems = i.items;",
         "const moduleItemsLength = moduleItems?.length || 0;",
         "compactBilibiliList(moduleItems, \"pgcBanner\", moduleItemsLength);",
         "compactBilibiliList(moduleItems, \"pgcFunction\", moduleItemsLength);",
-        "for (let moduleRead = 0; moduleRead < modulesLength; moduleRead++) {"
+        "for (let moduleRead = 0; moduleRead < modulesLength; moduleRead++) {",
+        "let moduleId;",
+        "else if ((moduleId = i?.module_id) === 241 || moduleId === 1283 ||"
       ],
       "forbidden": [
         "[\"vertical_ad_av\", \"vertical_live\", \"vertical_pgc\"]?.includes(item?.card_goto)",
