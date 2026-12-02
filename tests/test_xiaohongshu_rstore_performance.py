@@ -1032,7 +1032,7 @@ process.stdout.write(JSON.stringify(output));
         self.assertIn('const isSearchBannerRoute = url.includes("/search/banner_list");', guard)
         self.assertIn('const isVideoFeedV3Route = isVideoFeedRoute && url.includes("/v3/");', guard)
         self.assertIn('const isVideoFeedV4Route = isVideoFeedRoute && url.includes("/v4/");', guard)
-        dispatch = source[source.index("if (isImageFeedRoute) {"):source.index("$done({body: JSON.stringify(obj)});")]
+        dispatch = source[source.index("if (isImageFeedRoute) {"):source.index("$done(shouldSerializeResponse ? {body: JSON.stringify(obj)} : {});")]
         self.assertNotIn("url.includes(", dispatch)
         self.assertIn("} else if (isOtherFollowFeedRoute) {", dispatch)
         self.assertIn("if (isVideoFeedV3Route) {", dispatch)
