@@ -500,8 +500,6 @@
         "// loon-change: Amap R-Store local fast path;",
         "// loon-change: Amap R-Store supported-route guard v1",
         "function compactInPlace(",
-        "compactInPlace(obj.tip_list",
-        "compactInPlace(city.tip_list",
         "// loon-change: Amap mutation-aware lazy serialization v1",
         "let modified = false;",
         "function sameValue(",
@@ -550,7 +548,15 @@
         "const setting = item.set.setting;",
         "const creative = item.creative[0];",
         "setIfDifferent(creative, \"start_time\", 3818332800);",
-        "setIfDifferent(creative, \"end_time\", 3818419199);"
+        "setIfDifferent(creative, \"end_time\", 3818419199);",
+        "// loon-change: Amap suggestion list reference and length cache v1",
+        "const tipList = obj?.tip_list;",
+        "compactInPlace(tipList, \"suggestions\");",
+        "const cityList = obj?.city_list;",
+        "const cityListLength = cityList.length;",
+        "for (let cityIndex = 0; cityIndex < cityListLength; cityIndex++)",
+        "const cityTips = city?.tip_list;",
+        "compactInPlace(cityTips, \"citySuggestions\");"
       ],
       "forbidden": [
         "AMAP_STATIC_ITEMS_06",
@@ -577,7 +583,10 @@
         "if (Array.isArray(profileCards))",
         "if (obj?.data?.cardList?.length > 0) {\n    compactInPlace(obj.data.cardList, \"myOrder\");",
         "setIfDifferent(item.creative[0], \"start_time\", 3818332800);",
-        "setIfDifferent(item.creative[0], \"end_time\", 3818419199);"
+        "setIfDifferent(item.creative[0], \"end_time\", 3818419199);",
+        "compactInPlace(obj.tip_list, \"suggestions\");",
+        "compactInPlace(city.tip_list, \"citySuggestions\");",
+        "for (const city of obj.city_list)"
       ]
     },
     {
