@@ -1136,7 +1136,19 @@
         "const items = obj?.data?.items;",
         "const originalItemLength = items?.length || 0;",
         "for (let itemRead = 0; itemRead < originalItemLength; itemRead++) {",
-        "if (itemWrite !== originalItemLength) {"
+        "if (itemWrite !== originalItemLength) {",
+        "// loon-change: Bilibili PGC module reference and length cache v1",
+        "function compactBilibiliList(items, mode, knownLength)",
+        "const length = knownLength === undefined ? items.length : knownLength;",
+        "const modules = obj.result?.modules;",
+        "const modulesLength = modules?.length || 0;",
+        "const moduleStyle = i?.style;",
+        "const moduleId = i?.module_id;",
+        "const moduleItems = i.items;",
+        "const moduleItemsLength = moduleItems?.length || 0;",
+        "compactBilibiliList(moduleItems, \"pgcBanner\", moduleItemsLength);",
+        "compactBilibiliList(moduleItems, \"pgcFunction\", moduleItemsLength);",
+        "for (let moduleRead = 0; moduleRead < modulesLength; moduleRead++) {"
       ],
       "forbidden": [
         "[\"vertical_ad_av\", \"vertical_live\", \"vertical_pgc\"]?.includes(item?.card_goto)",
@@ -1156,7 +1168,18 @@
         "sections.length = sectionWrite;\n    if (sectionWrite !== originalSectionLength) modified = true;",
         "} else if (url.includes(\"/feed/index/story\")) {\\n  // 竖屏模式信息流\\n  if (obj?.data?.items?.length > 0) {",
         "for (let itemRead = 0, itemLength = items.length; itemRead < itemLength; itemRead++) {",
-        "items.length = itemWrite;\n    if (itemWrite !== originalItemLength) modified = true;"
+        "items.length = itemWrite;\n    if (itemWrite !== originalItemLength) modified = true;",
+        "if (obj.result?.modules?.length > 0) {",
+        "const modulesLength = modules.length;",
+        "if (i?.style?.startsWith(\"banner\")) {",
+        "} else if (i?.style?.startsWith(\"function\")) {",
+        "i?.module_id === 241",
+        "i?.module_id === 1283",
+        "i?.module_id === 1284",
+        "i?.module_id === 1441",
+        "compactBilibiliList(i.items, \"pgcBanner\");",
+        "compactBilibiliList(i.items, \"pgcFunction\");",
+        "if (i?.items?.length > 0) {"
       ]
     },
     {
