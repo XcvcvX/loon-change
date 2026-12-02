@@ -46,15 +46,52 @@ function isAdSection(body, start, end) {
   value = readVarint(body, pos);
   pos = readVarint.pos;
   const headerEnd = pos + value;
-  let name = "";
   const limit = Math.min(headerEnd, end);
-  for (let i = pos; i < limit; i++) name += String.fromCharCode(body[i]);
+
+  // loon-change: Spotify Home byte-level section-name classifier v1
+  // Match the suffix directly in the protobuf header. Normal sections avoid
+  // allocating a JavaScript string; decode only when an ad is confirmed.
+  let lastPipe = -1;
+  for (let i = pos; i < limit; i++) {
+    if (body[i] === 124) lastPipe = i;
+  }
+  let nameIsAd = false;
+  if (lastPipe !== -1) {
+    const suffixStart = lastPipe + 1;
+    const suffixLength = limit - suffixStart;
+    const isBrandAd = suffixLength === 8 &&
+      body[suffixStart] === 98 && body[suffixStart + 1] === 114 &&
+      body[suffixStart + 2] === 97 && body[suffixStart + 3] === 110 &&
+      body[suffixStart + 4] === 100 && body[suffixStart + 5] === 45 &&
+      body[suffixStart + 6] === 97 && body[suffixStart + 7] === 100;
+    const isHpto = suffixLength === 4 &&
+      body[suffixStart] === 104 && body[suffixStart + 1] === 112 &&
+      body[suffixStart + 2] === 116 && body[suffixStart + 3] === 111;
+    let isGenericAd = suffixLength >= 3 &&
+      body[limit - 3] === 45 && body[limit - 2] === 97 && body[limit - 1] === 100;
+    if (isGenericAd) {
+      for (let i = suffixStart; i < limit - 3; i++) {
+        const byte = body[i];
+        if (!((byte >= 97 && byte <= 122) ||
+              (byte >= 48 && byte <= 57) || byte === 45)) {
+          isGenericAd = false;
+          break;
+        }
+      }
+    }
+    nameIsAd = isBrandAd || isHpto || isGenericAd;
+  }
+
   let contentField = -1;
   if (headerEnd < end) {
     const key = readVarint(body, headerEnd);
     contentField = Math.floor(key / 8);
   }
-  if (AD_NAME.test(name) || AD_FIELDS.has(contentField)) return name;
+  if (nameIsAd || AD_FIELDS.has(contentField)) {
+    let name = "";
+    for (let i = pos; i < limit; i++) name += String.fromCharCode(body[i]);
+    return name;
+  }
   return false;
 }
 
