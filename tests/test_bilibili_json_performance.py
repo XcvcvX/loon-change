@@ -282,7 +282,8 @@ process.stdout.write(NativeJSON.stringify({
             "const modules = obj.result?.modules;",
             "const modulesLength = modules?.length || 0;",
             "const moduleStyle = i?.style;",
-            "const moduleId = i?.module_id;",
+            "let moduleId;",
+            "else if ((moduleId = i?.module_id) === 241 || moduleId === 1283 ||",
             "const moduleItemsLength = moduleItems?.length || 0;",
             'compactBilibiliList(moduleItems, "pgcBanner", moduleItemsLength);',
             'compactBilibiliList(moduleItems, "pgcFunction", moduleItemsLength);',
@@ -324,7 +325,7 @@ process.stdout.write(NativeJSON.stringify({
         legacy = source.replace(current_block, legacy_block + "\n", 1)
         legacy = legacy.replace(
             "function compactBilibiliList(items, mode, knownLength) {\n    const length = knownLength === undefined ? items.length : knownLength;",
-            "function compactBilibiliList(items, mode) {\n    const length = items.length;",
+            "function compactBilibiliList(items, mode, knownLength) {\n    const length = items.length;",
             1,
         )
         self.assertNotIn(PGC_MODULE_CACHE_MARKER, legacy)
@@ -595,7 +596,7 @@ process.stdout.write(NativeJSON.stringify({
     def test_callback_free_list_modes_and_routes(self):
         source = SOURCE.read_text(encoding="utf-8")
         self.assertIn("// loon-change: Bilibili callback-free response list compaction v1", source)
-        self.assertIn("function compactBilibiliList(items, mode)", source)
+        self.assertIn("function compactBilibiliList(items, mode, knownLength)", source)
         self.assertNotIn("function filterInPlace(", source)
         self.assertNotIn("filterTracked(", source)
         self.assertNotIn("filterAndSortAllowed(", source)
