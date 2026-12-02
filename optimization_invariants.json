@@ -391,7 +391,15 @@
         "const cachedAdsLength = Array.isArray(cachedAds) ? cachedAds.length : 0;",
         "for (let adIndex = 0; adIndex < preloadAdsLength; adIndex++) {",
         "for (let creativeIndex = 0; creativeIndex < preloadCreativesLength; creativeIndex++) {",
-        "for (let adIndex = 0; adIndex < cachedAdsLength; adIndex++) {"
+        "for (let adIndex = 0; adIndex < cachedAdsLength; adIndex++) {",
+        "// loon-change: Weibo comment compaction no-op write elision v1",
+        "if (__loonWrite30 !== __loonRead30) {",
+        "__loonSource30[__loonWrite30] = item;",
+        "if (__loonWrite29 !== __loonRead29) {",
+        "__loonSource29[__loonWrite29] = item;",
+        "if (__loonWrite30 !== __loonLength30) {",
+        "if (__loonWrite29 !== __loonLength29) {",
+        "modified = true;"
       ],
       "forbidden": [
         "[120, 145, 192]?.includes(cardType)",
@@ -454,7 +462,11 @@
         "const shouldProcess = url.includes(",
         "  } else if (url.includes(\"/aj/appicon/list\")) {\n    if (obj?.data?.list?.length > 0) {",
         "  } else if (url.includes(\"/v1/ad/preload\") || url.includes(\"/v2/ad/preload\")) {\n    // 开屏广告\n    if (obj?.ads?.length > 0) {",
-        "  } else if (url.includes(\"/wbapplua/wbpullad.lua\") || url.includes(\"/preload/get_ad\")) {\n    // 开屏广告\n    if (obj?.cached_ad?.ads?.length > 0) {"
+        "  } else if (url.includes(\"/wbapplua/wbpullad.lua\") || url.includes(\"/preload/get_ad\")) {\n    // 开屏广告\n    if (obj?.cached_ad?.ads?.length > 0) {",
+        "__loonSource30[__loonWrite30++] = item;",
+        "__loonSource29[__loonWrite29++] = item;",
+        "__loonSource30.length = __loonWrite30;\n      if (__loonWrite30 !== __loonLength30) modified = true;",
+        "__loonSource29.length = __loonWrite29;\n      if (__loonWrite29 !== __loonLength29) modified = true;"
       ]
     },
     {
