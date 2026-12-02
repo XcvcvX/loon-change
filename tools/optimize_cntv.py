@@ -986,7 +986,7 @@ def optimize_youku_noop_array_writes(source):
         comment_branch = source[comment_begin:comment_finish]
         if "commentWrite" in comment_branch or "commentNodes.length =" in comment_branch:
             raise ValueError("CNTV Youku comment parent array still has no-op compaction")
-        if "itemLength = items.length" in source:
+        if "for (let read = 0, itemLength = items.length; read < itemLength; read++)" in source:
             raise ValueError("CNTV Youku home-feed length remains loop-scoped")
         return source
 
