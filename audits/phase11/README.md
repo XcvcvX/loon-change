@@ -87,3 +87,4 @@
 - Batch 82 — Weibo splash/preload lazy serialization: skip unchanged writes and response serialization on the targeted startup-ad routes.
 - Batch 83 — Jingdong start-splash response property cache: read `images` and `showTimesDaily` once before applying the existing cleanup.
 - Batch 84 — Jingdong order comment-remind parent reference cache: reuse `commentRemindInfo` during the existing `orderIdFloor` cleanup.
+- Batch 85 — Spotify Home byte-level section-name classifier: inspect protobuf header suffix bytes directly and decode only confirmed ad section names.
