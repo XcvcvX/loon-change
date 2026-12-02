@@ -1328,7 +1328,11 @@
         "const videoFeedLength = Array.isArray(videoFeed) ? videoFeed.length : 0;",
         "for (let read = videoFeedLength - 1; read >= 0; read--)",
         "saveData.download_url = item.url;",
-        "break;"
+        "break;",
+        "// loon-change: Xiaohongshu v4 image traversal array-frame length cache v1;",
+        "length: Array.isArray(images) ? images.length : 0",
+        "if (frame.index >= frame.length)",
+        "length: Array.isArray(child) ? child.length : 0"
       ],
       "forbidden": [
         "for (const image of images_list)",
@@ -1347,7 +1351,8 @@
         "for (const item of livePhotos) commitsRsp.livePhotos.push(item)",
         "for (const item of commentVideos) videosCache.videos.push(item)",
         "const noteId = obj.data?.note_id;",
-        "for (let item of videoFeed)"
+        "for (let item of videoFeed)",
+        "if (frame.index >= value.length)"
       ]
     }
   ]
