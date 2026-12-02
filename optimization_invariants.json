@@ -413,7 +413,18 @@
         "modified = false;",
         "if (Object.prototype.hasOwnProperty.call(obj, \"bubble_guide_data\")) {",
         "if (actionWrite !== actionRead) customActions[actionWrite] = action;",
-        "if (combinedLength !== customActionsLength) customActions.length = combinedLength;"
+        "if (combinedLength !== customActionsLength) customActions.length = combinedLength;",
+        "// loon-change: Weibo splash preload lazy serialization v1",
+        "const cardType = item?.cardType;",
+        "if (cardType && cardType !== 2) {",
+        "if (item.start_time !== 3818332800) {",
+        "if (item.end_time !== 3818419199) {",
+        "if (item.daily_display_cnt !== 50) {",
+        "if (item.display_duration !== 0) {",
+        "if (item.show_count !== 50) {",
+        "if (item.duration !== 0) {",
+        "if (item.start_date !== 3818332800) {",
+        "if (item.end_date !== 3818419199) {"
       ],
       "forbidden": [
         "[120, 145, 192]?.includes(cardType)",
