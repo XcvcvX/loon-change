@@ -203,8 +203,8 @@ const isMG = url.includes("mgtv.com/");
 const isYK = url.includes("youku.com/");
 // loon-change: CNTV Youku no-op array write elision v1
 function compactInPlace(items, keep) {
-  const length = items.length;
   let write = 0;
+  const length = items.length;
   for (let read = 0; read < length; read++) {
     const item = items[read];
     if (keep(item, read)) {
