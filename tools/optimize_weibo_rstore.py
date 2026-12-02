@@ -2955,6 +2955,7 @@ def optimize_status_extend_menu_compaction(source):
             "if (actionWrite !== actionRead) customActions[actionWrite] = action;",
             "if (combinedLength !== customActionsLength) customActions.length = combinedLength;",
             "else if (actionWrite !== customActionsLength) {",
+            "customActions.length = actionWrite;",
         )
         already_forbidden = (
             "customActions[actionWrite++] = action;",
@@ -2993,6 +2994,7 @@ def optimize_status_extend_lazy_serialization(source):
         "if (actionWrite !== actionRead) customActions[actionWrite] = action;",
         "if (combinedLength !== customActionsLength) customActions.length = combinedLength;",
         "else if (actionWrite !== customActionsLength) {",
+        "customActions.length = actionWrite;",
     )
     forbidden = (
         "customActions[actionWrite++] = action;",
