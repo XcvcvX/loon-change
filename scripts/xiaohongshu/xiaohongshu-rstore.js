@@ -149,6 +149,8 @@ if (cacheMiss) {
   $done({body: rsp_body});
 } else {
 let obj = JSON.parse(rsp_body);
+// loon-change: Xiaohongshu V3/V4 lazy response serialization v1
+let shouldSerializeResponse = true;
 // 信息流 图片
 if (isImageFeedRoute) {
   // loon-change: Xiaohongshu imagefeed note-list single-read indexed traversal v1
@@ -256,6 +258,7 @@ if (isImageFeedRoute) {
   }
 // 信息流 视频
 } else if (isVideoFeedRoute) {
+  let videoFeedResponseModified = false;
   // loon-change: Xiaohongshu V3/V4 video-feed hot-path reference cache v1
   if (isVideoFeedV3Route) {
     // loon-change: Xiaohongshu V3 video-feed cached item references v1
@@ -267,9 +270,18 @@ if (isImageFeedRoute) {
         const mediaSaveConfig = item?.media_save_config;
         if (mediaSaveConfig) {
           // 水印开关
-          mediaSaveConfig.disable_save = false;
-          mediaSaveConfig.disable_watermark = true;
-          mediaSaveConfig.disable_weibo_cover = true;
+          if (mediaSaveConfig.disable_save !== false) {
+            mediaSaveConfig.disable_save = false;
+            videoFeedResponseModified = true;
+          }
+          if (mediaSaveConfig.disable_watermark !== true) {
+            mediaSaveConfig.disable_watermark = true;
+            videoFeedResponseModified = true;
+          }
+          if (mediaSaveConfig.disable_weibo_cover !== true) {
+            mediaSaveConfig.disable_weibo_cover = true;
+            videoFeedResponseModified = true;
+          }
         }
         const shareInfo = item?.share_info;
         const functionEntries = shareInfo?.function_entries;
@@ -281,6 +293,7 @@ if (isImageFeedRoute) {
           if (func?.type !== "video_download") {
             // 向数组开头添加对象
             functionEntries.unshift(additem);
+            videoFeedResponseModified = true;
           }
         }
       }
@@ -309,6 +322,7 @@ if (isImageFeedRoute) {
             }
             if (!hasDownload) {
               functionEntries.push({type: "video_download"});
+              videoFeedResponseModified = true;
             }
           }
     
@@ -348,6 +362,7 @@ if (isImageFeedRoute) {
         $.setdata(JSON.stringify(videoData), "redBookVideoFeed");
     }
   }
+  shouldSerializeResponse = videoFeedResponseModified;
 // 视频保存请求
 } else if (isVideoSaveRoute) {
   // loon-change: Xiaohongshu video-save cached response and note ID v1
@@ -444,7 +459,7 @@ if (isImageFeedRoute) {
   }
 }
 
-$done({body: JSON.stringify(obj)});
+$done(shouldSerializeResponse ? {body: JSON.stringify(obj)} : {});
 
 }
 }
