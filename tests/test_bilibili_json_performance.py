@@ -114,7 +114,8 @@ process.stdout.write(NativeJSON.stringify({
             [NODE, "-e", runner, str(SOURCE)],
             input=json.dumps({"url": url, "body": body, "guardObjectKeys": guard_object_keys,
                               "guardArrayCallbacks": guard_array_callbacks,
-                              "trackProfileArrayLengths": track_profile_array_lengths,\n                              "trackStoryArrayLengths": track_story_array_lengths}),
+                              "trackProfileArrayLengths": track_profile_array_lengths,
+                              "trackStoryArrayLengths": track_story_array_lengths}),
             capture_output=True, text=True, check=True, timeout=10,
         )
         return json.loads(completed.stdout)
