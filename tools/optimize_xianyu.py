@@ -7,6 +7,7 @@ import argparse
 from pathlib import Path
 
 MARKER = "// loon-change: Goofish per-response allocation hot-path optimization v1"
+COMPACTION_CHANGE_MARKER = "// loon-change: Goofish compaction changed-result fast path v1"
 
 
 def replace_once(source: str, old: str, new: str, label: str) -> str:
@@ -20,6 +21,13 @@ def validate_optimized_source(source: str) -> str:
     required = (
         MARKER,
         "// loon-change: Goofish cached route dispatch v1",
+        COMPACTION_CHANGE_MARKER,
+        "function compactInPlace(items, keep)",
+        "if (write !== length) {",
+        "items.length = write;",
+        "return true;",
+        "return false;",
+        "if (compactInPlace(items, keep)) modified = true;",
         "const route =",
         "let hasKeys = false",
         "for (const key in node)",
@@ -40,6 +48,8 @@ def validate_optimized_source(source: str) -> str:
         "const excludedTemplates = new Set([",
         "const adTemplate =",
         "AD_TEMPLATE_RE.test(",
+        "const originalLength = items.length;",
+        "if (items.length !== originalLength) modified = true;",
     )
     missing = [token for token in required if token not in source]
     stale = [token for token in forbidden if token in source]
@@ -155,11 +165,86 @@ def optimize_cached_route_dispatch(source: str) -> str:
         raise ValueError("Goofish cached route dispatch postcondition failed")
     return source
 
+
+def optimize_compaction_change_signal(source: str) -> str:
+    """Return whether compaction changed an array, avoiding no-op length writes and rereads."""
+    marker = COMPACTION_CHANGE_MARKER
+    helper_start = source.index("  function compactInPlace(items, keep) {") if "  function compactInPlace(items, keep) {" in source else -1
+    helper_end = source.index("\n  }", helper_start) + 4 if helper_start >= 0 else -1
+    helper = source[helper_start:helper_end] if helper_start >= 0 and helper_end >= 0 else ""
+
+    required = (
+        marker,
+        "function compactInPlace(items, keep)",
+        "if (write !== length) {",
+        "items.length = write;",
+        "return true;",
+        "return false;",
+        "if (compactInPlace(items, keep)) modified = true;",
+    )
+    if marker in source:
+        if source.count(marker) != 1 or any(token not in source for token in required):
+            raise ValueError("Goofish compaction change-signal optimized structure drift")
+        if "const originalLength = items.length;" in source or \
+                "if (items.length !== originalLength) modified = true;" in source:
+            raise ValueError("Goofish redundant compaction length read remains")
+        if helper.count("items.length = write;") != 1 or "items.length = write;\n    return items;" in helper:
+            raise ValueError("Goofish compaction helper must report only actual truncation")
+        return source
+
+    old_helper = """  function compactInPlace(items, keep) {
+    const length = items.length;
+    let write = 0;
+    for (let read = 0; read < length; read++) {
+      const item = items[read];
+      if (keep(item, read)) {
+        if (write !== read) items[write] = item;
+        write++;
+      }
+    }
+    items.length = write;
+    return items;
+  }"""
+    new_helper = """  function compactInPlace(items, keep) {
+    const length = items.length;
+    let write = 0;
+    for (let read = 0; read < length; read++) {
+      const item = items[read];
+      if (keep(item, read)) {
+        if (write !== read) items[write] = item;
+        write++;
+      }
+    }
+    if (write !== length) {
+      items.length = write;
+      return true;
+    }
+    return false;
+  }"""
+    old_tracked = """  function compactTracked(items, keep) {
+    const originalLength = items.length;
+    compactInPlace(items, keep);
+    if (items.length !== originalLength) modified = true;
+    return items;
+  }"""
+    new_tracked = """  function compactTracked(items, keep) {
+    if (compactInPlace(items, keep)) modified = true;
+    return items;
+  }"""
+    if source.count(old_helper) != 1 or source.count(old_tracked) != 1:
+        raise ValueError("Goofish compaction helper/tracker source drift")
+    source = source.replace(old_helper, new_helper, 1)
+    source = source.replace(old_tracked, new_tracked, 1)
+    source = source.replace("  function compactInPlace(items, keep) {",
+                            marker + "\n  function compactInPlace(items, keep) {", 1)
+    return source
+
 def optimize_source(source: str) -> str:
     if MARKER in source:
         if source.count(MARKER) != 1:
             raise ValueError("Goofish optimization marker count drift")
-        return validate_optimized_source(optimize_object_only_traversal_stack(optimize_cached_route_dispatch(source)))
+        source = optimize_object_only_traversal_stack(optimize_cached_route_dispatch(source))
+        return validate_optimized_source(optimize_compaction_change_signal(source))
 
     source = replace_once(
         source,
@@ -291,7 +376,8 @@ def optimize_source(source: str) -> str:
         '          templateName !== "idlefish_search_spu_market_publish";',
         "search Set lookup",
     )
-    return validate_optimized_source(optimize_object_only_traversal_stack(optimize_cached_route_dispatch(MARKER + "\n" + source)))
+    source = optimize_object_only_traversal_stack(optimize_cached_route_dispatch(MARKER + "\n" + source))
+    return validate_optimized_source(optimize_compaction_change_signal(source))
 
 
 def main() -> None:

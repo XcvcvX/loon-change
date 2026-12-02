@@ -1080,7 +1080,12 @@
         "// loon-change: Goofish cached route dispatch v1",
         "const route =",
         "if (route === \"nextfresh\")",
-        "if (route === \"flowSection\")"
+        "if (route === \"flowSection\")",
+        "// loon-change: Goofish compaction changed-result fast path v1",
+        "if (write !== length) {",
+        "return true;",
+        "return false;",
+        "if (compactInPlace(items, keep)) modified = true;"
       ],
       "forbidden": [
         "const supportedPaths = [",
@@ -1099,7 +1104,9 @@
         "if (url.includes(\"/mtop.taobao.idlehome.home.circle.list\"))",
         "if (url.includes(\"/mtop.taobao.idle.local.nearby.itemdetail.enter\"))",
         "if (url.includes(\"/mtop.taobao.idlemtopsearch.search\"))",
-        "if (url.includes(\"/mtop.taobao.idle.local.flow.plat.section\"))"
+        "if (url.includes(\"/mtop.taobao.idle.local.flow.plat.section\"))",
+        "const originalLength = items.length;",
+        "if (items.length !== originalLength) modified = true;"
       ]
     },
     {
