@@ -1633,10 +1633,10 @@ if (url.includes("/interface/sdk/sdkad.php")) {
       const preloadCreativesLength = Array.isArray(preloadCreatives) ? preloadCreatives.length : 0;
       for (let creativeIndex = 0; creativeIndex < preloadCreativesLength; creativeIndex++) {
         const item = preloadCreatives[creativeIndex];
-        item.start_time = 3818332800; // Unix 时间戳 2090-12-31 00:00:00
-        item.end_time = 3818419199; // Unix 时间戳 2090-12-31 23:59:59
-        item.daily_display_cnt = 50; // total_display_cnt: 50
-        item.display_duration = 0;
+        if (item.start_time !== 3818332800) { item.start_time = 3818332800; modified = true; }
+        if (item.end_time !== 3818419199) { item.end_time = 3818419199; modified = true; }
+        if (item.daily_display_cnt !== 50) { item.daily_display_cnt = 50; modified = true; }
+        if (item.display_duration !== 0) { item.display_duration = 0; modified = true; }
       }
     }
   } else if (url.includes("/wbapplua/wbpullad.lua") || url.includes("/preload/get_ad")) {
