@@ -1278,7 +1278,6 @@
         "// loon-change: Xiaohongshu v4 imagefeed and live-photo single traversal v1",
         "function imageEnhance(images, livePhotoCache)",
         "const livePhotoTarget = Array.isArray(livePhotoCache) ? livePhotoCache : null;",
-        "const stack = [{ value: images, index: 0, keys: null, rootArray: Array.isArray(images) }];",
         "frame.rootArray && livePhotoTarget",
         "const livePhoto = child.live_photo;",
         "const media = livePhoto?.media;",
