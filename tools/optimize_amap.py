@@ -1055,6 +1055,64 @@ def optimize_splash_creative_reference_cache(source):
         raise ValueError("Amap splash route mutation inventory changed")
     return source[:i] + new + source[j + 2:]
 
+
+SUGGESTION_LIST_CACHE_MARKER = "// loon-change: Amap suggestion list reference and length cache v1"
+
+
+def optimize_suggestion_list_reference_cache(source):
+    """Cache suggestion arrays and stabilize nested city-list traversal."""
+    old = '''} else // loon-change: Amap cached suggestion tip access v1
+if (isAmapRoute14) {
+  if (Array.isArray(obj?.tip_list) && obj.tip_list.length > 0) {
+    compactInPlace(obj.tip_list, "suggestions");
+  } else if (Array.isArray(obj?.city_list) && obj.city_list.length > 0) {
+    for (const city of obj.city_list) {
+      if (Array.isArray(city?.tip_list) && city.tip_list.length > 0) {
+        compactInPlace(city.tip_list, "citySuggestions");
+      }
+    }
+  }
+}'''
+    new = '''} else // loon-change: Amap cached suggestion tip access v1
+if (isAmapRoute14) {
+  SUGGESTION_LIST_CACHE_MARKER
+  const tipList = obj?.tip_list;
+  if (Array.isArray(tipList) && tipList.length > 0) {
+    compactInPlace(tipList, "suggestions");
+  } else {
+    const cityList = obj?.city_list;
+    if (Array.isArray(cityList)) {
+      const cityListLength = cityList.length;
+      for (let cityIndex = 0; cityIndex < cityListLength; cityIndex++) {
+        const city = cityList[cityIndex];
+        const cityTips = city?.tip_list;
+        if (Array.isArray(cityTips) && cityTips.length > 0) {
+          compactInPlace(cityTips, "citySuggestions");
+        }
+      }
+    }
+  }
+}'''.replace("SUGGESTION_LIST_CACHE_MARKER", SUGGESTION_LIST_CACHE_MARKER)
+    if SUGGESTION_LIST_CACHE_MARKER in source:
+        start = source.index(SUGGESTION_LIST_CACHE_MARKER)
+        end = source.index("\\n} else if (isAmapRoute15)", start)
+        block = source[start:end]
+        required = ("const tipList = obj?.tip_list;", "const cityList = obj?.city_list;",
+                    "const cityListLength = cityList.length;", "cityIndex < cityListLength",
+                    'compactInPlace(cityTips, "citySuggestions")')
+        if source.count(SUGGESTION_LIST_CACHE_MARKER) != 1 or any(x not in block for x in required):
+            raise ValueError("Amap suggestion list cache marker/structure drift")
+        if "obj?.city_list" in block.replace("const cityList = obj?.city_list;", ""):
+            raise ValueError("Amap repeated city_list root access remains")
+        return source
+    if source.count(old) != 1:
+        raise ValueError("Amap suggestion route anchor drift")
+    source = source.replace(old, new, 1)
+    if source.count(SUGGESTION_LIST_CACHE_MARKER) != 1:
+        raise ValueError("Amap suggestion list cache postcondition failed")
+    return source
+
+
 def optimize_source(source, commit="unknown"):
     if MARKER in source:
         if source.count(MARKER) != 1 or source.count(GUARD_MARKER) != 1:
@@ -1075,6 +1133,7 @@ def optimize_source(source, commit="unknown"):
         source = instrument_mutations(source)
         source = optimize_cached_route_dispatch(source)
         source = optimize_splash_creative_reference_cache(source)
+        source = optimize_suggestion_list_reference_cache(source)
         if ".filter(" in source or "function compactInPlace(items, mode)" not in source:
             raise ValueError("Amap optimized runtime has drifted")
         return source
@@ -1117,6 +1176,7 @@ def optimize_source(source, commit="unknown"):
     source = instrument_mutations(source)
     source = optimize_cached_route_dispatch(source)
     source = optimize_splash_creative_reference_cache(source)
+    source = optimize_suggestion_list_reference_cache(source)
     return MARKER + commit + "\n" + source
 
 def rewrite_plugin(plugin):
