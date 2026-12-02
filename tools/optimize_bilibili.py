@@ -50,7 +50,7 @@ def validate(source: str) -> str:
         "const modules = obj.result?.modules;",
         "const modulesLength = modules?.length || 0;",
         "const moduleStyle = i?.style;",
-        "const moduleId = i?.module_id;",
+        "let moduleId;",
         "const moduleItemsLength = moduleItems?.length || 0;",
         "const splashListLength = splashList.length;",
         PROFILE_COMPACTION_MARKER,
@@ -267,7 +267,8 @@ def optimize_pgc_module_cache(source: str) -> str:
         "const modules = obj.result?.modules;",
         "const modulesLength = modules?.length || 0;",
         "const moduleStyle = i?.style;",
-        "const moduleId = i?.module_id;",
+        "let moduleId;",
+        "else if ((moduleId = i?.module_id) === 241 || moduleId === 1283 ||",
         "const moduleItems = i.items;",
         "const moduleItemsLength = moduleItems?.length || 0;",
         'compactBilibiliList(moduleItems, "pgcBanner", moduleItemsLength);',
@@ -328,6 +329,7 @@ def optimize_pgc_module_cache(source: str) -> str:
     for (let moduleRead = 0; moduleRead < modulesLength; moduleRead++) {
       const i = modules[moduleRead];
       const moduleStyle = i?.style;
+      let moduleId;
       if (moduleStyle?.startsWith("banner")) {
         const moduleItems = i.items;
         const moduleItemsLength = moduleItems?.length || 0;
@@ -340,21 +342,18 @@ def optimize_pgc_module_cache(source: str) -> str:
         if (moduleItemsLength > 0) {
           compactBilibiliList(moduleItems, "pgcFunction", moduleItemsLength);
         }
-      } else {
-        const moduleId = i?.module_id;
-        if (moduleId === 241 || moduleId === 1283 ||
-            moduleId === 1284 || moduleId === 1441) {
-          const moduleItems = i?.items;
-          if (moduleItems?.length > 0) {
-            i.items = [];
-            modified = true;
-          }
-        } else if (moduleStyle?.startsWith("tip")) {
-          const moduleItems = i?.items;
-          if (moduleItems?.length > 0) {
-            i.items = [];
-            modified = true;
-          }
+      } else if ((moduleId = i?.module_id) === 241 || moduleId === 1283 ||
+                 moduleId === 1284 || moduleId === 1441) {
+        const moduleItems = i?.items;
+        if (moduleItems?.length > 0) {
+          i.items = [];
+          modified = true;
+        }
+      } else if (moduleStyle?.startsWith("tip")) {
+        const moduleItems = i?.items;
+        if (moduleItems?.length > 0) {
+          i.items = [];
+          modified = true;
         }
       }
     }
