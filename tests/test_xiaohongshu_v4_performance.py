@@ -74,7 +74,7 @@ const context = {
         return new Proxy(parsed, {
           get(target, property, receiver) {
             if (trackVideoFeedLookupReads && property === "length") videoFeedLookupStats.lengthReads++;
-            else if (trackVideoFeedLookupReads && typeof property === "string" && /^(0|[1-9]\\d*)$/.test(property)) videoFeedLookupStats.indexReads++;
+            else if (trackVideoFeedLookupReads && typeof property === "string" && /^(0|[1-9]\d*)$/.test(property)) videoFeedLookupStats.indexReads++;
             return Reflect.get(target, property, receiver);
           }
         });
@@ -835,7 +835,7 @@ class XiaohongshuV4VideoSaveLazyCacheTests(unittest.TestCase):
         self.assertIn("const videoFeedLength = Array.isArray(videoFeed) ? videoFeed.length : 0;", block)
         self.assertIn("for (let read = videoFeedLength - 1; read >= 0; read--)", block)
         self.assertIn("if (item.id === noteId)", block)
-        self.assertIn("saveData.download_url = item.url;\\n        break;", block)
+        self.assertIn("saveData.download_url = item.url;\n        break;", block)
         self.assertNotIn("for (let item of videoFeed)", block)
 
     def test_video_save_lazy_cache_guard_is_present_and_outside_restriction_cleanup(self):
