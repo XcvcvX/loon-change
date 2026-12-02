@@ -351,5 +351,50 @@ class JingdongOptimizerTests(unittest.TestCase):
 
 
 
+
+class JingdongOrderCommentRemindReferenceCacheTests(unittest.TestCase):
+    def test_optimizer_is_idempotent_and_fails_closed(self):
+        from optimize_jd import ORDER_COMMENT_INFO_CACHE_MARKER, optimize_order_comment_info_reference
+        source = (ROOT / "scripts/jingdong/jd.js").read_text(encoding="utf-8")
+        self.assertEqual(source.count(ORDER_COMMENT_INFO_CACHE_MARKER), 1)
+        self.assertEqual(optimize_order_comment_info_reference(source), source)
+        damaged = source.replace("const commentRemindInfo = data && data.commentRemindInfo;", "const commentRemindInfo = data && data.other;", 1)
+        with self.assertRaisesRegex(ValueError, "reference-cache marker/structure drift"):
+            optimize_order_comment_info_reference(damaged)
+
+    @unittest.skipUnless(NODE, "Node.js is required for Jingdong nested property-cache tests")
+    def test_order_comment_remind_parent_reference_is_read_once(self):
+        runner = r'''
+const fs=require("fs"),vm=require("vm"),source=fs.readFileSync(process.argv[1],"utf8");
+const payload=JSON.parse(fs.readFileSync(0,"utf8")),native=JSON;
+let done,tracking=true,reads=0,current;
+const trackedJSON={
+  parse(raw){
+    const obj=native.parse(raw),data=obj.floors[0].data;
+    current=data.commentRemindInfo;
+    Object.defineProperty(data,"commentRemindInfo",{enumerable:true,configurable:true,
+      get(){if(tracking)reads++;return current;},set(value){current=value;}});
+    return obj;
+  },
+  stringify(value){tracking=false;return native.stringify(value);}
+};
+vm.runInNewContext(source,{
+  JSON:trackedJSON,
+  $request:{url:"https://api.m.jd.com/client.action?functionId=personinfoBusiness"},
+  $response:{body:native.stringify(payload)},
+  $done(value){done=value;}
+},{timeout:5000});
+const output=done&&done.body?native.parse(done.body):payload;
+process.stdout.write(native.stringify({reads,output}));
+'''
+        body = {"floors": [{"mId": "orderIdFloor", "data": {"commentRemindInfo": {"infos": ["ad"], "keep": 1}}}]}
+        completed = subprocess.run(
+            [NODE, "-e", runner, str(ROOT / "scripts/jingdong/jd.js")],
+            input=json.dumps(body), capture_output=True, text=True, check=True, timeout=10,
+        )
+        result = json.loads(completed.stdout)
+        self.assertEqual(result["reads"], 1)
+        self.assertEqual(result["output"]["floors"][0]["data"]["commentRemindInfo"], {"infos": [], "keep": 1})
+
 if __name__ == "__main__":
     unittest.main()

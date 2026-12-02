@@ -241,9 +241,11 @@ function cleanFloorData(floor, id) {
     clearArrayIfNeeded(data, "commonWindows");
     deleteIfPresent(data, "floatLayer");
   } else if (id === "orderIdFloor") {
-    const infos = data && data.commentRemindInfo && data.commentRemindInfo.infos;
+    // loon-change: Jingdong order comment-remind reference cache v1
+    const commentRemindInfo = data && data.commentRemindInfo;
+    const infos = commentRemindInfo && commentRemindInfo.infos;
     if (Array.isArray(infos) && infos.length > 0) {
-      data.commentRemindInfo.infos = [];
+      commentRemindInfo.infos = [];
       modified = true;
     }
   } else if (id === "userinfo") {
