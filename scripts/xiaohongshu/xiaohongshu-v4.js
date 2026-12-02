@@ -219,6 +219,7 @@ if (url.includes("/v10/note/video/save")) {
   const saveData = obj.data;
   const noteId = saveData?.note_id;
   if (noteId !== "") {
+    // loon-change: Xiaohongshu v4 video-save lazy cache read v1
     // loon-change: Xiaohongshu v4 video-save reverse lookup v1
     const videoFeed = JSON.parse($.getdata("redBookVideoFeed"));
     const videoFeedLength = Array.isArray(videoFeed) ? videoFeed.length : 0;
