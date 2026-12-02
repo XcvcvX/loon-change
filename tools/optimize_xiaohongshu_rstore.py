@@ -566,6 +566,116 @@ def optimize_v4_function_entry_scan(source):
     return source
 
 
+VIDEO_FEED_LAZY_SERIALIZATION_MARKER = "// loon-change: Xiaohongshu V3/V4 lazy response serialization v1"
+
+def optimize_videofeed_lazy_serialization(source):
+    """Skip serializing unchanged V3/V4 video-feed response objects; retain V4 cache writes."""
+    start = "} else if (isVideoFeedRoute) {"
+    end = "} else if (isVideoSaveRoute) {"
+    if source.count(start) != 1 or source.count(end) != 1:
+        raise ValueError("Xiaohongshu video-feed lazy-serialization route boundary drift")
+    left = source.index(start)
+    right = source.index(end, left + len(start))
+    block = source[left:right]
+    required = (
+        VIDEO_FEED_LAZY_SERIALIZATION_MARKER,
+        "let shouldSerializeResponse = true;",
+        "let videoFeedResponseModified = false;",
+        "mediaSaveConfig.disable_save !== false",
+        "mediaSaveConfig.disable_watermark !== true",
+        "mediaSaveConfig.disable_weibo_cover !== true",
+        "videoFeedResponseModified = true;",
+        "shouldSerializeResponse = videoFeedResponseModified;",
+        '$done(shouldSerializeResponse ? {body: JSON.stringify(obj)} : {});',
+    )
+    if VIDEO_FEED_LAZY_SERIALIZATION_MARKER in source:
+        if (source.count(VIDEO_FEED_LAZY_SERIALIZATION_MARKER) != 1
+                or any(token not in source for token in required)
+                or '$done({body: JSON.stringify(obj)});' in source):
+            raise ValueError("Xiaohongshu video-feed lazy-serialization marker/structure drift")
+        if block.count("videoFeedResponseModified = true;") < 2:
+            raise ValueError("Xiaohongshu video-feed mutation tracking is incomplete")
+        return source
+
+    parse_anchor = "let obj = JSON.parse(rsp_body);"
+    if source.count(parse_anchor) != 1:
+        raise ValueError("Xiaohongshu response parse anchor drift")
+    source = source.replace(
+        parse_anchor,
+        parse_anchor + "\n" + VIDEO_FEED_LAZY_SERIALIZATION_MARKER
+        + "\nlet shouldSerializeResponse = true;",
+        1,
+    )
+    left = source.index(start)
+    right = source.index(end, left + len(start))
+    block = source[left:right]
+    block = block.replace(start, start + "\n  let videoFeedResponseModified = false;", 1)
+
+    replacements = (
+        (
+            "          mediaSaveConfig.disable_save = false;",
+            "          if (mediaSaveConfig.disable_save !== false) {\n"
+            "            mediaSaveConfig.disable_save = false;\n"
+            "            videoFeedResponseModified = true;\n"
+            "          }",
+        ),
+        (
+            "          mediaSaveConfig.disable_watermark = true;",
+            "          if (mediaSaveConfig.disable_watermark !== true) {\n"
+            "            mediaSaveConfig.disable_watermark = true;\n"
+            "            videoFeedResponseModified = true;\n"
+            "          }",
+        ),
+        (
+            "          mediaSaveConfig.disable_weibo_cover = true;",
+            "          if (mediaSaveConfig.disable_weibo_cover !== true) {\n"
+            "            mediaSaveConfig.disable_weibo_cover = true;\n"
+            "            videoFeedResponseModified = true;\n"
+            "          }",
+        ),
+        (
+            "            functionEntries.unshift(additem);",
+            "            functionEntries.unshift(additem);\n"
+            "            videoFeedResponseModified = true;",
+        ),
+        (
+            '              functionEntries.push({type: "video_download"});',
+            '              functionEntries.push({type: "video_download"});\n'
+            "              videoFeedResponseModified = true;",
+        ),
+    )
+    for old, new in replacements:
+        if block.count(old) != 1:
+            raise ValueError("Xiaohongshu video-feed lazy-serialization mutation anchor drift: " + old[:70])
+        block = block.replace(old, new, 1)
+
+    route_close = "  }\n// 视频保存请求\n"
+    if block.count(route_close) != 1:
+        raise ValueError("Xiaohongshu video-feed lazy-serialization route close drift")
+    block = block.replace(
+        route_close,
+        "  }\n  shouldSerializeResponse = videoFeedResponseModified;\n// 视频保存请求\n",
+        1,
+    )
+    source = source[:left] + block + source[right:]
+
+    done_anchor = "$done({body: JSON.stringify(obj)});"
+    if source.count(done_anchor) != 1:
+        raise ValueError("Xiaohongshu response completion anchor drift")
+    source = source.replace(
+        done_anchor,
+        "$done(shouldSerializeResponse ? {body: JSON.stringify(obj)} : {});",
+        1,
+    )
+    left = source.index(start)
+    right = source.index(end, left + len(start))
+    block = source[left:right]
+    if (any(token not in source for token in required)
+            or block.count("videoFeedResponseModified = true;") < 2):
+        raise ValueError("Xiaohongshu video-feed lazy-serialization postcondition failed")
+    return source
+
+
 VIDEO_FEED_HOTPATH_MARKER = "// loon-change: Xiaohongshu V3/V4 video-feed hot-path reference cache v1"
 
 def optimize_videofeed_hotpath_references(source):
@@ -1280,6 +1390,7 @@ def optimize_source(source, commit="unknown"):
         source = optimize_video_save_lazy_cache_load(source)
         source = optimize_v4_function_entry_scan(source)
         source = optimize_videofeed_hotpath_references(source)
+        source = optimize_videofeed_lazy_serialization(source)
         required = ("function imageEnhance(images, livePhotoCache)", "appendUniqueLivePhotos",
                     "const byFileId = new Map()", "function cleanCommentsAndCollectLivePhotos(data)",
                     "const videoInfoCache = new Map()", "let commentPictures = null;", "commentPictures = current.pictures;", COMMENT_ARRAY_LENGTH_MARKER, "const commentPictureCount = commentPictures?.length || 0;", "if (isCommentFrame && key === \"pictures\") continue;", "const currentLength = current.length;", "const commentCount = child.length;", "const subCommentCount = child.length")
@@ -1324,6 +1435,7 @@ def optimize_source(source, commit="unknown"):
     source = optimize_video_save_lazy_cache_load(source)
     source = optimize_v4_function_entry_scan(source)
     source = optimize_videofeed_hotpath_references(source)
+        source = optimize_videofeed_lazy_serialization(source)
 
     image_block = '''      const images_list = obj.data[0].note_list[0].images_list;
       // 画质增强
