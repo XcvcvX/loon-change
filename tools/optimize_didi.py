@@ -387,9 +387,9 @@ def optimize_wallet_nested_property_cache(source):
     helper_indent = len(helper_line) - len(helper_line.lstrip(" "))
     if helper_indent:
         def shift_block(block):
-            return "\\n".join(
+            return "\n".join(
                 (" " * helper_indent + line) if line else ""
-                for line in block.split("\\n")
+                for line in block.split("\n")
             )
         old = shift_block(old)
         legacy = shift_block(legacy)
