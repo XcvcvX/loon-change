@@ -465,6 +465,53 @@ class BaiduMapAdsPreflightTests(unittest.TestCase):
         self.assertLess(root, self.source.index("const repHeadData ="))
         self.assertIn("$done({});", self.source[preflight:root])
 
+    @unittest.skipUnless(NODE, "Node.js is required for BaiduMap early dependency gate tests")
+    def test_non_target_responses_exit_before_embedded_dependencies_initialize(self):
+        runner = r"""
+const fs = require("fs");
+const vm = require("vm");
+const source = fs.readFileSync(process.argv[1], "utf8");
+const dependency = "let protobuf;!function";
+if (!source.includes(dependency)) throw new Error("embedded dependency anchor missing");
+const poisoned = source.replace(
+  dependency,
+  "throw new Error('embedded dependency initialized');let protobuf;!function"
+);
+function run(body, shouldEnterDependency) {
+  let doneResult;
+  const context = {
+    $response: { body },
+    $done(value) { doneResult = value; }
+  };
+  let thrown = null;
+  try {
+    vm.runInNewContext(poisoned, context, { timeout: 5000 });
+  } catch (error) {
+    thrown = error.message;
+  }
+  if (shouldEnterDependency) {
+    if (thrown !== "embedded dependency initialized") {
+      throw new Error("target signature did not enter dependency path: " + thrown);
+    }
+  } else {
+    if (thrown !== null) throw new Error("non-target response initialized dependency: " + thrown);
+    if (!doneResult || Object.keys(doneResult).length !== 0) {
+      throw new Error("non-target response did not complete with an empty result");
+    }
+  }
+}
+run("", false);
+run(new Uint8Array(Buffer.from("ordinary_response_without_ad_marker")), false);
+run(new Uint8Array(Buffer.from("_banner")), true);
+process.stdout.write("ok");
+"""
+        completed = subprocess.run(
+            [NODE, "-e", runner, str(ROOT / "scripts/baidumap/baidu-map-protobuf.js")],
+            capture_output=True, text=True, check=False, timeout=10,
+        )
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        self.assertEqual(completed.stdout, "ok")
+
     def test_ads_preflight_runs_before_payload_view_and_protobuf_decode(self):
         self.assertIn("// loon-change: Baidu protobuf raw-signature Ads preflight v2", self.source)
         start = self.source.index("}else if(name === 'Ads'){")
