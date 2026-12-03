@@ -821,10 +821,9 @@ def optimize_route_scoped_compaction_helper(source):
     parse_at = source.find(parse_line)
     if parse_at < 0 or source.find(parse_line, parse_at + 1) >= 0:
         raise ValueError("Didi supported-route JSON parse anchor changed")
-    indented_block = route_marker + "\n" + "\n".join(
+    indented_block = "  " + route_marker + "\n" + "\n".join(
         "  " + line if line else "" for line in helper_block.splitlines()
     )
-    indented_block = "\n".join("  " + line if line else "" for line in indented_block.splitlines())
     source = source[:parse_at] + indented_block + "\n" + source[parse_at:]
 
     empty_at = source.find(empty_guard)
