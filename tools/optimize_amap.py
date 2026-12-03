@@ -787,12 +787,16 @@ def optimize_af_nearby(source):
     if source.count(AF_NEARBY_MARKER) > 1:
         raise ValueError("Amap af-nearby marker is duplicated")
     if AF_NEARBY_MARKER in source:
-        required = (
-            'url.includes("/c3frontend/af-nearby/nearby")',
+        required = ('url.includes("/c3frontend/af-nearby/nearby")',)
+        empty_object_calls = (
             'setIfDifferent(obj.data.modules, "banner", {})',
+            'setIfDifferent(obj.data.modules, "banner", {}, true)',
             'setIfDifferent(obj.data.modules, "contentPoster", {})',
+            'setIfDifferent(obj.data.modules, "contentPoster", {}, true)',
         )
-        if any(token not in source for token in required):
+        if (any(token not in source for token in required) or
+                sum(source.count(token) for token in empty_object_calls[:2]) != 1 or
+                sum(source.count(token) for token in empty_object_calls[2:]) != 1):
             raise ValueError("Amap af-nearby cleanup drift")
         return source
     anchor = '} else if (url.includes("/faas/amap-navigation/card-service-plan-home")) {'
