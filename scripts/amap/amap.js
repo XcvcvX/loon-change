@@ -12,6 +12,72 @@ https://raw.githubusercontent.com/zirawell/R-Store/main/Rule/Surge/Adblock/App/G
 ********************************/
 
 const url = $request.url;
+if (!$response.body) {
+  $done({});
+} else {
+// loon-change: Amap cached route dispatch v1
+const isAmapRoute01 = url.includes("/aos/perception/publicTravel/beforeNavi");
+const isAmapRoute02 = url.includes("/bus/plan/integrate");
+const isAmapRoute03 = url.includes("/c3frontend/af-hotel/page/main");
+const isAmapRoute04 = url.includes("/c3frontend/af-launch/page/main");
+const isAmapRoute05 = url.includes("/c3frontend/af-nearby/nearby");
+const isAmapRoute06 = url.includes("/perception/drive/routeInfo");
+const isAmapRoute07 = url.includes("/perception/drive/routePlan");
+const isAmapRoute08 = url.includes("/shield/search/common/coupon/info");
+const isAmapRoute09 = url.includes("/shield/search/poi/detail");
+const isAmapRoute10 = url.includes("/shield/search_business/process/marketingOperationStructured");
+const isAmapRoute11 = url.includes("/shield/search_poi/homepage");
+const isAmapRoute12 = url.includes("/shield/search_poi/search/sp");
+const isAmapRoute13 = url.includes("/shield/search_poi/mps");
+const isAmapRoute14 = url.includes("/shield/search_poi/sug");
+const isAmapRoute15 = url.includes("/shield/search_poi/tips_operation_location");
+const isAmapRoute16 = url.includes("/faas/amap-navigation/card-service-plan-home");
+const isAmapRoute17 = url.includes("/faas/amap-navigation/main-page");
+const isAmapRoute18 = url.includes("/shield/frogserver/aocs/updatable/1");
+const isAmapRoute19 = url.includes("/shield/dsp/profile/index/nodefaasv");
+const isAmapRoute20 = url.includes("/shield/search/nearbyrec_smart");
+const isAmapRoute21 = url.includes("/boss/car/order/content_info");
+const isAmapRoute22 = url.includes("/boss/order_web/friendly_information");
+const isAmapRoute23 = url.includes("/promotion-web/resource");
+const isAmapRoute24 = url.includes("/sharedtrip/taxi/order_detail_car_tips");
+const isAmapRoute25 = url.includes("/shield/search_bff/hotword");
+const isAmapRoute26 = url.includes("/valueadded/alimama/splash_screen");
+const isAmapRoute27 = url.includes("/shield/dsp/profile/index/nodefaasv3");
+const isAmapRoute28 = url.includes("/shield/frogserver/aocs/updatable/");
+// loon-change: Amap R-Store supported-route guard v1
+const shouldProcess =
+  isAmapRoute01 ||
+  isAmapRoute02 ||
+  isAmapRoute03 ||
+  isAmapRoute04 ||
+  isAmapRoute05 ||
+  isAmapRoute06 ||
+  isAmapRoute07 ||
+  isAmapRoute08 ||
+  isAmapRoute09 ||
+  isAmapRoute10 ||
+  isAmapRoute11 ||
+  isAmapRoute12 ||
+  isAmapRoute13 ||
+  isAmapRoute14 ||
+  isAmapRoute15 ||
+  isAmapRoute16 ||
+  isAmapRoute17 ||
+  isAmapRoute18 ||
+  isAmapRoute19 ||
+  isAmapRoute20 ||
+  isAmapRoute21 ||
+  isAmapRoute22 ||
+  isAmapRoute23 ||
+  isAmapRoute24 ||
+  isAmapRoute25 ||
+  isAmapRoute26 ||
+  isAmapRoute27 ||
+  isAmapRoute28;
+if (!shouldProcess) {
+  $done({});
+} else {
+// loon-change: Amap deferred supported-route helpers v1
 // loon-change: Amap mutation-aware lazy serialization v1
 let modified = false;
 // loon-change: Amap empty-object first-key comparison fast path v1
@@ -207,72 +273,6 @@ function compactInPlace(items, mode) {
   }
   return false;
 }
-
-if (!$response.body) {
-  $done({});
-} else {
-// loon-change: Amap cached route dispatch v1
-const isAmapRoute01 = url.includes("/aos/perception/publicTravel/beforeNavi");
-const isAmapRoute02 = url.includes("/bus/plan/integrate");
-const isAmapRoute03 = url.includes("/c3frontend/af-hotel/page/main");
-const isAmapRoute04 = url.includes("/c3frontend/af-launch/page/main");
-const isAmapRoute05 = url.includes("/c3frontend/af-nearby/nearby");
-const isAmapRoute06 = url.includes("/perception/drive/routeInfo");
-const isAmapRoute07 = url.includes("/perception/drive/routePlan");
-const isAmapRoute08 = url.includes("/shield/search/common/coupon/info");
-const isAmapRoute09 = url.includes("/shield/search/poi/detail");
-const isAmapRoute10 = url.includes("/shield/search_business/process/marketingOperationStructured");
-const isAmapRoute11 = url.includes("/shield/search_poi/homepage");
-const isAmapRoute12 = url.includes("/shield/search_poi/search/sp");
-const isAmapRoute13 = url.includes("/shield/search_poi/mps");
-const isAmapRoute14 = url.includes("/shield/search_poi/sug");
-const isAmapRoute15 = url.includes("/shield/search_poi/tips_operation_location");
-const isAmapRoute16 = url.includes("/faas/amap-navigation/card-service-plan-home");
-const isAmapRoute17 = url.includes("/faas/amap-navigation/main-page");
-const isAmapRoute18 = url.includes("/shield/frogserver/aocs/updatable/1");
-const isAmapRoute19 = url.includes("/shield/dsp/profile/index/nodefaasv");
-const isAmapRoute20 = url.includes("/shield/search/nearbyrec_smart");
-const isAmapRoute21 = url.includes("/boss/car/order/content_info");
-const isAmapRoute22 = url.includes("/boss/order_web/friendly_information");
-const isAmapRoute23 = url.includes("/promotion-web/resource");
-const isAmapRoute24 = url.includes("/sharedtrip/taxi/order_detail_car_tips");
-const isAmapRoute25 = url.includes("/shield/search_bff/hotword");
-const isAmapRoute26 = url.includes("/valueadded/alimama/splash_screen");
-const isAmapRoute27 = url.includes("/shield/dsp/profile/index/nodefaasv3");
-const isAmapRoute28 = url.includes("/shield/frogserver/aocs/updatable/");
-// loon-change: Amap R-Store supported-route guard v1
-const shouldProcess =
-  isAmapRoute01 ||
-  isAmapRoute02 ||
-  isAmapRoute03 ||
-  isAmapRoute04 ||
-  isAmapRoute05 ||
-  isAmapRoute06 ||
-  isAmapRoute07 ||
-  isAmapRoute08 ||
-  isAmapRoute09 ||
-  isAmapRoute10 ||
-  isAmapRoute11 ||
-  isAmapRoute12 ||
-  isAmapRoute13 ||
-  isAmapRoute14 ||
-  isAmapRoute15 ||
-  isAmapRoute16 ||
-  isAmapRoute17 ||
-  isAmapRoute18 ||
-  isAmapRoute19 ||
-  isAmapRoute20 ||
-  isAmapRoute21 ||
-  isAmapRoute22 ||
-  isAmapRoute23 ||
-  isAmapRoute24 ||
-  isAmapRoute25 ||
-  isAmapRoute26 ||
-  isAmapRoute27 ||
-  isAmapRoute28;
-if (!shouldProcess) {
-  $done({});
-} else {
 let obj = JSON.parse($response.body);
 
 if (isAmapRoute01) {
