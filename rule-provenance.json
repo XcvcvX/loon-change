@@ -36708,130 +36708,15 @@
       "trace_status": "mapped"
     },
     {
-      "canonical_key": "('guarded', '^https://api\\\\.pinduoduo\\\\.com/search_hotquery', ('REJECT', 'reject_dict', 'reject_dict(200)'))",
-      "output_entry_index": 2123,
-      "output_line": "request if ${url} ~= /^https:\\/\\/api\\.pinduoduo\\.com\\/search_hotquery/i then reject_dict(200)",
-      "section": "Rewrite",
+      "output_line": "request if ${url} ~= /^https:\\/\\/api\\.pinduoduo\\.com(?:\\/search_hotquery|\\/api\\/zaire_biz\\/chat\\/resource\\/get_list_data|\\/api\\/caterham\\/v3\\/query\\/new_chat_group|\\/api\\/alexa\\/goods\\/back_up|\\/api\\/caterham\\/v3\\/query\\/personal|\\/api\\/caterham\\/v3\\/query\\/my_order_group|\\/api\\/caterham\\/v3\\/query\\/likes)/i then reject_dict(200)",
+      "provenance_kind": "post_merge_transform",
       "sources": [
         {
-          "disposition": "selected",
-          "input_line": "request if ${url} ~= /^https:\\/\\/api\\.pinduoduo\\.com\\/search_hotquery/i then reject_dict(200)",
-          "input_section": "Rewrite",
-          "priority": 2,
-          "source": "aoomee",
-          "source_entry_index": 262,
-          "source_file": "plugins/pdd-rewrite.lpx",
-          "source_line_number": 12,
-          "source_original_section": "Rewrite",
-          "source_raw_line": "request if ${url} ~= /^https:\\/\\/api\\.pinduoduo\\.com\\/search_hotquery/i then reject_dict(200)"
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
         }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https://api\\\\.pinduoduo\\\\.com/api/alexa/goods/back_up', ('REJECT', 'reject_dict', 'reject_dict(200)'))",
-      "output_entry_index": 2124,
-      "output_line": "request if ${url} ~= /^https:\\/\\/api\\.pinduoduo\\.com\\/api\\/alexa\\/goods\\/back_up/i then reject_dict(200)",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "request if ${url} ~= /^https:\\/\\/api\\.pinduoduo\\.com\\/api\\/alexa\\/goods\\/back_up/i then reject_dict(200)",
-          "input_section": "Rewrite",
-          "priority": 2,
-          "source": "aoomee",
-          "source_entry_index": 263,
-          "source_file": "plugins/pdd-rewrite.lpx",
-          "source_line_number": 13,
-          "source_original_section": "Rewrite",
-          "source_raw_line": "request if ${url} ~= /^https:\\/\\/api\\.pinduoduo\\.com\\/api\\/alexa\\/goods\\/back_up/i then reject_dict(200)"
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https://api\\\\.pinduoduo\\\\.com/api/caterham/v3/query/new_chat_group', ('REJECT', 'reject_dict', 'reject_dict(200)'))",
-      "output_entry_index": 2125,
-      "output_line": "request if ${url} ~= /^https:\\/\\/api\\.pinduoduo\\.com\\/api\\/caterham\\/v3\\/query\\/new_chat_group/i then reject_dict(200)",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "request if ${url} ~= /^https:\\/\\/api\\.pinduoduo\\.com\\/api\\/caterham\\/v3\\/query\\/new_chat_group/i then reject_dict(200)",
-          "input_section": "Rewrite",
-          "priority": 2,
-          "source": "aoomee",
-          "source_entry_index": 264,
-          "source_file": "plugins/pdd-rewrite.lpx",
-          "source_line_number": 14,
-          "source_original_section": "Rewrite",
-          "source_raw_line": "request if ${url} ~= /^https:\\/\\/api\\.pinduoduo\\.com\\/api\\/caterham\\/v3\\/query\\/new_chat_group/i then reject_dict(200)"
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https://api\\\\.pinduoduo\\\\.com/api/caterham/v3/query/personal', ('REJECT', 'reject_dict', 'reject_dict(200)'))",
-      "output_entry_index": 2126,
-      "output_line": "request if ${url} ~= /^https:\\/\\/api\\.pinduoduo\\.com\\/api\\/caterham\\/v3\\/query\\/personal/i then reject_dict(200)",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "request if ${url} ~= /^https:\\/\\/api\\.pinduoduo\\.com\\/api\\/caterham\\/v3\\/query\\/personal/i then reject_dict(200)",
-          "input_section": "Rewrite",
-          "priority": 2,
-          "source": "aoomee",
-          "source_entry_index": 265,
-          "source_file": "plugins/pdd-rewrite.lpx",
-          "source_line_number": 15,
-          "source_original_section": "Rewrite",
-          "source_raw_line": "request if ${url} ~= /^https:\\/\\/api\\.pinduoduo\\.com\\/api\\/caterham\\/v3\\/query\\/personal/i then reject_dict(200)"
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https://api\\\\.pinduoduo\\\\.com/api/caterham/v3/query/my_order_group', ('REJECT', 'reject_dict', 'reject_dict(200)'))",
-      "output_entry_index": 2127,
-      "output_line": "request if ${url} ~= /^https:\\/\\/api\\.pinduoduo\\.com\\/api\\/caterham\\/v3\\/query\\/my_order_group/i then reject_dict(200)",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "request if ${url} ~= /^https:\\/\\/api\\.pinduoduo\\.com\\/api\\/caterham\\/v3\\/query\\/my_order_group/i then reject_dict(200)",
-          "input_section": "Rewrite",
-          "priority": 2,
-          "source": "aoomee",
-          "source_entry_index": 266,
-          "source_file": "plugins/pdd-rewrite.lpx",
-          "source_line_number": 16,
-          "source_original_section": "Rewrite",
-          "source_raw_line": "request if ${url} ~= /^https:\\/\\/api\\.pinduoduo\\.com\\/api\\/caterham\\/v3\\/query\\/my_order_group/i then reject_dict(200)"
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https://api\\\\.pinduoduo\\\\.com/api/caterham/v3/query/likes', ('REJECT', 'reject_dict', 'reject_dict(200)'))",
-      "output_entry_index": 2128,
-      "output_line": "request if ${url} ~= /^https:\\/\\/api\\.pinduoduo\\.com\\/api\\/caterham\\/v3\\/query\\/likes/i then reject_dict(200)",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "request if ${url} ~= /^https:\\/\\/api\\.pinduoduo\\.com\\/api\\/caterham\\/v3\\/query\\/likes/i then reject_dict(200)",
-          "input_section": "Rewrite",
-          "priority": 2,
-          "source": "aoomee",
-          "source_entry_index": 267,
-          "source_file": "plugins/pdd-rewrite.lpx",
-          "source_line_number": 17,
-          "source_original_section": "Rewrite",
-          "source_raw_line": "request if ${url} ~= /^https:\\/\\/api\\.pinduoduo\\.com\\/api\\/caterham\\/v3\\/query\\/likes/i then reject_dict(200)"
-        }
-      ],
-      "trace_status": "mapped"
+      ]
     },
     {
       "canonical_key": "('guarded', '^https://api\\\\.pinduoduo\\\\.com/api/social/mall/follow/hot/recommend', ('REJECT', 'reject_dict', 'reject_dict(200)'))",
@@ -36904,27 +36789,6 @@
           "source_line_number": 35,
           "source_original_section": "Rewrite",
           "source_raw_line": "request if ${url} ~= /^https:\\/\\/api\\.pinduoduo\\.com\\/api\\/aquarius\\/hungary\\/global\\/homepage\\?/i then reject_dict(200)"
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https://api\\\\.pinduoduo\\\\.com/api/zaire_biz/chat/resource/get_list_data', ('REJECT', 'reject_dict', 'reject_dict(200)'))",
-      "output_entry_index": 2132,
-      "output_line": "request if ${url} ~= /^https:\\/\\/api\\.pinduoduo\\.com\\/api\\/zaire_biz\\/chat\\/resource\\/get_list_data/i then reject_dict(200)",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "request if ${url} ~= /^https:\\/\\/api\\.pinduoduo\\.com\\/api\\/zaire_biz\\/chat\\/resource\\/get_list_data/i then reject_dict(200)",
-          "input_section": "Rewrite",
-          "priority": 2,
-          "source": "aoomee",
-          "source_entry_index": 271,
-          "source_file": "plugins/pdd-rewrite.lpx",
-          "source_line_number": 21,
-          "source_original_section": "Rewrite",
-          "source_raw_line": "request if ${url} ~= /^https:\\/\\/api\\.pinduoduo\\.com\\/api\\/zaire_biz\\/chat\\/resource\\/get_list_data/i then reject_dict(200)"
         }
       ],
       "trace_status": "mapped"
@@ -53402,7 +53266,7 @@
       "included": 0
     },
     "post_transform_reconciled": true,
-    "rewrite_output_entries": 2305,
+    "rewrite_output_entries": 2299,
     "rule_covered_or_duplicate_events": 121,
     "rule_included_events": 723,
     "rule_output_entries": 719,

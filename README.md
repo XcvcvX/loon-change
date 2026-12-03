@@ -59,7 +59,7 @@
 |---|---:|
 | [Argument] | 18 |
 | [Rule] | 719 |
-| [Rewrite] | 2305 |
+| [Rewrite] | 2299 |
 | [Script] | 321 |
 | [MITM] hostname 条目 | 1205 |
 | 唯一远程脚本 URL | 135 |
