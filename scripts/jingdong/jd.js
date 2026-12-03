@@ -49,7 +49,6 @@ https://raw.githubusercontent.com/zirawell/R-Store/main/Rule/Surge/Adblock/App/J
   let modified = false;
 
 
-  // loon-change: Jingdong route-scoped compaction helper v1
   let compactJdInPlace;
   if (
     route === "welcomeHome" ||
@@ -58,6 +57,7 @@ https://raw.githubusercontent.com/zirawell/R-Store/main/Rule/Surge/Adblock/App/J
     route === "orderTrackBusiness" ||
     route === "myOrderInfo"
   ) {
+    // loon-change: Jingdong route-scoped compaction helper v1
     // Dispatch once per array, then walk by index without per-item predicate callbacks.
     compactJdInPlace = function compactJdInPlace(items, mode, welcomeExtraEnabled) {
       if (!Array.isArray(items)) return items;
