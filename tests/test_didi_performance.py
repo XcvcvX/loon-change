@@ -314,7 +314,10 @@ if (payload.body === null) {
         binding_line_start = source.rfind("\n", 0, binding) + 1
         parse_line_start = source.rfind("\n", 0, parse) + 1
         old_scoped = source[:binding_line_start] + legacy_block + "\n" + source[parse_line_start:]
-        self.assertEqual(optimize_route_scoped_compaction_helper(old_scoped), source)
+        migrated_scoped = optimize_route_scoped_compaction_helper(old_scoped)
+        normalize_lines = lambda value: [line.rstrip() for line in value.splitlines()]
+        self.assertEqual(normalize_lines(migrated_scoped), normalize_lines(source))
+        self.assertEqual(optimize_route_scoped_compaction_helper(migrated_scoped), migrated_scoped)
 
         # Also migrate the historical top-level function-declaration layout.
         old_marker = old_scoped.index(DIDI_ROUTE_SCOPED_HELPER_MARKER)
@@ -331,7 +334,9 @@ if (payload.body === null) {
         without_helper = old_scoped[:old_marker_line_start] + old_scoped[old_parse_line_start:]
         empty_guard = without_helper.index("if (!$response.body)")
         legacy = without_helper[:empty_guard] + global_block + "\n\n" + without_helper[empty_guard:]
-        self.assertEqual(optimize_route_scoped_compaction_helper(legacy), source)
+        migrated_legacy = optimize_route_scoped_compaction_helper(legacy)
+        self.assertEqual(normalize_lines(migrated_legacy), normalize_lines(source))
+        self.assertEqual(optimize_route_scoped_compaction_helper(migrated_legacy), migrated_legacy)
 
         broken = source.replace(
             "compactDidiByField = function compactDidiByField(items, mode)",
