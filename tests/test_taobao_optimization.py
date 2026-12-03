@@ -396,6 +396,77 @@ class TaobaoCachedResponseObjectTests(unittest.TestCase):
             optimize_route_object_access(damaged)
 
 
+class TaobaoRouteScopedHelperInitializationTests(unittest.TestCase):
+    def test_helpers_are_initialized_only_in_their_consuming_route_scopes(self):
+        from optimize_taobao import (
+            ROUTE_SCOPED_HELPER_MARKER,
+            optimize_route_scoped_helpers,
+        )
+        source = SCRIPT.read_text(encoding="utf-8")
+        self.assertEqual(optimize_route_scoped_helpers(source), source)
+        self.assertEqual(source.count(ROUTE_SCOPED_HELPER_MARKER), 1)
+        parse_pos = source.index("const obj = JSON.parse($response.body);")
+        clear_pos = source.index("const clearArray = (isCloudVideo || (isPoplayer && !isSplash))")
+        splash_branch_pos = source.index("} else if (isSplash) {")
+        normalize_pos = source.index("const normalizeSplashItem = function normalizeSplashItem(item) {")
+        splash_home_pos = source.index("const splashHome = obj?.data?.containers?.splash_home_base;")
+        self.assertGreater(clear_pos, parse_pos)
+        self.assertLess(clear_pos, source.index("if (isCloudVideo) {", parse_pos))
+        self.assertLess(normalize_pos, splash_home_pos)
+        self.assertGreater(normalize_pos, splash_branch_pos)
+        self.assertIn("(isPoplayer && !isSplash)", source)
+        self.assertNotIn("  function clearArray(target, key) {", source)
+        self.assertNotIn(
+            "  // loon-change: Taobao splash item specialized updates v1\n  function normalizeSplashItem(item) {",
+            source,
+        )
+        self.assertEqual(optimize_route_scoped_helpers(source), source)
+
+    def test_route_scoped_helper_optimizer_fails_closed_on_scope_drift(self):
+        from optimize_taobao import optimize_route_scoped_helpers
+        source = SCRIPT.read_text(encoding="utf-8")
+        damaged = source.replace(
+            "const clearArray = (isCloudVideo || (isPoplayer && !isSplash))",
+            "const clearArray = true",
+            1,
+        )
+        with self.assertRaisesRegex(ValueError, "route-scoped helper marker/structure drift"):
+            optimize_route_scoped_helpers(damaged)
+
+    @unittest.skipUnless(NODE, "Node.js is required for Taobao route-priority tests")
+    def test_overlapping_route_signatures_keep_original_cloudvideo_priority(self):
+        runner = r"""
+const fs = require("fs"), vm = require("vm");
+const source = fs.readFileSync(process.argv[1], "utf8");
+const url = "https://guide-acs.m.taobao.com/gw/mtop.taobao.cloudvideo.video.query/" +
+  "guide-acs.m.taobao.com/gw/mtop.taobao.wireless.home.splash.awesome.get/" +
+  "poplayer.template.alibaba.com/mtop";
+let done;
+const body = {
+  data: {duration:"12",resources:["video-ad"],caches:["video-cache"]},
+  enable:true
+};
+const context = {
+  $request:{url}, $response:{body:JSON.stringify(body)},
+  $done(value){done=value;}
+};
+vm.createContext(context);
+vm.runInContext(source, context, {timeout:5000});
+if (!done || typeof done.body !== "string") throw new Error("CloudVideo priority did not process response");
+const output=JSON.parse(done.body);
+if (output.data.duration !== "0" || output.data.resources.length !== 0 || output.data.caches.length !== 0) {
+  throw new Error("CloudVideo cleanup changed");
+}
+if (output.enable !== true) throw new Error("Lower-priority Poplayer branch unexpectedly ran");
+process.stdout.write("ok");
+"""
+        completed = subprocess.run(
+            [NODE, "-e", runner, str(SCRIPT)],
+            capture_output=True, text=True, check=True, timeout=10,
+        )
+        self.assertEqual(completed.stdout, "ok")
+
+
 class TaobaoSplashHotLoopOptimizationTests(unittest.TestCase):
     def test_specialized_splash_item_optimizer_is_idempotent_and_fails_closed(self):
         from optimize_taobao import SPLASH_ITEM_UPDATE_MARKER, optimize_splash_item_updates
