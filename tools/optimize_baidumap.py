@@ -224,6 +224,7 @@ def optimize_early_binary_gate(source: str) -> str:
 
 def optimize_source(source: str) -> str:
     source = optimize_lazy_schema_preflight(source)
+    source = optimize_early_binary_gate(source)
     if MARKER in source:
         if source.count(MARKER) != 1 or source.count("const targetDataOffset = messageHead.offset;") != 1:
             raise ValueError("BaiduMap target segment offset cache marker/structure drift")
