@@ -309,7 +309,8 @@ if (payload.body === null) {
             self.fail("scoped helper expression closing anchor changed")
         legacy_block = legacy_block[:-4] + "  }"
         binding_line_start = source.rfind("\n", 0, binding) + 1
-        old_scoped = source[:binding_line_start] + legacy_block + "\n" + source[parse:]
+        parse_line_start = source.rfind("\n", 0, parse) + 1
+        old_scoped = source[:binding_line_start] + legacy_block + "\n" + source[parse_line_start:]
         self.assertEqual(optimize_route_scoped_compaction_helper(old_scoped), source)
 
         # Also migrate the historical top-level function-declaration layout.
