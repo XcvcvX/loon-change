@@ -378,7 +378,7 @@ process.stdout.write(native.stringify({reads,done:done||null,output}));
         source = (ROOT / "scripts/jingdong/jd.js").read_text(encoding="utf-8")
         self.assertEqual(source.count(FLOOR_DATA_LAZY_READ_MARKER), 1)
         self.assertEqual(optimize_lazy_floor_data_access(source), source)
-        damaged = source.replace('if (id === "basefloorinfo") {\n    const data = floor.data;', 'if (id === "basefloorinfo") {\n    const data = floor.other;', 1)
+        damaged = source.replace("const data = floor.data;", "const data = floor.other;", 1)
         with self.assertRaisesRegex(ValueError, "marker/structure drift"):
             optimize_lazy_floor_data_access(damaged)
 
