@@ -27,6 +27,7 @@ const shouldProcess = isSceneList || isHomepageCore || isInfoList || isUserCente
 if (!shouldProcess) {
   $done({});
 } else {
+  // loon-change: Didi route-scoped compaction helper v1
   // loon-change: Didi hot-loop specialized property loops v2;
   function compactDidiByField(items, mode) {
     const length = items.length;
