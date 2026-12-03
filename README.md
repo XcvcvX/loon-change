@@ -98,7 +98,7 @@ CI 测试分组统一维护在 `tests/ci_test_suites.json`，可先查看可用�
 
 如需检查 Python 工具语法，可运行：
 
-    python3 -m py_compile tools/*.py
+    python3 -m compileall -q tools
 
 ## 历史优化记录
 

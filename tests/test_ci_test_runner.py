@@ -2,6 +2,7 @@
 # -*- coding: utf-8 -*-
 """Regression tests for the centralized GitHub Actions test-suite manifest."""
 
+import re
 import unittest
 from pathlib import Path
 
@@ -30,6 +31,21 @@ class CiTestSuiteManifestTests(unittest.TestCase):
         # duplicated in the large multi-source sync workflow.
         dedicated = {"tests.test_check_script_v2"}
         self.assertEqual(discovered - dedicated, configured)
+
+    def test_tools_directory_index_covers_every_python_tool(self):
+        tools_root = ROOT / "tools"
+        discovered = {
+            path.name
+            for path in tools_root.glob("*.py")
+            if path.name != "__init__.py"
+        }
+        documented = set(
+            re.findall(
+                r"`([A-Za-z0-9_]+\.py)`",
+                (tools_root / "README.md").read_text(encoding="utf-8"),
+            )
+        )
+        self.assertEqual(discovered, documented)
 
     def test_historical_snapshot_exclusions_are_explicit_and_valid(self):
         manifest = load_manifest()
