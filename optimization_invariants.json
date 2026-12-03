@@ -627,7 +627,16 @@
         "const cityListLength = cityList.length;",
         "for (let cityIndex = 0; cityIndex < cityListLength; cityIndex++)",
         "const cityTips = city?.tip_list;",
-        "compactInPlace(cityTips, \"citySuggestions\");"
+        "compactInPlace(cityTips, \"citySuggestions\");",
+        "// loon-change: Amap route-local static filter arrays v1",
+        "const items = [",
+        "if (isAmapRoute22) {",
+        "if (isAmapRoute03) {",
+        "if (isAmapRoute07) {",
+        "if (isAmapRoute23) {",
+        "if (isAmapRoute28) {",
+        "if (isAmapRoute09) {",
+        "if (isAmapRoute15) {"
       ],
       "forbidden": [
         "AMAP_STATIC_ITEMS_06",
@@ -657,7 +666,9 @@
         "setIfDifferent(item.creative[0], \"end_time\", 3818419199);",
         "compactInPlace(obj.tip_list, \"suggestions\");",
         "compactInPlace(city.tip_list, \"citySuggestions\");",
-        "for (const city of obj.city_list)"
+        "for (const city of obj.city_list)",
+        "// loon-change: Amap hoisted static filter arrays v1",
+        "const AMAP_STATIC_ITEMS_"
       ]
     },
     {
