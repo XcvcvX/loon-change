@@ -1222,7 +1222,7 @@
         "// loon-change: Meituan cached route dispatch v1",
         "const shouldProcess = route !== \"\";",
         "if (route === \"miniProgram\")",
-        "else if (route === \"tabArea\")",
+        "if (route === \"tabArea\")",
         "else if (route === \"hotRecommend\")",
         "// loon-change: Meituan AI-skill single-hit reset v1",
         "const skills = data.skills;",
