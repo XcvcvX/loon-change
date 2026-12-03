@@ -820,8 +820,10 @@ def optimize_route_scoped_compaction_helper(source):
         raise ValueError("Didi route-scoped helper inventory changed")
     if source.count(route_marker) > 1 or source.count(consumer_marker) > 1:
         raise ValueError("Didi route-scoped helper marker is duplicated")
-    if source.count(helper_signature) + source.count(assignment_signature) != 1:
-        raise ValueError("Didi route-scoped helper function inventory changed")
+    declaration_count = len(re.findall(r"(?m)^[ \\t]*function compactDidiByField\\(items, mode\\)", source))
+    assignment_count = source.count(assignment_signature)
+    if declaration_count + assignment_count != 1:
+        raise ValueError("Didi route-scoped helper inventory changed")
 
     empty_at = source.find(empty_guard)
     route_at = source.find(route_guard)
@@ -835,8 +837,8 @@ def optimize_route_scoped_compaction_helper(source):
     if consumer_at >= 0:
         assignment_at = source.find(assignment_signature)
         if (source.count(consumer_marker) != 1 or source.count(expected_condition) != 1 or
-                source.count(binding) != 1 or source.count(assignment_signature) != 1 or
-                source.count(helper_signature) != 0):
+                source.count(binding) != 1 or assignment_count != 1 or
+                declaration_count != 0):
             raise ValueError("Didi consumer-route helper structure is incomplete")
         condition_at = source.index(expected_condition)
         binding_at = source.index(binding)
