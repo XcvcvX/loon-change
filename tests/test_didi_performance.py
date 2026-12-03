@@ -268,24 +268,29 @@ if (payload.body === null) {
         self.assertIn(DIDI_ROUTE_SCOPED_HELPER_MARKER, source)
         empty_guard = source.index("if (!$response.body)")
         route_guard = source.index("if (!shouldProcess)")
+        route_marker = source.index(DIDI_ROUTE_SCOPED_HELPER_MARKER)
         helper = source.index(DIDI_MODE_MARKER)
         parse = source.index("let obj = JSON.parse($response.body);")
         route_else = source.index("} else {", route_guard)
         self.assertLess(empty_guard, route_guard)
         self.assertLess(route_guard, route_else)
-        self.assertLess(route_else, helper)
+        self.assertLess(route_else, route_marker)
+        self.assertLess(route_marker, helper)
         self.assertLess(helper, parse)
         self.assertEqual(optimize_route_scoped_compaction_helper(source), source)
 
         # Recreate the old top-level layout and require an exact idempotent migration.
-        helper_block = source[helper:parse].rstrip()
-        top_level_block = "\\n".join(
+        old_layout = source.replace("  " + DIDI_ROUTE_SCOPED_HELPER_MARKER + "\n", "", 1)
+        helper = old_layout.index(DIDI_MODE_MARKER)
+        parse = old_layout.index("let obj = JSON.parse($response.body);", helper)
+        helper_block = old_layout[helper:parse].rstrip()
+        top_level_block = "\n".join(
             line[2:] if line.startswith("  ") else line
             for line in helper_block.splitlines()
         )
-        without_helper = source[:helper] + source[parse:]
+        without_helper = old_layout[:helper] + old_layout[parse:]
         empty_guard = without_helper.index("if (!$response.body)")
-        legacy = without_helper[:empty_guard] + top_level_block + "\\n\\n" + without_helper[empty_guard:]
+        legacy = without_helper[:empty_guard] + top_level_block + "\n\n" + without_helper[empty_guard:]
         self.assertEqual(optimize_route_scoped_compaction_helper(legacy), source)
 
         broken = source.replace(
