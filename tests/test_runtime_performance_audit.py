@@ -705,10 +705,16 @@ class BaiduMapZeroCopyProtobufRuntimeTests(unittest.TestCase):
         harness = r'''
 const fs = require("fs");
 const vm = require("vm");
+const crypto = require("crypto");
 const source = fs.readFileSync(process.argv[1], "utf8");
-const appStart = source.indexOf("const isQuanX =");
+const dependencyStart = source.indexOf("let protobuf;");
+const dependencyEnd = source.indexOf("\n\n\nfunction assembleBaiduResponse(", dependencyStart);
+if (dependencyStart < 0 || dependencyEnd < 0) throw new Error("Baidu dependency source bounds missing");
 const schemaContext = { console: { log() {} }, Uint8Array, ArrayBuffer, DataView };
-vm.runInNewContext(source.slice(0, appStart) + "\nglobalThis.__testRoot = protobuf.Root.fromJSON(baiduMapJson);", schemaContext);
+vm.runInNewContext(
+  source.slice(dependencyStart, dependencyEnd) + "\nglobalThis.__testRoot = protobuf.Root.fromJSON(baiduMapJson);",
+  schemaContext
+);
 const root = schemaContext.__testRoot;
 const resultType = root.lookupType("Result");
 const adsType = root.lookupType("Ads");
@@ -743,7 +749,12 @@ const context = {
   $response: { body: input },
   $done(value) { doneResult = value; }
 };
-vm.runInNewContext(source + "\nglobalThis.__testRoot = baiduMapRoot; globalThis.__testMd5 = createBaiduMd5();", context);
+const instrumentedSource = source.replace(
+  "baiduMapRoot = protobuf.Root.fromJSON(baiduMapJson);",
+  "baiduMapRoot = protobuf.Root.fromJSON(baiduMapJson); globalThis.__testRoot = baiduMapRoot;"
+);
+if (instrumentedSource === source) throw new Error("BaiduMap root instrumentation anchor missing");
+vm.runInNewContext(instrumentedSource, context);
 if (!doneResult || !(doneResult.body instanceof Uint8Array)) throw new Error("Baidu handler did not return a binary body");
 if (logs.length !== 0) throw new Error("Baidu handler emitted runtime debug logs");
 const output = doneResult.body;
@@ -763,7 +774,8 @@ if (outputAds.content[2].start !== 50 || outputAds.content[2].end !== 60) throw 
 const merged = new Uint8Array(outputResult.length + adsMeta.length);
 merged.set(outputResult, 0);
 merged.set(output.subarray(adsOffset, adsOffset + adsMeta.length), outputResult.length);
-if (header.md5 !== context.__testMd5(merged)) throw new Error("RepHead md5 does not match the rewritten payload");
+const expectedMd5 = crypto.createHash("md5").update(Buffer.from(merged)).digest("hex");
+if (header.md5 !== expectedMd5) throw new Error("RepHead md5 does not match the rewritten payload");
 '''
         result = subprocess.run([node, "-e", harness, str(source_path)], check=False, capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr or result.stdout)
