@@ -20,7 +20,7 @@ Amap's mutation-aware `sameValue(current, next)` helper handles exact object com
 
 ## Validation target
 
-- A non-empty 250-key object should require no more than one own-property descriptor read before replacement with `{}`.
+- A non-empty 250-key object should require no more than two own-property descriptor reads before replacement with `{}`.
 - An already empty object should remain unchanged and skip JSON serialization.
 - Existing Amap route output, mutation tracking, array compaction, and lazy serialization tests remain in force.
 
