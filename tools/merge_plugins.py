@@ -440,27 +440,8 @@ def parse_qx_filter(text):
     return out
 
 
-def build_rule_index(rule_lines):
-    """从 Loon 规则行构建覆盖判定索引。"""
-    idx = {'exact': set(), 'suffix': set(), 'keyword': set(), 'ip': []}
-    for l in rule_lines:
-        parts = [p.strip() for p in l.split(',')]
-        t, v = parts[0], norm_host(parts[1]) if len(parts) > 1 else ''
-        if t == 'DOMAIN':
-            idx['exact'].add(v)
-        elif t == 'DOMAIN-SUFFIX':
-            idx['suffix'].add(v)
-        elif t == 'DOMAIN-KEYWORD':
-            idx['keyword'].add(v)
-        elif t in ('IP-CIDR', 'IP-CIDR6'):
-            try:
-                idx['ip'].append(ipaddress.ip_network(v, strict=False))
-            except Exception:
-                pass
-    return idx
-
-
 def add_to_index(line, idx):
+    """将单条 Loon 域名/IP 规则写入覆盖判定索引。"""
     parts = [p.strip() for p in line.split(',')]
     t, v = parts[0], norm_host(parts[1])
     if t == 'DOMAIN':
@@ -474,6 +455,14 @@ def add_to_index(line, idx):
             idx['ip'].append(ipaddress.ip_network(v, strict=False))
         except Exception:
             pass
+
+
+def build_rule_index(rule_lines):
+    """从 Loon 规则行构建覆盖判定索引；与增量写入共用同一分类逻辑。"""
+    idx = {'exact': set(), 'suffix': set(), 'keyword': set(), 'ip': []}
+    for line in rule_lines:
+        add_to_index(line, idx)
+    return idx
 
 
 def rule_is_covered(line, idx):
