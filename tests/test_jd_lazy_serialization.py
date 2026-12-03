@@ -8,11 +8,61 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 NODE = shutil.which("node")
 
-from optimize_jd import LOCAL, REMOTE, MARKER_PREFIX, optimize_source, rewrite_plugin
+from optimize_jd import LOCAL, REMOTE, MARKER_PREFIX, optimize_source, rewrite_plugin, ORDER_SERVICE_HELPER_MARKER, PERSONINFO_HELPERS_MARKER, optimize_route_scoped_helpers
 
 
 @unittest.skipUnless(NODE, "Node.js is required for Jingdong runtime tests")
 class JingdongLazySerializationTests(unittest.TestCase):
+    def test_route_scoped_helpers_initialize_only_on_their_consuming_routes(self):
+        cases = [
+            ("start", {"images": [], "showTimesDaily": 0}, 0, 0),
+            ("welcomeHome", {"floorList": [], "webViewFloorList": []}, 0, 0),
+            ("readCustomSurfaceList", {"result": {"modeMap": {"dark": {}, "normal": {}}}}, 0, 0),
+            ("deliverLayer", {"floors": []}, 0, 0),
+            ("getTabHomeInfo", {"result": { }}, 0, 0),
+            ("myOrderInfo", {"floors": [{"mId": "virtualServiceCenter", "data": {"virtualServiceCenters": [
+                {"serviceList": [{"serviceTitle": "普通"}, {"serviceTitle": "精选特惠"}]}
+            ]}}]}, 1, 0),
+            ("personinfoBusiness", {"floors": [{"mId": "basefloorinfo", "data": {}}], "others": {"floors": []}}, 0, 1),
+        ]
+        for route, body, expected_order, expected_person in cases:
+            with self.subTest(route=route):
+                result = self.run_script(
+                    "https://api.m.jd.com/client.action?functionId=" + route,
+                    body,
+                )
+                self.assertEqual(result["helperInitializations"], {
+                    "order": expected_order,
+                    "personInfo": expected_person,
+                })
+                self.assertEqual(result["parseCalls"], 1)
+
+    def test_route_scoped_helper_generator_is_idempotent_and_fails_closed(self):
+        source = (ROOT / "scripts" / "jingdong" / "jd.js").read_text(encoding="utf-8")
+        self.assertEqual(source.count(ORDER_SERVICE_HELPER_MARKER), 1)
+        self.assertEqual(source.count(PERSONINFO_HELPERS_MARKER), 1)
+        order_branch = source.index('} else if (mode === "order") {')
+        order_marker = source.index(ORDER_SERVICE_HELPER_MARKER)
+        order_call = source.index("compactJdServiceList(serviceList);", order_marker)
+        person_branch = source.index('} else if (route === "personinfoBusiness") {')
+        person_marker = source.index(PERSONINFO_HELPERS_MARKER)
+        person_use = source.index("const personalFloors = obj?.floors;", person_marker)
+        self.assertLess(order_branch, order_marker)
+        self.assertLess(order_marker, order_call)
+        self.assertLess(person_branch, person_marker)
+        self.assertLess(person_marker, person_use)
+        self.assertNotRegex(source, r"(?m)^  function compactJdServiceList\(items\)")
+        self.assertNotRegex(source, r"(?m)^function (?:cleanFloorData|processFloors)\(")
+        self.assertEqual(optimize_route_scoped_helpers(source), source)
+
+        damaged = source.replace(
+            PERSONINFO_HELPERS_MARKER,
+            "// damaged personinfo helper location",
+            1,
+        )
+        with self.assertRaisesRegex(ValueError, "markers are incomplete"):
+            optimize_route_scoped_helpers(damaged)
+
     def test_aggregate_plugin_uses_local_jd_response_runtime(self):
         plugin = (ROOT / "allAdRewrite.plugin").read_text(encoding="utf-8")
         self.assertEqual(plugin.count("script-path=" + LOCAL), 1)
@@ -23,7 +73,9 @@ class JingdongLazySerializationTests(unittest.TestCase):
 const fs = require("fs");
 const vm = require("vm");
 const payload = JSON.parse(fs.readFileSync(0, "utf8"));
-const source = fs.readFileSync(process.argv[1], "utf8");
+let source = fs.readFileSync(process.argv[1], "utf8");
+source = source.replace("${ORDER_SERVICE_HELPER_MARKER}", "globalThis.__jdOrderHelperInitializations = (globalThis.__jdOrderHelperInitializations || 0) + 1;");
+source = source.replace("${PERSONINFO_HELPERS_MARKER}", "globalThis.__jdPersonInfoHelperInitializations = (globalThis.__jdPersonInfoHelperInitializations || 0) + 1;");
 let doneResult, parseCalls = 0, stringifyCalls = 0, routeIncludes = 0;
 let propertyReads = 0, propertyWrites = 0;
 let trackArrayLengthReads = true;
@@ -62,18 +114,23 @@ const trackedJSON = {
   },
   stringify(value) { trackArrayLengthReads = false; stringifyCalls++; return nativeJSON.stringify(value); }
 };
-vm.runInNewContext(source, {
+const context = {
   JSON: trackedJSON,
   $request: { url: Object.assign(new String(payload.url), { includes(search) { routeIncludes++; return String.prototype.includes.call(this, search); } }) },
   $response: { body: nativeJSON.stringify(payload.body) },
   $argument: payload.argument,
   $done(value) { doneResult = value; }
-}, { timeout: 5000 });
+};
+vm.runInNewContext(source, context, { timeout: 5000 });
 const output = doneResult && typeof doneResult.body === "string"
   ? nativeJSON.parse(doneResult.body) : null;
 process.stdout.write(nativeJSON.stringify({
   done: doneResult || null, body: output, parseCalls, stringifyCalls, routeIncludes,
-  propertyReads, propertyWrites, arrayLengthReads
+  propertyReads, propertyWrites, arrayLengthReads,
+  helperInitializations: {
+    order: context.__jdOrderHelperInitializations || 0,
+    personInfo: context.__jdPersonInfoHelperInitializations || 0
+  }
 }));
 """
         completed = subprocess.run(
