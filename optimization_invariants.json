@@ -927,7 +927,11 @@
         "// loon-change: Baidu protobuf lazy schema preflight v1",
         "if (!hasBaiduTargetAds(binaryBody, 0, binaryBody.byteLength))",
         "let baiduMapRoot;",
-        "baiduMapRoot = protobuf.Root.fromJSON(baiduMapJson);"
+        "baiduMapRoot = protobuf.Root.fromJSON(baiduMapJson);",
+        "// loon-change: Baidu protobuf dependency early binary signature gate v1",
+        "const responseBytes = isQuanX ? $response.bodyBytes : $response.body;",
+        "if (!responseBytes) {",
+        "const binaryBody = responseBytes instanceof Uint8Array"
       ],
       "forbidden": [
         "newResult = binaryBody.subarray(currentOffset, currentOffset + targetDataLength);",

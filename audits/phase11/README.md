@@ -1,6 +1,6 @@
 # 阶段 11 历史审计索引
 
-本目录归档 86 份专项审计记录。历史报告仅供追溯；当前行为以主分支脚本、生成器与自动化测试为准。
+本目录归档 87 份专项审计记录。历史报告仅供追溯；当前行为以主分支脚本、生成器与自动化测试为准。
 
 - [Phase 11 · Batch 1 · xiaohongshu feed nested loop cache](phase11-batch1-xiaohongshu-feed-nested-loop-cache.md)
 - [Phase 11 · Batch 2 · youku profile comment array compaction](phase11-batch2-youku-profile-comment-array-compaction.md)
@@ -89,3 +89,4 @@
 - Batch 84 — Jingdong order comment-remind parent reference cache: reuse `commentRemindInfo` during the existing `orderIdFloor` cleanup.
 - Batch 85 — Spotify Home byte-level section-name classifier: inspect protobuf header suffix bytes directly and decode only confirmed ad section names.
 - [Phase 11 · Batch 86 · Jingdong lazy floor.data access](phase11-batch86-jingdong-lazy-floor-data-access.md): defer payload access until a floor ID matches one of the three cleanup branches.
+- [Phase 11 · Batch 87 · BaiduMap early signature gate before embedded dependencies](phase11-batch87-baidumap-early-signature-gate.md)
