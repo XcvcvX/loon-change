@@ -392,12 +392,13 @@ FLOOR_DATA_LAZY_READ_MARKER = "// loon-change: Jingdong lazy floor.data access v
 
 def optimize_lazy_floor_data_access(source: str) -> str:
     marker = FLOOR_DATA_LAZY_READ_MARKER
+    required_patterns = (
+        r'if \(id === "basefloorinfo"\) \{\n[ \t]+const data = floor\.data;',
+        r'\} else if \(id === "orderIdFloor"\) \{\n[ \t]+const data = floor\.data;',
+        r'\} else if \(id === "userinfo"\) \{\n[ \t]+deleteIfPresent\(floor\.data, "newPlusBlackCard"\);',
+    )
     if marker in source:
-        required_patterns = (
-            r'if \(id === "basefloorinfo"\) \{\n[ \t]+const data = floor\.data;',
-            r'\} else if \(id === "orderIdFloor"\) \{\n[ \t]+const data = floor\.data;',
-            r'\} else if \(id === "userinfo"\) \{\n[ \t]+deleteIfPresent\(floor\.data, "newPlusBlackCard"\);',
-        )
+
         if source.count(marker) != 1 or any(not re.search(pattern, source) for pattern in required_patterns):
             raise ValueError("Jingdong lazy floor.data marker/structure drift")
         if re.search(r'(?m)^[ \t]+const data = floor\.data;\n[ \t]*\n[ \t]*(?:if|else if) \(id ===', source):
@@ -452,7 +453,7 @@ def optimize_lazy_floor_data_access(source: str) -> str:
     if source.count(old) != 1:
         raise ValueError("Jingdong cleanFloorData anchor changed; refusing lazy access optimization")
     source = source.replace(old, new, 1)
-    if source.count(marker) != 1 or any(token not in source for token in required):
+    if source.count(marker) != 1 or any(not re.search(pattern, source) for pattern in required_patterns):
         raise ValueError("Jingdong lazy floor.data postcondition failed")
     return source
 
