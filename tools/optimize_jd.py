@@ -234,7 +234,6 @@ def optimize_array_length_ownership(source: str) -> str:
     required = (
         marker,
         "if (Array.isArray(serviceList)) compactJdServiceList(serviceList);",
-        "const length = floors.length;\n  if (length === 0) return floors;",
         'compactJdInPlace(obj.floorList, "welcome", welcomeExtraEnabled);',
         'compactJdInPlace(darkNavigation, "custom");',
         'compactJdInPlace(normalNavigation, "custom");',
@@ -254,7 +253,9 @@ def optimize_array_length_ownership(source: str) -> str:
         "obj?.others?.floors?.length > 0",
     )
     if marker in source:
-        if any(token not in source for token in required):
+        length_owner = r"const length = floors\.length;\n[ \t]+if \(length === 0\) return floors;"
+        if (any(token not in source for token in required) or
+                len(re.findall(length_owner, source)) != 1):
             raise ValueError("Jingdong array length ownership marker exists but structure is incomplete")
         if any(token in source for token in forbidden):
             raise ValueError("Jingdong duplicate array length guard remains after optimization")
@@ -313,7 +314,8 @@ def optimize_array_length_ownership(source: str) -> str:
         raise ValueError("Jingdong array helper marker anchor changed")
     source = source.replace(marker_anchor, "  " + marker + "\n" + marker_anchor, 1)
 
-    if any(token not in source for token in required):
+    length_owner = r"const length = floors\.length;\n[ \t]+if \(length === 0\) return floors;"
+    if any(token not in source for token in required) or len(re.findall(length_owner, source)) != 1:
         raise ValueError("Jingdong array length ownership postcondition failed")
     if any(token in source for token in forbidden):
         raise ValueError("Jingdong duplicate array length guard remains after optimization")
@@ -390,16 +392,16 @@ FLOOR_DATA_LAZY_READ_MARKER = "// loon-change: Jingdong lazy floor.data access v
 
 def optimize_lazy_floor_data_access(source: str) -> str:
     marker = FLOOR_DATA_LAZY_READ_MARKER
-    required = (
-        marker,
-        'if (id === "basefloorinfo") {\n    const data = floor.data;',
-        '} else if (id === "orderIdFloor") {\n    const data = floor.data;',
-        '} else if (id === "userinfo") {\n    deleteIfPresent(floor.data, "newPlusBlackCard");',
+    required_patterns = (
+        r'if \(id === "basefloorinfo"\) \{\n[ \t]+const data = floor\.data;',
+        r'\} else if \(id === "orderIdFloor"\) \{\n[ \t]+const data = floor\.data;',
+        r'\} else if \(id === "userinfo"\) \{\n[ \t]+deleteIfPresent\(floor\.data, "newPlusBlackCard"\);',
     )
     if marker in source:
-        if source.count(marker) != 1 or any(token not in source for token in required):
+
+        if source.count(marker) != 1 or any(not re.search(pattern, source) for pattern in required_patterns):
             raise ValueError("Jingdong lazy floor.data marker/structure drift")
-        if "  const data = floor.data;\n\n  if (id ===" in source:
+        if re.search(r'(?m)^[ \t]+const data = floor\.data;\n[ \t]*\n[ \t]*(?:if|else if) \(id ===', source):
             raise ValueError("Jingdong eager floor.data read remains")
         return source
     old = '''function cleanFloorData(floor, id) {
@@ -451,8 +453,111 @@ def optimize_lazy_floor_data_access(source: str) -> str:
     if source.count(old) != 1:
         raise ValueError("Jingdong cleanFloorData anchor changed; refusing lazy access optimization")
     source = source.replace(old, new, 1)
-    if source.count(marker) != 1 or any(token not in source for token in required):
+    if source.count(marker) != 1 or any(not re.search(pattern, source) for pattern in required_patterns):
         raise ValueError("Jingdong lazy floor.data postcondition failed")
+    return source
+
+
+
+ORDER_SERVICE_HELPER_MARKER = "// loon-change: Jingdong order-only service-list helper v1"
+PERSONINFO_HELPERS_MARKER = "// loon-change: Jingdong personinfo route-scoped floor helpers v1"
+
+
+def optimize_route_scoped_helpers(source: str) -> str:
+    """Create the order/profile-only helpers only after their consuming route is selected."""
+    if ORDER_SERVICE_HELPER_MARKER in source or PERSONINFO_HELPERS_MARKER in source:
+        if (source.count(ORDER_SERVICE_HELPER_MARKER) != 1 or
+                source.count(PERSONINFO_HELPERS_MARKER) != 1):
+            raise ValueError("Jingdong route-scoped helper markers are incomplete")
+        order_at = source.index(ORDER_SERVICE_HELPER_MARKER)
+        order_branch = source.index('} else if (mode === "order") {')
+        order_length_marker_at = source.index(ARRAY_LENGTH_OWNERSHIP_MARKER)
+        order_call = source.index("compactJdServiceList(serviceList);", order_at)
+        person_at = source.index(PERSONINFO_HELPERS_MARKER)
+        person_branch = source.index('} else if (route === "personinfoBusiness") {')
+        person_use = source.index("const personalFloors = obj?.floors;", person_at)
+        if not (order_branch < order_at < order_length_marker_at < order_call and
+                person_branch < person_at < person_use):
+            raise ValueError("Jingdong route-scoped helper placement drift")
+        if (source.count("const compactJdServiceList = function compactJdServiceList(items)") != 1 or
+                source.count("const cleanFloorData = function cleanFloorData(floor, id)") != 1 or
+                source.count("const processFloors = function processFloors(floors)") != 1):
+            raise ValueError("Jingdong route-scoped helper inventory drift")
+        if (re.search(r"(?m)^  function compactJdServiceList\(items\)", source) or
+                re.search(r"(?m)^function (?:cleanFloorData|processFloors)\(", source)):
+            raise ValueError("Jingdong eager helper declaration remains")
+        return source
+
+    if re.search(r"(?m)^  const compactJdServiceList = function", source):
+        raise ValueError("Jingdong order helper has an unmarked partial migration")
+    service_pattern = re.compile(
+        r"(?m)^  function compactJdServiceList\(items\) \{\n([\s\S]*?)\n  \}\n"
+    )
+    service_matches = list(service_pattern.finditer(source))
+    if len(service_matches) != 1:
+        raise ValueError("Jingdong service-list helper anchor changed")
+    service_body = service_matches[0].group(1)
+    service_nested = (
+        "      " + ORDER_SERVICE_HELPER_MARKER + "\n"
+        "      " + ARRAY_LENGTH_OWNERSHIP_MARKER + "\n"
+        "      const compactJdServiceList = function compactJdServiceList(items) {\n"
+        + "\n".join("    " + line for line in service_body.splitlines())
+        + "\n      };"
+    )
+    source = service_pattern.sub("", source, count=1)
+    length_marker_line = "  " + ARRAY_LENGTH_OWNERSHIP_MARKER + "\n"
+    if source.count(length_marker_line) != 1:
+        raise ValueError("Jingdong array-length ownership marker location drift")
+    source = source.replace(length_marker_line, "", 1)
+    order_anchor = '    } else if (mode === "order") {\n'
+    if source.count(order_anchor) != 1:
+        raise ValueError("Jingdong order-mode helper insertion anchor changed")
+    source = source.replace(order_anchor, order_anchor + service_nested + "\n", 1)
+
+    clean_pattern = re.compile(
+        r"(?m)^function cleanFloorData\(floor, id\) \{\n([\s\S]*?)\n\}\n\n(?=function processFloors)"
+    )
+    clean_matches = list(clean_pattern.finditer(source))
+    if len(clean_matches) != 1:
+        raise ValueError("Jingdong cleanFloorData helper anchor changed")
+    clean_body = clean_matches[0].group(1)
+    source = clean_pattern.sub("", source, count=1)
+
+    process_pattern = re.compile(
+        r"(?m)^function processFloors\(floors\) \{\n([\s\S]*?)\n\}(?=\n\}\)\(\);|$)"
+    )
+    process_matches = list(process_pattern.finditer(source))
+    if len(process_matches) != 1:
+        raise ValueError("Jingdong processFloors helper anchor changed")
+    process_body = process_matches[0].group(1)
+    source = process_pattern.sub("", source, count=1)
+
+    person_nested = (
+        "  " + PERSONINFO_HELPERS_MARKER + "\n"
+        "  const cleanFloorData = function cleanFloorData(floor, id) {\n"
+        + "\n".join("  " + line for line in clean_body.splitlines())
+        + "\n  };\n\n"
+        "  const processFloors = function processFloors(floors) {\n"
+        + "\n".join("  " + line for line in process_body.splitlines())
+        + "\n  };"
+    )
+    person_anchor = '  const personalFloors = obj?.floors;'
+    if source.count(person_anchor) != 1:
+        raise ValueError("Jingdong personinfo helper insertion anchor changed")
+    source = source.replace(person_anchor, person_nested + "\n" + person_anchor, 1)
+
+    required = (
+        ORDER_SERVICE_HELPER_MARKER,
+        PERSONINFO_HELPERS_MARKER,
+        ARRAY_LENGTH_OWNERSHIP_MARKER,
+        "const compactJdServiceList = function compactJdServiceList(items)",
+        "const cleanFloorData = function cleanFloorData(floor, id)",
+        "const processFloors = function processFloors(floors)",
+        "compactJdServiceList(serviceList);",
+        "cleanFloorData(floor, id);",
+    )
+    if any(source.count(token) != 1 for token in required):
+        raise ValueError("Jingdong route-scoped helper postcondition failed")
     return source
 
 
@@ -462,9 +567,12 @@ def optimize_source(source: str, upstream_commit: str = "unknown") -> str:
         source = optimize_start_splash_property_reads(source)
         source = optimize_order_comment_info_reference(source)
         source = optimize_lazy_floor_data_access(source)
+        source = optimize_route_scoped_helpers(source)
         required = (
             "function compactJdInPlace(items, mode, welcomeExtraEnabled)",
-            "function compactJdServiceList(items)",
+            ORDER_SERVICE_HELPER_MARKER,
+            PERSONINFO_HELPERS_MARKER,
+            "const compactJdServiceList = function compactJdServiceList(items)",
             START_SPLASH_PROPERTY_CACHE_MARKER,
             "const splashImages = obj?.images;",
             "const showTimesDaily = obj?.showTimesDaily;",
@@ -472,8 +580,8 @@ def optimize_source(source: str, upstream_commit: str = "unknown") -> str:
             "const commentRemindInfo = data && data.commentRemindInfo;",
             "const infos = commentRemindInfo && commentRemindInfo.infos;",
             "commentRemindInfo.infos = [];",
-            "function processFloors(floors)",
-            "function cleanFloorData(floor, id)",
+            "const processFloors = function processFloors(floors)",
+            "const cleanFloorData = function cleanFloorData(floor, id)",
             "cleanFloorData(floor, id);",
             "// loon-change: Jingdong clear-array property single-read cache v1",
             "const current = target[key];",
@@ -676,6 +784,7 @@ def optimize_source(source: str, upstream_commit: str = "unknown") -> str:
     source = optimize_start_splash_property_reads(source)
     source = optimize_order_comment_info_reference(source)
     source = optimize_lazy_floor_data_access(source)
+    source = optimize_route_scoped_helpers(source)
     source = source.rstrip() + "\n})();\n"
     required = (
         MARKER_PREFIX + upstream_commit,

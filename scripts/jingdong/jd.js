@@ -48,22 +48,6 @@ https://raw.githubusercontent.com/zirawell/R-Store/main/Rule/Surge/Adblock/App/J
 
   let modified = false;
 
-  // loon-change: Jingdong array helper owns length checks v1
-  function compactJdServiceList(items) {
-    const length = items.length;
-    let write = 0;
-    for (let read = 0; read < length; read++) {
-      const card = items[read];
-      if (!(card && card.serviceTitle === "精选特惠")) {
-        if (write !== read) items[write] = card;
-        write++;
-      }
-    }
-    if (write !== length) {
-      items.length = write;
-      modified = true;
-    }
-  }
 
   // Dispatch once per array, then walk by index without per-item predicate callbacks.
   function compactJdInPlace(items, mode, welcomeExtraEnabled) {
@@ -102,6 +86,23 @@ https://raw.githubusercontent.com/zirawell/R-Store/main/Rule/Surge/Adblock/App/J
         }
       }
     } else if (mode === "order") {
+      // loon-change: Jingdong order-only service-list helper v1
+      // loon-change: Jingdong array helper owns length checks v1
+      const compactJdServiceList = function compactJdServiceList(items) {
+        const length = items.length;
+        let write = 0;
+        for (let read = 0; read < length; read++) {
+          const card = items[read];
+          if (!(card && card.serviceTitle === "精选特惠")) {
+            if (write !== read) items[write] = card;
+            write++;
+          }
+        }
+        if (write !== length) {
+          items.length = write;
+          modified = true;
+        }
+      };
       for (let read = 0; read < length; read++) {
         const floor = items[read];
         const id = floor && floor.mId;
@@ -214,6 +215,55 @@ if (route === "start") {
 } else if (route === "myOrderInfo") {
   compactJdInPlace(obj.floors, "order");
 } else if (route === "personinfoBusiness") {
+  // loon-change: Jingdong personinfo route-scoped floor helpers v1
+  const cleanFloorData = function cleanFloorData(floor, id) {
+    if (!floor || !id) return;
+
+    // loon-change: Jingdong lazy floor.data access v1
+    if (id === "basefloorinfo") {
+      const data = floor.data;
+      deleteIfPresent(data, "commonPopup");
+      deleteIfPresent(data, "commonPopup_dynamic");
+      clearArrayIfNeeded(data, "commonTips");
+      clearArrayIfNeeded(data, "commonWindows");
+      deleteIfPresent(data, "floatLayer");
+    } else if (id === "orderIdFloor") {
+      const data = floor.data;
+      // loon-change: Jingdong order comment-remind reference cache v1
+      const commentRemindInfo = data && data.commentRemindInfo;
+      const infos = commentRemindInfo && commentRemindInfo.infos;
+      if (Array.isArray(infos) && infos.length > 0) {
+        commentRemindInfo.infos = [];
+        modified = true;
+      }
+    } else if (id === "userinfo") {
+      deleteIfPresent(floor.data, "newPlusBlackCard");
+    }
+  };
+
+  const processFloors = function processFloors(floors) {
+    if (!Array.isArray(floors)) return floors;
+    const length = floors.length;
+    if (length === 0) return floors;
+    let write = 0;
+    for (let read = 0; read < length; read++) {
+      const floor = floors[read];
+      const id = floor && floor.mId;
+      if (
+        id === "bigSaleFloor" || id === "buyOften" || id === "newAttentionCard" ||
+        id === "newBigSaleFloor" || id === "newStyleAttentionCard" ||
+        id === "newsFloor" || id === "noticeFloor" || id === "recommendfloor"
+      ) continue;
+      cleanFloorData(floor, id);
+      if (write !== read) floors[write] = floor;
+      write++;
+    }
+    if (write !== length) {
+      floors.length = write;
+      modified = true;
+    }
+    return floors;
+  };
   const personalFloors = obj?.floors;
   if (Array.isArray(personalFloors)) {
     obj.floors = processFloors(personalFloors);
@@ -230,52 +280,4 @@ $done(modified ? { body: JSON.stringify(obj) } : {});
 
 
 
-function cleanFloorData(floor, id) {
-  if (!floor || !id) return;
-
-  // loon-change: Jingdong lazy floor.data access v1
-  if (id === "basefloorinfo") {
-    const data = floor.data;
-    deleteIfPresent(data, "commonPopup");
-    deleteIfPresent(data, "commonPopup_dynamic");
-    clearArrayIfNeeded(data, "commonTips");
-    clearArrayIfNeeded(data, "commonWindows");
-    deleteIfPresent(data, "floatLayer");
-  } else if (id === "orderIdFloor") {
-    const data = floor.data;
-    // loon-change: Jingdong order comment-remind reference cache v1
-    const commentRemindInfo = data && data.commentRemindInfo;
-    const infos = commentRemindInfo && commentRemindInfo.infos;
-    if (Array.isArray(infos) && infos.length > 0) {
-      commentRemindInfo.infos = [];
-      modified = true;
-    }
-  } else if (id === "userinfo") {
-    deleteIfPresent(floor.data, "newPlusBlackCard");
-  }
-}
-
-function processFloors(floors) {
-  if (!Array.isArray(floors)) return floors;
-  const length = floors.length;
-  if (length === 0) return floors;
-  let write = 0;
-  for (let read = 0; read < length; read++) {
-    const floor = floors[read];
-    const id = floor && floor.mId;
-    if (
-      id === "bigSaleFloor" || id === "buyOften" || id === "newAttentionCard" ||
-      id === "newBigSaleFloor" || id === "newStyleAttentionCard" ||
-      id === "newsFloor" || id === "noticeFloor" || id === "recommendfloor"
-    ) continue;
-    cleanFloorData(floor, id);
-    if (write !== read) floors[write] = floor;
-    write++;
-  }
-  if (write !== length) {
-    floors.length = write;
-    modified = true;
-  }
-  return floors;
-}
 })();

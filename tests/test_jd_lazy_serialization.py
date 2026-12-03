@@ -8,11 +8,65 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 NODE = shutil.which("node")
 
-from optimize_jd import LOCAL, REMOTE, MARKER_PREFIX, optimize_source, rewrite_plugin
+from optimize_jd import LOCAL, REMOTE, MARKER_PREFIX, optimize_source, rewrite_plugin, ORDER_SERVICE_HELPER_MARKER, PERSONINFO_HELPERS_MARKER, optimize_route_scoped_helpers, ARRAY_LENGTH_OWNERSHIP_MARKER
 
 
 @unittest.skipUnless(NODE, "Node.js is required for Jingdong runtime tests")
 class JingdongLazySerializationTests(unittest.TestCase):
+    def test_route_scoped_helpers_initialize_only_on_their_consuming_routes(self):
+        cases = [
+            ("start", {"images": [], "showTimesDaily": 0}, 0, 0),
+            ("welcomeHome", {"floorList": [], "webViewFloorList": []}, 0, 0),
+            ("readCustomSurfaceList", {"result": {"modeMap": {"dark": {}, "normal": {}}}}, 0, 0),
+            ("deliverLayer", {"floors": []}, 0, 0),
+            ("getTabHomeInfo", {"result": { }}, 0, 0),
+            ("myOrderInfo", {"floors": None}, 0, 0),
+            ("myOrderInfo", {"floors": [{"mId": "virtualServiceCenter", "data": {"virtualServiceCenters": [
+                {"serviceList": [{"serviceTitle": "普通"}, {"serviceTitle": "精选特惠"}]}
+            ]}}]}, 1, 0),
+            ("personinfoBusiness", {"floors": [{"mId": "basefloorinfo", "data": {}}], "others": {"floors": []}}, 0, 1),
+        ]
+        for route, body, expected_order, expected_person in cases:
+            with self.subTest(route=route):
+                result = self.run_script(
+                    "https://api.m.jd.com/client.action?functionId=" + route,
+                    body,
+                )
+                self.assertEqual(result["helperInitializations"], {
+                    "order": expected_order,
+                    "personInfo": expected_person,
+                })
+                self.assertEqual(result["parseCalls"], 1)
+
+    def test_route_scoped_helper_generator_is_idempotent_and_fails_closed(self):
+        source = (ROOT / "scripts" / "jingdong" / "jd.js").read_text(encoding="utf-8")
+        self.assertEqual(source.count(ORDER_SERVICE_HELPER_MARKER), 1)
+        self.assertEqual(source.count(PERSONINFO_HELPERS_MARKER), 1)
+        order_branch = source.index('} else if (mode === "order") {')
+        order_marker = source.index(ORDER_SERVICE_HELPER_MARKER)
+        length_marker = source.index(ARRAY_LENGTH_OWNERSHIP_MARKER)
+        order_call = source.index("compactJdServiceList(serviceList);", order_marker)
+        person_branch = source.index('} else if (route === "personinfoBusiness") {')
+        person_marker = source.index(PERSONINFO_HELPERS_MARKER)
+        person_use = source.index("const personalFloors = obj?.floors;", person_marker)
+        self.assertLess(order_branch, order_marker)
+        self.assertLess(order_marker, length_marker)
+        self.assertLess(length_marker, order_call)
+        self.assertLess(person_branch, person_marker)
+        self.assertLess(person_marker, person_use)
+        self.assertNotRegex(source, r"(?m)^  function compactJdServiceList\(items\)")
+        self.assertNotRegex(source, r"(?m)^function (?:cleanFloorData|processFloors)\(")
+        self.assertEqual(optimize_route_scoped_helpers(source), source)
+        self.assertEqual(optimize_source(source), source)
+
+        damaged = source.replace(
+            PERSONINFO_HELPERS_MARKER,
+            "// damaged personinfo helper location",
+            1,
+        )
+        with self.assertRaisesRegex(ValueError, "markers are incomplete"):
+            optimize_route_scoped_helpers(damaged)
+
     def test_aggregate_plugin_uses_local_jd_response_runtime(self):
         plugin = (ROOT / "allAdRewrite.plugin").read_text(encoding="utf-8")
         self.assertEqual(plugin.count("script-path=" + LOCAL), 1)
@@ -23,7 +77,9 @@ class JingdongLazySerializationTests(unittest.TestCase):
 const fs = require("fs");
 const vm = require("vm");
 const payload = JSON.parse(fs.readFileSync(0, "utf8"));
-const source = fs.readFileSync(process.argv[1], "utf8");
+let source = fs.readFileSync(process.argv[1], "utf8");
+source = source.replace("// loon-change: Jingdong order-only service-list helper v1", "globalThis.__jdOrderHelperInitializations = (globalThis.__jdOrderHelperInitializations || 0) + 1;");
+source = source.replace("// loon-change: Jingdong personinfo route-scoped floor helpers v1", "globalThis.__jdPersonInfoHelperInitializations = (globalThis.__jdPersonInfoHelperInitializations || 0) + 1;");
 let doneResult, parseCalls = 0, stringifyCalls = 0, routeIncludes = 0;
 let propertyReads = 0, propertyWrites = 0;
 let trackArrayLengthReads = true;
@@ -62,18 +118,23 @@ const trackedJSON = {
   },
   stringify(value) { trackArrayLengthReads = false; stringifyCalls++; return nativeJSON.stringify(value); }
 };
-vm.runInNewContext(source, {
+const context = {
   JSON: trackedJSON,
   $request: { url: Object.assign(new String(payload.url), { includes(search) { routeIncludes++; return String.prototype.includes.call(this, search); } }) },
   $response: { body: nativeJSON.stringify(payload.body) },
   $argument: payload.argument,
   $done(value) { doneResult = value; }
-}, { timeout: 5000 });
+};
+vm.runInNewContext(source, context, { timeout: 5000 });
 const output = doneResult && typeof doneResult.body === "string"
   ? nativeJSON.parse(doneResult.body) : null;
 process.stdout.write(nativeJSON.stringify({
   done: doneResult || null, body: output, parseCalls, stringifyCalls, routeIncludes,
-  propertyReads, propertyWrites, arrayLengthReads
+  propertyReads, propertyWrites, arrayLengthReads,
+  helperInitializations: {
+    order: context.__jdOrderHelperInitializations || 0,
+    personInfo: context.__jdPersonInfoHelperInitializations || 0
+  }
 }));
 """
         completed = subprocess.run(
@@ -317,7 +378,12 @@ process.stdout.write(native.stringify({reads,done:done||null,output}));
         source = (ROOT / "scripts/jingdong/jd.js").read_text(encoding="utf-8")
         self.assertEqual(source.count(FLOOR_DATA_LAZY_READ_MARKER), 1)
         self.assertEqual(optimize_lazy_floor_data_access(source), source)
-        damaged = source.replace('if (id === "basefloorinfo") {\n    const data = floor.data;', 'if (id === "basefloorinfo") {\n    const data = floor.other;', 1)
+        clean_start = source.index("const cleanFloorData = function cleanFloorData(floor, id)")
+        process_start = source.index("const processFloors = function processFloors(floors)", clean_start)
+        clean_helper = source[clean_start:process_start]
+        self.assertEqual(clean_helper.count("const data = floor.data;"), 2)
+        damaged_helper = clean_helper.replace("const data = floor.data;", "const data = floor.other;", 1)
+        damaged = source[:clean_start] + damaged_helper + source[process_start:]
         with self.assertRaisesRegex(ValueError, "marker/structure drift"):
             optimize_lazy_floor_data_access(damaged)
 
@@ -330,6 +396,16 @@ class JingdongOptimizerTests(unittest.TestCase):
         self.assertIn("function compactJdInPlace(items, mode, welcomeExtraEnabled)", optimized)
         self.assertIn("function compactJdServiceList(items)", optimized)
         self.assertIn("function processFloors(floors)", optimized)
+        self.assertIn(ORDER_SERVICE_HELPER_MARKER, optimized)
+        self.assertIn(PERSONINFO_HELPERS_MARKER, optimized)
+        self.assertIn("const compactJdServiceList = function compactJdServiceList(items)", optimized)
+        self.assertIn("const cleanFloorData = function cleanFloorData(floor, id)", optimized)
+        order_branch = optimized.index('} else if (mode === "order") {')
+        self.assertLess(order_branch, optimized.index(ORDER_SERVICE_HELPER_MARKER))
+        person_branch = optimized.index('} else if (route === "personinfoBusiness") {')
+        self.assertLess(person_branch, optimized.index(PERSONINFO_HELPERS_MARKER))
+        self.assertNotRegex(optimized, r"(?m)^  function compactJdServiceList\(items\)")
+        self.assertNotRegex(optimized, r"(?m)^function (?:cleanFloorData|processFloors)\(")
         self.assertIn("// loon-change: Jingdong array helper owns length checks v1", optimized)
         self.assertIn("if (length === 0) return floors;", optimized)
         self.assertIn("const personalFloors = obj?.floors;", optimized)
