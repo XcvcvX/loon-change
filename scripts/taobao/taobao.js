@@ -15,18 +15,49 @@ if (!$response.body) {
   const url = $request.url;
   let modified = false;
 
-  function clearArray(target, key) {
-    // loon-change: Taobao clearArray null-target fast path v1
-    if (target == null) return;
-    // loon-change: Taobao clearArray caches property value once v1
-    const current = target[key];
-    if (Array.isArray(current) && current.length > 0) {
-      target[key] = [];
-      modified = true;
-    }
+  // loon-change: Taobao unused setter helper removed v1
+  // loon-change: Taobao pre-parse supported-route guard v1
+  // loon-change: Taobao cached route classification v1
+  const isCloudVideo = url.includes("guide-acs.m.taobao.com/gw/mtop.taobao.cloudvideo.video.query");
+  const isSplash = url.includes("guide-acs.m.taobao.com/gw/mtop.taobao.wireless.home.splash.awesome.get");
+  const isPoplayer = url.includes("poplayer.template.alibaba.com/");
+  const shouldProcess = isCloudVideo || isSplash || isPoplayer;
+  if (!shouldProcess) {
+    $done({});
+  } else {
+  const obj = JSON.parse($response.body);
+  // loon-change: Taobao route-scoped helper initialization v1
+  const clearArray = (isCloudVideo || (isPoplayer && !isSplash))
+    ? function clearArray(target, key) {
+        // loon-change: Taobao clearArray null-target fast path v1
+        if (target == null) return;
+        // loon-change: Taobao clearArray caches property value once v1
+        const current = target[key];
+        if (Array.isArray(current) && current.length > 0) {
+          target[key] = [];
+          modified = true;
+        }
+      }
+    : null;
+if (isCloudVideo) {
+  // loon-change: Taobao cached video response object v1
+  const videoData = obj?.data;
+  // loon-change: Taobao cloud-video single property reads v1
+  const duration = videoData?.duration;
+  if (duration && duration !== "0") {
+    videoData.duration = "0";
+    modified = true;
   }
+  clearArray(videoData, "resources");
+  clearArray(videoData, "caches");
+  const respTimeInMs = videoData?.respTimeInMs;
+  if (respTimeInMs && respTimeInMs !== "3818332800000") {
+    videoData.respTimeInMs = "3818332800000";
+    modified = true;
+  }
+} else if (isSplash) {
   // loon-change: Taobao splash item specialized updates v1
-  function normalizeSplashItem(item) {
+  const normalizeSplashItem = function normalizeSplashItem(item) {
     if (item.waitTime !== "0") { item.waitTime = "0"; modified = true; }
     if (item.times !== "0") { item.times = "0"; modified = true; }
     if (item.hotStart !== "false") { item.hotStart = "false"; modified = true; }
@@ -45,36 +76,7 @@ if (!$response.body) {
     if (imgUrl) { item.imgUrl = ""; modified = true; }
     const videoUrl = item?.videoUrl;
     if (videoUrl) { item.videoUrl = ""; modified = true; }
-  }
-
-  // loon-change: Taobao unused setter helper removed v1
-  // loon-change: Taobao pre-parse supported-route guard v1
-  // loon-change: Taobao cached route classification v1
-  const isCloudVideo = url.includes("guide-acs.m.taobao.com/gw/mtop.taobao.cloudvideo.video.query");
-  const isSplash = url.includes("guide-acs.m.taobao.com/gw/mtop.taobao.wireless.home.splash.awesome.get");
-  const isPoplayer = url.includes("poplayer.template.alibaba.com/");
-  const shouldProcess = isCloudVideo || isSplash || isPoplayer;
-  if (!shouldProcess) {
-    $done({});
-  } else {
-  const obj = JSON.parse($response.body);
-if (isCloudVideo) {
-  // loon-change: Taobao cached video response object v1
-  const videoData = obj?.data;
-  // loon-change: Taobao cloud-video single property reads v1
-  const duration = videoData?.duration;
-  if (duration && duration !== "0") {
-    videoData.duration = "0";
-    modified = true;
-  }
-  clearArray(videoData, "resources");
-  clearArray(videoData, "caches");
-  const respTimeInMs = videoData?.respTimeInMs;
-  if (respTimeInMs && respTimeInMs !== "3818332800000") {
-    videoData.respTimeInMs = "3818332800000";
-    modified = true;
-  }
-} else if (isSplash) {
+  };
   // loon-change: Taobao cached splash home object v1
   const splashHome = obj?.data?.containers?.splash_home_base;
   if (splashHome) {
