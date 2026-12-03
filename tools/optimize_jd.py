@@ -392,13 +392,13 @@ def optimize_lazy_floor_data_access(source: str) -> str:
     marker = FLOOR_DATA_LAZY_READ_MARKER
     if marker in source:
         required_patterns = (
-            r'if \(id === "basefloorinfo"\) \{\n[ \t]+const data = floor\\.data;',
-            r'\} else if \(id === "orderIdFloor"\) \{\n[ \t]+const data = floor\\.data;',
-            r'\} else if \(id === "userinfo"\) \{\n[ \t]+deleteIfPresent\\(floor\\.data, "newPlusBlackCard"\\);',
+            r'if \(id === "basefloorinfo"\) \{\n[ \t]+const data = floor\.data;',
+            r'\} else if \(id === "orderIdFloor"\) \{\n[ \t]+const data = floor\.data;',
+            r'\} else if \(id === "userinfo"\) \{\n[ \t]+deleteIfPresent\(floor\.data, "newPlusBlackCard"\\);',
         )
         if source.count(marker) != 1 or any(not re.search(pattern, source) for pattern in required_patterns):
             raise ValueError("Jingdong lazy floor.data marker/structure drift")
-        if re.search(r'(?m)^[ \t]+const data = floor\\.data;\n[ \t]*\n[ \t]*(?:if|else if) \(id ===', source):
+        if re.search(r'(?m)^[ \t]+const data = floor\.data;\n[ \t]*\n[ \t]*(?:if|else if) \(id ===', source):
             raise ValueError("Jingdong eager floor.data read remains")
         return source
     old = '''function cleanFloorData(floor, id) {
