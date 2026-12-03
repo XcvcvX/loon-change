@@ -114,7 +114,7 @@ jobs:
           PY
 
       - name: 编译检查
-        run: python3 -m py_compile tools/merge_plugins.py tools/rule_semantics.py tools/mitm_policy.py tools/validate_plugin.py tools/fix_script_configs.py tools/source_guard.py tools/stage_romeo_plugins.py tools/audit_plugin.py tools/deep_audit.py tools/amap_dependency_guard.py tools/apply_amap_local_overrides.py tools/compare_rule_provenance.py tools/source_health_guard.py tools/finalize_provenance.py tools/rule_risk_history.py tools/convert_qx2loon.py tools/convert_filter_qx2loon.py tools/integrate_spotify.py tools/apply_local_overrides.py tools/check_script_v2.py tools/runtime_performance_audit.py tools/optimize_cnftp.py tools/optimize_xiaohongshu.py tools/optimize_xiaohongshu_rstore.py tools/optimize_weibo_rstore.py tools/optimize_zhihu.py tools/optimize_cntv.py tools/optimize_amap.py tools/optimize_amap_rucu6.py tools/optimize_smzdm.py tools/optimize_rrtv.py tools/optimize_soul.py tools/optimize_xmly.py tools/optimize_dushu365.py tools/optimize_didi.py tools/optimize_taobao.py tools/optimize_pinduoduo.py tools/optimize_cross_app_triggers.py tools/optimize_jd.py tools/optimize_xianyu.py tools/optimization_guard.py tools/run_ci_tests.py
+        run: python3 -m compileall -q tools
       - name: 检查小红书本地视频脚本语法
         run: node --check scripts/xiaohongshu/xiaohongshu-v4.js
       - name: 检查小红书主响应脚本语法
@@ -221,7 +221,7 @@ jobs:
           python-version: '3.11'
 
       - name: 编译检查
-        run: python3 -m py_compile tools/merge_plugins.py tools/rule_semantics.py tools/mitm_policy.py tools/validate_plugin.py tools/fix_script_configs.py tools/source_guard.py tools/stage_romeo_plugins.py tools/audit_plugin.py tools/deep_audit.py tools/amap_dependency_guard.py tools/apply_amap_local_overrides.py tools/compare_rule_provenance.py tools/source_health_guard.py tools/finalize_provenance.py tools/rule_risk_history.py tools/convert_qx2loon.py tools/convert_filter_qx2loon.py tools/integrate_spotify.py tools/runtime_performance_audit.py tools/optimize_cnftp.py tools/optimize_xiaohongshu.py tools/optimize_xiaohongshu_rstore.py tools/optimize_weibo_rstore.py tools/optimize_zhihu.py tools/optimize_cntv.py tools/optimize_amap.py tools/optimize_smzdm.py tools/optimize_rrtv.py tools/optimize_soul.py tools/optimize_xmly.py tools/optimize_dushu365.py tools/optimize_didi.py tools/optimize_taobao.py tools/optimize_pinduoduo.py tools/optimize_cross_app_triggers.py tools/optimize_jd.py tools/optimize_xianyu.py tools/optimization_guard.py tools/run_ci_tests.py
+        run: python3 -m compileall -q tools
       - name: 检查小红书本地视频脚本语法
         run: node --check scripts/xiaohongshu/xiaohongshu-v4.js
       - name: 检查小红书主响应脚本语法
