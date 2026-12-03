@@ -691,7 +691,10 @@ class BaiduMapZeroCopyProtobufRuntimeTests(unittest.TestCase):
             self.skipTest("Node.js is required for the Baidu Map protobuf runtime test")
         source_path = Path(__file__).with_name("scripts").joinpath("baidumap", "baidu-map-protobuf.js")
         source = source_path.read_text(encoding="utf-8")
-        app = source[source.index("const isQuanX ="):]
+        # The raw-signature gate now precedes the embedded Protobuf/MD5 bundles.
+        # Inspect only the actual response handler, not dependency implementation text.
+        handler_start = source.index("const repHeadData =")
+        app = source[handler_start:]
         self.assertNotIn("binaryBody.slice(", app)
         self.assertNotIn("Uint8Array.from([...", app)
         self.assertNotIn("resultType.decode", app)
