@@ -280,13 +280,16 @@ if (payload.body === null) {
         self.assertEqual(optimize_route_scoped_compaction_helper(source), source)
 
         # Recreate the old top-level layout and require an exact idempotent migration.
-        helper_line = source.rfind("\n", 0, helper) + 1
-        old_layout_block = source[helper_line:parse].rstrip()
+        old_layout = source.replace("  " + DIDI_ROUTE_SCOPED_HELPER_MARKER + "\n", "", 1)
+        helper = old_layout.index(DIDI_MODE_MARKER)
+        parse = old_layout.index("let obj = JSON.parse($response.body);", helper)
+        helper_line = old_layout.rfind("\n", 0, helper) + 1
+        old_layout_block = old_layout[helper_line:parse].rstrip()
         top_level_block = "\n".join(
             line[2:] if line.startswith("  ") else line
             for line in old_layout_block.splitlines()
         )
-        without_helper = source[:helper_line] + source[parse:]
+        without_helper = old_layout[:helper_line] + old_layout[parse:]
         empty_guard = without_helper.index("if (!$response.body)")
         legacy = without_helper[:empty_guard] + top_level_block + "\n\n" + without_helper[empty_guard:]
         self.assertEqual(optimize_route_scoped_compaction_helper(legacy), source)
