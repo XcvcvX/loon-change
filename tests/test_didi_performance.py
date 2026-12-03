@@ -289,8 +289,8 @@ if (payload.body === null) {
         self.assertLess(consumer_marker, helper)
         self.assertLess(helper, assignment)
         self.assertLess(assignment, parse)
-        self.assertNotRegex(source, r"(?m)^\\s*function compactDidiByField\\(items, mode\\)")
-        self.assertNotIn("isInfoList) {", source[source.index("if (isSceneList || isHomepageCore || isUserCenter) {"):condition + 80])
+        self.assertNotRegex(source, r"(?m)^\s*function compactDidiByField\(items, mode\)")
+        self.assertNotIn("isInfoList", source[condition:consumer_marker])
         self.assertEqual(optimize_route_scoped_compaction_helper(source), source)
 
         # Recreate the previous supported-route-scoped declaration layout.
