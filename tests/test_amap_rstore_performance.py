@@ -4,7 +4,7 @@ import subprocess
 import unittest
 from pathlib import Path
 
-from optimize_amap import ARRAY_MARKER, LOCAL, REMOTE, TRACKING_MARKER, SCALAR_MARKER, DYNAMIC_MATCHER_MARKER, COMPACTION_MARKER, NODEFAAS_MARKER, NODEFAAS_SINGLE_PASS_MARKER, NODEFAAS_PROFILE_ARRAY_MARKER, hoist_static_arrays, optimize_nodefaasv3_profile_cleanup, restore_cached_route_dispatch, optimize_source, rewrite_plugin, SUGGESTION_LIST_CACHE_MARKER, optimize_suggestion_list_reference_cache, ROUTE_LOCAL_ARRAY_MARKER, localize_route_static_filter_arrays
+from optimize_amap import ARRAY_MARKER, LOCAL, REMOTE, TRACKING_MARKER, SCALAR_MARKER, DYNAMIC_MATCHER_MARKER, COMPACTION_MARKER, NODEFAAS_MARKER, NODEFAAS_SINGLE_PASS_MARKER, NODEFAAS_PROFILE_ARRAY_MARKER, hoist_static_arrays, optimize_nodefaasv3_profile_cleanup, restore_cached_route_dispatch, optimize_source, rewrite_plugin, SUGGESTION_LIST_CACHE_MARKER, optimize_suggestion_list_reference_cache, ROUTE_LOCAL_ARRAY_MARKER, localize_route_static_filter_arrays, optimize_scalar_membership
 
 ROOT = Path(__file__).resolve().parent
 SOURCE = ROOT / "scripts" / "amap" / "amap.js"
@@ -50,7 +50,7 @@ class AmapRStoreOptimizerTests(unittest.TestCase):
             end = source.index("} else if (", start)
             self.assertEqual(source[start:end].count("const items = ["), 1)
         self.assertEqual(localize_route_static_filter_arrays(source), source)
-        self.assertEqual(localize_route_static_filter_arrays(hoist_static_arrays(source)), source)
+        self.assertEqual(localize_route_static_filter_arrays(optimize_scalar_membership(hoist_static_arrays(source))), source)
         self.assertEqual(optimize_source(source), source)
 
     def test_route_local_static_array_optimizer_fails_closed_on_route_drift(self):
