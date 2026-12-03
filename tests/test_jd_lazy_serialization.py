@@ -20,6 +20,7 @@ class JingdongLazySerializationTests(unittest.TestCase):
             ("readCustomSurfaceList", {"result": {"modeMap": {"dark": {}, "normal": {}}}}, 0, 0),
             ("deliverLayer", {"floors": []}, 0, 0),
             ("getTabHomeInfo", {"result": { }}, 0, 0),
+            ("myOrderInfo", {"floors": None}, 0, 0),
             ("myOrderInfo", {"floors": [{"mId": "virtualServiceCenter", "data": {"virtualServiceCenters": [
                 {"serviceList": [{"serviceTitle": "普通"}, {"serviceTitle": "精选特惠"}]}
             ]}}]}, 1, 0),
