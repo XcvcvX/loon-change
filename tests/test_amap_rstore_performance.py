@@ -4,7 +4,7 @@ import subprocess
 import unittest
 from pathlib import Path
 
-from optimize_amap import ARRAY_MARKER, LOCAL, REMOTE, TRACKING_MARKER, SCALAR_MARKER, DYNAMIC_MATCHER_MARKER, COMPACTION_MARKER, NODEFAAS_MARKER, NODEFAAS_SINGLE_PASS_MARKER, NODEFAAS_PROFILE_ARRAY_MARKER, hoist_static_arrays, optimize_nodefaasv3_profile_cleanup, restore_cached_route_dispatch, optimize_source, rewrite_plugin, SUGGESTION_LIST_CACHE_MARKER, optimize_suggestion_list_reference_cache
+from optimize_amap import ARRAY_MARKER, LOCAL, REMOTE, TRACKING_MARKER, SCALAR_MARKER, DYNAMIC_MATCHER_MARKER, COMPACTION_MARKER, NODEFAAS_MARKER, NODEFAAS_SINGLE_PASS_MARKER, NODEFAAS_PROFILE_ARRAY_MARKER, hoist_static_arrays, optimize_nodefaasv3_profile_cleanup, restore_cached_route_dispatch, optimize_source, rewrite_plugin, SUGGESTION_LIST_CACHE_MARKER, optimize_suggestion_list_reference_cache, ROUTE_LOCAL_ARRAY_MARKER, localize_route_static_filter_arrays
 
 ROOT = Path(__file__).resolve().parent
 SOURCE = ROOT / "scripts" / "amap" / "amap.js"
@@ -37,14 +37,30 @@ class AmapRStoreOptimizerTests(unittest.TestCase):
         self.assertEqual(repaired.count(ARRAY_MARKER), 1)
         self.assertEqual(hoist_static_arrays(repaired), repaired)
 
-    def test_static_filter_arrays_are_hoisted_and_optimizer_is_idempotent(self):
+    def test_static_filter_arrays_are_scoped_to_their_consuming_routes(self):
         source = SOURCE.read_text(encoding="utf-8")
-        self.assertIn(ARRAY_MARKER, source)
-        self.assertGreater(source.count("const AMAP_STATIC_ITEMS_"), 0)
-        self.assertNotRegex(source, r"^\s*const items = \[")
-        self.assertNotRegex(source, r"\[(?:\s*(?:\"[^\"\n]*\"|'[^'\n]*')\s*,?)+\s*\]\?\.includes")
-        self.assertEqual(hoist_static_arrays(source), source)
+        self.assertIn(ROUTE_LOCAL_ARRAY_MARKER, source)
+        self.assertNotIn(ARRAY_MARKER, source)
+        self.assertNotIn("const AMAP_STATIC_ITEMS_", source)
+        self.assertEqual(source.count("const items = ["), 7)
+        for route_id in ("22", "03", "07", "23", "28", "09", "15"):
+            start = source.index("if (isAmapRoute" + route_id + ") {")
+            end = source.index("} else if (", start)
+            self.assertEqual(source[start:end].count("const items = ["), 1)
+        self.assertEqual(localize_route_static_filter_arrays(source), source)
+        self.assertEqual(localize_route_static_filter_arrays(hoist_static_arrays(source)), source)
         self.assertEqual(optimize_source(source), source)
+
+    def test_route_local_static_array_optimizer_fails_closed_on_route_drift(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        damaged = source.replace(
+            'const items = ["banners", "carouselTips", "integratedBanners", "integratedTips", "skins", "skinAndTips", "tips"];',
+            'const unrelated = ["banners", "carouselTips", "integratedBanners", "integratedTips", "skins", "skinAndTips", "tips"];',
+            1,
+        )
+        with self.assertRaisesRegex(ValueError, "route-local static array inventory changed"):
+            localize_route_static_filter_arrays(damaged)
+
 
     def test_route_info_uses_one_shared_dynamic_ad_matcher_and_optimizer_repairs_it(self):
         source = SOURCE.read_text(encoding="utf-8")
@@ -227,7 +243,9 @@ class AmapRStoreOptimizerTests(unittest.TestCase):
     def run_script(self, url, body):
         runner = r"""
 const fs = require("fs"), vm = require("vm");
-const source = fs.readFileSync(process.argv[1], "utf8");
+let source = fs.readFileSync(process.argv[1], "utf8");
+source = source.replace(/const items = \[/g,
+  "globalThis.__staticFilterArrayInitCount = (globalThis.__staticFilterArrayInitCount || 0) + 1;\nconst items = [");
 const payload = JSON.parse(fs.readFileSync(0, "utf8"));
 const nativeJSON = JSON;
 let parseCount = 0, stringifyCount = 0, doneResult;
@@ -240,11 +258,15 @@ const context = {
   $request: {url: payload.url},
   $response: {body: payload.body},
   $done(value) { doneResult = value; },
+  __staticFilterArrayInitCount: 0,
   console: {log(){}, warn(){}, error(){}}
 };
 vm.runInNewContext("Array.prototype.filter = function(){ throw new Error('Array.filter used'); };", context);
 vm.runInNewContext(source, context, {timeout:5000});
-process.stdout.write(nativeJSON.stringify({doneResult, parseCount, stringifyCount}));
+process.stdout.write(nativeJSON.stringify({
+  doneResult, parseCount, stringifyCount,
+  staticFilterArrayInitCount: context.__staticFilterArrayInitCount
+}));
 """
         result = subprocess.run(
             [NODE, "-e", runner, str(SOURCE)],
@@ -252,6 +274,70 @@ process.stdout.write(nativeJSON.stringify({doneResult, parseCount, stringifyCoun
             text=True, capture_output=True, check=True, timeout=10
         )
         return json.loads(result.stdout)
+
+    def test_static_filter_arrays_initialize_only_in_their_matching_routes(self):
+        cases = [
+            (
+                "https://m1.amap.com/ws/boss/order_web/friendly_information",
+                {"data": {"105": {"banners": True, "keep": True}}},
+                lambda output: self.assertEqual(output["data"]["105"], {"keep": True}),
+            ),
+            (
+                "https://m1.amap.com/ws/c3frontend/af-hotel/page/main",
+                {"data": {"modules": {"user_filter_card": {"data": {"banner": True, "keep": True}}}}},
+                lambda output: self.assertEqual(
+                    output["data"]["modules"]["user_filter_card"]["data"], {"keep": True}
+                ),
+            ),
+            (
+                "https://m1.amap.com/ws/perception/drive/routePlan",
+                {"data": {"front_end": {"assistant": {"ad": True}, "keep": True}}},
+                lambda output: self.assertNotIn("assistant", output["data"]["front_end"]),
+            ),
+            (
+                "https://m1.amap.com/ws/promotion-web/resource",
+                {"data": {"alpha": {"ad": True}, "keep": True}},
+                lambda output: self.assertEqual(output["data"], {"keep": True}),
+            ),
+            (
+                "https://m1.amap.com/ws/shield/frogserver/aocs/updatable/config",
+                {"data": {"Naviendpage_Searchwords": {"status": 0}, "keep": True}},
+                lambda output: self.assertEqual(
+                    output["data"]["Naviendpage_Searchwords"],
+                    {"status": 1, "version": "", "value": ""},
+                ),
+            ),
+            (
+                "https://m1.amap.com/ws/shield/search/poi/detail",
+                {"data": {"modules": {"CouponBanner": {"ad": True}, "keep": True}}},
+                lambda output: self.assertEqual(output["data"]["modules"], {"keep": True}),
+            ),
+            (
+                "https://m1.amap.com/ws/shield/search_poi/tips_operation_location",
+                {"data": {"modules": {"belt": {"ad": True}, "keep": True}}},
+                lambda output: self.assertEqual(output["data"]["modules"], {"keep": True}),
+            ),
+        ]
+        for url, body, assertion in cases:
+            with self.subTest(url=url):
+                result = self.run_script(url, json.dumps(body))
+                output = json.loads(result["doneResult"]["body"])
+                assertion(output)
+                self.assertEqual(result["staticFilterArrayInitCount"], 1)
+                self.assertEqual(result["parseCount"], 1)
+                self.assertEqual(result["stringifyCount"], 1)
+
+        unused_list_route = self.run_script(
+            "https://m1.amap.com/ws/aos/perception/publicTravel/beforeNavi",
+            json.dumps({"data": {"front_end": {"assistant": []}}}),
+        )
+        self.assertEqual(unused_list_route["staticFilterArrayInitCount"], 0)
+        unmatched = self.run_script(
+            "https://m1.amap.com/ws/shield/unused/large",
+            json.dumps({"payload": 1}),
+        )
+        self.assertEqual(unmatched["staticFilterArrayInitCount"], 0)
+        self.assertEqual(unmatched["parseCount"], 0)
 
     def test_empty_body_and_unmatched_route_skip_json_parse(self):
         empty = self.run_script("https://m1.amap.com/ws/aos/perception/publicTravel/beforeNavi?", "")
