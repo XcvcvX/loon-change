@@ -4,7 +4,7 @@ import subprocess
 import unittest
 from pathlib import Path
 
-from optimize_amap import ARRAY_MARKER, LOCAL, REMOTE, TRACKING_MARKER, SCALAR_MARKER, DYNAMIC_MATCHER_MARKER, COMPACTION_MARKER, NODEFAAS_MARKER, NODEFAAS_SINGLE_PASS_MARKER, NODEFAAS_PROFILE_ARRAY_MARKER, hoist_static_arrays, optimize_nodefaasv3_profile_cleanup, restore_cached_route_dispatch, optimize_source, rewrite_plugin, SUGGESTION_LIST_CACHE_MARKER, optimize_suggestion_list_reference_cache, ROUTE_LOCAL_ARRAY_MARKER, localize_route_static_filter_arrays, optimize_scalar_membership, AMAP_EMPTY_OBJECT_COMPARE_MARKER, AMAP_EMPTY_OBJECT_COMPARE_CALLS, optimize_empty_object_first_key_comparison
+from optimize_amap import ARRAY_MARKER, LOCAL, REMOTE, TRACKING_MARKER, SCALAR_MARKER, DYNAMIC_MATCHER_MARKER, COMPACTION_MARKER, NODEFAAS_MARKER, NODEFAAS_SINGLE_PASS_MARKER, NODEFAAS_PROFILE_ARRAY_MARKER, hoist_static_arrays, optimize_nodefaasv3_profile_cleanup, restore_cached_route_dispatch, optimize_source, rewrite_plugin, SUGGESTION_LIST_CACHE_MARKER, optimize_suggestion_list_reference_cache, ROUTE_LOCAL_ARRAY_MARKER, localize_route_static_filter_arrays, optimize_scalar_membership, AMAP_EMPTY_OBJECT_COMPARE_MARKER, AMAP_EMPTY_OBJECT_COMPARE_CALLS, optimize_empty_object_first_key_comparison, defer_response_helpers, DEFERRED_HELPERS_MARKER
 
 ROOT = Path(__file__).resolve().parent
 SOURCE = ROOT / "scripts" / "amap" / "amap.js"
@@ -24,6 +24,34 @@ class AmapRStoreOptimizerTests(unittest.TestCase):
         handler = source[source.index("let obj = JSON.parse($response.body);", guard):]
         self.assertNotIn("url.includes(", handler)
         self.assertEqual(optimize_source(source), source)
+
+    def test_response_helpers_are_deferred_and_optimizer_repairs_legacy_layout(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        marker = DEFERRED_HELPERS_MARKER
+        body_guard = "if (!$response.body) {"
+        route_guard = "// loon-change: Amap R-Store supported-route guard v1"
+        parse_anchor = "let obj = JSON.parse($response.body);"
+        self.assertEqual(source.count(marker), 1)
+        self.assertLess(source.index(body_guard), source.index(route_guard))
+        self.assertLess(source.index(route_guard), source.index(marker))
+        self.assertLess(source.index(marker), source.index(TRACKING_MARKER))
+        self.assertLess(source.index(TRACKING_MARKER), source.index(parse_anchor))
+        self.assertNotIn(TRACKING_MARKER, source[:source.index(body_guard)])
+        self.assertEqual(defer_response_helpers(source), source)
+        self.assertEqual(optimize_source(source), source)
+
+        marker_position = source.index(marker)
+        parse_position = source.index(parse_anchor)
+        helper_block = source[marker_position + len(marker) + 1:parse_position].rstrip()
+        legacy = source[:marker_position] + source[parse_position:]
+        legacy = legacy.replace("const url = $request.url;",
+                                "const url = $request.url;\n" + helper_block, 1)
+        self.assertNotEqual(legacy, source)
+        self.assertEqual(defer_response_helpers(legacy), source)
+
+        damaged = source.replace(TRACKING_MARKER, "", 1)
+        with self.assertRaisesRegex(ValueError, "tracking marker"):
+            defer_response_helpers(damaged)
 
     def test_hoister_captures_complete_inline_and_multiline_array_literals(self):
         source = """const url = $request.url;
