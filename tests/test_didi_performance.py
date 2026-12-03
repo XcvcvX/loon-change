@@ -284,12 +284,13 @@ if (payload.body === null) {
         helper = old_layout.index(DIDI_MODE_MARKER)
         parse = old_layout.index("let obj = JSON.parse($response.body);", helper)
         helper_line = old_layout.rfind("\n", 0, helper) + 1
-        old_layout_block = old_layout[helper_line:parse].rstrip()
+        parse_line_start = old_layout.rfind("\n", 0, parse) + 1
+        old_layout_block = old_layout[helper_line:parse_line_start].rstrip()
         top_level_block = "\n".join(
             line[2:] if line.startswith("  ") else line
             for line in old_layout_block.splitlines()
         )
-        without_helper = old_layout[:helper_line] + old_layout[parse:]
+        without_helper = old_layout[:helper_line] + old_layout[parse_line_start:]
         empty_guard = without_helper.index("if (!$response.body)")
         legacy = without_helper[:empty_guard] + top_level_block + "\n\n" + without_helper[empty_guard:]
         self.assertEqual(optimize_route_scoped_compaction_helper(legacy), source)
