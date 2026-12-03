@@ -292,6 +292,9 @@ if (payload.body === null) {
         self.assertNotRegex(source, r"(?m)^\s*function compactDidiByField\(items, mode\)")
         self.assertNotIn("isInfoList", source[condition:consumer_marker])
         self.assertEqual(optimize_route_scoped_compaction_helper(source), source)
+        missing_marker = source.replace(DIDI_CONSUMER_ROUTE_HELPER_MARKER, "// removed consumer-scope marker", 1)
+        with self.assertRaisesRegex(ValueError, "consumer-route helper marker is missing"):
+            optimize_route_scoped_compaction_helper(missing_marker)
 
         # Recreate the previous supported-route-scoped declaration layout.
         helper_line_start = source.rfind("\n", 0, helper) + 1
