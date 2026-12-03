@@ -14,7 +14,14 @@ class MeituanAllocationRuntimeTests(unittest.TestCase):
     runner = r"""
 const fs = require("fs");
 const vm = require("vm");
-const source = fs.readFileSync(process.argv[1], "utf8");
+let source = fs.readFileSync(process.argv[1], "utf8");
+const helperNames = ["extractAfterAt","compareDimensions","cleanLinglongImage","isObj","cleanTabArea","cleanFeed","cleanMine","cleanDefaultWord","cleanHotRecommend","cleanAiSkill","clearArea","cleanMiniProgram"];
+for (const name of helperNames) {
+  const marker = `// loon-change: Meituan lazy helper ${name} v1`;
+  const probe = `globalThis.__meituanHelperInitializations = globalThis.__meituanHelperInitializations || {}; globalThis.__meituanHelperInitializations["${name}"] = (globalThis.__meituanHelperInitializations["${name}"] || 0) + 1; ${marker}`;
+  if (!source.includes(marker)) throw new Error("missing helper marker: " + marker);
+  source = source.replace(marker, probe);
+}
 const input = JSON.parse(fs.readFileSync(0, "utf8"));
 let doneResult, parseCalls = 0, stringifyCalls = 0, segmentLengthReads = 0, urlIncludesCalls = 0;
 let areaPropertyReads = 0, aiSkillOwnKeysCalls = 0, aiSkillDescriptorReads = 0, aiSkillDeleteCalls = 0;
@@ -91,15 +98,16 @@ const context = {
 vm.runInNewContext(source, context, { timeout: 5000 });
 process.stdout.write(nativeJSON.stringify({
   done: doneResult || null, parseCalls, stringifyCalls, segmentLengthReads, areaPropertyReads, urlIncludesCalls,
-  aiSkillOwnKeysCalls, aiSkillDescriptorReads, aiSkillDeleteCalls
+  aiSkillOwnKeysCalls, aiSkillDescriptorReads, aiSkillDeleteCalls,
+  helperInitializations: context.__meituanHelperInitializations || {}
 }));
 """
 
-    def run_script(self, path, body, track_ai_skill_traversal=False):
+    def run_script(self, path, body, track_ai_skill_traversal=False, url=None):
         completed = subprocess.run(
             [NODE, "-e", self.runner, str(SCRIPT)],
             input=json.dumps({
-                "url": "https://api.meituan.com" + path,
+                "url": url or ("https://api.meituan.com" + path),
                 "body": body,
                 "trackAiSkillTraversal": track_ai_skill_traversal
             }),
@@ -220,6 +228,35 @@ process.stdout.write(nativeJSON.stringify({
 
 
 
+    def test_route_scoped_helpers_initialize_only_for_the_selected_handler(self):
+        cases = [
+            ("miniProgram", "/api/miniprogram/tabbar/all/query", {"data": []}, {"cleanMiniProgram": 1}),
+            ("tabArea", "/aggroup/indexTab", {"data": {"resource": {"tabArea": []}}}, {"isObj": 1, "cleanTabArea": 1}),
+            ("feed", "/lycoris/scene/gwc_feed1_2265", {"data": []}, {"isObj": 1, "cleanFeed": 1}),
+            ("mine", "/usercenter/display", {"children": []}, {"isObj": 1, "cleanMine": 1}),
+            ("defaultWord", "/searchpage/defaultword", {"searchIntroduceResponse": {}}, {"isObj": 1, "cleanDefaultWord": 1}),
+            ("hotRecommend", "/searchpage/hotword/city/divide/hotrecommend/city", {"data": {"segmentsV2": []}}, {"isObj": 1, "cleanHotRecommend": 1}),
+            ("aiSkill", "/assistant/getAppClientHornConfig", {"data": json.dumps({"skills": {}})}, {"isObj": 1, "cleanAiSkill": 1}),
+            ("shoppingCart", "/mop/entry/shoppingCartEntry", {"data": {}}, {"isObj": 1, "clearArea": 1}),
+            ("startupPicture", "/entryModule/startupPicture", {"data": {}}, {"isObj": 1, "clearArea": 1}),
+        ]
+        for name, path, body, expected_initializations in cases:
+            with self.subTest(route=name):
+                result = self.run_script(path, body)
+                self.assertEqual(result["helperInitializations"], expected_initializations)
+
+        image = self.run_script("", {}, url="https://p1.meituan.net/linglong/image.jpg")
+        self.assertEqual(image["parseCalls"], 0)
+        self.assertEqual(image["helperInitializations"], {
+            "extractAfterAt": 1,
+            "compareDimensions": 1,
+            "cleanLinglongImage": 1,
+        })
+
+        unmatched = self.run_script("/unrelated", {})
+        self.assertEqual(unmatched["parseCalls"], 0)
+        self.assertEqual(unmatched["helperInitializations"], {})
+
     def test_unmatched_routes_skip_response_json_parsing_and_serialization(self):
         result = self.run_script("/unrelated/large/response", {
             "data": [{"payload": "x" * 1000}, {"payload": "y" * 1000}]
@@ -258,6 +295,10 @@ class MeituanSourceInvariantTests(unittest.TestCase):
         self.assertNotIn(".test(url)", source[dispatch_start:])
         self.assertIn("// loon-change: Meituan cached route dispatch v1", source)
         self.assertIn("// loon-change: Meituan allocation-light response cleanup v1", source)
+        for name in ["extractAfterAt","compareDimensions","cleanLinglongImage","isObj","cleanTabArea","cleanFeed","cleanMine","cleanDefaultWord","cleanHotRecommend","cleanAiSkill","clearArea","cleanMiniProgram"]:
+            self.assertIn(f"// loon-change: Meituan lazy helper {name} v1", source)
+            self.assertNotRegex(source, rf"(?m)^  function {name}\\(")
+        self.assertIn("const clearArea = function clearArea(root, key)", source)
         self.assertNotIn(".filter(", source)
         self.assertNotIn(".map(", source)
         self.assertNotIn(".forEach(", source)
