@@ -3697,7 +3697,7 @@ class SharedRequiresBodyOptionCleanupTests(unittest.TestCase):
         cleaned, changed = _remove_requires_body_option(
             "script.js,requires_body=true",
             "duplicate MGW ECNY requires-body option; refusing ambiguous cleanup",
-            option_pattern=r",\\s*requires-body\\s*=\\s*true(?=\\s*(?:,|$))",
+            option_pattern=r",\s*requires-body\s*=\s*true(?=\s*(?:,|$))",
         )
         self.assertEqual(cleaned, "script.js,requires_body=true")
         self.assertFalse(changed)
