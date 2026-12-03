@@ -2,6 +2,8 @@ import json
 import re
 import shutil
 import subprocess
+import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -240,6 +242,26 @@ if (payload.body === null) {
         self.assertNotIn(".filter(", helper)
         self.assertNotIn(".forEach(", helper)
 
+
+
+    def test_optimizer_cli_loads_all_postprocessing_transforms(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            output = Path(temp_dir) / "didi.js"
+            subprocess.run(
+                [
+                    sys.executable,
+                    str(ROOT.parent / "tools" / "optimize_didi.py"),
+                    "--source",
+                    str(SOURCE),
+                    "--output",
+                    str(output),
+                ],
+                check=True,
+                capture_output=True,
+                text=True,
+                timeout=20,
+            )
+            self.assertEqual(output.read_text(encoding="utf-8"), SOURCE.read_text(encoding="utf-8"))
 
     def test_compaction_helper_is_scoped_to_nonempty_supported_routes(self):
         source = SOURCE.read_text(encoding="utf-8")
