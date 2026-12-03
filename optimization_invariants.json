@@ -640,7 +640,17 @@
         "if (isAmapRoute09) {",
         "if (isAmapRoute15) {",
         "  isAmapRoute27 ||",
-        "  isAmapRoute28;"
+        "  isAmapRoute28;",
+        "// loon-change: Amap empty-object first-key comparison fast path v1",
+        "function sameValue(current, next, nextIsEmptyObject = false) {",
+        "if (nextIsEmptyObject) {",
+        "if (Object.prototype.hasOwnProperty.call(current, key)) return false;",
+        "function setIfDifferent(target, key, value, nextIsEmptyObject = false) {",
+        "sameValue(target[key], value, nextIsEmptyObject)",
+        "setIfDifferent(obj.data.modules.C1EndNaviEngine, \"data\", {}, true);",
+        "setIfDifferent(obj.data.modules, \"banner\", {}, true);",
+        "setIfDifferent(obj.data.modules, \"contentPoster\", {}, true);",
+        "setIfDifferent(obj, \"data\", {}, true);"
       ],
       "forbidden": [
         "AMAP_STATIC_ITEMS_06",
@@ -672,7 +682,13 @@
         "compactInPlace(city.tip_list, \"citySuggestions\");",
         "for (const city of obj.city_list)",
         "// loon-change: Amap hoisted static filter arrays v1",
-        "const AMAP_STATIC_ITEMS_"
+        "const AMAP_STATIC_ITEMS_",
+        "function sameValue(current, next) {",
+        "if (sameValue(target[key], value)) return false;",
+        "setIfDifferent(obj.data.modules.C1EndNaviEngine, \"data\", {});",
+        "setIfDifferent(obj.data.modules, \"banner\", {});",
+        "setIfDifferent(obj.data.modules, \"contentPoster\", {});",
+        "setIfDifferent(obj, \"data\", {});"
       ]
     },
     {
