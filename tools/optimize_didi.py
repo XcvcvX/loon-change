@@ -830,6 +830,8 @@ def optimize_route_scoped_compaction_helper(source):
     route_marker_at = source.find(route_marker)
     consumer_at = source.find(consumer_marker)
     mode_at = source.find(mode_marker)
+    if consumer_at < 0 and assignment_count:
+        raise ValueError("Didi consumer-route helper marker is missing")
     parse_at = source.find(parse_line)
     if min(empty_at, route_at, mode_at, parse_at) < 0:
         raise ValueError("Didi route-scoped helper anchors changed")
