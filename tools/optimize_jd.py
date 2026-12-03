@@ -394,7 +394,7 @@ def optimize_lazy_floor_data_access(source: str) -> str:
         required_patterns = (
             r'if \(id === "basefloorinfo"\) \{\n[ \t]+const data = floor\.data;',
             r'\} else if \(id === "orderIdFloor"\) \{\n[ \t]+const data = floor\.data;',
-            r'\} else if \(id === "userinfo"\) \{\n[ \t]+deleteIfPresent\(floor\.data, "newPlusBlackCard"\\);',
+            r'\} else if \(id === "userinfo"\) \{\n[ \t]+deleteIfPresent\(floor\.data, "newPlusBlackCard"\);',
         )
         if source.count(marker) != 1 or any(not re.search(pattern, source) for pattern in required_patterns):
             raise ValueError("Jingdong lazy floor.data marker/structure drift")
