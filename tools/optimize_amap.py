@@ -340,7 +340,10 @@ def hoist_static_arrays(source):
     ):
         raise ValueError("Amap route-local static array route inventory is incomplete")
 
-    for (route_id, _, array_id), bounds in zip(ROUTE_STATIC_ARRAY_ROUTES, route_branches):
+    for route_id, route_path, array_id in ROUTE_STATIC_ARRAY_ROUTES:
+        # Earlier route replacements change source offsets. Recompute each branch
+        # against the current source instead of reusing stale pre-edit positions.
+        bounds = _route_static_array_branch(source, route_id, route_path)
         if bounds is None:
             continue
         branch_start, branch_end = bounds
