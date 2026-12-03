@@ -114,7 +114,7 @@ jobs:
           PY
 
       - name: 编译检查
-        run: python3 -m py_compile tools/merge_plugins.py tools/rule_semantics.py tools/mitm_policy.py tools/validate_plugin.py tools/fix_script_configs.py tools/source_guard.py tools/stage_romeo_plugins.py tools/audit_plugin.py tools/deep_audit.py tools/amap_dependency_guard.py tools/apply_amap_local_overrides.py tools/compare_rule_provenance.py tools/source_health_guard.py tools/finalize_provenance.py tools/rule_risk_history.py tools/convert_qx2loon.py tools/convert_filter_qx2loon.py tools/integrate_spotify.py tools/apply_local_overrides.py tools/check_script_v2.py tools/runtime_performance_audit.py tools/optimize_cnftp.py tools/optimize_xiaohongshu.py tools/optimize_xiaohongshu_rstore.py tools/optimize_weibo_rstore.py tools/optimize_zhihu.py tools/optimize_cntv.py tools/optimize_amap.py tools/optimize_amap_rucu6.py tools/optimize_smzdm.py tools/optimize_rrtv.py tools/optimize_soul.py tools/optimize_xmly.py tools/optimize_dushu365.py tools/optimize_didi.py tools/optimize_taobao.py tools/optimize_pinduoduo.py tools/optimize_cross_app_triggers.py tools/optimize_jd.py tools/optimize_xianyu.py tools/optimization_guard.py
+        run: python3 -m py_compile tools/merge_plugins.py tools/rule_semantics.py tools/mitm_policy.py tools/validate_plugin.py tools/fix_script_configs.py tools/source_guard.py tools/stage_romeo_plugins.py tools/audit_plugin.py tools/deep_audit.py tools/amap_dependency_guard.py tools/apply_amap_local_overrides.py tools/compare_rule_provenance.py tools/source_health_guard.py tools/finalize_provenance.py tools/rule_risk_history.py tools/convert_qx2loon.py tools/convert_filter_qx2loon.py tools/integrate_spotify.py tools/apply_local_overrides.py tools/check_script_v2.py tools/runtime_performance_audit.py tools/optimize_cnftp.py tools/optimize_xiaohongshu.py tools/optimize_xiaohongshu_rstore.py tools/optimize_weibo_rstore.py tools/optimize_zhihu.py tools/optimize_cntv.py tools/optimize_amap.py tools/optimize_amap_rucu6.py tools/optimize_smzdm.py tools/optimize_rrtv.py tools/optimize_soul.py tools/optimize_xmly.py tools/optimize_dushu365.py tools/optimize_didi.py tools/optimize_taobao.py tools/optimize_pinduoduo.py tools/optimize_cross_app_triggers.py tools/optimize_jd.py tools/optimize_xianyu.py tools/optimization_guard.py tools/run_ci_tests.py
       - name: 检查小红书本地视频脚本语法
         run: node --check scripts/xiaohongshu/xiaohongshu-v4.js
       - name: 检查小红书主响应脚本语法
@@ -150,55 +150,10 @@ jobs:
       - name: 检查美团本地响应脚本语法
         run: node --check scripts/meituan/meituan.js
       - name: 运行单元与合并集成测试
-        run: python3 -m unittest -v tests.test_validate_plugin tests.test_fix_script_configs tests.test_merge_plugins tests.test_source_guard tests.test_audit_plugin tests.test_deep_audit tests.test_mitm_policy tests.test_amap_dependency_guard tests.test_amap_source_consolidation tests.test_apply_amap_local_overrides tests.test_compare_rule_provenance tests.test_source_health_guard tests.test_finalize_provenance tests.test_rule_risk_history tests.test_integrate_spotify tests.test_convert_qx2loon tests.test_convert_filter_qx2loon tests.test_stage_romeo_plugins tests.test_amap_response_guard tests.test_xianyu_zhihu_route_guards tests.test_runtime_performance_audit tests.test_xiaohongshu_v4_performance tests.test_xiaohongshu_performance tests.test_xiaohongshu_rstore_performance tests.test_weibo_rstore_performance tests.test_amap_response_compaction tests.test_amap_rucu6_performance tests.test_cnftp_performance tests.test_zhihu_performance tests.test_bilibili_json_performance tests.test_bilibili_story_regex_cache tests.test_cntv_performance tests.test_amap_rstore_performance tests.test_didi_performance tests.test_response_array_compaction_performance tests.test_baidumap_binary_performance tests.test_baidumap_offset_optimizer tests.test_taobao_optimization tests.test_pinduoduo_optimization tests.test_cross_app_trigger_optimization tests.test_xianyu_jd_upstream tests.test_xianyu_runtime_performance tests.test_jd_lazy_serialization tests.test_optimization_guard tests.test_smzdm_performance tests.test_rrtv_performance tests.test_soul_performance tests.test_xmly_performance tests.test_dushu365_performance tests.test_meituan_performance
+        run: python3 tools/run_ci_tests.py pr-unit
       - name: 测试本地插件覆盖
         run: |
-          # The checked-in plugin is a historical snapshot. Inventory assertions tied
-          # to that snapshot stay excluded until rewritten as source-independent contracts.
-          # Keep all transformation/fixture tests here; the sync job checks final-output idempotence.
-          python3 - <<'PY'
-          import unittest
-          from tests import test_apply_local_overrides
-          from tests import test_integrate_spotify
-
-          stale_snapshot_tests = {
-              "test_generated_plugin_has_no_legacy_amap_scripts_and_keeps_native_handlers",
-              "test_checked_in_plugin_snapshot_has_only_the_selected_handlers",
-              "test_checked_in_plugin_applies_non_ad_pruning_without_losing_ad_handlers",
-              "test_checked_in_plugin_snapshot_has_only_the_canonical_handlers",
-              "test_generated_plugin_does_not_reject_didi_homepage_before_field_cleaning",
-              "test_generated_plugin_keeps_only_gated_baidumap_ad_trigger",
-              "test_generated_plugin_keeps_only_live_didi_scripts_and_native_homepage_cleaners",
-              "test_generated_plugin_uses_only_switch_gated_dianping_triggers",
-              "test_checked_in_plugin_snapshot_has_only_the_canonical_entries",
-              "test_checked_in_snapshot_matches_optimized_weibo_trigger_inventory",
-              "test_checked_in_plugin_apply_keeps_single_onboard_handler",
-              "test_checked_in_plugin_snapshot_allows_core_services_and_keeps_ad_rules",
-              "test_checked_in_plugin_has_no_vip_paywall_or_teen_mode_bypass",
-              "test_checked_in_plugin_snapshot_keeps_ad_paths_without_content_cdn_overblocks",
-              "test_checked_in_plugin_applies_all_header_only_body_read_cleanups",
-              "test_checked_in_plugin_uses_local_pupu_handlers_and_has_no_romeo_duplicate",
-              "test_checked_in_plugin_uses_only_local_exact_pupu_triggers",
-              "test_checked_in_plugin_snapshot_applies_to_native_ad_only_rules",
-              "test_checked_in_plugin_removes_only_shadowed_amdc_entry",
-              "test_checked_in_plugin_snapshot_has_only_the_three_canonical_triggers",
-              "test_checked_in_plugin_applies_usmile_body_read_cleanup",
-          }
-
-          def flatten(suite):
-              for item in suite:
-                  if isinstance(item, unittest.TestSuite):
-                      yield from flatten(item)
-                  else:
-                      yield item
-
-          loader = unittest.defaultTestLoader
-          cases = list(flatten(loader.loadTestsFromModule(test_apply_local_overrides)))
-          cases += list(flatten(loader.loadTestsFromModule(test_integrate_spotify)))
-          selected = [case for case in cases if case._testMethodName not in stale_snapshot_tests]
-          result = unittest.TextTestRunner(verbosity=2).run(unittest.TestSuite(selected))
-          raise SystemExit(not result.wasSuccessful())
-          PY
+          python3 tools/run_ci_tests.py plugin-overrides
           python3 tools/apply_local_overrides.py --plugin allAdRewrite.plugin
           python3 tools/fix_script_configs.py --plugin allAdRewrite.plugin
           python3 tools/check_script_v2.py allAdRewrite.plugin
@@ -266,7 +221,7 @@ jobs:
           python-version: '3.11'
 
       - name: 编译检查
-        run: python3 -m py_compile tools/merge_plugins.py tools/rule_semantics.py tools/mitm_policy.py tools/validate_plugin.py tools/fix_script_configs.py tools/source_guard.py tools/stage_romeo_plugins.py tools/audit_plugin.py tools/deep_audit.py tools/amap_dependency_guard.py tools/apply_amap_local_overrides.py tools/compare_rule_provenance.py tools/source_health_guard.py tools/finalize_provenance.py tools/rule_risk_history.py tools/convert_qx2loon.py tools/convert_filter_qx2loon.py tools/integrate_spotify.py tools/runtime_performance_audit.py tools/optimize_cnftp.py tools/optimize_xiaohongshu.py tools/optimize_xiaohongshu_rstore.py tools/optimize_weibo_rstore.py tools/optimize_zhihu.py tools/optimize_cntv.py tools/optimize_amap.py tools/optimize_smzdm.py tools/optimize_rrtv.py tools/optimize_soul.py tools/optimize_xmly.py tools/optimize_dushu365.py tools/optimize_didi.py tools/optimize_taobao.py tools/optimize_pinduoduo.py tools/optimize_cross_app_triggers.py tools/optimize_jd.py tools/optimize_xianyu.py tools/optimization_guard.py
+        run: python3 -m py_compile tools/merge_plugins.py tools/rule_semantics.py tools/mitm_policy.py tools/validate_plugin.py tools/fix_script_configs.py tools/source_guard.py tools/stage_romeo_plugins.py tools/audit_plugin.py tools/deep_audit.py tools/amap_dependency_guard.py tools/apply_amap_local_overrides.py tools/compare_rule_provenance.py tools/source_health_guard.py tools/finalize_provenance.py tools/rule_risk_history.py tools/convert_qx2loon.py tools/convert_filter_qx2loon.py tools/integrate_spotify.py tools/runtime_performance_audit.py tools/optimize_cnftp.py tools/optimize_xiaohongshu.py tools/optimize_xiaohongshu_rstore.py tools/optimize_weibo_rstore.py tools/optimize_zhihu.py tools/optimize_cntv.py tools/optimize_amap.py tools/optimize_smzdm.py tools/optimize_rrtv.py tools/optimize_soul.py tools/optimize_xmly.py tools/optimize_dushu365.py tools/optimize_didi.py tools/optimize_taobao.py tools/optimize_pinduoduo.py tools/optimize_cross_app_triggers.py tools/optimize_jd.py tools/optimize_xianyu.py tools/optimization_guard.py tools/run_ci_tests.py
       - name: 检查小红书本地视频脚本语法
         run: node --check scripts/xiaohongshu/xiaohongshu-v4.js
       - name: 检查小红书主响应脚本语法
@@ -305,7 +260,7 @@ jobs:
         run: node --check scripts/meituan/meituan.js
 
       - name: 测试校验器与来源依赖门禁
-        run: python3 -m unittest -v tests.test_validate_plugin tests.test_fix_script_configs tests.test_merge_plugins tests.test_source_guard tests.test_audit_plugin tests.test_deep_audit tests.test_mitm_policy tests.test_amap_dependency_guard tests.test_amap_source_consolidation tests.test_apply_amap_local_overrides tests.test_compare_rule_provenance tests.test_source_health_guard tests.test_finalize_provenance tests.test_rule_risk_history tests.test_integrate_spotify tests.test_convert_qx2loon tests.test_convert_filter_qx2loon tests.test_stage_romeo_plugins tests.test_amap_response_guard tests.test_xianyu_zhihu_route_guards tests.test_runtime_performance_audit tests.test_xiaohongshu_v4_performance tests.test_xiaohongshu_performance tests.test_xiaohongshu_rstore_performance tests.test_weibo_rstore_performance tests.test_amap_response_compaction tests.test_cnftp_performance tests.test_zhihu_performance tests.test_bilibili_json_performance tests.test_bilibili_story_regex_cache tests.test_cntv_performance tests.test_amap_rstore_performance tests.test_didi_performance tests.test_response_array_compaction_performance tests.test_baidumap_binary_performance tests.test_baidumap_offset_optimizer tests.test_taobao_optimization tests.test_pinduoduo_optimization tests.test_cross_app_trigger_optimization tests.test_xianyu_jd_upstream tests.test_xianyu_runtime_performance tests.test_jd_lazy_serialization tests.test_optimization_guard tests.test_smzdm_performance tests.test_rrtv_performance tests.test_soul_performance tests.test_xmly_performance tests.test_dushu365_performance tests.test_meituan_performance
+        run: python3 tools/run_ci_tests.py sync-unit
 
       - name: 创建隔离构建目录
         run: |
@@ -439,7 +394,7 @@ jobs:
           git apply patches/amap-rucu6-performance.patch
           python3 tools/optimize_amap_rucu6.py --runtime sources/amap/rucu6_amap.js
           node --check sources/amap/rucu6_amap.js
-          python3 -m unittest -v tests.test_amap_response_compaction tests.test_amap_rucu6_performance
+          python3 tools/run_ci_tests.py amap-upstream-smoke
 
       - name: 检查本地性能优化未被上游覆盖
         run: python3 tools/optimization_guard.py
