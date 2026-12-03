@@ -5,7 +5,7 @@ import subprocess
 import unittest
 from pathlib import Path
 
-from optimize_weibo_rstore import LOCAL, REMOTE, MARKER, LAZY_MARKER, GUARD_DECLARATION, HELPER, LEGACY_HELPER, optimize_source, HOT_LOOP_SUBSTRING_MARKER, optimize_hot_loop_substring_checks, rewrite_plugin, optimize_page_filter_cached_itemid, TOPIC_GROUP_MARKER, optimize_topic_group_in_place, COMMENT_DATA_CACHE_MARKER, COMMENT_DATA_CACHE_OLD, COMMENT_DATA_CACHE_NEW, optimize_comment_data_reference_cache, REMOVE_AVATAR_USER_CACHE_MARKER, COMMENT_USER_CACHE_MARKER, COMMENT_USER_CACHE_OLD, COMMENT_USER_CACHE_NEW, optimize_comment_user_reference_cache, TOPIC_GROUP_NESTED_DATA_MARKER, optimize_topic_group_nested_data_cache, ROOT_COMMENT_USER_CACHE_MARKER, optimize_root_comment_user_cache, REMOVE_AVATAR_PROPERTY_CACHE_MARKER, REMOVE_AVATAR_HELPER_NEW, optimize_remove_avatar_property_cache, COMMENT_DECORATION_SINGLE_READ_MARKER, ROOT_COMMENT_DECORATION_SINGLE_READ_MARKER, REPLY_DECORATION_SINGLE_READ_MARKER, ROOT_COMMENT_BUBBLE_SINGLE_READ_MARKER, optimize_comment_decoration_single_read, COMMENT_ARRAY_REFERENCE_CACHE_MARKER, optimize_comment_array_reference_cache, FOLLOWING_TIMELINE_DATA_CACHE_MARKER, optimize_following_timeline_data_cache, HOT_TIMELINE_DATA_CACHE_MARKER, optimize_hot_timeline_data_cache, FLOWLIST_ASYN_REFERENCE_CACHE_MARKER, optimize_flowlist_asyn_nested_reference_cache, SEARCH_TIMELINE_REFERENCE_CACHE_MARKER, optimize_search_timeline_nested_reference_cache, SEARCH_TIMELINE_CATEGORY_CACHE_MARKER, optimize_search_timeline_category_cache, PROFILE_TIMELINE_PROPERTY_CACHE_MARKER, optimize_profile_timeline_property_cache, IS_AD_PROPERTY_CACHE_MARKER, optimize_is_ad_property_cache, REMOVE_FEED_AD_CACHE_MARKER, optimize_shared_feed_cleanup_cache, VOTE_INFO_NESTED_REFERENCE_CACHE_MARKER, optimize_vote_info_nested_reference_cache, CARDLIST_ARRAY_CACHE_MARKER, optimize_cardlist_array_reference_length_cache, CARDLIST_MBLOG_REFERENCE_CACHE_MARKER, optimize_cardlist_mblog_reference_cache, PAGE_ROUTE_ARRAY_CACHE_MARKER, optimize_page_route_array_reference_cache, STATUS_EXTEND_MENU_COMPACTION_MARKER, optimize_status_extend_menu_compaction, SEARCHALL_CARD_MBLOG_CACHE_MARKER, optimize_searchall_card_mblog_cache, TOPIC_FEED_ITEM_CACHE_MARKER, optimize_topic_feed_item_cache, CHECKIN_LAZY_MARKER, optimize_checkin_lazy_serialization
+from optimize_weibo_rstore import WEIBO_ROUTE_SCOPED_COMPACTION_MARKER, optimize_route_scoped_compaction_helper, LOCAL, REMOTE, MARKER, LAZY_MARKER, GUARD_DECLARATION, HELPER, LEGACY_HELPER, optimize_source, HOT_LOOP_SUBSTRING_MARKER, optimize_hot_loop_substring_checks, rewrite_plugin, optimize_page_filter_cached_itemid, TOPIC_GROUP_MARKER, optimize_topic_group_in_place, COMMENT_DATA_CACHE_MARKER, COMMENT_DATA_CACHE_OLD, COMMENT_DATA_CACHE_NEW, optimize_comment_data_reference_cache, REMOVE_AVATAR_USER_CACHE_MARKER, COMMENT_USER_CACHE_MARKER, COMMENT_USER_CACHE_OLD, COMMENT_USER_CACHE_NEW, optimize_comment_user_reference_cache, TOPIC_GROUP_NESTED_DATA_MARKER, optimize_topic_group_nested_data_cache, ROOT_COMMENT_USER_CACHE_MARKER, optimize_root_comment_user_cache, REMOVE_AVATAR_PROPERTY_CACHE_MARKER, REMOVE_AVATAR_HELPER_NEW, optimize_remove_avatar_property_cache, COMMENT_DECORATION_SINGLE_READ_MARKER, ROOT_COMMENT_DECORATION_SINGLE_READ_MARKER, REPLY_DECORATION_SINGLE_READ_MARKER, ROOT_COMMENT_BUBBLE_SINGLE_READ_MARKER, optimize_comment_decoration_single_read, COMMENT_ARRAY_REFERENCE_CACHE_MARKER, optimize_comment_array_reference_cache, FOLLOWING_TIMELINE_DATA_CACHE_MARKER, optimize_following_timeline_data_cache, HOT_TIMELINE_DATA_CACHE_MARKER, optimize_hot_timeline_data_cache, FLOWLIST_ASYN_REFERENCE_CACHE_MARKER, optimize_flowlist_asyn_nested_reference_cache, SEARCH_TIMELINE_REFERENCE_CACHE_MARKER, optimize_search_timeline_nested_reference_cache, SEARCH_TIMELINE_CATEGORY_CACHE_MARKER, optimize_search_timeline_category_cache, PROFILE_TIMELINE_PROPERTY_CACHE_MARKER, optimize_profile_timeline_property_cache, IS_AD_PROPERTY_CACHE_MARKER, optimize_is_ad_property_cache, REMOVE_FEED_AD_CACHE_MARKER, optimize_shared_feed_cleanup_cache, VOTE_INFO_NESTED_REFERENCE_CACHE_MARKER, optimize_vote_info_nested_reference_cache, CARDLIST_ARRAY_CACHE_MARKER, optimize_cardlist_array_reference_length_cache, CARDLIST_MBLOG_REFERENCE_CACHE_MARKER, optimize_cardlist_mblog_reference_cache, PAGE_ROUTE_ARRAY_CACHE_MARKER, optimize_page_route_array_reference_cache, STATUS_EXTEND_MENU_COMPACTION_MARKER, optimize_status_extend_menu_compaction, SEARCHALL_CARD_MBLOG_CACHE_MARKER, optimize_searchall_card_mblog_cache, TOPIC_FEED_ITEM_CACHE_MARKER, optimize_topic_feed_item_cache, CHECKIN_LAZY_MARKER, optimize_checkin_lazy_serialization
 
 ROOT = Path(__file__).resolve().parent
 SCRIPT = ROOT.parent / "scripts/weibo/weibo-rstore.js"
@@ -2647,6 +2647,44 @@ process.stdout.write(nativeStringify({doneResult,output,counts}));
         self.assertNotIn("comment_badge", result["output"]["comments"][0]["reply_comment"])
 
 class WeiboPreParseRouteGuardTests(unittest.TestCase):
+
+    def test_callback_free_helper_is_scoped_after_sdk_route_dispatch(self):
+        source = SCRIPT.read_text(encoding="utf-8")
+        self.assertEqual(source.count(WEIBO_ROUTE_SCOPED_COMPACTION_MARKER), 1)
+        self.assertEqual(optimize_route_scoped_compaction_helper(source), source)
+        body_guard = source.index("if (!$response) $done({});")
+        route_guard = source.index("if (!shouldProcess) { $done({}); } else {")
+        sdk_done = source.index('$done(sdkAdModified ? {body: JSON.stringify(obj) + "OK"} : {});')
+        scope = source.index(WEIBO_ROUTE_SCOPED_COMPACTION_MARKER)
+        helper = source.index("// loon-change: Weibo callback-free mode-dispatched compaction v1")
+        parse = source.index("let obj = JSON.parse(body);")
+        self.assertLess(body_guard, route_guard)
+        self.assertLess(route_guard, sdk_done)
+        self.assertLess(sdk_done, scope)
+        self.assertLess(scope, helper)
+        self.assertLess(helper, parse)
+
+        # Recreate the pre-scope top-level helper and verify the generator migrates it exactly.
+        old_layout = source.replace("  " + WEIBO_ROUTE_SCOPED_COMPACTION_MARKER + "\n", "", 1)
+        helper = old_layout.index("// loon-change: Weibo callback-free mode-dispatched compaction v1")
+        parse = old_layout.index("  let obj = JSON.parse(body);", helper)
+        helper_line = old_layout.rfind("\n", 0, helper) + 1
+        parse_line_start = old_layout.rfind("\n", 0, parse) + 1
+        helper_block = old_layout[helper_line:parse_line_start].rstrip()
+        top_level = "\n".join(line[2:] if line.startswith("  ") else line for line in helper_block.splitlines())
+        without_helper = old_layout[:helper_line] + old_layout[parse_line_start:]
+        body_guard = without_helper.index("if (!$response) $done({});")
+        legacy = without_helper[:body_guard] + top_level + "\n\n" + without_helper[body_guard:]
+        self.assertEqual(optimize_route_scoped_compaction_helper(legacy), source)
+
+        damaged = source.replace(
+            "function compactWeiboInPlace(items, mode, knownLength)",
+            "function compactWeiboInPlace(items, selector, knownLength)",
+            1,
+        )
+        with self.assertRaisesRegex(ValueError, "helper inventory changed"):
+            optimize_route_scoped_compaction_helper(damaged)
+
     def test_preparse_route_guard_is_idempotent_and_fails_closed(self):
         from optimize_weibo_rstore import (
             PRE_PARSE_ROUTE_GUARD_MARKER,
@@ -2732,6 +2770,48 @@ process.stdout.write(nativeStringify({parseCount,stringifyCount,doneResult,outpu
         self.assertEqual(dirty["output"]["ads"][0]["displaytime"], 0)
 
     @unittest.skipUnless(NODE, "Node.js is required for Weibo pre-parse route-guard tests")
+
+    @unittest.skipUnless(NODE, "Node.js is required for Weibo route-scoped helper runtime tests")
+    def test_helper_initializes_only_for_non_sdk_supported_json_routes(self):
+        runner = r"""
+const fs=require("fs"),vm=require("vm"),nativeStringify=JSON.stringify.bind(JSON),nativeParse=JSON.parse.bind(JSON);
+let source=fs.readFileSync(process.argv[1],"utf8");
+const marker="  // loon-change: Weibo route-scoped compaction helper v1";
+if(!source.includes(marker)) throw new Error("route-scoped helper marker missing");
+source=source.replace(marker,"  globalThis.__weiboCompactionHelperInitCount = (globalThis.__weiboCompactionHelperInitCount || 0) + 1;");
+function run(url,body,sdk){
+  let doneResult,parseCount=0,stringifyCount=0;
+  const trackedJSON={
+    parse(raw){parseCount++;return nativeParse(raw);},
+    stringify(value){stringifyCount++;return nativeStringify(value);}
+  };
+  const context={
+    JSON:trackedJSON,$request:{url},
+    $response:{body:nativeStringify(body)+(sdk?"OK":"")},
+    $done(value){doneResult=value;},console:{log(){},warn(){},error(){}}
+  };
+  vm.runInNewContext(source,context,{timeout:5000});
+  return {helperInitCount:context.__weiboCompactionHelperInitCount||0,parseCount,stringifyCount,doneResult};
+}
+process.stdout.write(nativeStringify({
+  unrelated:run("https://api.weibo.cn/2/unrelated/large-response",{id:1},false),
+  sdk:run("https://api.weibo.cn/interface/sdk/sdkad.php",{needlocation:false,show_push_splash_ad:false},true),
+  generic:run("https://api.weibo.cn/2/checkin/show",{show:0},false)
+}));
+""";
+        completed = subprocess.run(
+            [NODE, "-e", runner, str(SCRIPT)],
+            capture_output=True, text=True, check=False, timeout=10,
+        )
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        result = json.loads(completed.stdout)
+        self.assertEqual(result["unrelated"]["helperInitCount"], 0)
+        self.assertEqual(result["unrelated"]["parseCount"], 0)
+        self.assertEqual(result["sdk"]["helperInitCount"], 0)
+        self.assertEqual(result["sdk"]["parseCount"], 1)
+        self.assertEqual(result["generic"]["helperInitCount"], 1)
+        self.assertEqual(result["generic"]["parseCount"], 1)
+
     def test_unmatched_routes_skip_json_parse_and_stringify(self):
         runner = r"""
 const fs=require("fs"),vm=require("vm"),source=fs.readFileSync(process.argv[1],"utf8");
