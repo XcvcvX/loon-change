@@ -22,12 +22,12 @@ QUERY_ENDPOINT_PATHS = (
     "/api/caterham/v3/query/likes",
 )
 QUERY_ENDPOINT_LEGACY_RULES = tuple(
-    r"request if \${url} ~= /^https:\/\/api\.pinduoduo\.com" + path.replace("/", r"\/")
+    r"request if ${url} ~= /^https:\/\/api\.pinduoduo\.com" + path.replace("/", r"\/")
     + r"/i then reject_dict(200)"
     for path in QUERY_ENDPOINT_PATHS
 )
 QUERY_ENDPOINT_RULE = (
-    r"request if \${url} ~= /^https:\/\/api\.pinduoduo\.com(?:"
+    r"request if ${url} ~= /^https:\/\/api\.pinduoduo\.com(?:"
     + "|".join(path.replace("/", r"\/") for path in QUERY_ENDPOINT_PATHS)
     + r")/i then reject_dict(200)"
 )
