@@ -48,7 +48,6 @@ https://raw.githubusercontent.com/zirawell/R-Store/main/Rule/Surge/Adblock/App/J
 
   let modified = false;
 
-  // loon-change: Jingdong array helper owns length checks v1
 
   // Dispatch once per array, then walk by index without per-item predicate callbacks.
   function compactJdInPlace(items, mode, welcomeExtraEnabled) {
@@ -88,6 +87,7 @@ https://raw.githubusercontent.com/zirawell/R-Store/main/Rule/Surge/Adblock/App/J
       }
     } else if (mode === "order") {
       // loon-change: Jingdong order-only service-list helper v1
+      // loon-change: Jingdong array helper owns length checks v1
       const compactJdServiceList = function compactJdServiceList(items) {
         const length = items.length;
         let write = 0;
