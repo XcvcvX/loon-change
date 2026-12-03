@@ -28,10 +28,10 @@ if (!shouldProcess) {
   $done({});
 } else {
   // loon-change: Didi route-scoped compaction helper v1
-    let compactDidiByField;
+  let compactDidiByField;
   if (isSceneList || isHomepageCore || isUserCenter) {
     // loon-change: Didi consumer-route compaction helper v1
-  // loon-change: Didi hot-loop specialized property loops v2;
+    // loon-change: Didi hot-loop specialized property loops v2;
     compactDidiByField = function compactDidiByField(items, mode) {
       const length = items.length;
       let write = 0;
