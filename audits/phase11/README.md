@@ -1,6 +1,6 @@
 # 阶段 11 历史审计索引
 
-本目录归档 94 份专项审计记录。历史报告仅供追溯；当前行为以主分支脚本、生成器与自动化测试为准。
+本目录归档 95 份专项审计记录。历史报告仅供追溯；当前行为以主分支脚本、生成器与自动化测试为准。
 
 - [Phase 11 · Batch 1 · xiaohongshu feed nested loop cache](phase11-batch1-xiaohongshu-feed-nested-loop-cache.md)
 - [Phase 11 · Batch 2 · youku profile comment array compaction](phase11-batch2-youku-profile-comment-array-compaction.md)
@@ -97,3 +97,4 @@
 - [Phase 11 · Batch 92 · Weibo route-scoped compaction helper](phase11-batch92-weibo-route-scoped-compaction-helper.md): defer the seven-mode in-place compactor until the ordinary JSON-response branch, bypassing empty, unrelated, and SDK splash paths.
 - [Phase 11 · Batch 93 · Amap empty-object first-key comparison](phase11-batch93-amap-empty-object-first-key-comparison.md): stop scanning a large current object after the first own key when the cleanup value is an empty object.
 - [Phase 11 · Batch 94 · Jingdong route-scoped nested helpers](phase11-batch94-jingdong-route-scoped-nested-helpers.md): create the order-only service-list compactor and person-info floor helpers only inside their consuming route branches.
+- [Phase 11 · Batch 95 · Didi consumer-route compactor initialization](phase11-batch95-didi-consumer-route-compactor-initialization.md): create the seven-mode compactor only for scene-list, homepage-core, and user-center routes; infoList continues its banner splice without initializing it.
