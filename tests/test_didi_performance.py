@@ -294,11 +294,12 @@ if (payload.body === null) {
         self.assertEqual(optimize_route_scoped_compaction_helper(source), source)
 
         # Recreate the previous supported-route-scoped declaration layout.
-        helper_block = source[helper:parse].rstrip()
+        helper_line_start = source.rfind("\\n", 0, helper) + 1
+        helper_block = source[helper_line_start:parse].rstrip()
         legacy_lines = []
         for line in helper_block.splitlines():
             legacy_lines.append(line[2:] if line.startswith("    ") else line)
-        legacy_block = "\n".join(legacy_lines)
+        legacy_block = "\\n".join(legacy_lines)
         legacy_block = legacy_block.replace(
             "compactDidiByField = function compactDidiByField(items, mode) {",
             "function compactDidiByField(items, mode) {",
@@ -307,21 +308,25 @@ if (payload.body === null) {
         if not legacy_block.endswith("  };"):
             self.fail("scoped helper expression closing anchor changed")
         legacy_block = legacy_block[:-4] + "  }"
-        old_scoped = source[:binding] + legacy_block + "\n" + source[parse:]
+        binding_line_start = source.rfind("\\n", 0, binding) + 1
+        old_scoped = source[:binding_line_start] + legacy_block + "\\n" + source[parse:]
         self.assertEqual(optimize_route_scoped_compaction_helper(old_scoped), source)
 
         # Also migrate the historical top-level function-declaration layout.
-        old_marker = old_scoped.index("  " + DIDI_ROUTE_SCOPED_HELPER_MARKER + "\n")
+        old_marker = old_scoped.index(DIDI_ROUTE_SCOPED_HELPER_MARKER)
+        old_marker_line_start = old_scoped.rfind("\\n", 0, old_marker) + 1
         old_mode = old_scoped.index(DIDI_MODE_MARKER)
+        old_mode_line_start = old_scoped.rfind("\\n", 0, old_mode) + 1
         old_parse = old_scoped.index("let obj = JSON.parse($response.body);", old_mode)
-        global_block = old_scoped[old_mode:old_parse].rstrip()
-        global_block = "\n".join(
+        old_parse_line_start = old_scoped.rfind("\\n", 0, old_parse) + 1
+        global_block = old_scoped[old_mode_line_start:old_parse_line_start].rstrip()
+        global_block = "\\n".join(
             line[2:] if line.startswith("  ") else line
             for line in global_block.splitlines()
         )
-        without_helper = old_scoped[:old_marker] + old_scoped[old_parse:]
+        without_helper = old_scoped[:old_marker_line_start] + old_scoped[old_parse_line_start:]
         empty_guard = without_helper.index("if (!$response.body)")
-        legacy = without_helper[:empty_guard] + global_block + "\n\n" + without_helper[empty_guard:]
+        legacy = without_helper[:empty_guard] + global_block + "\\n\\n" + without_helper[empty_guard:]
         self.assertEqual(optimize_route_scoped_compaction_helper(legacy), source)
 
         broken = source.replace(
