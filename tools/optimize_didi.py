@@ -874,7 +874,8 @@ def optimize_route_scoped_compaction_helper(source):
 
     # Migrate the helper from every supported route into a conditional function
     # expression. infoList has no compaction call and must not create the helper.
-    helper_block = source[mode_at:parse_at].rstrip()
+    mode_line_start = source.rfind("\\n", 0, mode_at) + 1
+    helper_block = source[mode_line_start:parse_at].rstrip()
     if helper_block.count(helper_signature) != 1:
         raise ValueError("Didi compaction helper declaration anchor changed")
     helper_block = helper_block.replace(
@@ -895,7 +896,7 @@ def optimize_route_scoped_compaction_helper(source):
         + nested_helper + "\n"
         "  }\n"
     )
-    source = source[:mode_at] + conditional_block + source[parse_at:]
+    source = source[:mode_line_start] + conditional_block + source[parse_at:]
 
     if (source.count(consumer_marker) != 1 or source.count(binding) != 1 or
             source.count(expected_condition) != 1 or source.count(assignment_signature) != 1 or
