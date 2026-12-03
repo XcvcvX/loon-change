@@ -378,6 +378,23 @@ def optimize_wallet_nested_property_cache(source):
           }
         }
       }"""
+    helper_line = next(
+        (line for line in source.splitlines() if "function compactDidiByField(items, mode)" in line),
+        None,
+    )
+    if helper_line is None:
+        raise ValueError("Didi wallet helper indentation anchor changed")
+    helper_indent = len(helper_line) - len(helper_line.lstrip(" "))
+    if helper_indent:
+        def shift_block(block):
+            return "\\n".join(
+                (" " * helper_indent + line) if line else ""
+                for line in block.split("\\n")
+            )
+        old = shift_block(old)
+        legacy = shift_block(legacy)
+        new = shift_block(new)
+
     required = (
         marker,
         "const walletItems = item.items;",
