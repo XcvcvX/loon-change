@@ -1021,7 +1021,12 @@
         "// loon-change: Jingdong lazy floor.data access v1",
         "if (id === \"basefloorinfo\") {\n    const data = floor.data;",
         "} else if (id === \"orderIdFloor\") {\n    const data = floor.data;",
-        "} else if (id === \"userinfo\") {\n    deleteIfPresent(floor.data, \"newPlusBlackCard\");"
+        "} else if (id === \"userinfo\") {\n    deleteIfPresent(floor.data, \"newPlusBlackCard\");",
+        "// loon-change: Jingdong order-only service-list helper v1",
+        "// loon-change: Jingdong personinfo route-scoped floor helpers v1",
+        "const compactJdServiceList = function compactJdServiceList(items)",
+        "const cleanFloorData = function cleanFloorData(floor, id)",
+        "const processFloors = function processFloors(floors)"
       ],
       "forbidden": [
         ".filter(",
@@ -1040,7 +1045,10 @@
         "if (obj?.floors?.length > 0)",
         "if (Array.isArray(obj.floors) && obj.floors.length > 0)",
         "if (!Array.isArray(floors) || floors.length === 0)",
-        "obj?.others?.floors?.length > 0"
+        "obj?.others?.floors?.length > 0",
+        "  function compactJdServiceList(items)",
+        "function cleanFloorData(floor, id) {",
+        "function processFloors(floors) {"
       ]
     },
     {
