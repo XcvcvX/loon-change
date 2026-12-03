@@ -56,6 +56,7 @@ class JingdongLazySerializationTests(unittest.TestCase):
         self.assertNotRegex(source, r"(?m)^  function compactJdServiceList\(items\)")
         self.assertNotRegex(source, r"(?m)^function (?:cleanFloorData|processFloors)\(")
         self.assertEqual(optimize_route_scoped_helpers(source), source)
+        self.assertEqual(optimize_source(source), source)
 
         damaged = source.replace(
             PERSONINFO_HELPERS_MARKER,
