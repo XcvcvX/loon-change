@@ -4,7 +4,7 @@ import subprocess
 import unittest
 from pathlib import Path
 
-from optimize_amap import ARRAY_MARKER, LOCAL, REMOTE, TRACKING_MARKER, SCALAR_MARKER, DYNAMIC_MATCHER_MARKER, COMPACTION_MARKER, NODEFAAS_MARKER, NODEFAAS_SINGLE_PASS_MARKER, NODEFAAS_PROFILE_ARRAY_MARKER, hoist_static_arrays, optimize_nodefaasv3_profile_cleanup, restore_cached_route_dispatch, optimize_source, rewrite_plugin, SUGGESTION_LIST_CACHE_MARKER, optimize_suggestion_list_reference_cache, ROUTE_LOCAL_ARRAY_MARKER, localize_route_static_filter_arrays, optimize_scalar_membership
+from optimize_amap import ARRAY_MARKER, LOCAL, REMOTE, TRACKING_MARKER, SCALAR_MARKER, DYNAMIC_MATCHER_MARKER, COMPACTION_MARKER, NODEFAAS_MARKER, NODEFAAS_SINGLE_PASS_MARKER, NODEFAAS_PROFILE_ARRAY_MARKER, hoist_static_arrays, optimize_nodefaasv3_profile_cleanup, restore_cached_route_dispatch, optimize_source, rewrite_plugin, SUGGESTION_LIST_CACHE_MARKER, optimize_suggestion_list_reference_cache, ROUTE_LOCAL_ARRAY_MARKER, localize_route_static_filter_arrays, optimize_scalar_membership, AMAP_EMPTY_OBJECT_COMPARE_MARKER, AMAP_EMPTY_OBJECT_COMPARE_CALLS, optimize_empty_object_first_key_comparison
 
 ROOT = Path(__file__).resolve().parent
 SOURCE = ROOT / "scripts" / "amap" / "amap.js"
@@ -637,6 +637,127 @@ process.stdout.write(nativeJSON.stringify({output, metrics, stringifyCount}));
         handler = source[source.index("let obj = JSON.parse($response.body);"):source.index("$done(modified ? {body: JSON.stringify(obj)} : {});")]
         self.assertNotRegex(handler, r"^\s*delete\s+", msg="raw response delete remains")
         self.assertEqual(optimize_source(source), source)
+
+
+    def test_empty_object_comparison_fast_path_is_idempotent_and_fails_closed(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        self.assertEqual(source.count(AMAP_EMPTY_OBJECT_COMPARE_MARKER), 1)
+        self.assertEqual(optimize_empty_object_first_key_comparison(source), source)
+        self.assertIn("function sameValue(current, next, nextIsEmptyObject = false)", source)
+        self.assertIn("if (nextIsEmptyObject) {", source)
+        self.assertIn("if (Object.prototype.hasOwnProperty.call(current, key)) return false;", source)
+        self.assertIn("function setIfDifferent(target, key, value, nextIsEmptyObject = false)", source)
+        self.assertIn("sameValue(target[key], value, nextIsEmptyObject)", source)
+        for old, new in AMAP_EMPTY_OBJECT_COMPARE_CALLS:
+            self.assertNotIn(old, source)
+            self.assertEqual(source.count(new), 1)
+        # Non-empty object replacements continue through the original exact-value comparison.
+        self.assertIn('setIfDifferent(obj.data, i, {status: 1, version: "", value: ""});', source)
+
+        # Recreate the pre-fast-path helper and four unmarked call sites.
+        legacy = source.replace(AMAP_EMPTY_OBJECT_COMPARE_MARKER + "\n", "", 1)
+        legacy = legacy.replace(
+            "function sameValue(current, next, nextIsEmptyObject = false) {",
+            "function sameValue(current, next) {",
+            1,
+        )
+        fast_path = """  if (nextIsEmptyObject) {
+    for (const key in current) {
+      if (Object.prototype.hasOwnProperty.call(current, key)) return false;
+    }
+    return true;
+  }"""
+        self.assertEqual(legacy.count(fast_path), 1)
+        legacy = legacy.replace(fast_path + "\n", "", 1)
+        legacy = legacy.replace(
+            "function setIfDifferent(target, key, value, nextIsEmptyObject = false) {",
+            "function setIfDifferent(target, key, value) {",
+            1,
+        )
+        legacy = legacy.replace(
+            "if (sameValue(target[key], value, nextIsEmptyObject)) return false;",
+            "if (sameValue(target[key], value)) return false;",
+            1,
+        )
+        for old, new in AMAP_EMPTY_OBJECT_COMPARE_CALLS:
+            self.assertEqual(legacy.count(new), 1)
+            legacy = legacy.replace(new, old, 1)
+        self.assertEqual(optimize_empty_object_first_key_comparison(legacy), source)
+
+        damaged = source.replace(
+            "if (Object.prototype.hasOwnProperty.call(current, key)) return false;",
+            "if (Object.prototype.hasOwnProperty.call(current, key)) return true;",
+            1,
+        )
+        with self.assertRaisesRegex(ValueError, "marker/structure drift"):
+            optimize_empty_object_first_key_comparison(damaged)
+
+    @unittest.skipUnless(NODE, "Node.js is required for Amap empty-object comparison runtime tests")
+    def test_empty_object_replacement_stops_after_first_existing_key(self):
+        runner = r"""
+const fs=require("fs"),vm=require("vm");
+const source=fs.readFileSync(process.argv[1],"utf8");
+const payload=JSON.parse(fs.readFileSync(0,"utf8"));
+const nativeJSON=JSON;
+function run(body){
+  let doneResult,parseCount=0,stringifyCount=0,tracked=true;
+  const metrics={ownKeys:0,keyDescriptorReads:0};
+  const trackedJSON={
+    parse(text){
+      const parsed=nativeJSON.parse(text);
+      const current=parsed.data.modules.C1EndNaviEngine.data;
+      parsed.data.modules.C1EndNaviEngine.data=new Proxy(current,{
+        ownKeys(target){
+          if(tracked) metrics.ownKeys++;
+          return Reflect.ownKeys(target);
+        },
+        getOwnPropertyDescriptor(target,key){
+          if(tracked && typeof key==="string") metrics.keyDescriptorReads++;
+          return Reflect.getOwnPropertyDescriptor(target,key);
+        }
+      });
+      return parsed;
+    },
+    stringify(value){stringifyCount++;return nativeJSON.stringify(value);}
+  };
+  const context={
+    JSON:trackedJSON,
+    $request:{url:"https://m1.amap.com/ws/c3frontend/af-launch/page/main?fixture=empty-object-fast-path"},
+    $response:{body:nativeJSON.stringify(body)},
+    $done(value){doneResult=value;},
+    console:{log(){},warn(){},error(){}}
+  };
+  vm.runInNewContext(source,context,{timeout:5000});
+  tracked=false;
+  const output=doneResult&&doneResult.body?nativeJSON.parse(doneResult.body):null;
+  return {doneResult,parseCount,stringifyCount,metrics,output};
+}
+process.stdout.write(nativeJSON.stringify({
+ dirty:run(payload.dirty),
+ alreadyEmpty:run(payload.alreadyEmpty)
+}));
+""";
+        dirty_data = {"key_%03d" % i: i for i in range(250)}
+        result = subprocess.run(
+            [NODE, "-e", runner, str(SOURCE)],
+            input=json.dumps({
+                "dirty": {"data": {"modules": {"C1EndNaviEngine": {"data": dirty_data}}}},
+                "alreadyEmpty": {"data": {"modules": {"C1EndNaviEngine": {"data": {}}}}},
+            }),
+            text=True, capture_output=True, check=False, timeout=10,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        results = json.loads(result.stdout)
+        dirty = results["dirty"]
+        self.assertEqual(dirty["parseCount"], 1)
+        self.assertEqual(dirty["stringifyCount"], 1)
+        self.assertLessEqual(dirty["metrics"]["keyDescriptorReads"], 1)
+        self.assertEqual(dirty["output"]["data"]["modules"]["C1EndNaviEngine"]["data"], {})
+        empty = results["alreadyEmpty"]
+        self.assertEqual(empty["parseCount"], 1)
+        self.assertEqual(empty["stringifyCount"], 0)
+        self.assertEqual(empty["metrics"]["keyDescriptorReads"], 0)
+        self.assertEqual(empty["doneResult"], {})
 
     def test_supported_noop_response_skips_stringify(self):
         body = {"data": {"common_data": {
