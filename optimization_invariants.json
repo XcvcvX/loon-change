@@ -881,7 +881,7 @@
         "responseData.disorder_cards && responseData.disorder_cards.bottom_nav_list",
         "walletItems.length",
         "walletBottomItems.length",
-        "// loon-change: Didi hot-loop specialized property loops v2;\\nfunction compactDidiByField(items, mode)"
+        "// loon-change: Didi hot-loop specialized property loops v2;\nfunction compactDidiByField(items, mode)"
       ]
     },
     {
