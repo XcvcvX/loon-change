@@ -6,7 +6,7 @@ Reduce per-response allocation in the local Amap script while preserving every s
 
 ## Finding
 
-Seven static filter arrays were declared at the top of the script, before the empty-body check and supported-route guard. Each array was consumed by exactly one route branch, but every script invocation initialized all seven arrays, including invocations whose selected branch did not use any of them. The largest list contained more than one hundred entries.
+Seven static filter arrays were declared at the top of the script, before the empty-body check and supported-route guard. Each array was consumed by exactly one route branch, but every script invocation initialized all seven arrays, including invocations whose selected branch did not use any of them. The largest list contained more than one hundred entries. The same audit found that the supported-route gate stopped at routes 01–26 even though route-dispatch branches 27 and 28 already existed, making those two existing branches unreachable.
 
 ## Change
 
