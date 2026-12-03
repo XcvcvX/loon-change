@@ -481,6 +481,15 @@ def localize_route_static_filter_arrays(source):
         source,
         count=1,
     )
+    # Re-hoisting an already-localized snapshot inserts an intermediate marker and
+    # declarations immediately after the URL; removing them must restore the exact
+    # original single-line separation before the mutation-tracking helper marker.
+    source = re.sub(
+        r"(const url = \\$request\\.url;)\\n(?:[ \\t]*\\n)+(// loon-change: Amap mutation-aware lazy serialization v1)",
+        r"\\1\\n\\2",
+        source,
+        count=1,
+    )
     return validate(source)
 
 
