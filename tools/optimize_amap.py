@@ -51,6 +51,8 @@ def _route_static_array_branch(source, route_id, route_path):
             + r"\) \{"
         )
         matches.extend(pattern.finditer(source))
+    if not matches:
+        return None
     if len(matches) != 1:
         raise ValueError("Amap static array route branch changed: isAmapRoute" + route_id)
     start = matches[0].start()
@@ -98,10 +100,22 @@ def hoist_static_arrays(source):
             raise ValueError("Amap duplicate route static arrays have conflicting IDs")
         return names[key]
 
-    # Reserve the historical identifiers for the seven route-only lists.
-    # This keeps the existing scalar-membership optimization IDs (06, 09-13) stable.
-    for route_id, route_path, array_id in ROUTE_STATIC_ARRAY_ROUTES:
-        branch_start, branch_end = _route_static_array_branch(source, route_id, route_path)
+    # Determine whether this is the full Amap runtime or a small standalone hoister fixture.
+    route_branches = [
+        _route_static_array_branch(source, route_id, route_path)
+        for route_id, route_path, _ in ROUTE_STATIC_ARRAY_ROUTES
+    ]
+    if any(branch is not None for branch in route_branches) and not all(
+        branch is not None for branch in route_branches
+    ):
+        raise ValueError("Amap route-local static array route inventory is incomplete")
+
+    # Reserve historical IDs for the seven route-only lists so the scalar-membership
+    # optimizer continues to address its independent arrays at IDs 06 and 09-13.
+    for (route_id, route_path, array_id), bounds in zip(ROUTE_STATIC_ARRAY_ROUTES, route_branches):
+        if bounds is None:
+            continue
+        branch_start, branch_end = bounds
         branch = source[branch_start:branch_end]
         declarations = list(re.finditer(
             r"(?m)^([ \t]*)const items = (\[[\s\S]*?^[ \t]*\]);?[ \t]*$",
@@ -117,19 +131,20 @@ def hoist_static_arrays(source):
             name = register(literal, "AMAP_STATIC_ITEMS_" + array_id)
             absolute_start = branch_start + declaration.start()
             absolute_end = branch_start + declaration.end()
-            source = source[:absolute_start] + declaration.group(1) + "const items = " + name + ";" + source[absolute_end:]
+            source = (
+                source[:absolute_start]
+                + declaration.group(1) + "const items = " + name + ";"
+                + source[absolute_end:]
+            )
         elif not declarations and len(references) == 1:
-            # Already hoisted intermediate output; preserve it for the localizer.
             continue
         else:
             raise ValueError("Amap route static list declaration/use count drift: isAmapRoute" + route_id)
 
     declaration_pattern = re.compile(
-        r"^([ \t]*)const items = (\[[^\n]*?;?| \[[\s\S]*?^[ \t]*\];?)(?=\n|$)",
+        r"^([ \t]*)const items = (\[[^\n]*?;?|\[[\s\S]*?^[ \t]*\];?)(?=\n|$)",
         re.M,
     )
-    # Generic lists not covered by the seven route-local specifications retain the
-    # ordinary sequential IDs after the reserved route-list ID slots.
     source = declaration_pattern.sub(
         lambda match: match.group(1) + "const items = " + register(match.group(2)) + ";",
         source,
@@ -153,92 +168,6 @@ def hoist_static_arrays(source):
         raise ValueError("Amap static array insertion anchor changed")
     return source.replace(anchor, anchor + "\n" + ARRAY_MARKER + "\n" + "\n".join(declarations), 1)
 
-
-def localize_route_static_filter_arrays(source):
-    """Move each large static list into the only Amap route branch that consumes it."""
-    marker = ROUTE_LOCAL_ARRAY_MARKER
-
-    def branch_bounds(text, route_id):
-        route_flag = "isAmapRoute" + route_id
-        branch_anchor = "if (" + route_flag + ") {"
-        if text.count(branch_anchor) != 1:
-            raise ValueError("Amap static array route branch changed: " + route_flag)
-        branch_start = text.index(branch_anchor)
-        branch_end = text.find("} else if (", branch_start + len(branch_anchor))
-        if branch_end < 0:
-            branch_end = text.find("} else", branch_start + len(branch_anchor))
-        if branch_end < 0:
-            raise ValueError("Amap static array branch terminator missing: " + route_flag)
-        return branch_start, branch_end
-
-    def validate(result):
-        if result.count(marker) != 1:
-            raise ValueError("Amap route-local static array marker count drift")
-        if ARRAY_MARKER in result:
-            raise ValueError("Amap global static array hoist marker remains")
-        if "const AMAP_STATIC_ITEMS_" in result:
-            raise ValueError("Amap top-level static filter arrays remain")
-        if result.count("const items = [") != len(ROUTE_STATIC_ARRAY_ROUTES):
-            raise ValueError("Amap route-local static array inventory changed")
-        for route_id, _, _ in ROUTE_STATIC_ARRAY_ROUTES:
-            start, end = branch_bounds(result, route_id)
-            branch = result[start:end]
-            if branch.count("const items = [") != 1:
-                raise ValueError("Amap static filter array is not local to isAmapRoute" + route_id)
-        return result
-
-    if marker in source and ARRAY_MARKER not in source:
-        return validate(source)
-    if source.count(ARRAY_MARKER) != 1:
-        raise ValueError("Amap global static array marker missing or duplicated")
-    if marker in source and source.count(marker) != 1:
-        raise ValueError("Amap route-local static array marker duplicated")
-
-    for route_id, _, _ in ROUTE_STATIC_ARRAY_ROUTES:
-        branch_start, branch_end = branch_bounds(source, route_id)
-        branch = source[branch_start:branch_end]
-        uses = list(re.finditer(
-            r"(?m)^([ \t]*)const items = (AMAP_STATIC_ITEMS_\d+);[ \t]*$",
-            branch,
-        ))
-        if len(uses) != 1:
-            raise ValueError("Expected one static filter list in isAmapRoute" + route_id)
-        use = uses[0]
-        name = use.group(2)
-        declaration_pattern = re.compile(
-            r"^const " + re.escape(name) + r" = (\[[\s\S]*?\]);;?[ \t]*$",
-            re.M,
-        )
-        declarations = list(declaration_pattern.finditer(source))
-        if len(declarations) != 1:
-            raise ValueError("Expected exactly one Amap static array declaration: " + name)
-        literal = declarations[0].group(1)
-        absolute_use_start = branch_start + use.start()
-        absolute_use_end = branch_start + use.end()
-        source = (
-            source[:absolute_use_start]
-            + use.group(1) + "const items = " + literal + ";"
-            + source[absolute_use_end:]
-        )
-        declaration_pattern = re.compile(
-            r"^const " + re.escape(name) + r" = \[[\s\S]*?\];;?[ \t]*(?:\n|$)",
-            re.M,
-        )
-        source, removed = declaration_pattern.subn("", source, count=1)
-        if removed != 1:
-            raise ValueError("Could not remove Amap top-level static array: " + name)
-
-    if marker in source:
-        source = source.replace(ARRAY_MARKER, "", 1)
-    else:
-        source = source.replace(ARRAY_MARKER, marker, 1)
-    source = re.sub(
-        r"(" + re.escape(marker) + r")\n(?:[ \t]*\n){2,}",
-        r"\1\n\n",
-        source,
-        count=1,
-    )
-    return validate(source)
 
 
 
