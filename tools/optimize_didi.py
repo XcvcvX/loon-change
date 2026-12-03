@@ -781,47 +781,59 @@ def optimize_route_array_reference_cache(source):
 
 
 
+
 DIDI_ROUTE_SCOPED_HELPER_MARKER = "// loon-change: Didi route-scoped compaction helper v1"
 
 def optimize_route_scoped_compaction_helper(source):
     """Instantiate the Didi array compactor only after a non-empty supported route is selected."""
     mode_marker = DIDI_MODE_MARKER
+    route_marker = DIDI_ROUTE_SCOPED_HELPER_MARKER
     if source.count(mode_marker) != 1 or source.count("function compactDidiByField(items, mode)") != 1:
         raise ValueError("Didi route-scoped helper inventory changed")
+    if source.count(route_marker) > 1:
+        raise ValueError("Didi route-scoped helper marker is duplicated")
     empty_guard = "if (!$response.body) {"
     route_guard = "if (!shouldProcess) {"
     parse_line = "  let obj = JSON.parse($response.body);"
     empty_at = source.find(empty_guard)
     route_at = source.find(route_guard)
     helper_at = source.find(mode_marker)
+    route_marker_at = source.find(route_marker)
     parse_at = source.find(parse_line)
     if min(empty_at, route_at, helper_at, parse_at) < 0:
         raise ValueError("Didi route-scoped helper anchors changed")
 
-    if empty_at < route_at < helper_at < parse_at:
+    if empty_at < route_at < route_marker_at < helper_at < parse_at:
         route_else_at = source.find("} else {", route_at)
-        if route_else_at < 0 or not (route_else_at < helper_at):
+        if route_else_at < 0 or not (route_else_at < route_marker_at):
             raise ValueError("Didi supported-route branch does not contain its compaction helper")
         return source
 
-    # Migrate the legacy top-level declaration below both early-return gates.
+    # Only the reviewed legacy layout may be migrated: no scoped marker and a unique
+    # top-level helper immediately before the empty-body guard.
+    if route_marker_at >= 0 or helper_at > empty_at:
+        raise ValueError("Didi legacy top-level compactor anchor changed")
     legacy_end = source.find("\n\nif (!$response.body)", helper_at)
-    if legacy_end < 0 or helper_at > empty_at:
+    if legacy_end < 0:
         raise ValueError("Didi legacy top-level compactor anchor changed")
     helper_block = source[helper_at:legacy_end].rstrip()
     source = source[:helper_at] + source[legacy_end + 2:]
     parse_at = source.find(parse_line)
     if parse_at < 0 or source.find(parse_line, parse_at + 1) >= 0:
         raise ValueError("Didi supported-route JSON parse anchor changed")
-    indented_block = "\n".join("  " + line if line else "" for line in helper_block.splitlines())
+    indented_block = route_marker + "\n" + "\n".join(
+        "  " + line if line else "" for line in helper_block.splitlines()
+    )
+    indented_block = "\n".join("  " + line if line else "" for line in indented_block.splitlines())
     source = source[:parse_at] + indented_block + "\n" + source[parse_at:]
 
     empty_at = source.find(empty_guard)
     route_at = source.find(route_guard)
+    route_marker_at = source.find(route_marker)
     helper_at = source.find(mode_marker)
     parse_at = source.find(parse_line)
     route_else_at = source.find("} else {", route_at)
-    if not (0 <= empty_at < route_at < route_else_at < helper_at < parse_at):
+    if not (0 <= empty_at < route_at < route_else_at < route_marker_at < helper_at < parse_at):
         raise ValueError("Didi route-scoped compactor postcondition failed")
     return source
 
