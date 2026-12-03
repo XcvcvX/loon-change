@@ -390,16 +390,15 @@ FLOOR_DATA_LAZY_READ_MARKER = "// loon-change: Jingdong lazy floor.data access v
 
 def optimize_lazy_floor_data_access(source: str) -> str:
     marker = FLOOR_DATA_LAZY_READ_MARKER
-    required = (
-        marker,
-        'if (id === "basefloorinfo") {\n    const data = floor.data;',
-        '} else if (id === "orderIdFloor") {\n    const data = floor.data;',
-        '} else if (id === "userinfo") {\n    deleteIfPresent(floor.data, "newPlusBlackCard");',
-    )
     if marker in source:
-        if source.count(marker) != 1 or any(token not in source for token in required):
+        required_patterns = (
+            r'if \(id === "basefloorinfo"\) \{\n[ \t]+const data = floor\\.data;',
+            r'\} else if \(id === "orderIdFloor"\) \{\n[ \t]+const data = floor\\.data;',
+            r'\} else if \(id === "userinfo"\) \{\n[ \t]+deleteIfPresent\\(floor\\.data, "newPlusBlackCard"\\);',
+        )
+        if source.count(marker) != 1 or any(not re.search(pattern, source) for pattern in required_patterns):
             raise ValueError("Jingdong lazy floor.data marker/structure drift")
-        if "  const data = floor.data;\n\n  if (id ===" in source:
+        if re.search(r'(?m)^[ \t]+const data = floor\\.data;\n[ \t]*\n[ \t]*(?:if|else if) \(id ===', source):
             raise ValueError("Jingdong eager floor.data read remains")
         return source
     old = '''function cleanFloorData(floor, id) {
