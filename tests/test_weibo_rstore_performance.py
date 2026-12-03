@@ -2689,7 +2689,7 @@ class WeiboPreParseRouteGuardTests(unittest.TestCase):
         top_level = "\n".join(line[2:] if line.startswith("  ") else line for line in helper_block.splitlines())
         without_helper = old_layout[:helper_line] + old_layout[parse_line_start:]
         body_guard = without_helper.index("if (!$response) $done({});")
-        legacy = without_helper[:body_guard] + top_level + "\n\n" + without_helper[body_guard:]
+        legacy = without_helper[:body_guard] + top_level + "\n" + without_helper[body_guard:]
         self.assertEqual(optimize_route_scoped_compaction_helper(legacy), source)
 
         damaged = source.replace(
