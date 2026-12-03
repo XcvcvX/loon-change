@@ -548,6 +548,7 @@ def optimize_route_scoped_helpers(source: str) -> str:
     required = (
         ORDER_SERVICE_HELPER_MARKER,
         PERSONINFO_HELPERS_MARKER,
+        ARRAY_LENGTH_OWNERSHIP_MARKER,
         "const compactJdServiceList = function compactJdServiceList(items)",
         "const cleanFloorData = function cleanFloorData(floor, id)",
         "const processFloors = function processFloors(floors)",
