@@ -523,7 +523,7 @@ def optimize_route_scoped_helpers(source: str) -> str:
     source = clean_pattern.sub("", source, count=1)
 
     process_pattern = re.compile(
-        r"(?m)^function processFloors\(floors\) \{\n([\s\S]*?)\n\}\n(?=\}\)\(\);)"
+        r"(?m)^function processFloors\(floors\) \{\n([\s\S]*?)\n\}(?=\n\}\)\(\);|$)"
     )
     process_matches = list(process_pattern.finditer(source))
     if len(process_matches) != 1:
