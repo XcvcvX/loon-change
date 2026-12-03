@@ -1231,7 +1231,7 @@ def optimize_source(source, commit="unknown"):
         source = optimize_suggestion_list_reference_cache(source)
         if ".filter(" in source or "function compactInPlace(items, mode)" not in source:
             raise ValueError("Amap optimized runtime has drifted")
-        return source
+        return localize_route_static_filter_arrays(source)
     body_guard = "if (!$response.body) $done({});"
     if source.count(body_guard) != 1:
         raise ValueError("Amap empty-body guard anchor changed")
@@ -1272,6 +1272,7 @@ def optimize_source(source, commit="unknown"):
     source = optimize_cached_route_dispatch(source)
     source = optimize_splash_creative_reference_cache(source)
     source = optimize_suggestion_list_reference_cache(source)
+    source = localize_route_static_filter_arrays(source)
     return MARKER + commit + "\n" + source
 
 def rewrite_plugin(plugin):
