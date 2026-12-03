@@ -8,25 +8,26 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 NODE = shutil.which("node")
 
-from optimize_jd import LOCAL, REMOTE, MARKER_PREFIX, optimize_source, rewrite_plugin, ORDER_SERVICE_HELPER_MARKER, PERSONINFO_HELPERS_MARKER, optimize_route_scoped_helpers, ARRAY_LENGTH_OWNERSHIP_MARKER
+from optimize_jd import LOCAL, REMOTE, MARKER_PREFIX, optimize_source, rewrite_plugin, ORDER_SERVICE_HELPER_MARKER, PERSONINFO_HELPERS_MARKER, COMPACTION_HELPER_MARKER, optimize_route_scoped_helpers, optimize_route_scoped_compaction_helper, ARRAY_LENGTH_OWNERSHIP_MARKER
 
 
 @unittest.skipUnless(NODE, "Node.js is required for Jingdong runtime tests")
 class JingdongLazySerializationTests(unittest.TestCase):
     def test_route_scoped_helpers_initialize_only_on_their_consuming_routes(self):
         cases = [
-            ("start", {"images": [], "showTimesDaily": 0}, 0, 0),
-            ("welcomeHome", {"floorList": [], "webViewFloorList": []}, 0, 0),
-            ("readCustomSurfaceList", {"result": {"modeMap": {"dark": {}, "normal": {}}}}, 0, 0),
-            ("deliverLayer", {"floors": []}, 0, 0),
-            ("getTabHomeInfo", {"result": { }}, 0, 0),
-            ("myOrderInfo", {"floors": None}, 0, 0),
+            ("start", {"images": [], "showTimesDaily": 0}, 0, 0, 0),
+            ("welcomeHome", {"floorList": [], "webViewFloorList": []}, 0, 0, 1),
+            ("readCustomSurfaceList", {"result": {"modeMap": {"dark": {}, "normal": {}}}}, 0, 0, 1),
+            ("deliverLayer", {"floors": []}, 0, 0, 1),
+            ("orderTrackBusiness", {"floors": []}, 0, 0, 1),
+            ("getTabHomeInfo", {"result": {}}, 0, 0, 0),
+            ("myOrderInfo", {"floors": None}, 0, 0, 1),
             ("myOrderInfo", {"floors": [{"mId": "virtualServiceCenter", "data": {"virtualServiceCenters": [
                 {"serviceList": [{"serviceTitle": "普通"}, {"serviceTitle": "精选特惠"}]}
-            ]}}]}, 1, 0),
-            ("personinfoBusiness", {"floors": [{"mId": "basefloorinfo", "data": {}}], "others": {"floors": []}}, 0, 1),
+            ]}}]}, 1, 0, 1),
+            ("personinfoBusiness", {"floors": [{"mId": "basefloorinfo", "data": {}}], "others": {"floors": []}}, 0, 1, 0),
         ]
-        for route, body, expected_order, expected_person in cases:
+        for route, body, expected_order, expected_person, expected_compactor in cases:
             with self.subTest(route=route):
                 result = self.run_script(
                     "https://api.m.jd.com/client.action?functionId=" + route,
@@ -35,12 +36,15 @@ class JingdongLazySerializationTests(unittest.TestCase):
                 self.assertEqual(result["helperInitializations"], {
                     "order": expected_order,
                     "personInfo": expected_person,
+                    "compactor": expected_compactor,
                 })
                 self.assertEqual(result["parseCalls"], 1)
+
 
     def test_route_scoped_helper_generator_is_idempotent_and_fails_closed(self):
         source = (ROOT / "scripts" / "jingdong" / "jd.js").read_text(encoding="utf-8")
         self.assertEqual(source.count(ORDER_SERVICE_HELPER_MARKER), 1)
+        self.assertEqual(source.count(COMPACTION_HELPER_MARKER), 1)
         self.assertEqual(source.count(PERSONINFO_HELPERS_MARKER), 1)
         order_branch = source.index('} else if (mode === "order") {')
         order_marker = source.index(ORDER_SERVICE_HELPER_MARKER)
@@ -57,7 +61,13 @@ class JingdongLazySerializationTests(unittest.TestCase):
         self.assertNotRegex(source, r"(?m)^  function compactJdServiceList\(items\)")
         self.assertNotRegex(source, r"(?m)^function (?:cleanFloorData|processFloors)\(")
         self.assertEqual(optimize_route_scoped_helpers(source), source)
+        self.assertEqual(optimize_route_scoped_compaction_helper(source), source)
         self.assertEqual(optimize_source(source), source)
+        self.assertNotRegex(source, r"(?m)^  function compactJdInPlace\(")
+
+        damaged_compactor = source.replace(COMPACTION_HELPER_MARKER, "// damaged compactor marker", 1)
+        with self.assertRaisesRegex(ValueError, "unmarked partial migration"):
+            optimize_route_scoped_compaction_helper(damaged_compactor)
 
         damaged = source.replace(
             PERSONINFO_HELPERS_MARKER,
@@ -80,6 +90,7 @@ const payload = JSON.parse(fs.readFileSync(0, "utf8"));
 let source = fs.readFileSync(process.argv[1], "utf8");
 source = source.replace("// loon-change: Jingdong order-only service-list helper v1", "globalThis.__jdOrderHelperInitializations = (globalThis.__jdOrderHelperInitializations || 0) + 1;");
 source = source.replace("// loon-change: Jingdong personinfo route-scoped floor helpers v1", "globalThis.__jdPersonInfoHelperInitializations = (globalThis.__jdPersonInfoHelperInitializations || 0) + 1;");
+source = source.replace("// loon-change: Jingdong route-scoped compaction helper v1", "globalThis.__jdCompactionHelperInitializations = (globalThis.__jdCompactionHelperInitializations || 0) + 1;");
 let doneResult, parseCalls = 0, stringifyCalls = 0, routeIncludes = 0;
 let propertyReads = 0, propertyWrites = 0;
 let trackArrayLengthReads = true;
@@ -133,7 +144,8 @@ process.stdout.write(nativeJSON.stringify({
   propertyReads, propertyWrites, arrayLengthReads,
   helperInitializations: {
     order: context.__jdOrderHelperInitializations || 0,
-    personInfo: context.__jdPersonInfoHelperInitializations || 0
+    personInfo: context.__jdPersonInfoHelperInitializations || 0,
+    compactor: context.__jdCompactionHelperInitializations || 0
   }
 }));
 """
