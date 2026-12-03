@@ -12,6 +12,7 @@ MARKER = "// loon-change: Amap R-Store local fast path; upstream zirawell/R-Stor
 GUARD_MARKER = "// loon-change: Amap R-Store supported-route guard v1"
 SCALAR_MARKER = "// loon-change: Amap scalar membership hot loops v1"
 TRACKING_MARKER = "// loon-change: Amap mutation-aware lazy serialization v1"
+DEFERRED_HELPERS_MARKER = "// loon-change: Amap deferred supported-route helpers v1"
 DYNAMIC_MATCHER_MARKER = "// loon-change: Amap shared dynamic ad matcher v1"
 ROUTE_INFO_MARKER = "// loon-change: Amap routeInfo cached nested references v1"
 ROUTE_PLAN_MARKER = "// loon-change: Amap routePlan cached nested references v1"
@@ -1399,6 +1400,62 @@ def optimize_empty_object_first_key_comparison(source):
     return source
 
 
+def defer_response_helpers(source):
+    """Initialize Amap response helpers only after both early-exit gates."""
+    marker = DEFERRED_HELPERS_MARKER
+    if source.count(marker) > 1:
+        raise ValueError("Amap deferred helper marker is duplicated")
+    if source.count(TRACKING_MARKER) != 1:
+        raise ValueError("Amap deferred helper tracking marker missing or duplicated")
+
+    body_guard = "if (!$response.body) {"
+    parse_anchor = "let obj = JSON.parse($response.body);"
+    if source.count(body_guard) != 1 or source.count(parse_anchor) != 1 or source.count(GUARD_MARKER) != 1:
+        raise ValueError("Amap deferred helper gate boundaries changed")
+
+    body_position = source.index(body_guard)
+    guard_position = source.index(GUARD_MARKER)
+    marker_position = source.find(marker)
+    tracking_position = source.index(TRACKING_MARKER)
+    parse_position = source.index(parse_anchor)
+
+    required = (
+        "let modified = false;",
+        "function sameValue(",
+        "function setIfDifferent(",
+        "function deleteIfPresent(",
+        "const AMAP_AD_DYNAMIC_ID = /ads-\\d+/;",
+        "function compactInPlace(items, mode)",
+    )
+    if any(token not in source[tracking_position:parse_position] for token in required):
+        raise ValueError("Amap deferred response helper inventory changed")
+
+    if marker_position >= 0:
+        if not (body_position < guard_position < marker_position < tracking_position < parse_position):
+            raise ValueError("Amap deferred helpers are outside the supported non-empty route gate")
+        return source
+
+    if not tracking_position < body_position:
+        raise ValueError("Amap legacy helper block is not at the expected pre-gate location")
+
+    helper_block = source[tracking_position:body_position].strip()
+    if not helper_block.startswith(TRACKING_MARKER):
+        raise ValueError("Amap legacy helper block boundary changed")
+
+    source = source[:tracking_position] + source[body_position:]
+    parse_position = source.index(parse_anchor)
+    insertion = marker + "\n" + helper_block + "\n"
+    source = source[:parse_position] + insertion + source[parse_position:]
+
+    marker_position = source.index(marker)
+    tracking_position = source.index(TRACKING_MARKER)
+    body_position = source.index(body_guard)
+    guard_position = source.index(GUARD_MARKER)
+    parse_position = source.index(parse_anchor)
+    if not (body_position < guard_position < marker_position < tracking_position < parse_position):
+        raise ValueError("Amap deferred helper migration did not reach the canonical layout")
+    return source
+
 def optimize_source(source, commit="unknown"):
     if MARKER in source:
         if source.count(MARKER) != 1 or source.count(GUARD_MARKER) != 1:
@@ -1422,6 +1479,7 @@ def optimize_source(source, commit="unknown"):
         source = optimize_suggestion_list_reference_cache(source)
         source = localize_route_static_filter_arrays(source)
         source = optimize_empty_object_first_key_comparison(source)
+        source = defer_response_helpers(source)
         if ".filter(" in source or "function compactInPlace(items, mode)" not in source:
             raise ValueError("Amap optimized runtime has drifted")
         return source
@@ -1467,6 +1525,7 @@ def optimize_source(source, commit="unknown"):
     source = optimize_suggestion_list_reference_cache(source)
     source = localize_route_static_filter_arrays(source)
     source = optimize_empty_object_first_key_comparison(source)
+    source = defer_response_helpers(source)
     return MARKER + commit + "\n" + source
 
 def rewrite_plugin(plugin):
