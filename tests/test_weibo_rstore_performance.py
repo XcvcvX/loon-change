@@ -256,7 +256,7 @@ process.stdout.write(JSON.stringify({
 const fs=require("fs"),vm=require("vm"),source=fs.readFileSync(process.argv[1],"utf8");
 const payload=JSON.parse(fs.readFileSync(0,"utf8"));
 const helperStart=source.indexOf("function compactWeiboInPlace(");
-const helperEnd=source.indexOf("\nif (!$response)",helperStart);
+const helperEnd=source.indexOf("\n  let obj = JSON.parse(body);",helperStart);
 const routeStartText='  } else if (url.includes("/2/page")) {';
 const routeEndText='  } else if (url.includes("/2/profile/container_timeline")) {';
 const routeStart=source.indexOf(routeStartText),routeEnd=source.indexOf(routeEndText,routeStart);
