@@ -4779,7 +4779,7 @@ def remove_shadowed_ishowshu_amap_response_triggers(lines):
     return [line for index, line in enumerate(lines) if index not in remove_indexes], len(remove_indexes)
 
 
-def _remove_requires_body_option(line, duplicate_error, option_pattern=r",\\s*requires[-_]body\\s*=\\s*true(?=\\s*(?:,|$))"):
+def _remove_requires_body_option(line, duplicate_error, option_pattern=r",\s*requires[-_]body\s*=\s*true(?=\s*(?:,|$))"):
     """Remove one explicitly enabled requires-body option, rejecting ambiguous duplicates."""
     matches = list(re.finditer(option_pattern, line, re.I))
     if len(matches) > 1:
