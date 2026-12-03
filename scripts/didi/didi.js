@@ -28,95 +28,99 @@ if (!shouldProcess) {
   $done({});
 } else {
   // loon-change: Didi route-scoped compaction helper v1
+    let compactDidiByField;
+  if (isSceneList || isHomepageCore || isUserCenter) {
+    // loon-change: Didi consumer-route compaction helper v1
   // loon-change: Didi hot-loop specialized property loops v2;
-  function compactDidiByField(items, mode) {
-    const length = items.length;
-    let write = 0;
-
-    if (mode === "scene") {
-      for (let read = 0; read < length; read++) {
-        const item = items[read];
-        if (item.text !== "优惠商城") {
-          if (write !== read) items[write] = item;
-          write++;
-        }
-      }
-    } else if (mode === "sceneId") {
-      for (let read = 0; read < length; read++) {
-        const item = items[read];
-        if (item !== "scene_coupon_mall") {
-          if (write !== read) items[write] = item;
-          write++;
-        }
-      }
-    } else if (mode === "nav") {
-      for (let read = 0; read < length; read++) {
-        const item = items[read];
-        const value = item.nav_id;
-        if (value === "dache_anycar" || value === "driverservice" || value === "bike") {
-          if (write !== read) items[write] = item;
-          write++;
-        }
-      }
-    } else if (mode === "bottomNav") {
-      for (let read = 0; read < length; read++) {
-        const item = items[read];
-        const value = item.id;
-        if (value === "v6x_home" || value === "user_center") {
-          if (write !== read) items[write] = item;
-          write++;
-        }
-      }
-    } else if (mode === "walletItem") {
-      for (let read = 0; read < length; read++) {
-        const item = items[read];
-        if (item.title === "优惠券") {
-          if (write !== read) items[write] = item;
-          write++;
-        }
-      }
-    } else if (mode === "walletBottom") {
-      for (let read = 0; read < length; read++) {
-        const item = items[read];
-        const value = item.title;
-        if (value === "省钱套餐" || value === "天天神券") {
-          if (write !== read) items[write] = item;
-          write++;
-        }
-      }
-    } else if (mode === "card") {
-      for (let read = 0; read < length; read++) {
-        const item = items[read];
-        const title = item.title;
-        if (title === "天天领福利" || title === "金融服务" || title === "更多服务" ||
-            title === "企业服务" || title === "安全中心") {
-          continue;
-        }
-        if (item.tag === "wallet") {
-          // loon-change: Didi wallet nested property cache v2
-          const walletItems = item.items;
-          if (Array.isArray(walletItems)) {
-            compactDidiByField(walletItems, "walletItem");
+    compactDidiByField = function compactDidiByField(items, mode) {
+      const length = items.length;
+      let write = 0;
+  
+      if (mode === "scene") {
+        for (let read = 0; read < length; read++) {
+          const item = items[read];
+          if (item.text !== "优惠商城") {
+            if (write !== read) items[write] = item;
+            write++;
           }
-          if (item.card_type === 4) {
-            const walletBottomItems = item.bottom_items;
-            if (Array.isArray(walletBottomItems)) {
-              compactDidiByField(walletBottomItems, "walletBottom");
+        }
+      } else if (mode === "sceneId") {
+        for (let read = 0; read < length; read++) {
+          const item = items[read];
+          if (item !== "scene_coupon_mall") {
+            if (write !== read) items[write] = item;
+            write++;
+          }
+        }
+      } else if (mode === "nav") {
+        for (let read = 0; read < length; read++) {
+          const item = items[read];
+          const value = item.nav_id;
+          if (value === "dache_anycar" || value === "driverservice" || value === "bike") {
+            if (write !== read) items[write] = item;
+            write++;
+          }
+        }
+      } else if (mode === "bottomNav") {
+        for (let read = 0; read < length; read++) {
+          const item = items[read];
+          const value = item.id;
+          if (value === "v6x_home" || value === "user_center") {
+            if (write !== read) items[write] = item;
+            write++;
+          }
+        }
+      } else if (mode === "walletItem") {
+        for (let read = 0; read < length; read++) {
+          const item = items[read];
+          if (item.title === "优惠券") {
+            if (write !== read) items[write] = item;
+            write++;
+          }
+        }
+      } else if (mode === "walletBottom") {
+        for (let read = 0; read < length; read++) {
+          const item = items[read];
+          const value = item.title;
+          if (value === "省钱套餐" || value === "天天神券") {
+            if (write !== read) items[write] = item;
+            write++;
+          }
+        }
+      } else if (mode === "card") {
+        for (let read = 0; read < length; read++) {
+          const item = items[read];
+          const title = item.title;
+          if (title === "天天领福利" || title === "金融服务" || title === "更多服务" ||
+              title === "企业服务" || title === "安全中心") {
+            continue;
+          }
+          if (item.tag === "wallet") {
+            // loon-change: Didi wallet nested property cache v2
+            const walletItems = item.items;
+            if (Array.isArray(walletItems)) {
+              compactDidiByField(walletItems, "walletItem");
+            }
+            if (item.card_type === 4) {
+              const walletBottomItems = item.bottom_items;
+              if (Array.isArray(walletBottomItems)) {
+                compactDidiByField(walletBottomItems, "walletBottom");
+              }
             }
           }
+          if (write !== read) items[write] = item;
+          write++;
         }
-        if (write !== read) items[write] = item;
-        write++;
+      } else {
+        return items;
       }
-    } else {
+  
+      if (write !== length) {
+        items.length = write;
+        modified = true;
+      }
       return items;
-    }
-
-    if (write !== length) {
-      items.length = write;
-      modified = true;
-    }
-    return items;
+    };
   }
   let obj = JSON.parse($response.body);
   // loon-change: Didi response data reference cache v1
