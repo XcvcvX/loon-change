@@ -5,13 +5,56 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 
-from optimize_baidumap import MARKER, REBUILD_MARKER, optimize_segment_rebuild_without_chunks, optimize_source
+from optimize_baidumap import (\n    EARLY_BINARY_GATE_MARKER, MARKER, REBUILD_MARKER,\n    optimize_early_binary_gate, optimize_segment_rebuild_without_chunks, optimize_source,\n)
 
 
 class BaiduMapOffsetOptimizerTests(unittest.TestCase):
     def test_checked_in_runtime_is_idempotent(self):
         source = (ROOT / "scripts/baidumap/baidu-map-protobuf.js").read_text(encoding="utf-8")
         self.assertEqual(optimize_source(source), source)
+
+    def test_early_binary_gate_moves_signature_scan_before_dependencies(self):
+        legacy = """// loon-change: Baidu protobuf raw-signature Ads preflight v2
+function hasBaiduTargetAds(buffer, start, length) { return false; }
+
+function assembleBaiduResponse() {}
+let protobuf;
+const isQuanX = typeof $task != "undefined";
+const responseBytes = isQuanX ? $response.bodyBytes : $response.body;
+const binaryBody = responseBytes instanceof Uint8Array
+  ? responseBytes
+  : new Uint8Array(responseBytes);
+
+const beginOffset = 4;
+// loon-change: Baidu protobuf lazy schema preflight v1
+let baiduMapRoot;
+if (!hasBaiduTargetAds(binaryBody, 0, binaryBody.byteLength)) {
+  $done({});
+} else {
+  baiduMapRoot = protobuf.Root.fromJSON(baiduMapJson);
+const prefixLength = new DataView(binaryBody.buffer, binaryBody.byteOffset, beginOffset).getInt32(0);
+if (invalidSegmentLayout) $done({});
+}
+}"""
+        result = optimize_early_binary_gate(legacy)
+        dependency = result.index("let protobuf;")
+        self.assertLess(result.index("function hasBaiduTargetAds("), dependency)
+        self.assertLess(result.index("const binaryBody = responseBytes instanceof Uint8Array"), dependency)
+        self.assertLess(result.index("if (!hasBaiduTargetAds(binaryBody, 0, binaryBody.byteLength))"), dependency)
+        self.assertIn(EARLY_BINARY_GATE_MARKER, result)
+        self.assertEqual(result.count("const responseBytes = isQuanX ? $response.bodyBytes : $response.body;"), 1)
+        self.assertEqual(optimize_early_binary_gate(result), result)
+
+    def test_early_binary_gate_fails_closed_when_dependency_order_drifts(self):
+        source = (ROOT / "scripts/baidumap/baidu-map-protobuf.js").read_text(encoding="utf-8")
+        self.assertEqual(optimize_early_binary_gate(source), source)
+        damaged = source.replace(
+            "const binaryBody = responseBytes instanceof Uint8Array",
+            "const binaryBody = responseBytes",
+            1,
+        )
+        with self.assertRaisesRegex(ValueError, "early binary signature gate marker/structure drift"):
+            optimize_early_binary_gate(damaged)
 
     def test_legacy_header_scan_is_rewritten_once(self):
         source = (ROOT / "scripts/baidumap/baidu-map-protobuf.js").read_text(encoding="utf-8")
