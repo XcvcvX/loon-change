@@ -14,6 +14,8 @@ from optimize_didi import (
     optimize_wallet_nested_property_cache,
     DIDI_ROUTE_ARRAY_REFERENCE_CACHE_MARKER,
     optimize_route_array_reference_cache,
+    DIDI_ROUTE_SCOPED_HELPER_MARKER,
+    optimize_route_scoped_compaction_helper,
     LOCAL,
     MARKER,
     REMOTE,
@@ -218,7 +220,7 @@ if (payload.body === null) {
     def test_mode_dispatch_is_hoisted_outside_each_compaction_loop(self):
         source = SOURCE.read_text(encoding="utf-8")
         start = source.index(DIDI_MODE_MARKER)
-        end = source.index("if (!$response.body)", start)
+        end = source.index("let obj = JSON.parse($response.body);", start)
         helper = source[start:end].rstrip()
         modes = ("scene", "sceneId", "nav", "bottomNav", "walletItem", "walletBottom", "card")
         self.assertEqual(helper.count('mode === "'), len(modes))
@@ -237,6 +239,40 @@ if (payload.body === null) {
             self.assertNotIn("mode ===", branch[loop_start:])
         self.assertNotIn(".filter(", helper)
         self.assertNotIn(".forEach(", helper)
+
+
+    def test_compaction_helper_is_scoped_to_nonempty_supported_routes(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        self.assertIn(DIDI_ROUTE_SCOPED_HELPER_MARKER, source)
+        empty_guard = source.index("if (!$response.body)")
+        route_guard = source.index("if (!shouldProcess)")
+        helper = source.index(DIDI_MODE_MARKER)
+        parse = source.index("let obj = JSON.parse($response.body);")
+        route_else = source.index("} else {", route_guard)
+        self.assertLess(empty_guard, route_guard)
+        self.assertLess(route_guard, route_else)
+        self.assertLess(route_else, helper)
+        self.assertLess(helper, parse)
+        self.assertEqual(optimize_route_scoped_compaction_helper(source), source)
+
+        # Recreate the old top-level layout and require an exact idempotent migration.
+        helper_block = source[helper:parse].rstrip()
+        top_level_block = "\\n".join(
+            line[2:] if line.startswith("  ") else line
+            for line in helper_block.splitlines()
+        )
+        without_helper = source[:helper] + source[parse:]
+        empty_guard = without_helper.index("if (!$response.body)")
+        legacy = without_helper[:empty_guard] + top_level_block + "\\n\\n" + without_helper[empty_guard:]
+        self.assertEqual(optimize_route_scoped_compaction_helper(legacy), source)
+
+        broken = source.replace(
+            "function compactDidiByField(items, mode)",
+            "function compactDidiByField(items, selector)",
+            1,
+        )
+        with self.assertRaisesRegex(ValueError, "helper inventory changed"):
+            optimize_route_scoped_compaction_helper(broken)
 
     def test_generated_snapshot_has_no_allocating_filter_and_seven_compaction_calls(self):
         source = SOURCE.read_text(encoding="utf-8")
