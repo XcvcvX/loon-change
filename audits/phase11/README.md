@@ -1,6 +1,6 @@
 # 阶段 11 历史审计索引
 
-本目录归档 95 份专项审计记录。历史报告仅供追溯；当前行为以主分支脚本、生成器与自动化测试为准。
+本目录归档 101 份专项审计记录。历史报告仅供追溯；当前行为以主分支脚本、生成器与自动化测试为准。
 
 - [Phase 11 · Batch 1 · xiaohongshu feed nested loop cache](phase11-batch1-xiaohongshu-feed-nested-loop-cache.md)
 - [Phase 11 · Batch 2 · youku profile comment array compaction](phase11-batch2-youku-profile-comment-array-compaction.md)
