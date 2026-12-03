@@ -4,207 +4,36 @@ on:
   push:
     branches: [main]
     paths:
-      - 'tools/merge_plugins.py'
-      - 'tools/mitm_policy.py'
-      - 'tools/validate_plugin.py'
-      - 'tools/fix_script_configs.py'
-      - 'tests/test_fix_script_configs.py'
-      - 'tools/audit_plugin.py'
-      - 'tools/deep_audit.py'
-      - 'tools/runtime_performance_audit.py'
-      - 'tests/test_runtime_performance_audit.py'
-      - 'scripts/meituan/meituan.js'
-      - 'tests/test_meituan_performance.py'
-      - 'tools/source_guard.py'
-      - 'tools/stage_romeo_plugins.py'
-      - 'tests/test_stage_romeo_plugins.py'
-      - 'romeo_resource_map.json'
-      - 'tools/amap_dependency_guard.py'
-      - 'tests/test_amap_dependency_guard.py'
-      - 'tests/test_amap_source_consolidation.py'
-      - 'tools/apply_amap_local_overrides.py'
-      - 'tests/test_apply_amap_local_overrides.py'
-      - 'tools/compare_rule_provenance.py'
-      - 'tools/source_health_guard.py'
-      - 'tools/finalize_provenance.py'
-      - 'tests/test_finalize_provenance.py'
-      - 'tools/rule_risk_history.py'
-      - 'tools/convert_qx2loon.py'
-      - 'tests/test_convert_qx2loon.py'
-      - 'tools/convert_filter_qx2loon.py'
-      - 'tests/test_convert_filter_qx2loon.py'
-      - 'tools/apply_local_overrides.py'
-      - 'tests/test_apply_local_overrides.py'
-      - 'tools/integrate_spotify.py'
-      - 'tests/test_integrate_spotify.py'
-      - 'sources/spotify/**'
-      - 'sources/alipayAdBlock/**'
-      - 'sources/romeo_legacy/**'
-      - 'sources/amap/**'
-      - 'scripts/**'
+      - '.github/workflows/**'
+      - 'README.md'
       - 'allAdRewrite.plugin'
       - 'patches/**'
-      - 'tools/optimize_cnftp.py'
-      - 'tests/test_cnftp_performance.py'
-      - 'tools/optimize_xiaohongshu.py'
-      - 'tools/optimize_xiaohongshu_rstore.py'
-      - 'tests/test_xiaohongshu_performance.py'
-      - 'tests/test_xiaohongshu_rstore_performance.py'
-      - 'tools/optimize_weibo_rstore.py'
-      - 'tests/test_weibo_rstore_performance.py'
-      - 'tools/optimize_zhihu.py'
-      - 'tools/optimize_cntv.py'
-      - 'tools/optimize_smzdm.py'
-      - 'tools/optimize_rrtv.py'
-      - 'tools/optimize_soul.py'
-      - 'tools/optimize_xmly.py'
-      - 'tools/optimize_didi.py'
-      - 'tools/optimize_taobao.py'
-      - 'tools/optimize_pinduoduo.py'
-      - 'tests/test_pinduoduo_optimization.py'
-      - 'tools/optimize_cross_app_triggers.py'
-      - 'tests/test_cross_app_trigger_optimization.py'
-      - 'tools/optimize_jd.py'
-      - 'tools/optimize_xianyu.py'
-      - 'tools/optimize_dushu365.py'
-      - 'tools/rule_semantics.py'
-      - 'tests/test_dushu365_performance.py'
-      - 'tests/test_amap_response_guard.py'
-      - 'tests/test_xianyu_zhihu_route_guards.py'
-      - 'tests/test_taobao_optimization.py'
-      - 'tests/test_zhihu_performance.py'
-      - 'tests/test_cntv_performance.py'
-      - 'tests/test_smzdm_performance.py'
-      - 'tests/test_rrtv_performance.py'
-      - 'tests/test_soul_performance.py'
-      - 'tests/test_xmly_performance.py'
-      - 'tests/test_didi_performance.py'
-      - 'tests/test_bilibili_json_performance.py'
-      - 'tests/test_bilibili_story_regex_cache.py'
-      - 'tests/test_xiaohongshu_v4_performance.py'
-      - 'tests/test_amap_response_compaction.py'
-      - 'tests/test_response_array_compaction_performance.py'
-      - 'tests/test_baidumap_binary_performance.py'
-      - 'tests/test_baidumap_offset_optimizer.py'
-      - 'tests/test_xianyu_jd_upstream.py'
-      - 'tests/test_xianyu_runtime_performance.py'
-      - 'tests/test_jd_lazy_serialization.py'
-      - 'tests/fixtures/jd-upstream.js'
-      - 'tools/optimization_guard.py'
+      - 'romeo_resource_map.json'
+      - 'scripts/**'
+      - 'sources/**'
+      - 'tests/**'
+      - 'tools/**'
       - 'optimization_invariants.json'
-      - 'scripts/meituan/meituan.js'
-      - 'tests/test_meituan_performance.py'
       - 'optimization_output_invariants.json'
-      - 'tests/test_optimization_guard.py'
-      - '.github/workflows/sync.yml'
+      - 'rule-history.json'
+      - 'rule-provenance.json'
+      - 'source-report.json'
   pull_request:
     paths:
-      - 'tools/validate_plugin.py'
-      - 'tools/source_guard.py'
-      - 'tools/stage_romeo_plugins.py'
-      - 'tests/test_stage_romeo_plugins.py'
-      - 'romeo_resource_map.json'
-      - 'tools/merge_plugins.py'
-      - 'tools/mitm_policy.py'
-      - 'tests/test_mitm_policy.py'
-      - 'tests/test_merge_plugins.py'
-      - 'tests/test_validate_plugin.py'
-      - 'tests/test_fix_script_configs.py'
-      - 'tests/test_source_guard.py'
-      - 'tools/audit_plugin.py'
-      - 'tests/test_audit_plugin.py'
-      - 'tools/deep_audit.py'
-      - 'tests/test_deep_audit.py'
-      - 'tools/runtime_performance_audit.py'
-      - 'tests/test_runtime_performance_audit.py'
-      - 'scripts/meituan/meituan.js'
-      - 'tests/test_meituan_performance.py'
-      - 'tools/amap_dependency_guard.py'
-      - 'tests/test_amap_dependency_guard.py'
-      - 'tests/test_amap_source_consolidation.py'
-      - 'tools/apply_amap_local_overrides.py'
-      - 'tests/test_apply_amap_local_overrides.py'
-      - 'tools/compare_rule_provenance.py'
-      - 'tests/test_compare_rule_provenance.py'
-      - 'tools/source_health_guard.py'
-      - 'tests/test_source_health_guard.py'
-      - 'tools/finalize_provenance.py'
-      - 'tests/test_finalize_provenance.py'
-      - 'tools/rule_risk_history.py'
-      - 'tests/test_rule_risk_history.py'
-      - 'tools/convert_qx2loon.py'
-      - 'tests/test_convert_qx2loon.py'
-      - 'tools/convert_filter_qx2loon.py'
-      - 'tests/test_convert_filter_qx2loon.py'
-      - '.github/workflows/sync.yml'
+      - '.github/workflows/**'
       - 'README.md'
-      - 'sources/amap/**'
-      - 'sources/alipayAdBlock/**'
-      - 'sources/romeo_legacy/**'
-      - 'scripts/**'
       - 'allAdRewrite.plugin'
       - 'patches/**'
-      - 'tools/optimize_cnftp.py'
-      - 'tests/test_cnftp_performance.py'
-      - 'tools/optimize_xiaohongshu.py'
-      - 'tools/optimize_xiaohongshu_rstore.py'
-      - 'tests/test_xiaohongshu_performance.py'
-      - 'tests/test_xiaohongshu_rstore_performance.py'
-      - 'tools/optimize_weibo_rstore.py'
-      - 'tests/test_weibo_rstore_performance.py'
-      - 'tools/optimize_zhihu.py'
-      - 'tools/optimize_cntv.py'
-      - 'tools/optimize_smzdm.py'
-      - 'tools/optimize_rrtv.py'
-      - 'tools/optimize_soul.py'
-      - 'tools/optimize_xmly.py'
-      - 'tools/optimize_didi.py'
-      - 'tools/optimize_taobao.py'
-      - 'tools/optimize_pinduoduo.py'
-      - 'tests/test_pinduoduo_optimization.py'
-      - 'tools/optimize_cross_app_triggers.py'
-      - 'tests/test_cross_app_trigger_optimization.py'
-      - 'tools/optimize_jd.py'
-      - 'tools/optimize_xianyu.py'
-      - 'tools/optimize_dushu365.py'
-      - 'tools/rule_semantics.py'
-      - 'tests/test_dushu365_performance.py'
-      - 'tests/test_amap_response_guard.py'
-      - 'tests/test_xianyu_zhihu_route_guards.py'
-      - 'tests/test_taobao_optimization.py'
-      - 'tests/test_zhihu_performance.py'
-      - 'tests/test_cntv_performance.py'
-      - 'tests/test_smzdm_performance.py'
-      - 'tests/test_rrtv_performance.py'
-      - 'tests/test_soul_performance.py'
-      - 'tests/test_xmly_performance.py'
-      - 'tests/test_didi_performance.py'
-      - 'tests/test_bilibili_json_performance.py'
-      - 'tests/test_bilibili_story_regex_cache.py'
-      - 'tests/test_xiaohongshu_v4_performance.py'
-      - 'tests/test_amap_response_compaction.py'
-      - 'tests/test_amap_rucu6_performance.py'
-      - 'tools/optimize_amap.py'
-      - 'tools/optimize_amap_rucu6.py'
-      - 'tests/test_amap_rstore_performance.py'
-      - 'tests/test_response_array_compaction_performance.py'
-      - 'tests/test_baidumap_binary_performance.py'
-      - 'tests/test_baidumap_offset_optimizer.py'
-      - 'tests/test_xianyu_jd_upstream.py'
-      - 'tests/test_xianyu_runtime_performance.py'
-      - 'tests/test_jd_lazy_serialization.py'
-      - 'tests/fixtures/jd-upstream.js'
-      - 'tools/optimization_guard.py'
+      - 'romeo_resource_map.json'
+      - 'scripts/**'
+      - 'sources/**'
+      - 'tests/**'
+      - 'tools/**'
       - 'optimization_invariants.json'
-      - 'scripts/meituan/meituan.js'
-      - 'tests/test_meituan_performance.py'
       - 'optimization_output_invariants.json'
-      - 'tests/test_optimization_guard.py'
-      - 'tools/apply_local_overrides.py'
-      - 'tests/test_apply_local_overrides.py'
-      - 'tools/integrate_spotify.py'
-      - 'tests/test_integrate_spotify.py'
-      - 'sources/spotify/**'
+      - 'rule-history.json'
+      - 'rule-provenance.json'
+      - 'source-report.json'
   schedule:
     - cron: '7 1 * * *'
     - cron: '23 13 * * *'
@@ -220,9 +49,10 @@ jobs:
   pull-request-check:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - name: 检出仓库
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: 生成小红书主响应本地优化脚本
         run: |
           git clone --depth 1 https://github.com/fmz200/wool_scripts.git /tmp/wool_scripts-check
@@ -247,7 +77,7 @@ jobs:
           python3 tools/optimize_dushu365.py --source /tmp/r-store-check/Res/Scripts/AntiAd/dushu365.js --output scripts/dushu365/dushu365.js --upstream-commit "$RSTORE_SHA"
 
       - name: 准备 Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: '3.11'
 
@@ -380,7 +210,7 @@ jobs:
           python3 tools/runtime_performance_audit.py allAdRewrite.plugin --summary-only
           python3 tools/runtime_performance_audit.py allAdRewrite.plugin --json /tmp/runtime-performance.json --markdown /tmp/runtime-performance.md
       - name: 上传深度审计报告
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: deep-audit-report
           path: |
@@ -397,13 +227,14 @@ jobs:
     permissions:
       contents: write
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     concurrency:
       # Serialize/cancel stale production runs on main; give each PR preflight its own slot.
       group: ${{ github.ref == 'refs/heads/main' && 'loon-change-main-sync' || github.run_id }}
       cancel-in-progress: true
     steps:
       - name: 检出仓库
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: 获取并优化 CNFTP 本地响应脚本
         run: |
@@ -430,7 +261,7 @@ jobs:
 
 
       - name: 准备 Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: '3.11'
 
@@ -696,7 +527,7 @@ jobs:
 
       - name: 上传来源健康门禁诊断数据（失败时保留）
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: source-health-debug-${{ github.run_id }}
           path: |
@@ -722,7 +553,7 @@ jobs:
           python3 tools/runtime_performance_audit.py /tmp/loon-build/allAdRewrite.plugin --repo-root . --json /tmp/runtime-performance-sync.json --markdown /tmp/runtime-performance-sync.md
 
       - name: 上传同步构建规则来源追溯报告
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: rule-provenance-${{ github.run_id }}
           path: /tmp/loon-build/rule-provenance.json
@@ -730,7 +561,7 @@ jobs:
           retention-days: 30
 
       - name: 上传规则变更差异报告
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: rule-diff-${{ github.run_id }}
           path: /tmp/loon-build/rule-diff.json
@@ -738,7 +569,7 @@ jobs:
           retention-days: 30
 
       - name: 上传来源可靠性与异常检测报告
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: source-health-${{ github.run_id }}
           path: /tmp/loon-build/source-health.json
@@ -746,7 +577,7 @@ jobs:
           retention-days: 30
 
       - name: 上传规则风险分级报告与历史趋势
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: rule-risk-history-${{ github.run_id }}
           path: |
@@ -756,7 +587,7 @@ jobs:
           retention-days: 30
 
       - name: 上传同步构建深度审计报告
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: deep-audit-sync-${{ github.run_id }}
           path: |
@@ -766,7 +597,7 @@ jobs:
           retention-days: 14
 
       - name: 上传运行时性能审计报告
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: runtime-performance-${{ github.run_id }}
           path: |

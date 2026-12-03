@@ -1,0 +1,40 @@
+# Repository structure and workflow maintenance · 2026-12-03
+
+## Scope and inventory
+
+This review covers the tracked repository tree, the three GitHub Actions workflows, the test/tool directory layout, and the Phase 9–11 audit indexes.
+
+At the time of review, the repository contains 361 tracked files. The main working directories are clearly separated:
+
+- `scripts/`: Loon runtime handlers grouped by app
+- `sources/`: cached upstream plugin and dependency snapshots
+- `tools/`: converters, source staging, optimizers, validators, and audit utilities
+- `tests/`: unit/runtime tests and fixtures
+- `audits/`: historical implementation and maintenance records
+- `.github/workflows/`: production sync, Gist publication, and Script v2 validation
+
+No duplicate Git blobs, accidental Python bytecode, `__pycache__`, editor swap files, or temporary build outputs were found in the tracked tree. Large generated/provenance files such as `rule-provenance.json` are intentional pipeline outputs and are not misplaced source files.
+
+## Layout decisions
+
+The root directory is intentionally kept small and contains the production plugin, persistent source/provenance state, optimization contracts, and the project README. Moving runtime scripts, source snapshots, or tools would alter paths referenced by the plugin and build workflow, so this maintenance pass does not rename or relocate them.
+
+Several entries under `tests/` are relative symbolic links to root files, `tools/`, `scripts/`, `sources/`, and `patches/`. They provide a test-root view of shared project assets and are intentional. In particular, `tests/optimization_invariants.json` must remain the relative symlink `../optimization_invariants.json`; a regression test now verifies both the link target and content equivalence.
+
+## Workflow improvements
+
+- Replaced the long, manually maintained per-file path lists in `sync.yml` with directory-level triggers for `.github/workflows/**`, `scripts/**`, `sources/**`, `tests/**`, and `tools/**`, plus explicit root build inputs and generated state files. New tests and optimizers will now trigger validation without requiring every new filename to be added to the workflow.
+- Updated Checkout, Setup Python, and Upload Artifact actions to their Node 24-compatible v7 major lines. Hosted runners currently satisfy the Node 24 runner requirement. Checkout v7 also includes safer handling for fork pull requests and workflow-run contexts.
+- Added explicit 45-minute and 60-minute limits to the PR validation and production sync jobs so a stalled upstream fetch/build cannot occupy a runner indefinitely.
+- Kept the existing main-branch concurrency policy, PR production-build preflight, Gist publication success gate, and the independent Script v2 guard.
+- Added root-level generated diagnostic filenames to `.gitignore` because `rule-diff.json`, `source-health.json`, and `rule-risk.json` are transient sync diagnostics; the durable `source-report.json`, `rule-provenance.json`, and `rule-history.json` remain tracked.
+
+## Audit index correction
+
+Phase 11 now contains 101 individual reports (excluding its README index). The phase README and the top-level audit index have been synchronized to this actual count. The Phase 9 and Phase 10 report counts remain unchanged.
+
+## Remaining observations
+
+The main sync workflow remains intentionally comprehensive: its PR preflight checks freshly regenerated upstream runtime files, and its production job validates the complete generated plugin before publishing it. Some test coverage is therefore repeated across the PR and production-preflight jobs, but the two jobs validate different source/build stages; this review leaves that safety coverage intact.
+
+The checked-in plugin is a generated subscription artifact. Runtime and source files remain the editable inputs; ad-hoc edits to the generated plugin should continue to be applied through the source/override pipeline rather than treated as the source of truth.

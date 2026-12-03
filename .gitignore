@@ -7,3 +7,8 @@ __pycache__/
 
 # macOS
 .DS_Store
+
+# Ephemeral diagnostics emitted by production sync workflows
+rule-diff.json
+source-health.json
+rule-risk.json
