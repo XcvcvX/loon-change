@@ -5,7 +5,12 @@ import re
 import unittest
 from pathlib import Path
 
-from optimize_pinduoduo import (MARKER, ORDER_RULE, QUERY_MATCHER_MARKER, SHIPPING_RULE, MRK_MATCHER_MARKER, MRK_MATCHER_MARKER, MRK_DEDUP_MARKER, MRK_BROAD_RULE, MRK_NARROW_RULE, optimize_plugin)
+from optimize_pinduoduo import (
+    MARKER, ORDER_RULE, QUERY_MATCHER_MARKER, SHIPPING_RULE,
+    QUERY_ENDPOINT_MARKER, QUERY_ENDPOINT_RULE, QUERY_ENDPOINT_LEGACY_RULES,
+    MRK_MATCHER_MARKER, MRK_DEDUP_MARKER, MRK_BROAD_RULE, MRK_NARROW_RULE,
+    optimize_plugin,
+)
 
 ROOT = Path(__file__).resolve().parent
 PLUGIN = ROOT / "allAdRewrite.plugin"
@@ -57,12 +62,48 @@ class PinduoduoOrderOptimizationTests(unittest.TestCase):
     def test_query_rules_preserve_query_url_coverage(self):
         result = optimize_plugin(self.fixture())
         self.assertEqual(result.count(QUERY_MATCHER_MARKER), 1)
+        self.assertEqual(result.count(QUERY_ENDPOINT_MARKER), 1)
+        self.assertEqual(result.count(QUERY_ENDPOINT_RULE), 1)
+        for broad in QUERY_ENDPOINT_LEGACY_RULES:
+            self.assertNotIn(broad, result)
         for path in PDD_PATHS:
-            broad, narrow = request_rules(path)
-            self.assertEqual(result.count(broad), 1)
+            _, narrow = request_rules(path)
             self.assertNotIn(narrow, result)
-            pattern = broad.split("~= /", 1)[1].split("/i then", 1)[0]
-            self.assertTrue(re.search(pattern, "https://api.pinduoduo.com" + path + "?x=1", re.I))
+            for suffix in ("", "?x=1", "/extra"):
+                self.assertTrue(
+                    re.search(
+                        QUERY_ENDPOINT_RULE.split("~= /", 1)[1].split("/i then", 1)[0],
+                        "https://api.pinduoduo.com" + path + suffix,
+                        re.I,
+                    ),
+                    path + suffix,
+                )
+
+    def test_combined_query_matcher_is_equivalent_to_seven_legacy_rules(self):
+        combined = QUERY_ENDPOINT_RULE.split("~= /", 1)[1].split("/i then", 1)[0]
+        old_patterns = [
+            re.compile(rule.split("~= /", 1)[1].split("/i then", 1)[0], re.I)
+            for rule in QUERY_ENDPOINT_LEGACY_RULES
+        ]
+        combined_pattern = re.compile(combined, re.I)
+        urls = []
+        for path in PDD_PATHS:
+            urls.extend((
+                "https://api.pinduoduo.com" + path,
+                "https://api.pinduoduo.com" + path + "?source=app",
+                "https://api.pinduoduo.com" + path + "/tail",
+            ))
+        urls.extend((
+            "http://api.pinduoduo.com/search_hotquery?x=1",
+            "https://other.example.com/search_hotquery?x=1",
+            "https://evil-api.pinduoduo.com/search_hotquery?x=1",
+            "https://api.pinduoduo.com/api/caterham/v3/query/not_in_inventory?x=1",
+            "https://api.pinduoduo.com/api/zaire_biz/chat/resource/not_listed?x=1",
+        ))
+        for url in urls:
+            legacy_match = any(pattern.search(url) for pattern in old_patterns)
+            combined_match = bool(combined_pattern.search(url))
+            self.assertEqual(combined_match, legacy_match, url)
 
     def test_mrk_matcher_consolidation_preserves_both_hosts_and_marketing_paths(self):
         result = optimize_plugin(self.fixture())
@@ -110,6 +151,10 @@ class PinduoduoOrderOptimizationTests(unittest.TestCase):
         result = optimize_plugin(PLUGIN.read_text(encoding="utf-8"))
         self.assertEqual(result.count(MARKER), 1)
         self.assertEqual(result.count(QUERY_MATCHER_MARKER), 1)
+        self.assertEqual(result.count(QUERY_ENDPOINT_MARKER), 1)
+        self.assertEqual(result.count(QUERY_ENDPOINT_RULE), 1)
+        for rule in QUERY_ENDPOINT_LEGACY_RULES:
+            self.assertNotIn(rule, result)
         self.assertEqual(result.count(MRK_MATCHER_MARKER), 1)
         self.assertEqual(result.count(MRK_DEDUP_MARKER), 1)
         self.assertNotIn(MRK_NARROW_RULE, result)
