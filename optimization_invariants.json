@@ -1047,8 +1047,8 @@
         "if (!Array.isArray(floors) || floors.length === 0)",
         "obj?.others?.floors?.length > 0",
         "  function compactJdServiceList(items)",
-        "function cleanFloorData(floor, id) {",
-        "function processFloors(floors) {"
+        "\nfunction cleanFloorData(floor, id) {",
+        "\nfunction processFloors(floors) {"
       ]
     },
     {
