@@ -858,13 +858,25 @@ PAGE_ROUTE_ARRAY_CACHE_MARKER = "// loon-change: Weibo /2/page array references 
 
 def optimize_page_route_array_reference_cache(source):
     """Cache /2/page array references and pass length snapshots into compaction."""
-    old_helper = "function compactWeiboInPlace(items, mode) {\n  const length = items.length;"
-    new_helper = "function compactWeiboInPlace(items, mode, knownLength) {\n  const length = knownLength === undefined ? items.length : knownLength;"
-    if old_helper in source:
-        if source.count(old_helper) != 1:
+    old_helper_pattern = re.compile(
+        r"(?m)^([ \t]*)function compactWeiboInPlace\(items, mode\) \{\n\1  const length = items\.length;$"
+    )
+    new_helper_pattern = re.compile(
+        r"(?m)^([ \t]*)function compactWeiboInPlace\(items, mode, knownLength\) \{\n\1  const length = knownLength === undefined \? items\.length : knownLength;$"
+    )
+    old_matches = list(old_helper_pattern.finditer(source))
+    new_matches = list(new_helper_pattern.finditer(source))
+    if old_matches:
+        if len(old_matches) != 1:
             raise ValueError("Weibo compaction helper length-cache anchor drift")
-        source = source.replace(old_helper, new_helper, 1)
-    elif source.count(new_helper) != 1:
+        match = old_matches[0]
+        indent = match.group(1)
+        replacement = (
+            indent + "function compactWeiboInPlace(items, mode, knownLength) {\n"
+            + indent + "  const length = knownLength === undefined ? items.length : knownLength;"
+        )
+        source = source[:match.start()] + replacement + source[match.end():]
+    elif len(new_matches) != 1:
         raise ValueError("Weibo compaction helper length-cache structure drift")
 
     start = '  } else if (url.includes("/2/page")) {'
