@@ -2846,16 +2846,11 @@ response if ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/philo\/personal\/hub
 response if ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/growth\/nagato\/app\/index\/gather/i then response.json.jq("del(.newer_index_banner.data)")
 request if ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/cappuccino\/splash/i then reject_dict(200)
 # loon-change: Pinduoduo redundant query matcher consolidation v1
-request if ${url} ~= /^https:\/\/api\.pinduoduo\.com\/search_hotquery/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/alexa\/goods\/back_up/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/caterham\/v3\/query\/new_chat_group/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/caterham\/v3\/query\/personal/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/caterham\/v3\/query\/my_order_group/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/caterham\/v3\/query\/likes/i then reject_dict(200)
+# loon-change: Pinduoduo query endpoint matcher alternation consolidation v1
+request if ${url} ~= /^https:\/\/api\.pinduoduo\.com(?:\/search_hotquery|\/api\/zaire_biz\/chat\/resource\/get_list_data|\/api\/caterham\/v3\/query\/new_chat_group|\/api\/alexa\/goods\/back_up|\/api\/caterham\/v3\/query\/personal|\/api\/caterham\/v3\/query\/my_order_group|\/api\/caterham\/v3\/query\/likes)/i then reject_dict(200)
 request if ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/social\/mall\/follow\/hot\/recommend/i then reject_dict(200)
 request if ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/leporis\/notification\/clear_tab_red_dot/i then reject_dict(200)
 request if ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/aquarius\/hungary\/global\/homepage\?/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/zaire_biz\/chat\/resource\/get_list_data/i then reject_dict(200)
 response if ${url} ~= /^https:\/\/j1\.pupuapi\.com\/client\/notification\/message_center\/unread_number/i then response.json.jq(".data = []")
 response if ${url} ~= /^https:\/\/j1\.pupuapi\.com\/client\/search\/hot_keywords\/v3/i then response.json.jq(".data = []")
 response if ${url} ~= /^https:\/\/j1\.pupuapi\.com\/client\/search\/hub\/search_box\/products\/v6/i then response.json.jq(".data.feed_banner_cards = []")
