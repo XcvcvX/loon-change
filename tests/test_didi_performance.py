@@ -17,6 +17,7 @@ from optimize_didi import (
     DIDI_ROUTE_ARRAY_REFERENCE_CACHE_MARKER,
     optimize_route_array_reference_cache,
     DIDI_ROUTE_SCOPED_HELPER_MARKER,
+    DIDI_CONSUMER_ROUTE_HELPER_MARKER,
     optimize_route_scoped_compaction_helper,
     LOCAL,
     MARKER,
@@ -158,7 +159,8 @@ class DidiRuntimeTests(unittest.TestCase):
         runner = r"""
 const fs = require("fs");
 const vm = require("vm");
-const source = fs.readFileSync(process.argv[1], "utf8");
+let source = fs.readFileSync(process.argv[1], "utf8");
+source = source.replace("// loon-change: Didi consumer-route compaction helper v1", "globalThis.__didiCompactorInitializations = (globalThis.__didiCompactorInitializations || 0) + 1;");
 const payload = JSON.parse(fs.readFileSync(0, "utf8"));
 let doneResult;
 const context = {
@@ -167,6 +169,7 @@ const context = {
   $done(value) { doneResult = value; },
   __parseCount: 0,
   __stringifyCount: 0,
+  __didiCompactorInitializations: 0,
   __walletPropertyReads: { tag: 0, items: 0, card_type: 0, bottom_items: 0 },
   __responseDataReads: 0,
   __homepagePropertyReads: { order_cards: 0, nav_list_card: 0, nav_data: 0, disorder_cards: 0, bottom_nav_list: 0, bottom_nav_data: 0 },
@@ -189,11 +192,11 @@ if (payload.disableForEach) {
 vm.runInContext(source, context, { timeout: 5000 });
 if (payload.body === null) {
   if (!doneResult || Object.keys(doneResult).length !== 0) throw new Error("empty body did not complete cleanly");
-  process.stdout.write(JSON.stringify({ parseCount: context.__parseCount, stringifyCount: context.__stringifyCount, responseDataReads: context.__responseDataReads, empty: true }));
+  process.stdout.write(JSON.stringify({ parseCount: context.__parseCount, stringifyCount: context.__stringifyCount, responseDataReads: context.__responseDataReads, helperInitializations: context.__didiCompactorInitializations, empty: true }));
 } else if (!doneResult || typeof doneResult.body !== "string") {
-  process.stdout.write(JSON.stringify({ parseCount: context.__parseCount, stringifyCount: context.__stringifyCount, responseDataReads: context.__responseDataReads, passThrough: true }));
+  process.stdout.write(JSON.stringify({ parseCount: context.__parseCount, stringifyCount: context.__stringifyCount, responseDataReads: context.__responseDataReads, helperInitializations: context.__didiCompactorInitializations, passThrough: true }));
 } else {
-  process.stdout.write(JSON.stringify({ parseCount: context.__parseCount, stringifyCount: context.__stringifyCount, responseDataReads: context.__responseDataReads, walletPropertyReads: context.__walletPropertyReads, homepagePropertyReads: context.__homepagePropertyReads, output: JSON.parse(doneResult.body) }));
+  process.stdout.write(JSON.stringify({ parseCount: context.__parseCount, stringifyCount: context.__stringifyCount, responseDataReads: context.__responseDataReads, helperInitializations: context.__didiCompactorInitializations, walletPropertyReads: context.__walletPropertyReads, homepagePropertyReads: context.__homepagePropertyReads, output: JSON.parse(doneResult.body) }));
 }
 """
         completed = subprocess.run(
