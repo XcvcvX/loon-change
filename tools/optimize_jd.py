@@ -253,7 +253,7 @@ def optimize_array_length_ownership(source: str) -> str:
         "obj?.others?.floors?.length > 0",
     )
     if marker in source:
-        length_owner = r"const length = floors\\.length;\\n[ \\t]+if \\(length === 0\\) return floors;"
+        length_owner = r"const length = floors\.length;\n[ \t]+if \(length === 0\) return floors;"
         if (any(token not in source for token in required) or
                 len(re.findall(length_owner, source)) != 1):
             raise ValueError("Jingdong array length ownership marker exists but structure is incomplete")
@@ -314,7 +314,7 @@ def optimize_array_length_ownership(source: str) -> str:
         raise ValueError("Jingdong array helper marker anchor changed")
     source = source.replace(marker_anchor, "  " + marker + "\n" + marker_anchor, 1)
 
-    length_owner = r"const length = floors\\.length;\\n[ \\t]+if \\(length === 0\\) return floors;"
+    length_owner = r"const length = floors\.length;\n[ \t]+if \(length === 0\) return floors;"
     if any(token not in source for token in required) or len(re.findall(length_owner, source)) != 1:
         raise ValueError("Jingdong array length ownership postcondition failed")
     if any(token in source for token in forbidden):
