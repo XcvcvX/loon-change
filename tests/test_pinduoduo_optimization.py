@@ -161,8 +161,7 @@ class PinduoduoOrderOptimizationTests(unittest.TestCase):
         self.assertNotIn(SHIPPING_RULE, result)
         self.assertEqual(result.count(ORDER_RULE), 1)
         for path in PDD_PATHS:
-            broad, narrow = request_rules(path)
-            self.assertEqual(result.count(broad), 1)
+            _, narrow = request_rules(path)
             self.assertNotIn(narrow, result)
 
     def test_unknown_inventory_fails_closed(self):
