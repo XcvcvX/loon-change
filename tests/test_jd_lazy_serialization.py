@@ -378,7 +378,12 @@ process.stdout.write(native.stringify({reads,done:done||null,output}));
         source = (ROOT / "scripts/jingdong/jd.js").read_text(encoding="utf-8")
         self.assertEqual(source.count(FLOOR_DATA_LAZY_READ_MARKER), 1)
         self.assertEqual(optimize_lazy_floor_data_access(source), source)
-        damaged = source.replace("const data = floor.data;", "const data = floor.other;", 1)
+        clean_start = source.index("const cleanFloorData = function cleanFloorData(floor, id)")
+        process_start = source.index("const processFloors = function processFloors(floors)", clean_start)
+        clean_helper = source[clean_start:process_start]
+        self.assertEqual(clean_helper.count("const data = floor.data;"), 2)
+        damaged_helper = clean_helper.replace("const data = floor.data;", "const data = floor.other;", 1)
+        damaged = source[:clean_start] + damaged_helper + source[process_start:]
         with self.assertRaisesRegex(ValueError, "marker/structure drift"):
             optimize_lazy_floor_data_access(damaged)
 
