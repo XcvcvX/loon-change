@@ -808,6 +808,8 @@ def optimize_route_scoped_compaction_helper(source):
     mode_marker = DIDI_MODE_MARKER
     route_marker = DIDI_ROUTE_SCOPED_HELPER_MARKER
     consumer_marker = DIDI_CONSUMER_ROUTE_HELPER_MARKER
+    expected_condition = "if (isSceneList || isHomepageCore || isUserCenter) {"
+    binding = "  let compactDidiByField;"
     empty_guard = "if (!$response.body) {"
     route_guard = "if (!shouldProcess) {"
     parse_line = "  let obj = JSON.parse($response.body);"
@@ -831,8 +833,6 @@ def optimize_route_scoped_compaction_helper(source):
         raise ValueError("Didi route-scoped helper anchors changed")
 
     if consumer_at >= 0:
-        expected_condition = "if (isSceneList || isHomepageCore || isUserCenter) {"
-        binding = "  let compactDidiByField;"
         assignment_at = source.find(assignment_signature)
         if (source.count(consumer_marker) != 1 or source.count(expected_condition) != 1 or
                 source.count(binding) != 1 or source.count(assignment_signature) != 1 or
