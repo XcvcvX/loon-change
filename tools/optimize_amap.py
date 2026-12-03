@@ -491,6 +491,14 @@ def localize_route_static_filter_arrays(source):
         source,
         count=1,
     )
+    # In the deferred-helper layout, the first executable block after the URL is
+    # the empty-response guard rather than the mutation-tracking helper marker.
+    source = re.sub(
+        r"(const url = \$request\.url;)\n(?:[ \t]*\n)+(if \(!\$response\.body\) \{)",
+        r"\1\n\2",
+        source,
+        count=1,
+    )
     return validate(source)
 
 
