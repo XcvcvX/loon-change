@@ -1073,7 +1073,10 @@
         "if (itemCount === 0) continue;",
         "// loon-change: Taobao splash media property single-read cache v1",
         "const imgUrl = item?.imgUrl;",
-        "const videoUrl = item?.videoUrl;"
+        "const videoUrl = item?.videoUrl;",
+        "// loon-change: Taobao route-scoped helper initialization v1",
+        "const clearArray = (isCloudVideo || (isPoplayer && !isSplash))",
+        "const normalizeSplashItem = function normalizeSplashItem(item) {"
       ],
       "forbidden": [
         "for (let items of splash.base.sections)",
@@ -1093,7 +1096,9 @@
         "setIfDifferent(videoData, \"duration\", \"0\")",
         "setIfDifferent(videoData, \"respTimeInMs\", \"3818332800000\")",
         "if (item?.imgUrl)",
-        "if (item?.videoUrl)"
+        "if (item?.videoUrl)",
+        "  function clearArray(target, key) {",
+        "  // loon-change: Taobao splash item specialized updates v1\n  function normalizeSplashItem(item) {"
       ]
     },
     {
