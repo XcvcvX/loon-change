@@ -25,6 +25,34 @@ class AmapRStoreOptimizerTests(unittest.TestCase):
         self.assertNotIn("url.includes(", handler)
         self.assertEqual(optimize_source(source), source)
 
+    def test_hoister_captures_complete_inline_and_multiline_array_literals(self):
+        source = """const url = $request.url;
+function inlineRoute() {
+  const items = ["banner", "popup"];
+}
+function multilineRoute() {
+  const items = [
+    "alpha",
+    "beta"
+  ];
+}
+"""
+        optimized = hoist_static_arrays(source)
+        self.assertIn('const AMAP_STATIC_ITEMS_01 = ["banner", "popup"];', optimized)
+        self.assertIn('const AMAP_STATIC_ITEMS_02 = [\n    "alpha",\n    "beta"\n  ];', optimized)
+        self.assertEqual(optimized.count("const AMAP_STATIC_ITEMS_"), 2)
+        self.assertEqual(hoist_static_arrays(optimized), optimized)
+        if NODE:
+            completed = subprocess.run(
+                [NODE, "--check", "-"],
+                input=optimized,
+                capture_output=True,
+                text=True,
+                check=False,
+                timeout=10,
+            )
+            self.assertEqual(completed.returncode, 0, completed.stderr)
+
     def test_hoister_repairs_a_partially_optimized_snapshot(self):
         partial = (
             ARRAY_MARKER + "\n"
