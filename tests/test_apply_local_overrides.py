@@ -3673,6 +3673,36 @@ class UnneededMgwEcnyResponseBodyReadTests(unittest.TestCase):
         self.assertNotIn("requires-body=true", matches[0])
 
 
+class SharedRequiresBodyOptionCleanupTests(unittest.TestCase):
+    def test_removes_hyphen_and_underscore_options(self):
+        from apply_local_overrides import _remove_requires_body_option
+        for option in ("requires-body=true", "requires_body=true"):
+            with self.subTest(option=option):
+                cleaned, changed = _remove_requires_body_option(
+                    "script.js,tag=TEST," + option
+                )
+                self.assertEqual(cleaned, "script.js,tag=TEST")
+                self.assertTrue(changed)
+
+    def test_rejects_duplicate_options(self):
+        from apply_local_overrides import _remove_requires_body_option
+        with self.assertRaisesRegex(ValueError, "ambiguous cleanup"):
+            _remove_requires_body_option(
+                "script.js,requires-body=true,requires_body=true",
+                "duplicate requires-body option; refusing ambiguous cleanup",
+            )
+
+    def test_custom_mgw_pattern_preserves_underscore_variant(self):
+        from apply_local_overrides import _remove_requires_body_option
+        cleaned, changed = _remove_requires_body_option(
+            "script.js,requires_body=true",
+            "duplicate MGW ECNY requires-body option; refusing ambiguous cleanup",
+            option_pattern=r",\\s*requires-body\\s*=\\s*true(?=\\s*(?:,|$))",
+        )
+        self.assertEqual(cleaned, "script.js,requires_body=true")
+        self.assertFalse(changed)
+
+
 class AlipanOnboardResponseDedupTests(unittest.TestCase):
     def setUp(self):
         # Use self-contained fixtures: these unit tests must not depend on the
