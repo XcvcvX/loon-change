@@ -820,7 +820,7 @@ def optimize_route_scoped_compaction_helper(source):
         raise ValueError("Didi route-scoped helper inventory changed")
     if source.count(route_marker) > 1 or source.count(consumer_marker) > 1:
         raise ValueError("Didi route-scoped helper marker is duplicated")
-    declaration_count = len(re.findall(r"(?m)^[ \\t]*function compactDidiByField\\(items, mode\\)", source))
+    declaration_count = len(re.findall(r"(?m)^[ \t]*function compactDidiByField\(items, mode\)", source))
     assignment_count = source.count(assignment_signature)
     if declaration_count + assignment_count != 1:
         raise ValueError("Didi route-scoped helper inventory changed")
