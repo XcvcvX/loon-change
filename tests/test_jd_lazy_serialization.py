@@ -8,7 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 NODE = shutil.which("node")
 
-from optimize_jd import LOCAL, REMOTE, MARKER_PREFIX, optimize_source, rewrite_plugin, ORDER_SERVICE_HELPER_MARKER, PERSONINFO_HELPERS_MARKER, optimize_route_scoped_helpers
+from optimize_jd import LOCAL, REMOTE, MARKER_PREFIX, optimize_source, rewrite_plugin, ORDER_SERVICE_HELPER_MARKER, PERSONINFO_HELPERS_MARKER, optimize_route_scoped_helpers, ARRAY_LENGTH_OWNERSHIP_MARKER
 
 
 @unittest.skipUnless(NODE, "Node.js is required for Jingdong runtime tests")
@@ -43,12 +43,14 @@ class JingdongLazySerializationTests(unittest.TestCase):
         self.assertEqual(source.count(PERSONINFO_HELPERS_MARKER), 1)
         order_branch = source.index('} else if (mode === "order") {')
         order_marker = source.index(ORDER_SERVICE_HELPER_MARKER)
+        length_marker = source.index(ARRAY_LENGTH_OWNERSHIP_MARKER)
         order_call = source.index("compactJdServiceList(serviceList);", order_marker)
         person_branch = source.index('} else if (route === "personinfoBusiness") {')
         person_marker = source.index(PERSONINFO_HELPERS_MARKER)
         person_use = source.index("const personalFloors = obj?.floors;", person_marker)
         self.assertLess(order_branch, order_marker)
-        self.assertLess(order_marker, order_call)
+        self.assertLess(order_marker, length_marker)
+        self.assertLess(length_marker, order_call)
         self.assertLess(person_branch, person_marker)
         self.assertLess(person_marker, person_use)
         self.assertNotRegex(source, r"(?m)^  function compactJdServiceList\(items\)")
