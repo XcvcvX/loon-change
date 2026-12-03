@@ -787,12 +787,16 @@ def optimize_af_nearby(source):
     if source.count(AF_NEARBY_MARKER) > 1:
         raise ValueError("Amap af-nearby marker is duplicated")
     if AF_NEARBY_MARKER in source:
-        required = (
-            'url.includes("/c3frontend/af-nearby/nearby")',
+        required = ('url.includes("/c3frontend/af-nearby/nearby")',)
+        empty_object_calls = (
             'setIfDifferent(obj.data.modules, "banner", {})',
+            'setIfDifferent(obj.data.modules, "banner", {}, true)',
             'setIfDifferent(obj.data.modules, "contentPoster", {})',
+            'setIfDifferent(obj.data.modules, "contentPoster", {}, true)',
         )
-        if any(token not in source for token in required):
+        if (any(token not in source for token in required) or
+                sum(source.count(token) for token in empty_object_calls[:2]) != 1 or
+                sum(source.count(token) for token in empty_object_calls[2:]) != 1):
             raise ValueError("Amap af-nearby cleanup drift")
         return source
     anchor = '} else if (url.includes("/faas/amap-navigation/card-service-plan-home")) {'
@@ -1314,6 +1318,87 @@ if (isAmapRoute14) {
     return source
 
 
+
+AMAP_EMPTY_OBJECT_COMPARE_MARKER = "// loon-change: Amap empty-object first-key comparison fast path v1"
+AMAP_EMPTY_OBJECT_COMPARE_CALLS = (
+    (
+        'setIfDifferent(obj.data.modules.C1EndNaviEngine, "data", {});',
+        'setIfDifferent(obj.data.modules.C1EndNaviEngine, "data", {}, true);',
+    ),
+    (
+        'setIfDifferent(obj.data.modules, "banner", {});',
+        'setIfDifferent(obj.data.modules, "banner", {}, true);',
+    ),
+    (
+        'setIfDifferent(obj.data.modules, "contentPoster", {});',
+        'setIfDifferent(obj.data.modules, "contentPoster", {}, true);',
+    ),
+    (
+        'setIfDifferent(obj, "data", {});',
+        'setIfDifferent(obj, "data", {}, true);',
+    ),
+)
+
+
+def optimize_empty_object_first_key_comparison(source):
+    """Avoid enumerating every key when a non-empty JSON object is replaced with {}."""
+    marker = AMAP_EMPTY_OBJECT_COMPARE_MARKER
+    same_value_signature = "function sameValue(current, next, nextIsEmptyObject = false) {"
+    set_signature = "function setIfDifferent(target, key, value, nextIsEmptyObject = false) {"
+    fast_path = """  if (nextIsEmptyObject) {
+    for (const key in current) {
+      if (Object.prototype.hasOwnProperty.call(current, key)) return false;
+    }
+    return true;
+  }"""
+    compare_call = "if (sameValue(target[key], value, nextIsEmptyObject)) return false;"
+
+    if marker in source:
+        required = (
+            marker,
+            same_value_signature,
+            set_signature,
+            "if (nextIsEmptyObject) {",
+            "if (Object.prototype.hasOwnProperty.call(current, key)) return false;",
+            "sameValue(target[key], value, nextIsEmptyObject)",
+        )
+        if source.count(marker) != 1 or any(token not in source for token in required):
+            raise ValueError("Amap empty-object comparison marker/structure drift")
+        for old, new in AMAP_EMPTY_OBJECT_COMPARE_CALLS:
+            if source.count(new) != 1 or old in source:
+                raise ValueError("Amap empty-object callsite inventory drift")
+        return source
+
+    old_same_signature = "function sameValue(current, next) {"
+    old_set_signature = "function setIfDifferent(target, key, value) {"
+    generic_guard = (
+        '  if (!next || typeof next !== "object" || !current || typeof current !== "object" || Array.isArray(current)) return false;'
+    )
+    old_compare_call = "if (sameValue(target[key], value)) return false;"
+    if (source.count(old_same_signature) != 1 or source.count(old_set_signature) != 1 or
+            source.count(generic_guard) != 1 or source.count(old_compare_call) != 1):
+        raise ValueError("Amap empty-object comparison helper anchors changed")
+
+    source = source.replace(old_same_signature, same_value_signature, 1)
+    source = source.replace(generic_guard, generic_guard + "\n" + fast_path, 1)
+    source = source.replace(old_set_signature, set_signature, 1)
+    source = source.replace(old_compare_call, compare_call, 1)
+    for old, new in AMAP_EMPTY_OBJECT_COMPARE_CALLS:
+        if source.count(old) != 1:
+            raise ValueError("Amap empty-object callsite inventory drift: " + old)
+        source = source.replace(old, new, 1)
+
+    source = source.replace(
+        same_value_signature,
+        marker + "\n" + same_value_signature,
+        1,
+    )
+    if (source.count(marker) != 1 or source.count("if (nextIsEmptyObject) {") != 1 or
+            source.count("sameValue(target[key], value, nextIsEmptyObject)") != 1):
+        raise ValueError("Amap empty-object comparison postcondition failed")
+    return source
+
+
 def optimize_source(source, commit="unknown"):
     if MARKER in source:
         if source.count(MARKER) != 1 or source.count(GUARD_MARKER) != 1:
@@ -1336,6 +1421,7 @@ def optimize_source(source, commit="unknown"):
         source = optimize_splash_creative_reference_cache(source)
         source = optimize_suggestion_list_reference_cache(source)
         source = localize_route_static_filter_arrays(source)
+        source = optimize_empty_object_first_key_comparison(source)
         if ".filter(" in source or "function compactInPlace(items, mode)" not in source:
             raise ValueError("Amap optimized runtime has drifted")
         return source
@@ -1380,6 +1466,7 @@ def optimize_source(source, commit="unknown"):
     source = optimize_splash_creative_reference_cache(source)
     source = optimize_suggestion_list_reference_cache(source)
     source = localize_route_static_filter_arrays(source)
+    source = optimize_empty_object_first_key_comparison(source)
     return MARKER + commit + "\n" + source
 
 def rewrite_plugin(plugin):

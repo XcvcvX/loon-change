@@ -1,6 +1,6 @@
 # 阶段 11 历史审计索引
 
-本目录归档 92 份专项审计记录。历史报告仅供追溯；当前行为以主分支脚本、生成器与自动化测试为准。
+本目录归档 93 份专项审计记录。历史报告仅供追溯；当前行为以主分支脚本、生成器与自动化测试为准。
 
 - [Phase 11 · Batch 1 · xiaohongshu feed nested loop cache](phase11-batch1-xiaohongshu-feed-nested-loop-cache.md)
 - [Phase 11 · Batch 2 · youku profile comment array compaction](phase11-batch2-youku-profile-comment-array-compaction.md)
@@ -95,3 +95,4 @@
 - [Phase 11 · Batch 90 · Amap route-local static filter arrays](phase11-batch90-amap-route-local-static-filter-arrays.md): move seven large static cleanup lists into the only route branches that consume them, avoiding six unused array allocations on those routes and all seven on other routes.
 - [Phase 11 · Batch 91 · Didi route-scoped compaction helper](phase11-batch91-didi-route-scoped-compaction-helper.md): initialize the in-place array compactor only after a non-empty supported Didi route is selected.
 - [Phase 11 · Batch 92 · Weibo route-scoped compaction helper](phase11-batch92-weibo-route-scoped-compaction-helper.md): defer the seven-mode in-place compactor until the ordinary JSON-response branch, bypassing empty, unrelated, and SDK splash paths.
+- [Phase 11 · Batch 93 · Amap empty-object first-key comparison](phase11-batch93-amap-empty-object-first-key-comparison.md): stop scanning a large current object after the first own key when the cleanup value is an empty object.
