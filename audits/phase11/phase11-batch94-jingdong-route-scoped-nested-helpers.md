@@ -30,4 +30,4 @@ The local Jingdong response runtime already classified eight endpoint families o
 
 ## Expected effect
 
-Five of the eight supported request route families avoid initializing the order-only helper; seven of the eight avoid initializing the two person-info helpers. Function expressions are now evaluated only after the corresponding route/mode has been selected. This is a code-level initialization reduction, not a device-level CPU, memory, thermal, battery, or latency benchmark.
+Seven of the eight supported request route families avoid initializing the order-only helper; seven of the eight avoid initializing the two person-info helpers. Function expressions are now evaluated only after the corresponding route/mode has been selected. This is a code-level initialization reduction, not a device-level CPU, memory, thermal, battery, or latency benchmark.
