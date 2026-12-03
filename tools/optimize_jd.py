@@ -461,6 +461,7 @@ def optimize_lazy_floor_data_access(source: str) -> str:
 
 ORDER_SERVICE_HELPER_MARKER = "// loon-change: Jingdong order-only service-list helper v1"
 PERSONINFO_HELPERS_MARKER = "// loon-change: Jingdong personinfo route-scoped floor helpers v1"
+COMPACTION_HELPER_MARKER = "// loon-change: Jingdong route-scoped compaction helper v1"
 
 
 def optimize_route_scoped_helpers(source: str) -> str:
@@ -561,6 +562,84 @@ def optimize_route_scoped_helpers(source: str) -> str:
     return source
 
 
+def optimize_route_scoped_compaction_helper(source: str) -> str:
+    """Create the shared array compactor only for routes that actually call it."""
+    marker = COMPACTION_HELPER_MARKER
+    condition = """  if (
+    route === "welcomeHome" ||
+    route === "readCustomSurfaceList" ||
+    route === "deliverLayer" ||
+    route === "orderTrackBusiness" ||
+    route === "myOrderInfo"
+  ) {"""
+    assignment = "compactJdInPlace = function compactJdInPlace(items, mode, welcomeExtraEnabled)"
+    delete_anchor = "  function deleteIfPresent(target, key) {"
+
+    def validate(result: str) -> str:
+        required = (
+            marker,
+            "  let compactJdInPlace;",
+            condition,
+            assignment,
+            'compactJdInPlace(obj.floorList, "welcome", welcomeExtraEnabled);',
+            'compactJdInPlace(darkNavigation, "custom");',
+            'compactJdInPlace(normalNavigation, "custom");',
+            'compactJdInPlace(obj.floors, "delivery");',
+            'compactJdInPlace(obj.floors, "order");',
+        )
+        if result.count(marker) != 1 or any(token not in result for token in required):
+            raise ValueError("Jingdong route-scoped compaction helper marker/structure drift")
+        if result.count(assignment) != 1 or re.search(r"(?m)^  function compactJdInPlace\(", result):
+            raise ValueError("Jingdong eager compaction helper declaration remains")
+        marker_at = result.index(marker)
+        parse_at = result.index("obj = JSON.parse(body);")
+        helper_at = result.index(assignment)
+        delete_at = result.index(delete_anchor)
+        if not (parse_at < marker_at < helper_at < delete_at):
+            raise ValueError("Jingdong compaction helper is outside the parsed route gate")
+        if result.index(condition) < marker_at or result.index(condition) > helper_at:
+            raise ValueError("Jingdong compaction helper route condition drift")
+        return result
+
+    if marker in source:
+        return validate(source)
+
+    if re.search(r"(?m)^  let compactJdInPlace;", source) or assignment in source:
+        raise ValueError("Jingdong compaction helper has an unmarked partial migration")
+
+    start_anchor = "  // Dispatch once per array, then walk by index without per-item predicate callbacks.\n  function compactJdInPlace("
+    if source.count(start_anchor) != 1 or source.count(delete_anchor) != 1:
+        raise ValueError("Jingdong shared compaction helper boundary changed")
+    start = source.index(start_anchor)
+    end = source.index(delete_anchor, start)
+    legacy_block = source[start:end].rstrip()
+    if not legacy_block.endswith("  }"):
+        raise ValueError("Jingdong shared compaction helper closing anchor changed")
+
+    indented = "\n".join(("  " + line) if line else "" for line in legacy_block.splitlines())
+    function_anchor = "    function compactJdInPlace(items, mode, welcomeExtraEnabled) {"
+    if indented.count(function_anchor) != 1:
+        raise ValueError("Jingdong compaction function declaration anchor changed")
+    indented = indented.replace(
+        function_anchor,
+        "    compactJdInPlace = function compactJdInPlace(items, mode, welcomeExtraEnabled) {",
+        1,
+    )
+    if not indented.endswith("    }"):
+        raise ValueError("Jingdong compaction function expression closing anchor changed")
+    indented = indented[:-5] + "    };"
+
+    wrapped = (
+        "  " + marker + "\n"
+        "  let compactJdInPlace;\n"
+        + condition + "\n"
+        + indented + "\n"
+        "  }\n\n"
+    )
+    source = source[:start] + wrapped + source[end:]
+    return validate(source)
+
+
 def optimize_source(source: str, upstream_commit: str = "unknown") -> str:
     if MARKER_PREFIX in source:
         source = optimize_array_length_ownership(source)
@@ -568,8 +647,11 @@ def optimize_source(source: str, upstream_commit: str = "unknown") -> str:
         source = optimize_order_comment_info_reference(source)
         source = optimize_lazy_floor_data_access(source)
         source = optimize_route_scoped_helpers(source)
+        source = optimize_route_scoped_compaction_helper(source)
         required = (
-            "function compactJdInPlace(items, mode, welcomeExtraEnabled)",
+            COMPACTION_HELPER_MARKER,
+            "let compactJdInPlace;",
+            "compactJdInPlace = function compactJdInPlace(items, mode, welcomeExtraEnabled)",
             ORDER_SERVICE_HELPER_MARKER,
             PERSONINFO_HELPERS_MARKER,
             "const compactJdServiceList = function compactJdServiceList(items)",
@@ -785,6 +867,7 @@ def optimize_source(source: str, upstream_commit: str = "unknown") -> str:
     source = optimize_order_comment_info_reference(source)
     source = optimize_lazy_floor_data_access(source)
     source = optimize_route_scoped_helpers(source)
+    source = optimize_route_scoped_compaction_helper(source)
     source = source.rstrip() + "\n})();\n"
     required = (
         MARKER_PREFIX + upstream_commit,
@@ -796,7 +879,9 @@ def optimize_source(source: str, upstream_commit: str = "unknown") -> str:
         "const commentRemindInfo = data && data.commentRemindInfo;",
         "const infos = commentRemindInfo && commentRemindInfo.infos;",
         "commentRemindInfo.infos = [];",
-        "function compactJdInPlace(items, mode, welcomeExtraEnabled)",
+        COMPACTION_HELPER_MARKER,
+        "let compactJdInPlace;",
+        "compactJdInPlace = function compactJdInPlace(items, mode, welcomeExtraEnabled)",
         "function compactJdServiceList(items)",
         "function processFloors(floors)",
         "// loon-change: Jingdong clear-array property single-read cache v1",
