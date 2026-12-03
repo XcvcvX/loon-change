@@ -2,6 +2,7 @@
 # -*- coding: utf-8 -*-
 """Regression tests for the centralized GitHub Actions test-suite manifest."""
 
+import re
 import unittest
 from pathlib import Path
 
@@ -32,14 +33,14 @@ class CiTestSuiteManifestTests(unittest.TestCase):
         self.assertEqual(discovered - dedicated, configured)
 
     def test_tools_directory_index_covers_every_python_tool(self):
-        tools_root = ROOT.parent / "tools"
+        tools_root = ROOT / "tools"
         discovered = {
             path.name
             for path in tools_root.glob("*.py")
             if path.name != "__init__.py"
         }
         documented = set(
-            __import__("re").findall(
+            re.findall(
                 r"`([A-Za-z0-9_]+\.py)`",
                 (tools_root / "README.md").read_text(encoding="utf-8"),
             )
