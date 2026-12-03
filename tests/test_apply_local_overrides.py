@@ -3679,7 +3679,8 @@ class SharedRequiresBodyOptionCleanupTests(unittest.TestCase):
         for option in ("requires-body=true", "requires_body=true"):
             with self.subTest(option=option):
                 cleaned, changed = _remove_requires_body_option(
-                    "script.js,tag=TEST," + option
+                    "script.js,tag=TEST," + option,
+                    "duplicate requires-body option; refusing ambiguous cleanup",
                 )
                 self.assertEqual(cleaned, "script.js,tag=TEST")
                 self.assertTrue(changed)
