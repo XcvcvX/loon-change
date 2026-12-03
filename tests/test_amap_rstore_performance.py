@@ -40,6 +40,8 @@ class AmapRStoreOptimizerTests(unittest.TestCase):
     def test_static_filter_arrays_are_scoped_to_their_consuming_routes(self):
         source = SOURCE.read_text(encoding="utf-8")
         self.assertIn(ROUTE_LOCAL_ARRAY_MARKER, source)
+        self.assertIn('url.includes("/shield/dsp/profile/index/nodefaasv3")', source)
+        self.assertIn('url.includes("/shield/frogserver/aocs/updatable/")', source)
         self.assertNotIn(ARRAY_MARKER, source)
         self.assertNotIn("const AMAP_STATIC_ITEMS_", source)
         self.assertEqual(source.count("const items = ["), 7)
@@ -232,7 +234,8 @@ class AmapRStoreOptimizerTests(unittest.TestCase):
             "/shield/search_poi/tips_operation_location",
             "/faas/amap-navigation/card-service-plan-home",
             "/faas/amap-navigation/main-page", "/shield/frogserver/aocs/updatable/1",
-            "/shield/dsp/profile/index/nodefaasv", "/shield/search/nearbyrec_smart",
+            "/shield/dsp/profile/index/nodefaasv", "/shield/dsp/profile/index/nodefaasv3",
+            "/shield/frogserver/aocs/updatable/", "/shield/search/nearbyrec_smart",
             "/boss/car/order/content_info", "/boss/order_web/friendly_information",
             "/promotion-web/resource", "/sharedtrip/taxi/order_detail_car_tips",
             "/shield/search_bff/hotword", "/valueadded/alimama/splash_screen"
