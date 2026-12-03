@@ -218,7 +218,7 @@ if (route === "start") {
   // loon-change: Jingdong personinfo route-scoped floor helpers v1
   const cleanFloorData = function cleanFloorData(floor, id) {
     if (!floor || !id) return;
-  
+
     // loon-change: Jingdong lazy floor.data access v1
     if (id === "basefloorinfo") {
       const data = floor.data;
