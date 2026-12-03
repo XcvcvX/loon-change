@@ -297,7 +297,7 @@ class MeituanSourceInvariantTests(unittest.TestCase):
         self.assertIn("// loon-change: Meituan allocation-light response cleanup v1", source)
         for name in ["extractAfterAt","compareDimensions","cleanLinglongImage","isObj","cleanTabArea","cleanFeed","cleanMine","cleanDefaultWord","cleanHotRecommend","cleanAiSkill","clearArea","cleanMiniProgram"]:
             self.assertIn(f"// loon-change: Meituan lazy helper {name} v1", source)
-            self.assertNotRegex(source, rf"(?m)^  function {name}\\(")
+            self.assertNotRegex(source, rf"(?m)^  function {name}\(")
         self.assertIn("const clearArea = function clearArea(root, key)", source)
         self.assertNotIn(".filter(", source)
         self.assertNotIn(".map(", source)
