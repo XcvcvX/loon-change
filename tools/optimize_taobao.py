@@ -366,6 +366,23 @@ def optimize_clear_array_null_targets(source):
     return source
 
 
+ROUTE_SCOPED_HELPER_MARKER = "// loon-change: Taobao route-scoped helper initialization v1"
+ROUTE_SCOPED_CLEAR_ARRAY_HELPER = """  // loon-change: Taobao route-scoped helper initialization v1
+  const clearArray = (isCloudVideo || (isPoplayer && !isSplash))
+    ? function clearArray(target, key) {
+        // loon-change: Taobao clearArray null-target fast path v1
+        if (target == null) return;
+        // loon-change: Taobao clearArray caches property value once v1
+        const current = target[key];
+        if (Array.isArray(current) && current.length > 0) {
+          target[key] = [];
+          modified = true;
+        }
+      }
+    : null;
+"""
+
+
 SPLASH_ITEM_UPDATE_MARKER = "// loon-change: Taobao splash item specialized updates v1"
 SPLASH_ITEM_UPDATE_HELPER = "  // loon-change: Taobao splash item specialized updates v1\n  function normalizeSplashItem(item) {\n    if (item.waitTime !== \"0\") { item.waitTime = \"0\"; modified = true; }\n    if (item.times !== \"0\") { item.times = \"0\"; modified = true; }\n    if (item.hotStart !== \"false\") { item.hotStart = \"false\"; modified = true; }\n    if (item.haveVoice !== \"false\") { item.haveVoice = \"false\"; modified = true; }\n    if (item.hideTBLogo !== \"false\") { item.hideTBLogo = \"false\"; modified = true; }\n    if (item.enable4G !== \"false\") { item.enable4G = \"false\"; modified = true; }\n    if (item.coldStart !== \"false\") { item.coldStart = \"false\"; modified = true; }\n    if (item.startTime !== \"3818332800000\") { item.startTime = \"3818332800000\"; modified = true; }\n    if (item.endTime !== \"3818419199000\") { item.endTime = \"3818419199000\"; modified = true; }\n    if (item.gmtStart !== \"2090-12-31 00:00:00\") { item.gmtStart = \"2090-12-31 00:00:00\"; modified = true; }\n    if (item.gmtEnd !== \"2090-12-31 23:59:59\") { item.gmtEnd = \"2090-12-31 23:59:59\"; modified = true; }\n    if (item.gmtStartMs !== \"3818332800000\") { item.gmtStartMs = \"3818332800000\"; modified = true; }\n    if (item.gmtEndMs !== \"3818419199000\") { item.gmtEndMs = \"3818419199000\"; modified = true; }\n    if (item?.imgUrl) { item.imgUrl = \"\"; modified = true; }\n    if (item?.videoUrl) { item.videoUrl = \"\"; modified = true; }\n  }\n"
 OLD_SPLASH_ITEM_UPDATES = "          setIfDifferent(item, \"waitTime\", \"0\");\n          setIfDifferent(item, \"times\", \"0\");\n          setIfDifferent(item, \"hotStart\", \"false\");\n          setIfDifferent(item, \"haveVoice\", \"false\");\n          setIfDifferent(item, \"hideTBLogo\", \"false\");\n          setIfDifferent(item, \"enable4G\", \"false\");\n          setIfDifferent(item, \"coldStart\", \"false\");\n          setIfDifferent(item, \"startTime\", \"3818332800000\");\n          setIfDifferent(item, \"endTime\", \"3818419199000\");\n          setIfDifferent(item, \"gmtStart\", \"2090-12-31 00:00:00\");\n          setIfDifferent(item, \"gmtEnd\", \"2090-12-31 23:59:59\");\n          setIfDifferent(item, \"gmtStartMs\", \"3818332800000\");\n          setIfDifferent(item, \"gmtEndMs\", \"3818419199000\");\n          if (item?.imgUrl) setIfDifferent(item, \"imgUrl\", \"\");\n          if (item?.videoUrl) setIfDifferent(item, \"videoUrl\", \"\");"
@@ -469,6 +486,74 @@ def optimize_unused_setter_helper(source):
     return source
 
 
+
+
+def optimize_route_scoped_helpers(source):
+    """Create only the helper function needed by the active Taobao route."""
+    marker = ROUTE_SCOPED_HELPER_MARKER
+    parse_anchor = "const obj = JSON.parse($response.body);"
+    splash_anchor = "} else if (isSplash) {\n  // loon-change: Taobao cached splash home object v1\n"
+    splash_local_helper = SPLASH_ITEM_UPDATE_HELPER.replace(
+        "  function normalizeSplashItem(item) {",
+        "  const normalizeSplashItem = function normalizeSplashItem(item) {",
+        1,
+    )
+    if not splash_local_helper.endswith("  }\n"):
+        raise ValueError("Taobao splash helper closing anchor drift")
+    splash_local_helper = splash_local_helper[:-4] + "  };\n"
+
+    def validate(result):
+        required = (
+            marker,
+            parse_anchor,
+            "const clearArray = (isCloudVideo || (isPoplayer && !isSplash))",
+            "? function clearArray(target, key)",
+            CLEAR_ARRAY_NULL_TARGET_MARKER,
+            CLEAR_ARRAY_PROPERTY_MARKER,
+            "} else if (isSplash) {",
+            "const normalizeSplashItem = function normalizeSplashItem(item) {",
+            SPLASH_ITEM_UPDATE_MARKER,
+            "const splashHome = obj?.data?.containers?.splash_home_base;",
+        )
+        if (result.count(marker) != 1 or any(token not in result for token in required)):
+            raise ValueError("Taobao route-scoped helper marker/structure drift")
+        if result.index(marker) < result.index(parse_anchor):
+            raise ValueError("Taobao route-scoped helper initialization moved before JSON parsing")
+        if result.index("const normalizeSplashItem = function normalizeSplashItem(item) {") < result.index("} else if (isSplash) {"):
+            raise ValueError("Taobao splash helper is not scoped to the Splash route")
+        if result.index("const normalizeSplashItem = function normalizeSplashItem(item) {") > result.index("const splashHome = obj?.data?.containers?.splash_home_base;"):
+            raise ValueError("Taobao splash helper moved after its consumer")
+        if result.count("function clearArray(target, key)") != 1 or result.count("function normalizeSplashItem(item)") != 1:
+            raise ValueError("Taobao route-scoped helper definitions are duplicated")
+        if "  function clearArray(target, key) {" in result or SPLASH_ITEM_UPDATE_HELPER in result:
+            raise ValueError("Top-level Taobao route helper initialization remains")
+        return result
+
+    if marker in source:
+        return validate(source)
+
+    if source.count(OLD_CLEAR_ARRAY_NULL_TARGET_HELPER) != 1:
+        raise ValueError("Expected exactly one top-level Taobao clearArray helper")
+    if source.count(SPLASH_ITEM_UPDATE_HELPER) != 1:
+        raise ValueError("Expected exactly one top-level Taobao splash normalizer helper")
+    if source.count(parse_anchor) != 1 or source.count(splash_anchor) != 1:
+        raise ValueError("Taobao route-scoped helper insertion anchors drifted")
+
+    source = source.replace(
+        OLD_CLEAR_ARRAY_NULL_TARGET_HELPER,
+        ROUTE_SCOPED_CLEAR_ARRAY_HELPER.rstrip("\n"),
+        1,
+    )
+    source = source.replace(SPLASH_ITEM_UPDATE_HELPER, "", 1)
+    source = source.replace(
+        splash_anchor,
+        "} else if (isSplash) {\n" + splash_local_helper + "  // loon-change: Taobao cached splash home object v1\n",
+        1,
+    )
+    return validate(source)
+
+
+
 def optimize_runtime_source(source):
     if RUNTIME_MARKER not in source:
         anchor = "  const obj = JSON.parse($response.body);\n"
@@ -499,6 +584,7 @@ def optimize_runtime_source(source):
     source = optimize_clear_array_property_access(source)
     source = optimize_clear_array_null_targets(source)
     source = optimize_unused_setter_helper(source)
+    source = optimize_route_scoped_helpers(source)
     if source.index("const shouldProcess =") > source.index("JSON.parse($response.body)"):
         raise ValueError("Taobao pre-parse guard insertion order invalid")
     return source
