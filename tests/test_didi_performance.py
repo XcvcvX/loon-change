@@ -298,7 +298,7 @@ if (payload.body === null) {
 
         # Recreate the previous supported-route-scoped declaration layout.
         helper_line_start = source.rfind("\n", 0, helper) + 1
-        helper_block = source[helper_line_start:parse].rstrip()
+        helper_block = source[helper_line_start:parse].rstrip().rsplit("\n", 1)[0]
         legacy_lines = []
         for line in helper_block.splitlines():
             legacy_lines.append(line[2:] if line.startswith("    ") else line)
