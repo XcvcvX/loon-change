@@ -21,233 +21,46 @@ HOTWORD_MARKER = "// loon-change: Amap hotWordWithIcon cleanup v1"
 BEFORENAVI_MARKER = "// loon-change: Amap beforeNavi bottom-tip cleanup v1"
 NODEFAAS_MARKER = "// loon-change: Amap nodefaasv3 merged profile cleanup v1"
 NODEFAAS_SINGLE_PASS_MARKER = "// loon-change: Amap nodefaasv3 single-pass profile cleanup v1"
-NODEFAAS_PROFILE_ARRAY_MARKER = "// loon-change: Amap nodefaasv3 profile card-list reference cache v1"
-SPLASH_CREATIVE_CACHE_MARKER = "// loon-change: Amap splash creative nested reference cache v1"
-DYNAMIC_MATCHER_LITERAL = "/ads-\\d+/.test(i?.dynamic_id_s)"
-DYNAMIC_MATCHER_CALL = "AMAP_AD_DYNAMIC_ID.test(i?.dynamic_id_s)"
-DYNAMIC_MATCHER_ITEM_LITERAL = "/ads-\\d+/.test(item?.dynamic_id_s)"
-DYNAMIC_MATCHER_ITEM_CALL = "AMAP_AD_DYNAMIC_ID.test(item?.dynamic_id_s)"
-TRACKING_HELPER = """// loon-change: Amap mutation-aware lazy serialization v1
-let modified = false;
-function sameValue(current, next) {
-  if (Object.is(current, next)) return true;
-  if (Array.isArray(next)) return Array.isArray(current) && current.length === next.length && next.length === 0;
-  if (!next || typeof next !== "object" || !current || typeof current !== "object" || Array.isArray(current)) return false;
-  let count = 0;
-  for (const key in next) {
-    if (!Object.prototype.hasOwnProperty.call(next, key)) continue;
-    count++;
-    if (!Object.prototype.hasOwnProperty.call(current, key) || !Object.is(current[key], next[key])) return false;
-  }
-  for (const key in current) {
-    if (Object.prototype.hasOwnProperty.call(current, key)) count--;
-  }
-  return count === 0;
-}
-function setIfDifferent(target, key, value) {
-  if (sameValue(target[key], value)) return false;
-  target[key] = value;
-  modified = true;
-  return true;
-}
-function deleteIfPresent(target, key) {
-  if (!Object.prototype.hasOwnProperty.call(target, key)) return false;
-  delete target[key];
-  modified = true;
-  return true;
-}
-"""
-HELPER = """function compactInPlace(items, mode) {
-  const length = items.length;
-  let write = 0;
-
-  if (mode === "withoutSchema") {
-    for (let read = 0; read < length; read++) {
-      const item = items[read];
-      if (!item || !Object.prototype.hasOwnProperty.call(item, "schema")) {
-        if (write !== read) items[write] = item;
-        write++;
-      }
-    }
-  } else if (mode === "homeCards") {
-    for (let read = 0; read < length; read++) {
-      const item = items[read];
-      const key = item?.dataKey;
-      if (key === "ContinueNavigationCard" || key === "FrequentLocation" || key === "LoginCard") {
-        if (write !== read) items[write] = item;
-        write++;
-      }
-    }
-  } else if (mode === "findCar") {
-    for (let read = 0; read < length; read++) {
-      const item = items[read];
-      if (item?.dataKey === "FindCarVirtualCard") {
-        if (write !== read) items[write] = item;
-        write++;
-      }
-    }
-  } else if (mode === "dynamicAds") {
-    for (let read = 0; read < length; read++) {
-      const item = items[read];
-      if (!AMAP_AD_DYNAMIC_ID.test(item?.dynamic_id_s)) {
-        if (write !== read) items[write] = item;
-        write++;
-      }
-    }
-  } else if (mode === "nonMusic") {
-    for (let read = 0; read < length; read++) {
-      const item = items[read];
-      if (item?.biz_type !== "music") {
-        if (write !== read) items[write] = item;
-        write++;
-      }
-    }
-  } else if (mode === "myOrder") {
-    for (let read = 0; read < length; read++) {
-      const item = items[read];
-      const key = item?.dataKey;
-      if (key === "MyOrderCard" || key === "MineNewFootprintCard" || key === "MineNewBEntranceCardV4") {
-        if (key === "MineNewBEntranceCardV4") {
-          // loon-change: Amap nodefaasv3 single-pass profile cleanup v1
-          // loon-change: Amap nodefaasv3 merged profile cleanup v1
-          const content = item.content;
-          const entranceList1 = content?.entranceList_1;
-          if (Array.isArray(entranceList1)) {
-            compactInPlace(entranceList1, "myOrderEntrance1");
-          }
-          const entranceList2 = content?.entranceList_2;
-          if (Array.isArray(entranceList2)) {
-            compactInPlace(entranceList2, "myOrderEntrance2");
-          }
-        }
-        if (write !== read) items[write] = item;
-        write++;
-      }
-    }
-  } else if (mode === "myOrderEntrance1") {
-    for (let read = 0; read < length; read++) {
-      const item = items[read];
-      const id = item?.id;
-      if (id === 7 || id === 8 || id === 10 || id === 17) {
-        if (write !== read) items[write] = item;
-        write++;
-      }
-    }
-  } else if (mode === "myOrderEntrance2") {
-    for (let read = 0; read < length; read++) {
-      const item = items[read];
-      const id = item?.id;
-      if (id === 1 || id === 32 || id === 9 || id === 14) {
-        if (write !== read) items[write] = item;
-        write++;
-      }
-    }
-  } else if (mode === "nearbyModules") {
-    for (let read = 0; read < length; read++) {
-      const item = items[read];
-      if (item === "head" || item === "search_hot_words" || item === "feed_rec") {
-        if (write !== read) items[write] = item;
-        write++;
-      }
-    }
-  } else if (mode === "searchContent") {
-    for (let read = 0; read < length; read++) {
-      const item = items[read];
-      const itemType = item?.item_type;
-      if (itemType !== "brandAdCard" && itemType !== "toplist_al") {
-        if (write !== read) items[write] = item;
-        write++;
-      }
-    }
-  } else if (mode === "suggestions") {
-    for (let read = 0; read < length; read++) {
-      const item = items[read];
-      const tip = item?.tip;
-      // loon-change: Amap suggestion scalar property cache v1
-      const datatypeSpec = tip?.datatype_spec;
-      const resultType = tip?.result_type;
-      const taskTag = tip?.task_tag;
-      if (
-        datatypeSpec !== "12" &&
-        resultType !== "ad" &&
-        resultType !== "poi_ad" &&
-        resultType !== "toplist" &&
-        taskTag !== "ad" &&
-        taskTag !== "exct_query_sug_merge_theme" &&
-        taskTag !== "query_sug_merge_theme" &&
-        taskTag !== "sp"
-      ) {
-        if (write !== read) items[write] = item;
-        write++;
-      }
-    }
-  } else if (mode === "citySuggestions") {
-    for (let read = 0; read < length; read++) {
-      const item = items[read];
-      const tip = item?.tip;
-      // loon-change: Amap suggestion scalar property cache v1
-      const datatypeSpec = tip?.datatype_spec;
-      const resultType = tip?.result_type;
-      if (
-        datatypeSpec !== "12" &&
-        resultType !== "ad" &&
-        resultType !== "poi_ad"
-      ) {
-        if (write !== read) items[write] = item;
-        write++;
-      }
-    }
-  } else {
-    return false;
-  }
-
-  if (write !== length) {
-    items.length = write;
-    modified = true;
-    return true;
-  }
-  return false;
-}
-"""
-FILTER_ASSIGNMENT = re.compile(r"([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*)\s*=\s*\1\.filter\s*\(")
-ROUTE_GUARD = """// loon-change: Amap R-Store supported-route guard v1
-const shouldProcess =
-  url.includes("/aos/perception/publicTravel/beforeNavi") ||
-  url.includes("/bus/plan/integrate") ||
-  url.includes("/c3frontend/af-hotel/page/main") ||
-  url.includes("/c3frontend/af-launch/page/main") ||
-  url.includes("/c3frontend/af-nearby/nearby") ||
-  url.includes("/perception/drive/routeInfo") ||
-  url.includes("/perception/drive/routePlan") ||
-  url.includes("/shield/search/common/coupon/info") ||
-  url.includes("/shield/search/poi/detail") ||
-  url.includes("/shield/search_business/process/marketingOperationStructured") ||
-  url.includes("/shield/search_poi/homepage") ||
-  url.includes("/shield/search_poi/search/sp") ||
-  url.includes("/shield/search_poi/mps") ||
-  url.includes("/shield/search_poi/sug") ||
-  url.includes("/shield/search_poi/tips_operation_location") ||
-  url.includes("/faas/amap-navigation/card-service-plan-home") ||
-  url.includes("/faas/amap-navigation/main-page") ||
-  url.includes("/shield/frogserver/aocs/updatable/1") ||
-  url.includes("/shield/dsp/profile/index/nodefaasv") ||
-  url.includes("/shield/search/nearbyrec_smart") ||
-  url.includes("/boss/car/order/content_info") ||
-  url.includes("/boss/order_web/friendly_information") ||
-  url.includes("/promotion-web/resource") ||
-  url.includes("/sharedtrip/taxi/order_detail_car_tips") ||
-  url.includes("/shield/search_bff/hotword") ||
-  url.includes("/valueadded/alimama/splash_screen");
-if (!shouldProcess) {
-  $done({});
-} else {
-"""
-
-
-ARRAY_MARKER = "// loon-change: Amap hoisted static filter arrays v1"
+NODEFAAS_PROFILE_ARRAY_MARKER = "// loon-change: Amap hoisted static filter arrays v1"
 STATIC_ARRAY_PATTERN = re.compile(
     r"""(\[(?:\s*(?:"[^"\n]*"|'[^'\n]*'|-?\d+)\s*,?)+\s*\])\?\.includes\(([^()\n]*)\)"""
 )
+
+ROUTE_LOCAL_ARRAY_MARKER = "// loon-change: Amap route-local static filter arrays v1"
+ROUTE_STATIC_ARRAY_ROUTES = (
+    ("22", "/boss/order_web/friendly_information", "01"),
+    ("03", "/c3frontend/af-hotel/page/main", "02"),
+    ("07", "/perception/drive/routePlan", "03"),
+    ("23", "/promotion-web/resource", "04"),
+    ("28", "/shield/frogserver/aocs/updatable/", "05"),
+    ("09", "/shield/search/poi/detail", "07"),
+    ("15", "/shield/search_poi/tips_operation_location", "08"),
+)
+
+
+def _route_static_array_branch(source, route_id, route_path):
+    conditions = (
+        "isAmapRoute" + route_id,
+        'url.includes("' + route_path + '")',
+    )
+    matches = []
+    for condition in conditions:
+        pattern = re.compile(
+            r"(?m)^[ \t]*(?:}\s*else\s*)?if \("
+            + re.escape(condition)
+            + r"\) \{"
+        )
+        matches.extend(pattern.finditer(source))
+    if len(matches) != 1:
+        raise ValueError("Amap static array route branch changed: isAmapRoute" + route_id)
+    start = matches[0].start()
+    end_match = re.search(r"(?m)^} else if \(", source[matches[0].end():])
+    if end_match:
+        end = matches[0].end() + end_match.start()
+    else:
+        end_match = re.search(r"(?m)^} else\b", source[matches[0].end():])
+        end = matches[0].end() + end_match.start() if end_match else len(source)
+    return start, end
 
 
 def hoist_static_arrays(source):
@@ -255,22 +68,68 @@ def hoist_static_arrays(source):
     if marker_present and source.count(ARRAY_MARKER) != 1:
         raise ValueError("Amap static array hoist marker count drift")
 
-    existing_ids = [int(value) for value in re.findall(r"const AMAP_STATIC_ITEMS_(\d+)\s*=", source)]
-    next_id = max(existing_ids, default=0) + 1
+    existing_ids = {
+        int(value) for value in re.findall(r"const AMAP_STATIC_ITEMS_(\d+)\s*=", source)
+    }
     arrays = {}
     names = {}
+    used_ids = set(existing_ids)
+    next_id = 1
 
-    def register(literal):
+    def register(literal, preferred_name=None):
+        nonlocal next_id
         key = re.sub(r"\s+", " ", literal).strip()
         if key not in names:
-            names[key] = "AMAP_STATIC_ITEMS_%02d" % (next_id + len(names))
+            if preferred_name:
+                preferred_id = int(preferred_name.rsplit("_", 1)[1])
+                if preferred_id in used_ids:
+                    raise ValueError("Amap preferred static array ID is already occupied: " + preferred_name)
+                name = preferred_name
+                used_ids.add(preferred_id)
+            else:
+                while next_id in used_ids:
+                    next_id += 1
+                name = "AMAP_STATIC_ITEMS_%02d" % next_id
+                used_ids.add(next_id)
+                next_id += 1
+            names[key] = name
             arrays[key] = literal
+        elif preferred_name and names[key] != preferred_name:
+            raise ValueError("Amap duplicate route static arrays have conflicting IDs")
         return names[key]
 
+    # Reserve the historical identifiers for the seven route-only lists.
+    # This keeps the existing scalar-membership optimization IDs (06, 09-13) stable.
+    for route_id, route_path, array_id in ROUTE_STATIC_ARRAY_ROUTES:
+        branch_start, branch_end = _route_static_array_branch(source, route_id, route_path)
+        branch = source[branch_start:branch_end]
+        declarations = list(re.finditer(
+            r"(?m)^([ \t]*)const items = (\[[\s\S]*?^[ \t]*\]);?[ \t]*$",
+            branch,
+        ))
+        references = list(re.finditer(
+            r"(?m)^([ \t]*)const items = AMAP_STATIC_ITEMS_(\d+);[ \t]*$",
+            branch,
+        ))
+        if len(declarations) == 1 and not references:
+            declaration = declarations[0]
+            literal = declaration.group(2)
+            name = register(literal, "AMAP_STATIC_ITEMS_" + array_id)
+            absolute_start = branch_start + declaration.start()
+            absolute_end = branch_start + declaration.end()
+            source = source[:absolute_start] + declaration.group(1) + "const items = " + name + ";" + source[absolute_end:]
+        elif not declarations and len(references) == 1:
+            # Already hoisted intermediate output; preserve it for the localizer.
+            continue
+        else:
+            raise ValueError("Amap route static list declaration/use count drift: isAmapRoute" + route_id)
+
     declaration_pattern = re.compile(
-        r"^([ \t]*)const items = (\[[^\n]*?\];?|\[[\s\S]*?^[ \t]*\];?)(?=\n|$)",
+        r"^([ \t]*)const items = (\[[^\n]*?;?| \[[\s\S]*?^[ \t]*\];?)(?=\n|$)",
         re.M,
     )
+    # Generic lists not covered by the seven route-local specifications retain the
+    # ordinary sequential IDs after the reserved route-list ID slots.
     source = declaration_pattern.sub(
         lambda match: match.group(1) + "const items = " + register(match.group(2)) + ";",
         source,
@@ -282,7 +141,10 @@ def hoist_static_arrays(source):
 
     if not arrays:
         return source
-    declarations = ["const %s = %s;" % (names[key], literal) for key, literal in arrays.items()]
+    declarations = [
+        "const %s = %s;" % (names[key], literal)
+        for key, literal in arrays.items()
+    ]
     if marker_present:
         return source.replace(ARRAY_MARKER, ARRAY_MARKER + "\n" + "\n".join(declarations), 1)
 
@@ -290,10 +152,6 @@ def hoist_static_arrays(source):
     if source.count(anchor) != 1:
         raise ValueError("Amap static array insertion anchor changed")
     return source.replace(anchor, anchor + "\n" + ARRAY_MARKER + "\n" + "\n".join(declarations), 1)
-
-
-ROUTE_LOCAL_ARRAY_MARKER = "// loon-change: Amap route-local static filter arrays v1"
-ROUTE_STATIC_ARRAY_ROUTES = ("22", "03", "07", "23", "28", "09", "15")
 
 
 def localize_route_static_filter_arrays(source):
@@ -322,7 +180,7 @@ def localize_route_static_filter_arrays(source):
             raise ValueError("Amap top-level static filter arrays remain")
         if result.count("const items = [") != len(ROUTE_STATIC_ARRAY_ROUTES):
             raise ValueError("Amap route-local static array inventory changed")
-        for route_id in ROUTE_STATIC_ARRAY_ROUTES:
+        for route_id, _, _ in ROUTE_STATIC_ARRAY_ROUTES:
             start, end = branch_bounds(result, route_id)
             branch = result[start:end]
             if branch.count("const items = [") != 1:
@@ -336,7 +194,7 @@ def localize_route_static_filter_arrays(source):
     if marker in source and source.count(marker) != 1:
         raise ValueError("Amap route-local static array marker duplicated")
 
-    for route_id in ROUTE_STATIC_ARRAY_ROUTES:
+    for route_id, _, _ in ROUTE_STATIC_ARRAY_ROUTES:
         branch_start, branch_end = branch_bounds(source, route_id)
         branch = source[branch_start:branch_end]
         uses = list(re.finditer(
@@ -370,7 +228,10 @@ def localize_route_static_filter_arrays(source):
         if removed != 1:
             raise ValueError("Could not remove Amap top-level static array: " + name)
 
-    source = source.replace(ARRAY_MARKER, marker, 1)
+    if marker in source:
+        source = source.replace(ARRAY_MARKER, "", 1)
+    else:
+        source = source.replace(ARRAY_MARKER, marker, 1)
     source = re.sub(
         r"(" + re.escape(marker) + r")\n(?:[ \t]*\n){2,}",
         r"\1\n\n",
