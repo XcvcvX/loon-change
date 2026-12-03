@@ -636,7 +636,9 @@
         "if (isAmapRoute23) {",
         "if (isAmapRoute28) {",
         "if (isAmapRoute09) {",
-        "if (isAmapRoute15) {"
+        "if (isAmapRoute15) {",
+        "  isAmapRoute27 ||",
+        "  isAmapRoute28;"
       ],
       "forbidden": [
         "AMAP_STATIC_ITEMS_06",
