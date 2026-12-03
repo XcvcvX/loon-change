@@ -800,58 +800,106 @@ def optimize_route_array_reference_cache(source):
 
 
 DIDI_ROUTE_SCOPED_HELPER_MARKER = "// loon-change: Didi route-scoped compaction helper v1"
+DIDI_CONSUMER_ROUTE_HELPER_MARKER = "// loon-change: Didi consumer-route compaction helper v1"
+
 
 def optimize_route_scoped_compaction_helper(source):
-    """Instantiate the Didi array compactor only after a non-empty supported route is selected."""
+    """Create the seven-mode compactor only for routes that actually consume it."""
     mode_marker = DIDI_MODE_MARKER
     route_marker = DIDI_ROUTE_SCOPED_HELPER_MARKER
-    if source.count(mode_marker) != 1 or source.count("function compactDidiByField(items, mode)") != 1:
-        raise ValueError("Didi route-scoped helper inventory changed")
-    if source.count(route_marker) > 1:
-        raise ValueError("Didi route-scoped helper marker is duplicated")
+    consumer_marker = DIDI_CONSUMER_ROUTE_HELPER_MARKER
     empty_guard = "if (!$response.body) {"
     route_guard = "if (!shouldProcess) {"
     parse_line = "  let obj = JSON.parse($response.body);"
+    helper_signature = "function compactDidiByField(items, mode)"
+    assignment_signature = "compactDidiByField = function compactDidiByField(items, mode)"
+
+    if source.count(mode_marker) != 1:
+        raise ValueError("Didi route-scoped helper inventory changed")
+    if source.count(route_marker) > 1 or source.count(consumer_marker) > 1:
+        raise ValueError("Didi route-scoped helper marker is duplicated")
+    if source.count(helper_signature) + source.count(assignment_signature) != 1:
+        raise ValueError("Didi route-scoped helper function inventory changed")
+
     empty_at = source.find(empty_guard)
     route_at = source.find(route_guard)
-    helper_at = source.find(mode_marker)
     route_marker_at = source.find(route_marker)
+    consumer_at = source.find(consumer_marker)
+    mode_at = source.find(mode_marker)
     parse_at = source.find(parse_line)
-    if min(empty_at, route_at, helper_at, parse_at) < 0:
+    if min(empty_at, route_at, mode_at, parse_at) < 0:
         raise ValueError("Didi route-scoped helper anchors changed")
 
-    if empty_at < route_at < route_marker_at < helper_at < parse_at:
+    if consumer_at >= 0:
+        expected_condition = "if (isSceneList || isHomepageCore || isUserCenter) {"
+        binding = "  let compactDidiByField;"
+        assignment_at = source.find(assignment_signature)
+        if (source.count(consumer_marker) != 1 or source.count(expected_condition) != 1 or
+                source.count(binding) != 1 or source.count(assignment_signature) != 1 or
+                source.count(helper_signature) != 0):
+            raise ValueError("Didi consumer-route helper structure is incomplete")
+        condition_at = source.index(expected_condition)
+        binding_at = source.index(binding)
         route_else_at = source.find("} else {", route_at)
-        if route_else_at < 0 or not (route_else_at < route_marker_at):
-            raise ValueError("Didi supported-route branch does not contain its compaction helper")
+        if not (
+            0 <= empty_at < route_at < route_else_at < route_marker_at <
+            binding_at < condition_at < consumer_at < mode_at < assignment_at < parse_at
+        ):
+            raise ValueError("Didi consumer-route helper placement drift")
+        if "isInfoList" in expected_condition or "compactDidiByField(" not in source[parse_at:]:
+            raise ValueError("Didi consumer-route helper dispatch coverage drift")
         return source
 
-    # Only the reviewed legacy layout may be migrated: no scoped marker and a unique
-    # top-level helper immediately before the empty-body guard.
-    if route_marker_at >= 0 or helper_at > empty_at:
-        raise ValueError("Didi legacy top-level compactor anchor changed")
-    legacy_end = source.find("\n\nif (!$response.body)", helper_at)
-    if legacy_end < 0:
-        raise ValueError("Didi legacy top-level compactor anchor changed")
-    helper_block = source[helper_at:legacy_end].rstrip()
-    source = source[:helper_at] + source[legacy_end + 2:]
-    parse_at = source.find(parse_line)
-    if parse_at < 0 or source.find(parse_line, parse_at + 1) >= 0:
-        raise ValueError("Didi supported-route JSON parse anchor changed")
-    indented_block = "  " + route_marker + "\n" + "\n".join(
-        "  " + line if line else "" for line in helper_block.splitlines()
-    )
-    source = source[:parse_at] + indented_block + "\n" + source[parse_at:]
-
-    empty_at = source.find(empty_guard)
-    route_at = source.find(route_guard)
-    route_marker_at = source.find(route_marker)
-    helper_at = source.find(mode_marker)
-    parse_at = source.find(parse_line)
     route_else_at = source.find("} else {", route_at)
-    if not (0 <= empty_at < route_at < route_else_at < route_marker_at < helper_at < parse_at):
-        raise ValueError("Didi route-scoped compactor postcondition failed")
-    return source
+    if (route_marker_at < 0 or not (empty_at < route_at < route_else_at < route_marker_at < mode_at < parse_at)):
+        # Only the reviewed legacy layout may be migrated: a unique top-level
+        # function declaration immediately before the empty-body guard.
+        if route_marker_at >= 0 or helper_signature not in source or mode_at > empty_at:
+            raise ValueError("Didi legacy top-level compactor anchor changed")
+        legacy_end = source.find("\n\nif (!$response.body)", mode_at)
+        if legacy_end < 0:
+            raise ValueError("Didi legacy top-level compactor anchor changed")
+        helper_block = source[mode_at:legacy_end].rstrip()
+        source = source[:mode_at] + source[legacy_end + 2:]
+        parse_at = source.find(parse_line)
+        if parse_at < 0 or source.find(parse_line, parse_at + 1) >= 0:
+            raise ValueError("Didi supported-route JSON parse anchor changed")
+        indented_block = "  " + route_marker + "\n" + "\n".join(
+            "  " + line if line else "" for line in helper_block.splitlines()
+        )
+        source = source[:parse_at] + indented_block + "\n" + source[parse_at:]
+        return optimize_route_scoped_compaction_helper(source)
+
+    # Migrate the helper from every supported route into a conditional function
+    # expression. infoList has no compaction call and must not create the helper.
+    helper_block = source[mode_at:parse_at].rstrip()
+    if helper_block.count(helper_signature) != 1:
+        raise ValueError("Didi compaction helper declaration anchor changed")
+    helper_block = helper_block.replace(
+        helper_signature + " {",
+        assignment_signature + " {",
+        1,
+    )
+    helper_lines = helper_block.splitlines()
+    if not helper_lines or helper_lines[-1].strip() != "}":
+        raise ValueError("Didi compaction helper closing brace changed")
+    helper_lines[-1] = helper_lines[-1].rsplit("}", 1)[0] + "};"
+    nested_helper = "\n".join("  " + line for line in helper_lines)
+
+    conditional_block = (
+        "  let compactDidiByField;\n"
+        "  if (isSceneList || isHomepageCore || isUserCenter) {\n"
+        "    " + consumer_marker + "\n"
+        + nested_helper + "\n"
+        "  }\n"
+    )
+    source = source[:mode_at] + conditional_block + source[parse_at:]
+
+    if (source.count(consumer_marker) != 1 or source.count(binding) != 1 or
+            source.count(expected_condition) != 1 or source.count(assignment_signature) != 1 or
+            source.count(helper_signature) != 0):
+        raise ValueError("Didi consumer-route compactor postcondition failed")
+    return optimize_route_scoped_compaction_helper(source)
 
 
 if __name__ == "__main__":
