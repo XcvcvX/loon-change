@@ -650,7 +650,8 @@
         "setIfDifferent(obj.data.modules.C1EndNaviEngine, \"data\", {}, true);",
         "setIfDifferent(obj.data.modules, \"banner\", {}, true);",
         "setIfDifferent(obj.data.modules, \"contentPoster\", {}, true);",
-        "setIfDifferent(obj, \"data\", {}, true);"
+        "setIfDifferent(obj, \"data\", {}, true);",
+        "// loon-change: Amap deferred supported-route helpers v1"
       ],
       "forbidden": [
         "AMAP_STATIC_ITEMS_06",

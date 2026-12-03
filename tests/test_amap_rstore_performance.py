@@ -4,7 +4,7 @@ import subprocess
 import unittest
 from pathlib import Path
 
-from optimize_amap import ARRAY_MARKER, LOCAL, REMOTE, TRACKING_MARKER, SCALAR_MARKER, DYNAMIC_MATCHER_MARKER, COMPACTION_MARKER, NODEFAAS_MARKER, NODEFAAS_SINGLE_PASS_MARKER, NODEFAAS_PROFILE_ARRAY_MARKER, hoist_static_arrays, optimize_nodefaasv3_profile_cleanup, restore_cached_route_dispatch, optimize_source, rewrite_plugin, SUGGESTION_LIST_CACHE_MARKER, optimize_suggestion_list_reference_cache, ROUTE_LOCAL_ARRAY_MARKER, localize_route_static_filter_arrays, optimize_scalar_membership, AMAP_EMPTY_OBJECT_COMPARE_MARKER, AMAP_EMPTY_OBJECT_COMPARE_CALLS, optimize_empty_object_first_key_comparison
+from optimize_amap import ARRAY_MARKER, LOCAL, REMOTE, TRACKING_MARKER, SCALAR_MARKER, DYNAMIC_MATCHER_MARKER, COMPACTION_MARKER, NODEFAAS_MARKER, NODEFAAS_SINGLE_PASS_MARKER, NODEFAAS_PROFILE_ARRAY_MARKER, hoist_static_arrays, optimize_nodefaasv3_profile_cleanup, restore_cached_route_dispatch, optimize_source, rewrite_plugin, SUGGESTION_LIST_CACHE_MARKER, optimize_suggestion_list_reference_cache, ROUTE_LOCAL_ARRAY_MARKER, localize_route_static_filter_arrays, optimize_scalar_membership, AMAP_EMPTY_OBJECT_COMPARE_MARKER, AMAP_EMPTY_OBJECT_COMPARE_CALLS, optimize_empty_object_first_key_comparison, defer_response_helpers, DEFERRED_HELPERS_MARKER
 
 ROOT = Path(__file__).resolve().parent
 SOURCE = ROOT / "scripts" / "amap" / "amap.js"
@@ -24,6 +24,34 @@ class AmapRStoreOptimizerTests(unittest.TestCase):
         handler = source[source.index("let obj = JSON.parse($response.body);", guard):]
         self.assertNotIn("url.includes(", handler)
         self.assertEqual(optimize_source(source), source)
+
+    def test_response_helpers_are_deferred_and_optimizer_repairs_legacy_layout(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        marker = DEFERRED_HELPERS_MARKER
+        body_guard = "if (!$response.body) {"
+        route_guard = "// loon-change: Amap R-Store supported-route guard v1"
+        parse_anchor = "let obj = JSON.parse($response.body);"
+        self.assertEqual(source.count(marker), 1)
+        self.assertLess(source.index(body_guard), source.index(route_guard))
+        self.assertLess(source.index(route_guard), source.index(marker))
+        self.assertLess(source.index(marker), source.index(TRACKING_MARKER))
+        self.assertLess(source.index(TRACKING_MARKER), source.index(parse_anchor))
+        self.assertNotIn(TRACKING_MARKER, source[:source.index(body_guard)])
+        self.assertEqual(defer_response_helpers(source), source)
+        self.assertEqual(optimize_source(source), source)
+
+        marker_position = source.index(marker)
+        parse_position = source.index(parse_anchor)
+        helper_block = source[marker_position + len(marker) + 1:parse_position].rstrip()
+        legacy = source[:marker_position] + source[parse_position:]
+        legacy = legacy.replace("const url = $request.url;",
+                                "const url = $request.url;\n" + helper_block, 1)
+        self.assertNotEqual(legacy, source)
+        self.assertEqual(defer_response_helpers(legacy), source)
+
+        damaged = source.replace(TRACKING_MARKER, "", 1)
+        with self.assertRaisesRegex(ValueError, "tracking marker"):
+            defer_response_helpers(damaged)
 
     def test_hoister_captures_complete_inline_and_multiline_array_literals(self):
         source = """const url = $request.url;
@@ -277,6 +305,8 @@ const fs = require("fs"), vm = require("vm");
 let source = fs.readFileSync(process.argv[1], "utf8");
 source = source.replace(/const items = \[/g,
   "globalThis.__staticFilterArrayInitCount = (globalThis.__staticFilterArrayInitCount || 0) + 1;\nconst items = [");
+source = source.replace("// loon-change: Amap deferred supported-route helpers v1",
+  "globalThis.__amapHelperInitCount = (globalThis.__amapHelperInitCount || 0) + 1;\n// loon-change: Amap deferred supported-route helpers v1");
 const payload = JSON.parse(fs.readFileSync(0, "utf8"));
 const nativeJSON = JSON;
 let parseCount = 0, stringifyCount = 0, doneResult;
@@ -290,13 +320,15 @@ const context = {
   $response: {body: payload.body},
   $done(value) { doneResult = value; },
   __staticFilterArrayInitCount: 0,
+  __amapHelperInitCount: 0,
   console: {log(){}, warn(){}, error(){}}
 };
 vm.runInNewContext("Array.prototype.filter = function(){ throw new Error('Array.filter used'); };", context);
 vm.runInNewContext(source, context, {timeout:5000});
 process.stdout.write(nativeJSON.stringify({
   doneResult, parseCount, stringifyCount,
-  staticFilterArrayInitCount: context.__staticFilterArrayInitCount
+  staticFilterArrayInitCount: context.__staticFilterArrayInitCount,
+  amapHelperInitCount: context.__amapHelperInitCount
 }));
 """
         result = subprocess.run(
@@ -374,14 +406,26 @@ process.stdout.write(nativeJSON.stringify({
         empty = self.run_script("https://m1.amap.com/ws/aos/perception/publicTravel/beforeNavi?", "")
         self.assertEqual(empty["doneResult"], {})
         self.assertEqual(empty["parseCount"], 0)
+        self.assertEqual(empty["amapHelperInitCount"], 0)
         unmatched = self.run_script("https://m1.amap.com/ws/shield/unused/large", '{"payload":1}')
         self.assertEqual(unmatched["doneResult"], {})
         self.assertEqual(unmatched["parseCount"], 0)
         self.assertEqual(unmatched["stringifyCount"], 0)
+        self.assertEqual(unmatched["amapHelperInitCount"], 0)
         unsupported_search_poi = self.run_script("https://m1.amap.com/ws/shield/search_poi/unused/large", '{"payload":1}')
         self.assertEqual(unsupported_search_poi["doneResult"], {})
         self.assertEqual(unsupported_search_poi["parseCount"], 0)
         self.assertEqual(unsupported_search_poi["stringifyCount"], 0)
+        self.assertEqual(unsupported_search_poi["amapHelperInitCount"], 0)
+
+        supported = self.run_script(
+            "https://m1.amap.com/ws/aos/perception/publicTravel/beforeNavi",
+            '{"data":{"common_data":{}}}',
+        )
+        self.assertEqual(supported["amapHelperInitCount"], 1)
+        self.assertEqual(supported["parseCount"], 1)
+        self.assertEqual(supported["stringifyCount"], 0)
+        self.assertEqual(supported["doneResult"], {})
 
     def test_nodefaas_profile_cleanup_is_merged_into_myorder_single_pass(self):
         source = SOURCE.read_text(encoding="utf-8")
