@@ -13,8 +13,8 @@ SCRIPT = (ROOT / "scripts" / "amap" / "amap.js").read_text(encoding="utf-8")
 class AmapCanonicalScriptTests(unittest.TestCase):
     def test_canonical_script_covers_rucu6_nearby_route(self):
         self.assertIn('const isAmapRoute05 = url.includes("/c3frontend/af-nearby/nearby")', SCRIPT)
-        self.assertIn('setIfDifferent(obj.data.modules, "banner", {})', SCRIPT)
-        self.assertIn('setIfDifferent(obj.data.modules, "contentPoster", {})', SCRIPT)
+        self.assertIn('setIfDifferent(obj.data.modules, "banner", {}, true)', SCRIPT)
+        self.assertIn('setIfDifferent(obj.data.modules, "contentPoster", {}, true)', SCRIPT)
         self.assertIn('bus_plan_bottom_tips', SCRIPT)
 
     def test_canonical_matcher_covers_every_source_route(self):
