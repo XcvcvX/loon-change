@@ -779,8 +779,7 @@ def optimize_route_array_reference_cache(source):
     return source
 
 
-if __name__ == "__main__":
-    main()
+
 
 DIDI_ROUTE_SCOPED_HELPER_MARKER = "// loon-change: Didi route-scoped compaction helper v1"
 
@@ -806,7 +805,7 @@ def optimize_route_scoped_compaction_helper(source):
         return source
 
     # Migrate the legacy top-level declaration below both early-return gates.
-    legacy_end = source.find("\\n\\nif (!$response.body)", helper_at)
+    legacy_end = source.find("\n\nif (!$response.body)", helper_at)
     if legacy_end < 0 or helper_at > empty_at:
         raise ValueError("Didi legacy top-level compactor anchor changed")
     helper_block = source[helper_at:legacy_end].rstrip()
@@ -814,8 +813,8 @@ def optimize_route_scoped_compaction_helper(source):
     parse_at = source.find(parse_line)
     if parse_at < 0 or source.find(parse_line, parse_at + 1) >= 0:
         raise ValueError("Didi supported-route JSON parse anchor changed")
-    indented_block = "\\n".join("  " + line if line else "" for line in helper_block.splitlines())
-    source = source[:parse_at] + indented_block + "\\n" + source[parse_at:]
+    indented_block = "\n".join("  " + line if line else "" for line in helper_block.splitlines())
+    source = source[:parse_at] + indented_block + "\n" + source[parse_at:]
 
     empty_at = source.find(empty_guard)
     route_at = source.find(route_guard)
@@ -826,3 +825,6 @@ def optimize_route_scoped_compaction_helper(source):
         raise ValueError("Didi route-scoped compactor postcondition failed")
     return source
 
+
+if __name__ == "__main__":
+    main()
