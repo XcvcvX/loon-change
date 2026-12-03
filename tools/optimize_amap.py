@@ -339,7 +339,7 @@ def hoist_static_arrays(source):
         branch_start, branch_end = bounds
         branch = source[branch_start:branch_end]
         declarations = list(re.finditer(
-            r"(?m)^([ \t]*)const items = (\[[\s\S]*?^[ \t]*\]);?[ \t]*$",
+            r"(?m)^([ \t]*)const items = (\[[^\n]*?;?|\[[\s\S]*?^[ \t]*\];?)(?=\n|$)",
             branch,
         ))
         references = list(re.finditer(
