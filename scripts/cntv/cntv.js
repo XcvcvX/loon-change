@@ -1,4 +1,4 @@
-// loon-change: CNTV response compaction optimization v6; upstream zirawell/R-Store@9926ef3c83ac6605d09758d3b863c610ed06b002
+// loon-change: CNTV response compaction optimization v6; upstream zirawell/R-Store@7fced120a241ee34f17a5a4ab3ce67eeb950b60a
 /********************************
 CNTV Remove Ads - Version 1.0
 Checkout Source - https://raw.githubusercontent.com/RuCu6/QuanX/main/Scripts/cnftp.js

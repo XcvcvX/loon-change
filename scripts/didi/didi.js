@@ -1,4 +1,4 @@
-// loon-change: Didi response compaction and lazy serialization optimization v2; upstream zirawell/R-Store@9926ef3c83ac6605d09758d3b863c610ed06b002
+// loon-change: Didi response compaction and lazy serialization optimization v2; upstream zirawell/R-Store@7fced120a241ee34f17a5a4ab3ce67eeb950b60a
 /********************************
 Didi Remove Ads - Version 1.0
 Please note that you may need to reinstall app for script to work.

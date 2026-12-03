@@ -1,4 +1,4 @@
-// loon-change: Soul core-card single-pass cleanup v3; upstream zirawell/R-Store@9926ef3c83ac6605d09758d3b863c610ed06b002
+// loon-change: Soul core-card single-pass cleanup v3; upstream zirawell/R-Store@7fced120a241ee34f17a5a4ab3ce67eeb950b60a
 function isSoulGameTitleToRemove(title) {
   return title === "异世界回响" || title === "狼人魅影" ||
     title === "梦想海岛王" || title === "幻想星球" ||
