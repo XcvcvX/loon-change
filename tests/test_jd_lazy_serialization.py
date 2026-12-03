@@ -74,8 +74,8 @@ const fs = require("fs");
 const vm = require("vm");
 const payload = JSON.parse(fs.readFileSync(0, "utf8"));
 let source = fs.readFileSync(process.argv[1], "utf8");
-source = source.replace("${ORDER_SERVICE_HELPER_MARKER}", "globalThis.__jdOrderHelperInitializations = (globalThis.__jdOrderHelperInitializations || 0) + 1;");
-source = source.replace("${PERSONINFO_HELPERS_MARKER}", "globalThis.__jdPersonInfoHelperInitializations = (globalThis.__jdPersonInfoHelperInitializations || 0) + 1;");
+source = source.replace("// loon-change: Jingdong order-only service-list helper v1", "globalThis.__jdOrderHelperInitializations = (globalThis.__jdOrderHelperInitializations || 0) + 1;");
+source = source.replace("// loon-change: Jingdong personinfo route-scoped floor helpers v1", "globalThis.__jdPersonInfoHelperInitializations = (globalThis.__jdPersonInfoHelperInitializations || 0) + 1;");
 let doneResult, parseCalls = 0, stringifyCalls = 0, routeIncludes = 0;
 let propertyReads = 0, propertyWrites = 0;
 let trackArrayLengthReads = true;
@@ -387,6 +387,16 @@ class JingdongOptimizerTests(unittest.TestCase):
         self.assertIn("function compactJdInPlace(items, mode, welcomeExtraEnabled)", optimized)
         self.assertIn("function compactJdServiceList(items)", optimized)
         self.assertIn("function processFloors(floors)", optimized)
+        self.assertIn(ORDER_SERVICE_HELPER_MARKER, optimized)
+        self.assertIn(PERSONINFO_HELPERS_MARKER, optimized)
+        self.assertIn("const compactJdServiceList = function compactJdServiceList(items)", optimized)
+        self.assertIn("const cleanFloorData = function cleanFloorData(floor, id)", optimized)
+        order_branch = optimized.index('} else if (mode === "order") {')
+        self.assertLess(order_branch, optimized.index(ORDER_SERVICE_HELPER_MARKER))
+        person_branch = optimized.index('} else if (route === "personinfoBusiness") {')
+        self.assertLess(person_branch, optimized.index(PERSONINFO_HELPERS_MARKER))
+        self.assertNotRegex(optimized, r"(?m)^  function compactJdServiceList\\(items\\)")
+        self.assertNotRegex(optimized, r"(?m)^function (?:cleanFloorData|processFloors)\\(")
         self.assertIn("// loon-change: Jingdong array helper owns length checks v1", optimized)
         self.assertIn("if (length === 0) return floors;", optimized)
         self.assertIn("const personalFloors = obj?.floors;", optimized)
