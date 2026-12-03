@@ -305,24 +305,31 @@ def hoist_static_arrays(source):
     def register(literal, preferred_name=None):
         nonlocal next_id
         key = re.sub(r"\s+", " ", literal).strip()
-        if key not in names:
-            if preferred_name:
-                preferred_id = int(preferred_name.rsplit("_", 1)[1])
-                if preferred_id in used_ids:
-                    raise ValueError("Amap preferred static array ID is already occupied: " + preferred_name)
-                name = preferred_name
-                used_ids.add(preferred_id)
-            else:
-                while next_id in used_ids:
-                    next_id += 1
-                name = "AMAP_STATIC_ITEMS_%02d" % next_id
-                used_ids.add(next_id)
-                next_id += 1
-            names[key] = name
-            arrays[key] = literal
-        elif preferred_name and names[key] != preferred_name:
-            raise ValueError("Amap duplicate route static arrays have conflicting IDs")
-        return names[key]
+        if preferred_name:
+            if key in names and names[key] == preferred_name:
+                return preferred_name
+            preferred_id = int(preferred_name.rsplit("_", 1)[1])
+            if preferred_id in used_ids:
+                raise ValueError("Amap preferred static array ID is already occupied: " + preferred_name)
+            # Two independent route branches may intentionally contain identical lists.
+            # Keep separate intermediate declarations so each list can be localized back
+            # into its own branch rather than sharing a per-response global allocation.
+            storage_key = key if key not in names else key + "\0" + preferred_name
+            names[storage_key] = preferred_name
+            arrays[storage_key] = literal
+            used_ids.add(preferred_id)
+            return preferred_name
+
+        if key in names:
+            return names[key]
+        while next_id in used_ids:
+            next_id += 1
+        name = "AMAP_STATIC_ITEMS_%02d" % next_id
+        used_ids.add(next_id)
+        next_id += 1
+        names[key] = name
+        arrays[key] = literal
+        return name
 
     route_branches = [
         _route_static_array_branch(source, route_id, route_path)
