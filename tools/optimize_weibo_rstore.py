@@ -3552,8 +3552,8 @@ def optimize_route_scoped_compaction_helper(source):
         raise ValueError("Weibo route-scoped helper anchors changed")
 
     if scope_at >= 0:
-        generic_else_at = source.rfind("} else {", 0, parse_at)
         sdk_done = source.find('$done(sdkAdModified ? {body: JSON.stringify(obj) + "OK"} : {});')
+        generic_else_at = source.find("} else {", sdk_done + 1)
         if not (body_guard_at < route_guard_at < sdk_done < generic_else_at < scope_at < helper_at < parse_at):
             raise ValueError("Weibo route-scoped helper placement drift")
         if source.find(helper_marker, 0, body_guard_at) >= 0:
@@ -3583,8 +3583,8 @@ def optimize_route_scoped_compaction_helper(source):
     route_guard_at = source.find(route_guard)
     body_guard_at = source.find(body_guard)
     parse_at = source.find(generic_parse)
-    generic_else_at = source.rfind("} else {", 0, parse_at)
     sdk_done = source.find('$done(sdkAdModified ? {body: JSON.stringify(obj) + "OK"} : {});')
+    generic_else_at = source.find("} else {", sdk_done + 1)
     if not (body_guard_at < route_guard_at < sdk_done < generic_else_at < scope_at < helper_at < parse_at):
         raise ValueError("Weibo route-scoped helper postcondition failed")
     if source.find(helper_marker, 0, body_guard_at) >= 0:
