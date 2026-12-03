@@ -17,6 +17,7 @@ from optimize_didi import (
     DIDI_ROUTE_ARRAY_REFERENCE_CACHE_MARKER,
     optimize_route_array_reference_cache,
     DIDI_ROUTE_SCOPED_HELPER_MARKER,
+    DIDI_CONSUMER_ROUTE_HELPER_MARKER,
     optimize_route_scoped_compaction_helper,
     LOCAL,
     MARKER,
@@ -158,7 +159,8 @@ class DidiRuntimeTests(unittest.TestCase):
         runner = r"""
 const fs = require("fs");
 const vm = require("vm");
-const source = fs.readFileSync(process.argv[1], "utf8");
+let source = fs.readFileSync(process.argv[1], "utf8");
+source = source.replace("// loon-change: Didi consumer-route compaction helper v1", "globalThis.__didiCompactorInitializations = (globalThis.__didiCompactorInitializations || 0) + 1;");
 const payload = JSON.parse(fs.readFileSync(0, "utf8"));
 let doneResult;
 const context = {
@@ -167,6 +169,7 @@ const context = {
   $done(value) { doneResult = value; },
   __parseCount: 0,
   __stringifyCount: 0,
+  __didiCompactorInitializations: 0,
   __walletPropertyReads: { tag: 0, items: 0, card_type: 0, bottom_items: 0 },
   __responseDataReads: 0,
   __homepagePropertyReads: { order_cards: 0, nav_list_card: 0, nav_data: 0, disorder_cards: 0, bottom_nav_list: 0, bottom_nav_data: 0 },
@@ -189,11 +192,11 @@ if (payload.disableForEach) {
 vm.runInContext(source, context, { timeout: 5000 });
 if (payload.body === null) {
   if (!doneResult || Object.keys(doneResult).length !== 0) throw new Error("empty body did not complete cleanly");
-  process.stdout.write(JSON.stringify({ parseCount: context.__parseCount, stringifyCount: context.__stringifyCount, responseDataReads: context.__responseDataReads, empty: true }));
+  process.stdout.write(JSON.stringify({ parseCount: context.__parseCount, stringifyCount: context.__stringifyCount, responseDataReads: context.__responseDataReads, helperInitializations: context.__didiCompactorInitializations, empty: true }));
 } else if (!doneResult || typeof doneResult.body !== "string") {
-  process.stdout.write(JSON.stringify({ parseCount: context.__parseCount, stringifyCount: context.__stringifyCount, responseDataReads: context.__responseDataReads, passThrough: true }));
+  process.stdout.write(JSON.stringify({ parseCount: context.__parseCount, stringifyCount: context.__stringifyCount, responseDataReads: context.__responseDataReads, helperInitializations: context.__didiCompactorInitializations, passThrough: true }));
 } else {
-  process.stdout.write(JSON.stringify({ parseCount: context.__parseCount, stringifyCount: context.__stringifyCount, responseDataReads: context.__responseDataReads, walletPropertyReads: context.__walletPropertyReads, homepagePropertyReads: context.__homepagePropertyReads, output: JSON.parse(doneResult.body) }));
+  process.stdout.write(JSON.stringify({ parseCount: context.__parseCount, stringifyCount: context.__stringifyCount, responseDataReads: context.__responseDataReads, helperInitializations: context.__didiCompactorInitializations, walletPropertyReads: context.__walletPropertyReads, homepagePropertyReads: context.__homepagePropertyReads, output: JSON.parse(doneResult.body) }));
 }
 """
         completed = subprocess.run(
@@ -263,45 +266,112 @@ if (payload.body === null) {
             )
             self.assertEqual(output.read_text(encoding="utf-8"), SOURCE.read_text(encoding="utf-8"))
 
-    def test_compaction_helper_is_scoped_to_nonempty_supported_routes(self):
+    def test_compaction_helper_is_scoped_only_to_consumer_routes(self):
         source = SOURCE.read_text(encoding="utf-8")
         self.assertIn(DIDI_ROUTE_SCOPED_HELPER_MARKER, source)
+        self.assertIn(DIDI_CONSUMER_ROUTE_HELPER_MARKER, source)
         empty_guard = source.index("if (!$response.body)")
         route_guard = source.index("if (!shouldProcess)")
         route_marker = source.index(DIDI_ROUTE_SCOPED_HELPER_MARKER)
+        binding = source.index("let compactDidiByField;")
+        condition = source.index("if (isSceneList || isHomepageCore || isUserCenter) {")
+        consumer_marker = source.index(DIDI_CONSUMER_ROUTE_HELPER_MARKER)
         helper = source.index(DIDI_MODE_MARKER)
+        assignment = source.index("compactDidiByField = function compactDidiByField(items, mode)")
         parse = source.index("let obj = JSON.parse($response.body);")
         route_else = source.index("} else {", route_guard)
         self.assertLess(empty_guard, route_guard)
         self.assertLess(route_guard, route_else)
         self.assertLess(route_else, route_marker)
-        self.assertLess(route_marker, helper)
-        self.assertLess(helper, parse)
+        self.assertLess(route_marker, binding)
+        self.assertLess(binding, condition)
+        self.assertLess(condition, consumer_marker)
+        self.assertLess(consumer_marker, helper)
+        self.assertLess(helper, assignment)
+        self.assertLess(assignment, parse)
+        self.assertNotRegex(source, r"(?m)^\s*function compactDidiByField\(items, mode\)")
+        self.assertNotIn("isInfoList", source[condition:consumer_marker])
         self.assertEqual(optimize_route_scoped_compaction_helper(source), source)
+        missing_marker = source.replace(DIDI_CONSUMER_ROUTE_HELPER_MARKER, "// removed consumer-scope marker", 1)
+        with self.assertRaisesRegex(ValueError, "consumer-route helper marker is missing"):
+            optimize_route_scoped_compaction_helper(missing_marker)
 
-        # Recreate the old top-level layout and require an exact idempotent migration.
-        old_layout = source.replace("  " + DIDI_ROUTE_SCOPED_HELPER_MARKER + "\n", "", 1)
-        helper = old_layout.index(DIDI_MODE_MARKER)
-        parse = old_layout.index("let obj = JSON.parse($response.body);", helper)
-        helper_line = old_layout.rfind("\n", 0, helper) + 1
-        parse_line_start = old_layout.rfind("\n", 0, parse) + 1
-        old_layout_block = old_layout[helper_line:parse_line_start].rstrip()
-        top_level_block = "\n".join(
-            line[2:] if line.startswith("  ") else line
-            for line in old_layout_block.splitlines()
+        # Recreate the previous supported-route-scoped declaration layout.
+        helper_line_start = source.rfind("\n", 0, helper) + 1
+        helper_block = source[helper_line_start:parse].rstrip().rsplit("\n", 1)[0]
+        legacy_lines = []
+        for line in helper_block.splitlines():
+            legacy_lines.append(line[2:] if line.startswith("    ") else line)
+        legacy_block = "\n".join(legacy_lines)
+        legacy_block = legacy_block.replace(
+            "compactDidiByField = function compactDidiByField(items, mode) {",
+            "function compactDidiByField(items, mode) {",
+            1,
         )
-        without_helper = old_layout[:helper_line] + old_layout[parse_line_start:]
+        if not legacy_block.endswith("  };"):
+            self.fail("scoped helper expression closing anchor changed")
+        legacy_block = legacy_block[:-4] + "  }"
+        binding_line_start = source.rfind("\n", 0, binding) + 1
+        parse_line_start = source.rfind("\n", 0, parse) + 1
+        old_scoped = source[:binding_line_start] + legacy_block + "\n" + source[parse_line_start:]
+        migrated_scoped = optimize_route_scoped_compaction_helper(old_scoped)
+        normalize_lines = lambda value: [line.rstrip() for line in value.splitlines()]
+        self.assertEqual(normalize_lines(migrated_scoped), normalize_lines(source))
+        self.assertEqual(optimize_route_scoped_compaction_helper(migrated_scoped), migrated_scoped)
+
+        # Also migrate the historical top-level function-declaration layout.
+        old_marker = old_scoped.index(DIDI_ROUTE_SCOPED_HELPER_MARKER)
+        old_marker_line_start = old_scoped.rfind("\n", 0, old_marker) + 1
+        old_mode = old_scoped.index(DIDI_MODE_MARKER)
+        old_mode_line_start = old_scoped.rfind("\n", 0, old_mode) + 1
+        old_parse = old_scoped.index("let obj = JSON.parse($response.body);", old_mode)
+        old_parse_line_start = old_scoped.rfind("\n", 0, old_parse) + 1
+        global_block = old_scoped[old_mode_line_start:old_parse_line_start].rstrip()
+        global_block = "\n".join(
+            line[2:] if line.startswith("  ") else line
+            for line in global_block.splitlines()
+        )
+        without_helper = old_scoped[:old_marker_line_start] + old_scoped[old_parse_line_start:]
         empty_guard = without_helper.index("if (!$response.body)")
-        legacy = without_helper[:empty_guard] + top_level_block + "\n\n" + without_helper[empty_guard:]
-        self.assertEqual(optimize_route_scoped_compaction_helper(legacy), source)
+        legacy = without_helper[:empty_guard] + global_block + "\n\n" + without_helper[empty_guard:]
+        migrated_legacy = optimize_route_scoped_compaction_helper(legacy)
+        self.assertEqual(normalize_lines(migrated_legacy), normalize_lines(source))
+        self.assertEqual(optimize_route_scoped_compaction_helper(migrated_legacy), migrated_legacy)
 
         broken = source.replace(
-            "function compactDidiByField(items, mode)",
-            "function compactDidiByField(items, selector)",
+            "compactDidiByField = function compactDidiByField(items, mode)",
+            "compactDidiByField = function compactDidiByField(items, selector)",
             1,
         )
         with self.assertRaisesRegex(ValueError, "helper inventory changed"):
             optimize_route_scoped_compaction_helper(broken)
+
+    def test_compactor_is_not_initialized_for_info_list_route(self):
+        info_url = "https://api.udache.com/ota/na/yuantu/infoList"
+        info_body = {"data": {"disorder_cards": {"top_banner_card": {"data": [
+            {"T": "yuentu_top_banner"}, {"T": "keep"}
+        ]}}}}
+        result = self.run_script(info_url, info_body)
+        self.assertEqual(result["helperInitializations"], 0)
+        self.assertEqual(
+            result["output"]["data"]["disorder_cards"]["top_banner_card"]["data"],
+            [{"T": "keep"}],
+        )
+        consumer_routes = [
+            ("https://api.udache.com/gulfstream/pre-sale/v1/other/pGetSceneList", {"data": {"scene_list": []}}),
+            ("https://api.udache.com/homepage/v6/core", {"data": {}}),
+            ("https://api.udache.com/usercenter/me", {"data": {"cards": []}}),
+        ]
+        for url, body in consumer_routes:
+            with self.subTest(url=url):
+                consumed = self.run_script(url, body)
+                self.assertEqual(consumed["helperInitializations"], 1)
+                self.assertEqual(consumed["parseCount"], 1)
+
+        unrelated = self.run_script("https://api.udache.com/other/endpoint", {})
+        self.assertEqual(unrelated["helperInitializations"], 0)
+        empty = self.run_script(info_url, None)
+        self.assertEqual(empty["helperInitializations"], 0)
 
     def test_generated_snapshot_has_no_allocating_filter_and_seven_compaction_calls(self):
         source = SOURCE.read_text(encoding="utf-8")
