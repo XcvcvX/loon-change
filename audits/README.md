@@ -6,7 +6,7 @@
 
 - [第九阶段（4 份报告）](phase9/README.md)
 - [第十阶段（74 份报告）](phase10/README.md)
-- [第十一阶段（74 份报告）](phase11/README.md)
+- [第十一阶段（101 份报告）](phase11/README.md)
 
 ## 综合历史汇总
 
@@ -19,3 +19,4 @@
 - [amap rstore runtime optimization](amap-rstore-runtime-optimization.md)
 - [dushu365 runtime optimization](dushu365-runtime-optimization.md)
 - [redundancy audit 2026 11 26](redundancy-audit-2026-11-26.md)
+- [repository structure and workflow maintenance 2026-12-03](repository-maintenance-2026-12-03.md)
