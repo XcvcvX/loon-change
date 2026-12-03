@@ -1,6 +1,6 @@
 # 阶段 11 历史审计索引
 
-本目录归档 90 份专项审计记录。历史报告仅供追溯；当前行为以主分支脚本、生成器与自动化测试为准。
+本目录归档 91 份专项审计记录。历史报告仅供追溯；当前行为以主分支脚本、生成器与自动化测试为准。
 
 - [Phase 11 · Batch 1 · xiaohongshu feed nested loop cache](phase11-batch1-xiaohongshu-feed-nested-loop-cache.md)
 - [Phase 11 · Batch 2 · youku profile comment array compaction](phase11-batch2-youku-profile-comment-array-compaction.md)
@@ -93,3 +93,4 @@
 - [Phase 11 · Batch 88 · Pinduoduo seven-query endpoint matcher alternation](phase11-batch88-pinduoduo-query-endpoint-alternation.md): combine seven request URL checks into one equivalent anchored alternation.
 - [Phase 11 · Batch 89 · Taobao route-scoped helper initialization](phase11-batch89-taobao-route-scoped-helper-init.md): initialize the array cleanup or splash normalization helper only in the route branch that consumes it.
 - [Phase 11 · Batch 90 · Amap route-local static filter arrays](phase11-batch90-amap-route-local-static-filter-arrays.md): move seven large static cleanup lists into the only route branches that consume them, avoiding six unused array allocations on those routes and all seven on other routes.
+- [Phase 11 · Batch 91 · Didi route-scoped compaction helper](phase11-batch91-didi-route-scoped-compaction-helper.md): initialize the in-place array compactor only after a non-empty supported Didi route is selected.

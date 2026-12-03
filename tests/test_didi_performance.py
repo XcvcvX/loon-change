@@ -2,6 +2,8 @@ import json
 import re
 import shutil
 import subprocess
+import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -14,6 +16,8 @@ from optimize_didi import (
     optimize_wallet_nested_property_cache,
     DIDI_ROUTE_ARRAY_REFERENCE_CACHE_MARKER,
     optimize_route_array_reference_cache,
+    DIDI_ROUTE_SCOPED_HELPER_MARKER,
+    optimize_route_scoped_compaction_helper,
     LOCAL,
     MARKER,
     REMOTE,
@@ -218,7 +222,7 @@ if (payload.body === null) {
     def test_mode_dispatch_is_hoisted_outside_each_compaction_loop(self):
         source = SOURCE.read_text(encoding="utf-8")
         start = source.index(DIDI_MODE_MARKER)
-        end = source.index("if (!$response.body)", start)
+        end = source.index("let obj = JSON.parse($response.body);", start)
         helper = source[start:end].rstrip()
         modes = ("scene", "sceneId", "nav", "bottomNav", "walletItem", "walletBottom", "card")
         self.assertEqual(helper.count('mode === "'), len(modes))
@@ -237,6 +241,67 @@ if (payload.body === null) {
             self.assertNotIn("mode ===", branch[loop_start:])
         self.assertNotIn(".filter(", helper)
         self.assertNotIn(".forEach(", helper)
+
+
+
+    def test_optimizer_cli_loads_all_postprocessing_transforms(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            output = Path(temp_dir) / "didi.js"
+            subprocess.run(
+                [
+                    sys.executable,
+                    str(ROOT.parent / "tools" / "optimize_didi.py"),
+                    "--source",
+                    str(SOURCE),
+                    "--output",
+                    str(output),
+                ],
+                check=True,
+                capture_output=True,
+                text=True,
+                timeout=20,
+            )
+            self.assertEqual(output.read_text(encoding="utf-8"), SOURCE.read_text(encoding="utf-8"))
+
+    def test_compaction_helper_is_scoped_to_nonempty_supported_routes(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        self.assertIn(DIDI_ROUTE_SCOPED_HELPER_MARKER, source)
+        empty_guard = source.index("if (!$response.body)")
+        route_guard = source.index("if (!shouldProcess)")
+        route_marker = source.index(DIDI_ROUTE_SCOPED_HELPER_MARKER)
+        helper = source.index(DIDI_MODE_MARKER)
+        parse = source.index("let obj = JSON.parse($response.body);")
+        route_else = source.index("} else {", route_guard)
+        self.assertLess(empty_guard, route_guard)
+        self.assertLess(route_guard, route_else)
+        self.assertLess(route_else, route_marker)
+        self.assertLess(route_marker, helper)
+        self.assertLess(helper, parse)
+        self.assertEqual(optimize_route_scoped_compaction_helper(source), source)
+
+        # Recreate the old top-level layout and require an exact idempotent migration.
+        old_layout = source.replace("  " + DIDI_ROUTE_SCOPED_HELPER_MARKER + "\n", "", 1)
+        helper = old_layout.index(DIDI_MODE_MARKER)
+        parse = old_layout.index("let obj = JSON.parse($response.body);", helper)
+        helper_line = old_layout.rfind("\n", 0, helper) + 1
+        parse_line_start = old_layout.rfind("\n", 0, parse) + 1
+        old_layout_block = old_layout[helper_line:parse_line_start].rstrip()
+        top_level_block = "\n".join(
+            line[2:] if line.startswith("  ") else line
+            for line in old_layout_block.splitlines()
+        )
+        without_helper = old_layout[:helper_line] + old_layout[parse_line_start:]
+        empty_guard = without_helper.index("if (!$response.body)")
+        legacy = without_helper[:empty_guard] + top_level_block + "\n\n" + without_helper[empty_guard:]
+        self.assertEqual(optimize_route_scoped_compaction_helper(legacy), source)
+
+        broken = source.replace(
+            "function compactDidiByField(items, mode)",
+            "function compactDidiByField(items, selector)",
+            1,
+        )
+        with self.assertRaisesRegex(ValueError, "helper inventory changed"):
+            optimize_route_scoped_compaction_helper(broken)
 
     def test_generated_snapshot_has_no_allocating_filter_and_seven_compaction_calls(self):
         source = SOURCE.read_text(encoding="utf-8")
