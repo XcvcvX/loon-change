@@ -305,6 +305,8 @@ const fs = require("fs"), vm = require("vm");
 let source = fs.readFileSync(process.argv[1], "utf8");
 source = source.replace(/const items = \[/g,
   "globalThis.__staticFilterArrayInitCount = (globalThis.__staticFilterArrayInitCount || 0) + 1;\nconst items = [");
+source = source.replace("// loon-change: Amap deferred supported-route helpers v1",
+  "globalThis.__amapHelperInitCount = (globalThis.__amapHelperInitCount || 0) + 1;\n// loon-change: Amap deferred supported-route helpers v1");
 const payload = JSON.parse(fs.readFileSync(0, "utf8"));
 const nativeJSON = JSON;
 let parseCount = 0, stringifyCount = 0, doneResult;
@@ -318,13 +320,15 @@ const context = {
   $response: {body: payload.body},
   $done(value) { doneResult = value; },
   __staticFilterArrayInitCount: 0,
+  __amapHelperInitCount: 0,
   console: {log(){}, warn(){}, error(){}}
 };
 vm.runInNewContext("Array.prototype.filter = function(){ throw new Error('Array.filter used'); };", context);
 vm.runInNewContext(source, context, {timeout:5000});
 process.stdout.write(nativeJSON.stringify({
   doneResult, parseCount, stringifyCount,
-  staticFilterArrayInitCount: context.__staticFilterArrayInitCount
+  staticFilterArrayInitCount: context.__staticFilterArrayInitCount,
+  amapHelperInitCount: context.__amapHelperInitCount
 }));
 """
         result = subprocess.run(
@@ -402,14 +406,26 @@ process.stdout.write(nativeJSON.stringify({
         empty = self.run_script("https://m1.amap.com/ws/aos/perception/publicTravel/beforeNavi?", "")
         self.assertEqual(empty["doneResult"], {})
         self.assertEqual(empty["parseCount"], 0)
+        self.assertEqual(empty["amapHelperInitCount"], 0)
         unmatched = self.run_script("https://m1.amap.com/ws/shield/unused/large", '{"payload":1}')
         self.assertEqual(unmatched["doneResult"], {})
         self.assertEqual(unmatched["parseCount"], 0)
         self.assertEqual(unmatched["stringifyCount"], 0)
+        self.assertEqual(unmatched["amapHelperInitCount"], 0)
         unsupported_search_poi = self.run_script("https://m1.amap.com/ws/shield/search_poi/unused/large", '{"payload":1}')
         self.assertEqual(unsupported_search_poi["doneResult"], {})
         self.assertEqual(unsupported_search_poi["parseCount"], 0)
         self.assertEqual(unsupported_search_poi["stringifyCount"], 0)
+        self.assertEqual(unsupported_search_poi["amapHelperInitCount"], 0)
+
+        supported = self.run_script(
+            "https://m1.amap.com/ws/aos/perception/publicTravel/beforeNavi",
+            '{"data":{"common_data":{}}}',
+        )
+        self.assertEqual(supported["amapHelperInitCount"], 1)
+        self.assertEqual(supported["parseCount"], 1)
+        self.assertEqual(supported["stringifyCount"], 0)
+        self.assertEqual(supported["doneResult"], {})
 
     def test_nodefaas_profile_cleanup_is_merged_into_myorder_single_pass(self):
         source = SOURCE.read_text(encoding="utf-8")
