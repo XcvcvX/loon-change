@@ -346,7 +346,7 @@ def hoist_static_arrays(source):
         branch_start, branch_end = bounds
         branch = source[branch_start:branch_end]
         declarations = list(re.finditer(
-            r"(?m)^([ \t]*)const items = (\[[^\n]*?;?|\[[\s\S]*?^[ \t]*\];?)(?=\n|$)",
+            r"(?m)^([ \t]*)const items = (\[[^\n]*\];?|\[[\s\S]*?^[ \t]*\];?)(?=\n|$)",
             branch,
         ))
         references = list(re.finditer(
@@ -369,7 +369,7 @@ def hoist_static_arrays(source):
             raise ValueError("Amap route static list declaration/use count drift: isAmapRoute" + route_id)
 
     declaration_pattern = re.compile(
-        r"^([ \t]*)const items = (\[[^\n]*?;?|\[[\s\S]*?^[ \t]*\];?)(?=\n|$)",
+        r"^([ \t]*)const items = (\[[^\n]*\];?|\[[\s\S]*?^[ \t]*\];?)(?=\n|$)",
         re.M,
     )
     source = declaration_pattern.sub(
