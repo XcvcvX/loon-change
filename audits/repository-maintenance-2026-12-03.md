@@ -38,3 +38,10 @@ Phase 11 now contains 101 individual reports (excluding its README index). The p
 The main sync workflow remains intentionally comprehensive: its PR preflight checks freshly regenerated upstream runtime files, and its production job validates the complete generated plugin before publishing it. Some test coverage is therefore repeated across the PR and production-preflight jobs, but the two jobs validate different source/build stages; this review leaves that safety coverage intact.
 
 The checked-in plugin is a generated subscription artifact. Runtime and source files remain the editable inputs; ad-hoc edits to the generated plugin should continue to be applied through the source/override pipeline rather than treated as the source of truth.
+
+## 2026-12-03 后续维护补记
+
+- PR #713 将四组 CI 测试及 21 个历史插件快照排除项集中到 `tests/ci_test_suites.json`，工作流不再手写长模块列表。
+- 新增 `tools/run_ci_tests.py`，校验测试模块存在、排除方法存在，并由回归测试验证所有 `tests/test_*.py` 模块均归属到 CI 测试组或独立 Script v2 工作流。
+- PR #713 的 PR 校验和生产同步预检均通过后合并；本次不移动工具脚本或运行时资源路径。
+- 补充 `tools/README.md` 与 `tests/README.md`，明确职责索引和符号链接用途；根 README 的本地检查命令同步改为新的统一入口。

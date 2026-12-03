@@ -1,0 +1,60 @@
+# 工具目录索引
+
+本目录存放仓库维护、生成构建和静态校验工具。脚本目前保留在目录根部，因为 GitHub Actions、测试模块和其他工具都直接按这些路径调用；在没有完成全仓引用迁移之前，不要仅为视觉分组而移动脚本。
+
+## 构建与来源集成
+
+| 文件 | 职责 |
+|---|---|
+| `convert_qx2loon.py` | 将 Quantumult X 规则转换为 Loon 插件格式 |
+| `convert_filter_qx2loon.py` | 转换过滤器格式 |
+| `merge_plugins.py` | 合并 base、独立 App 和本地来源，输出插件及来源追溯数据 |
+| `stage_romeo_plugins.py` | 按固定 Romeo commit 暂存插件和依赖 |
+| `integrate_spotify.py` | 集成 Spotify 插件及脚本依赖 |
+| `apply_local_overrides.py` | 应用仓库维护的插件本地覆盖 |
+| `apply_amap_local_overrides.py` | 对高德上游插件应用本地覆盖 |
+| `fix_script_configs.py` | 修正生成插件中的 Script 配置 |
+
+## 运行时优化器
+
+这些工具针对单个 App 的响应脚本、路由分派或规则触发进行定向优化。它们通常由同步工作流调用，不是 Loon 运行时直接加载的文件。
+
+- 高德与地图：`optimize_amap.py`、`optimize_amap_rucu6.py`、`optimize_baidumap.py`
+- 内容与媒体：`optimize_bilibili.py`、`optimize_cntv.py`、`optimize_cnftp.py`、`optimize_xiaohongshu.py`、`optimize_xiaohongshu_rstore.py`、`optimize_zhihu.py`、`optimize_xmly.py`
+- 电商与生活服务：`optimize_didi.py`、`optimize_dushu365.py`、`optimize_jd.py`、`optimize_pinduoduo.py`、`optimize_taobao.py`、`optimize_xianyu.py`
+- 信息流与其他 App：`optimize_weibo_rstore.py`、`optimize_rrtv.py`、`optimize_smzdm.py`、`optimize_soul.py`
+- 跨 App 规则：`optimize_cross_app_triggers.py`
+
+## 校验与保护
+
+| 文件 | 职责 |
+|---|---|
+| `validate_plugin.py` | 检查插件结构、动作、MITM、触发器及静态风险 |
+| `check_script_v2.py` | 检查 Script v2 语法和配置 |
+| `source_guard.py` | 检查上游来源是否为空、截断或结构异常 |
+| `source_health_guard.py` | 评估来源健康和更新变化，执行发布门禁 |
+| `amap_dependency_guard.py` | 检查高德插件及其本地依赖完整性 |
+| `mitm_policy.py` | 共享 MITM 策略与解析逻辑 |
+| `rule_semantics.py` | 共享规则语义辅助逻辑 |
+| `optimization_guard.py` | 对优化前后关键不变量执行 fail-closed 检查 |
+
+## 审计与历史追溯
+
+| 文件 | 职责 |
+|---|---|
+| `audit_plugin.py` | 基础插件风险审计 |
+| `deep_audit.py` | Rewrite、MITM 与 Script 深度只读审计 |
+| `runtime_performance_audit.py` | 运行时脚本性能热点与结构审计 |
+| `compare_rule_provenance.py` | 比较两次生成的规则来源差异 |
+| `finalize_provenance.py` | 汇总并校验最终插件的来源追溯 |
+| `rule_risk_history.py` | 维护规则变化风险与历史趋势 |
+
+## CI 测试入口
+
+`run_ci_tests.py` 从 `tests/ci_test_suites.json` 读取分组，不在工作流中重复维护长模块列表。常用命令：
+
+    python3 tools/run_ci_tests.py --list
+    python3 tools/run_ci_tests.py pr-unit
+    python3 tools/run_ci_tests.py plugin-overrides
+
+`sync-unit` 和 `amap-upstream-smoke` 分别用于生产同步回归和已暂存的高德上游构建阶段。分组定义、排除项和模块归属以测试清单为准。
