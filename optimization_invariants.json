@@ -1035,7 +1035,15 @@
         "// loon-change: Jingdong personinfo route-scoped floor helpers v1",
         "const compactJdServiceList = function compactJdServiceList(items)",
         "const cleanFloorData = function cleanFloorData(floor, id)",
-        "const processFloors = function processFloors(floors)"
+        "const processFloors = function processFloors(floors)",
+        "// loon-change: Jingdong route-scoped compaction helper v1",
+        "let compactJdInPlace;",
+        "compactJdInPlace = function compactJdInPlace(items, mode, welcomeExtraEnabled)",
+        "route === \"welcomeHome\" ||",
+        "route === \"readCustomSurfaceList\" ||",
+        "route === \"deliverLayer\" ||",
+        "route === \"orderTrackBusiness\" ||",
+        "route === \"myOrderInfo\""
       ],
       "forbidden": [
         ".filter(",
@@ -1057,7 +1065,8 @@
         "obj?.others?.floors?.length > 0",
         "  function compactJdServiceList(items)",
         "\nfunction cleanFloorData(floor, id) {",
-        "\nfunction processFloors(floors) {"
+        "\nfunction processFloors(floors) {",
+        "  function compactJdInPlace(items, mode, welcomeExtraEnabled)"
       ]
     },
     {
