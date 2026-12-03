@@ -246,6 +246,21 @@ process.stdout.write(JSON.stringify({
             'compactWeiboInPlace(topicCardGroup, "topicCardGroup", topicCardGroupLength);',
         ):
             self.assertIn(token, source)
+        # The length transform must accept and preserve a helper nested in the
+        # route-scoped JSON branch, not only the former top-level declaration.
+        nested_legacy = source.replace(
+            "  function compactWeiboInPlace(items, mode, knownLength) {\n    const length = knownLength === undefined ? items.length : knownLength;",
+            "  function compactWeiboInPlace(items, mode) {\n    const length = items.length;",
+            1,
+        )
+        self.assertNotEqual(nested_legacy, source)
+        migrated = optimize_page_route_array_reference_cache(nested_legacy)
+        self.assertIn(
+            "  function compactWeiboInPlace(items, mode, knownLength) {\n    const length = knownLength === undefined ? items.length : knownLength;",
+            migrated,
+        )
+        self.assertEqual(optimize_page_route_array_reference_cache(migrated), migrated)
+
         damaged = source.replace("const pageCardsLength = pageCards?.length || 0;", "const pageCardsLength = 0;", 1)
         with self.assertRaisesRegex(ValueError, "array-cache marker/structure drift"):
             optimize_page_route_array_reference_cache(damaged)
