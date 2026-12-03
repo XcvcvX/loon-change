@@ -260,7 +260,9 @@ const shouldProcess =
   isAmapRoute23 ||
   isAmapRoute24 ||
   isAmapRoute25 ||
-  isAmapRoute26;
+  isAmapRoute26 ||
+  isAmapRoute27 ||
+  isAmapRoute28;
 if (!shouldProcess) {
   $done({});
 } else {
