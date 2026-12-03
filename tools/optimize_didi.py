@@ -900,7 +900,7 @@ def optimize_route_scoped_compaction_helper(source):
 
     if (source.count(consumer_marker) != 1 or source.count(binding) != 1 or
             source.count(expected_condition) != 1 or source.count(assignment_signature) != 1 or
-            declaration_count != 0):
+            len(re.findall(r"(?m)^[ \t]*function compactDidiByField\(items, mode\)", source)) != 0):
         raise ValueError("Didi consumer-route compactor postcondition failed")
     return optimize_route_scoped_compaction_helper(source)
 
