@@ -7084,42 +7084,8 @@ def apply(text: str) -> str:
     lines, _ = migrate_cntv_script_to_local(lines)
     lines, _ = remove_noop_peiyinxiu_response_triggers(lines)
 
-    result_lines, rewrite_lines = [], []
-    section = ""
-    for line in lines:
-        if line.startswith("[") and line.endswith("]"):
-            if section == "Rewrite":
-                rewrite_lines, _ = remove_duplicate_pdd_homepage_delete_path(rewrite_lines)
-                rewrite_lines, _ = consolidate_pdd_splash_rules(rewrite_lines)
-                rewrite_lines, _ = remove_redundant_pdd_feed_asset_rules(rewrite_lines)
-                rewrite_lines, _ = remove_redundant_dache_core_icon_filter(rewrite_lines)
-                rewrite_lines, _ = merge_didi_fast_homepage_json_deletes(rewrite_lines)
-                rewrite_lines, _ = remove_didi_homepage_rejects_shadowing_field_cleaners(rewrite_lines)
-                rewrite_lines, _ = consolidate_ximalaya_homepage_json_rewrites(rewrite_lines)
-                rewrite_lines, _ = batch_same_response_json_deletes(rewrite_lines)
-                rewrite_lines, _ = merge_adjacent_response_json_rewrites(rewrite_lines)
-                rewrite_lines, _ = consolidate_starplucker_config_jq(rewrite_lines)
-                rewrite_lines, _ = remove_redundant_zhihu_request_rules(rewrite_lines)
-                rewrite_lines, _ = consolidate_zhihu_multi_action_rewrites(rewrite_lines)
-                rewrite_lines, _ = remove_subsumed_soul_teenager_rule(rewrite_lines)
-                rewrite_lines, _ = remove_duplicate_peopleapp_home_ad_rules(rewrite_lines)
-                rewrite_lines, _ = remove_shadowed_peopleapp_rules(rewrite_lines)
-                rewrite_lines, _ = remove_shadowed_terminal_block_rules(rewrite_lines)
-                rewrite_lines, _ = remove_reviewed_rewrite_overlap_rules(rewrite_lines)
-                rewrite_lines, _ = remove_redundant_taobao_rewrite_rules(rewrite_lines)
-                rewrite_lines, _ = remove_redundant_xianyu_rewrite_rules(rewrite_lines)
-                rewrite_lines, _ = remove_lkcoffee_member_exchange_success_overrides(rewrite_lines)
-                rewrite_lines, _ = replace_guiderank_special_sale_random_body(rewrite_lines)
-                rewrite_lines, _ = replace_ddqx_newdetails_body_rewrites(rewrite_lines)
-                if guiderank_homepage_script_count and GUIDERANK_HOMEPAGE_NATIVE_RULE not in [item.strip() for item in rewrite_lines]:
-                    rewrite_lines.append(GUIDERANK_HOMEPAGE_NATIVE_RULE)
-                existing_rewrites = {item.strip() for item in rewrite_lines}
-                rewrite_lines.extend(rule for rule in GAODING_NATIVE_RULES if rule not in existing_rewrites and ((rule == GAODING_NATIVE_RULES[0] and GAODING_TEMPLATE_SCRIPT_TRIGGER in gaoding_converted_triggers) or (rule == GAODING_NATIVE_RULES[1] and GAODING_MINE_SCRIPT_TRIGGER in gaoding_converted_triggers)))
-                result_lines.extend(rewrite_lines); rewrite_lines = []
-            section = line[1:-1]; result_lines.append(line)
-        elif section == "Rewrite": rewrite_lines.append(line)
-        else: result_lines.append(line)
-    if section == "Rewrite":
+    def finalize_rewrite_lines(rewrite_lines):
+        """Apply the canonical ordered Rewrite-only cleanup pipeline."""
         rewrite_lines, _ = remove_duplicate_pdd_homepage_delete_path(rewrite_lines)
         rewrite_lines, _ = consolidate_pdd_splash_rules(rewrite_lines)
         rewrite_lines, _ = remove_redundant_pdd_feed_asset_rules(rewrite_lines)
@@ -7146,6 +7112,20 @@ def apply(text: str) -> str:
             rewrite_lines.append(GUIDERANK_HOMEPAGE_NATIVE_RULE)
         existing_rewrites = {item.strip() for item in rewrite_lines}
         rewrite_lines.extend(rule for rule in GAODING_NATIVE_RULES if rule not in existing_rewrites and ((rule == GAODING_NATIVE_RULES[0] and GAODING_TEMPLATE_SCRIPT_TRIGGER in gaoding_converted_triggers) or (rule == GAODING_NATIVE_RULES[1] and GAODING_MINE_SCRIPT_TRIGGER in gaoding_converted_triggers)))
+        return rewrite_lines
+
+    result_lines, rewrite_lines = [], []
+    section = ""
+    for line in lines:
+        if line.startswith("[") and line.endswith("]"):
+            if section == "Rewrite":
+                rewrite_lines = finalize_rewrite_lines(rewrite_lines)
+                result_lines.extend(rewrite_lines); rewrite_lines = []
+            section = line[1:-1]; result_lines.append(line)
+        elif section == "Rewrite": rewrite_lines.append(line)
+        else: result_lines.append(line)
+    if section == "Rewrite":
+        rewrite_lines = finalize_rewrite_lines(rewrite_lines)
         result_lines.extend(rewrite_lines)
     result_lines, _ = consolidate_pdd_homepage_native_response(result_lines)
     result_lines, _ = narrow_pdd_philo_hub_response_rules(result_lines)
