@@ -549,7 +549,7 @@ const fs = require("fs");
 const vm = require("vm");
 let source = fs.readFileSync(process.argv[1], "utf8").replace(
   "baiduMapRoot = protobuf.Root.fromJSON(baiduMapJson);",
-  "globalThis.__rootInitCount = (globalThis.__rootInitCount || 0) + 1; baiduMapRoot = protobuf.Root.fromJSON(baiduMapJson);"
+  "globalThis.__rootInitCount = (globalThis.__rootInitCount || 0) + 1; baiduMapRoot = protobuf.Root.fromJSON(baiduMapJson); globalThis.baiduMapRoot = baiduMapRoot;"
 ).replace(
   "function createBaiduMd5() {",
   "function createBaiduMd5() { globalThis.__md5InitCount = (globalThis.__md5InitCount || 0) + 1;"
