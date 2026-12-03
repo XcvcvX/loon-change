@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -24,6 +25,15 @@ class OptimizationGuardTests(unittest.TestCase):
                 }],
             }), encoding="utf-8")
             self.assertEqual(validate(root, manifest), ["runtime.js"])
+
+    def test_test_manifest_alias_remains_a_relative_symlink_to_root_manifest(self):
+        alias = Path(__file__).with_name("optimization_invariants.json")
+        root_manifest = alias.parent.parent / "optimization_invariants.json"
+        self.assertTrue(alias.is_symlink(), "tests/optimization_invariants.json must remain a symlink")
+        self.assertEqual(os.readlink(alias), "../optimization_invariants.json")
+        self.assertEqual(alias.resolve(), root_manifest.resolve())
+        self.assertEqual(json.loads(alias.read_text(encoding="utf-8")),
+                         json.loads(root_manifest.read_text(encoding="utf-8")))
 
     def test_manifest_covers_recent_high_cost_response_hot_paths(self):
         manifest_path = Path(__file__).with_name("optimization_invariants.json")
