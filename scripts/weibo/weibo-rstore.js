@@ -18,28 +18,7 @@ https://raw.githubusercontent.com/zirawell/R-Store/main/Rule/Surge/Adblock/App/W
 const url = $request.url;
 let modified = !url.includes("/2/cardlist") && !url.includes("/2/comments/build_comments");
 
-// loon-change: Weibo callback-free mode-dispatched compaction v1
-function compactWeiboInPlace(items, mode, knownLength) {
-  const length = knownLength === undefined ? items.length : knownLength;
-  let write = 0;
-  if (mode === "publisher") {
-    for (let read = 0; read < length; read++) { const item = items[read]; if (item.app_name === "写微博" || item.app_name === "图片" || item.app_name === "视频") { if (write !== read) items[write] = item; write++; } }
-  } else if (mode === "directMessages") {
-    for (let read = 0; read < length; read++) { const item = items[read]; if (!(item?.user?.name === "活动通知" || item?.user?.name === "闪聊")) { if (write !== read) items[write] = item; write++; } }
-  } else if (mode === "pageCardGroup") {
-    for (let read = 0; read < length; read++) { const item = items[read]; if (item?.actionlog?.ext?.includes("ads_word")) continue; const itemId = item?.itemid; if (!(itemId?.includes("t:51") || itemId?.includes("ads_word"))) { if (write !== read) items[write] = item; write++; } }
-  } else if (mode === "pageCards") {
-    for (let read = 0; read < length; read++) { const item = items[read]; const itemId = item.itemid; if (!(itemId?.includes("feed_-_invite") || itemId?.includes("infeed_friends_recommend") || itemId?.includes("infeed_may_interest_in") || itemId?.includes("infeed_pagemanual3") || itemId?.includes("infeed_weibo_mall") || item?.mblog?.mblogtypename?.includes("广告"))) { if (write !== read) items[write] = item; write++; } }
-  } else if (mode === "topicCardGroup") {
-    for (let read = 0; read < length; read++) { const item = items[read]; if (item?.desc?.includes("你可能感兴趣的超话")) { if (write !== read) items[write] = item; write++; } }
-  } else if (mode === "footerMenus") {
-    for (let read = 0; read < length; read++) { const item = items[read]; if (!/\d+_ai\./.test(item?.pic)) { if (write !== read) items[write] = item; write++; } }
-  } else if (mode === "channelList") {
-    for (let read = 0; read < length; read++) { const item = items[read]; if (item.title !== "广场") { if (write !== read) items[write] = item; write++; } }
-  } else { return items; }
-  if (write !== length) { items.length = write; modified = true; }
-  return items;
-}
+
 if (!$response) $done({});
 if (!$response.body) $done({});
 let body = $response.body;
@@ -90,6 +69,29 @@ if (url.includes("/interface/sdk/sdkad.php")) {
   }
   $done(sdkAdModified ? {body: JSON.stringify(obj) + "OK"} : {});
 } else {
+  // loon-change: Weibo route-scoped compaction helper v1
+  // loon-change: Weibo callback-free mode-dispatched compaction v1
+  function compactWeiboInPlace(items, mode, knownLength) {
+    const length = knownLength === undefined ? items.length : knownLength;
+    let write = 0;
+    if (mode === "publisher") {
+      for (let read = 0; read < length; read++) { const item = items[read]; if (item.app_name === "写微博" || item.app_name === "图片" || item.app_name === "视频") { if (write !== read) items[write] = item; write++; } }
+    } else if (mode === "directMessages") {
+      for (let read = 0; read < length; read++) { const item = items[read]; if (!(item?.user?.name === "活动通知" || item?.user?.name === "闪聊")) { if (write !== read) items[write] = item; write++; } }
+    } else if (mode === "pageCardGroup") {
+      for (let read = 0; read < length; read++) { const item = items[read]; if (item?.actionlog?.ext?.includes("ads_word")) continue; const itemId = item?.itemid; if (!(itemId?.includes("t:51") || itemId?.includes("ads_word"))) { if (write !== read) items[write] = item; write++; } }
+    } else if (mode === "pageCards") {
+      for (let read = 0; read < length; read++) { const item = items[read]; const itemId = item.itemid; if (!(itemId?.includes("feed_-_invite") || itemId?.includes("infeed_friends_recommend") || itemId?.includes("infeed_may_interest_in") || itemId?.includes("infeed_pagemanual3") || itemId?.includes("infeed_weibo_mall") || item?.mblog?.mblogtypename?.includes("广告"))) { if (write !== read) items[write] = item; write++; } }
+    } else if (mode === "topicCardGroup") {
+      for (let read = 0; read < length; read++) { const item = items[read]; if (item?.desc?.includes("你可能感兴趣的超话")) { if (write !== read) items[write] = item; write++; } }
+    } else if (mode === "footerMenus") {
+      for (let read = 0; read < length; read++) { const item = items[read]; if (!/\d+_ai\./.test(item?.pic)) { if (write !== read) items[write] = item; write++; } }
+    } else if (mode === "channelList") {
+      for (let read = 0; read < length; read++) { const item = items[read]; if (item.title !== "广场") { if (write !== read) items[write] = item; write++; } }
+    } else { return items; }
+    if (write !== length) { items.length = write; modified = true; }
+    return items;
+  }
   let obj = JSON.parse(body);
   if (url.includes("/2/cardlist")) {
     // loon-change: Weibo cardlist array references and lengths cached v1

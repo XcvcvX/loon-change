@@ -424,7 +424,8 @@
         "if (item.show_count !== 50) {",
         "if (item.duration !== 0) {",
         "if (item.start_date !== 3818332800) {",
-        "if (item.end_date !== 3818419199) {"
+        "if (item.end_date !== 3818419199) {",
+        "// loon-change: Weibo route-scoped compaction helper v1"
       ],
       "forbidden": [
         "[120, 145, 192]?.includes(cardType)",
@@ -492,7 +493,8 @@
         "__loonSource29[__loonWrite29++] = item;",
         "__loonSource30.length = __loonWrite30;\n      if (__loonWrite30 !== __loonLength30) modified = true;",
         "__loonSource29.length = __loonWrite29;\n      if (__loonWrite29 !== __loonLength29) modified = true;",
-        "customActions[actionWrite++] = action;"
+        "customActions[actionWrite++] = action;",
+        "// loon-change: Weibo callback-free mode-dispatched compaction v1\nfunction compactWeiboInPlace(items, mode, knownLength)"
       ]
     },
     {
