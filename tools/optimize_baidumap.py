@@ -134,6 +134,7 @@ SCHEMA_ROOT_MARKER = "// loon-change: Baidu protobuf lazy schema preflight v1"
 SCHEMA_PREFIX_ANCHOR = "const prefixLength = new DataView(binaryBody.buffer, binaryBody.byteOffset, beginOffset).getInt32(0);"
 
 
+
 def optimize_early_binary_gate(source: str) -> str:
     """Run the cheap raw-signature gate before evaluating embedded protobuf/MD5 modules."""
     dependency_anchor = "let protobuf;"
@@ -165,7 +166,7 @@ def optimize_early_binary_gate(source: str) -> str:
                 not (scan < body < gate < dep < root) or
                 result.count("const responseBytes = isQuanX ? $response.bodyBytes : $response.body;") != 1 or
                 result.count("function hasBaiduTargetAds(") != 1 or
-                not result.endswith("\\n}\\n}\\n}\\n")):
+                not result.endswith("\n}\n}\n}\n")):
             raise ValueError("BaiduMap early binary signature gate marker/structure drift")
         if result.find(SCHEMA_ROOT_MARKER) > gate:
             raise ValueError("BaiduMap schema marker is no longer on the pre-dependency gate")
@@ -175,7 +176,7 @@ def optimize_early_binary_gate(source: str) -> str:
         return validate(source)
 
     scan_start = source.find(scanner_marker)
-    scan_end = source.find("\\n\\nfunction assembleBaiduResponse(", scan_start)
+    scan_end = source.find("\n\nfunction assembleBaiduResponse(", scan_start)
     if scan_start < 0 or scan_end < 0 or source.count(scanner_marker) != 1:
         raise ValueError("BaiduMap raw signature helper anchor drift; refusing early gate")
     scanner = source[scan_start:scan_end]
@@ -189,16 +190,16 @@ def optimize_early_binary_gate(source: str) -> str:
     if source.count(dependency_anchor) != 1:
         raise ValueError("BaiduMap embedded dependency anchor drift")
     top_gate = (
-        scanner + "\\n\\n"
-        + "const isQuanX = typeof $task != \\"undefined\\";\\n"
-        + "const responseBytes = isQuanX ? $response.bodyBytes : $response.body;\\n"
-        + "if (!responseBytes) {\\n  $done({});\\n} else {\\n"
-        + "  const binaryBody = responseBytes instanceof Uint8Array\\n"
-        + "    ? responseBytes\\n    : new Uint8Array(responseBytes);\\n"
-        + "  " + EARLY_BINARY_GATE_MARKER + "\\n"
-        + "  " + SCHEMA_ROOT_MARKER + "\\n"
-        + "  if (!hasBaiduTargetAds(binaryBody, 0, binaryBody.byteLength)) {\\n"
-        + "    $done({});\\n  } else {\\n"
+        scanner + "\n\n"
+        + 'const isQuanX = typeof $task != "undefined";\n'
+        + "const responseBytes = isQuanX ? $response.bodyBytes : $response.body;\n"
+        + "if (!responseBytes) {\n  $done({});\n} else {\n"
+        + "  const binaryBody = responseBytes instanceof Uint8Array\n"
+        + "    ? responseBytes\n    : new Uint8Array(responseBytes);\n"
+        + "  " + EARLY_BINARY_GATE_MARKER + "\n"
+        + "  " + SCHEMA_ROOT_MARKER + "\n"
+        + "  if (!hasBaiduTargetAds(binaryBody, 0, binaryBody.byteLength)) {\n"
+        + "    $done({});\n  } else {\n"
     )
     source = source.replace(dependency_anchor, top_gate + dependency_anchor, 1)
 
@@ -212,14 +213,14 @@ def optimize_early_binary_gate(source: str) -> str:
         raise ValueError("BaiduMap lazy schema preflight structure drift")
     source = (
         source[:marker_pos]
-        + "let baiduMapRoot;\\nbaiduMapRoot = protobuf.Root.fromJSON(baiduMapJson);\\n"
+        + "let baiduMapRoot;\nbaiduMapRoot = protobuf.Root.fromJSON(baiduMapJson);\n"
         + source[prefix_pos:]
     )
 
     source = source.rstrip()
-    if not source.endswith("\\n}\\n}"):
+    if not source.endswith("\n}\n}"):
         raise ValueError("BaiduMap response gate closing brace anchor drift")
-    source = source[:-1] + "}\\n}\\n"
+    source = source[:-1] + "}\n}\n"
     return validate(source)
 
 def optimize_source(source: str) -> str:
