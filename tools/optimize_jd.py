@@ -595,10 +595,9 @@ def optimize_route_scoped_compaction_helper(source: str) -> str:
         parse_at = result.index("obj = JSON.parse(body);")
         helper_at = result.index(assignment)
         delete_at = result.index(delete_anchor)
-        if not (parse_at < marker_at < helper_at < delete_at):
-            raise ValueError("Jingdong compaction helper is outside the parsed route gate")
-        if result.index(condition) < marker_at or result.index(condition) > helper_at:
-            raise ValueError("Jingdong compaction helper route condition drift")
+        condition_at = result.index(condition)
+        if not (parse_at < condition_at < marker_at < helper_at < delete_at):
+            raise ValueError("Jingdong compaction helper is outside the consuming-route gate")
         return result
 
     if marker in source:
@@ -630,9 +629,9 @@ def optimize_route_scoped_compaction_helper(source: str) -> str:
     indented = indented[:-5] + "    };"
 
     wrapped = (
-        "  " + marker + "\n"
         "  let compactJdInPlace;\n"
         + condition + "\n"
+        + "    " + marker + "\n"
         + indented + "\n"
         "  }\n\n"
     )
