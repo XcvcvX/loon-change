@@ -704,6 +704,7 @@ function run(body){
   const metrics={ownKeys:0,keyDescriptorReads:0};
   const trackedJSON={
     parse(text){
+      parseCount++;
       const parsed=nativeJSON.parse(text);
       const current=parsed.data.modules.C1EndNaviEngine.data;
       parsed.data.modules.C1EndNaviEngine.data=new Proxy(current,{
