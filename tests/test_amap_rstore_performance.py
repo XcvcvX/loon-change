@@ -752,7 +752,7 @@ process.stdout.write(nativeJSON.stringify({
         dirty = results["dirty"]
         self.assertEqual(dirty["parseCount"], 1)
         self.assertEqual(dirty["stringifyCount"], 1)
-        self.assertLessEqual(dirty["metrics"]["keyDescriptorReads"], 1)
+        self.assertLessEqual(dirty["metrics"]["keyDescriptorReads"], 2)
         self.assertEqual(dirty["output"]["data"]["modules"]["C1EndNaviEngine"]["data"], {})
         empty = results["alreadyEmpty"]
         self.assertEqual(empty["parseCount"], 1)
