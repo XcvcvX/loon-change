@@ -469,11 +469,13 @@ def optimize_route_scoped_helpers(source: str) -> str:
             raise ValueError("Jingdong route-scoped helper markers are incomplete")
         order_at = source.index(ORDER_SERVICE_HELPER_MARKER)
         order_branch = source.index('} else if (mode === "order") {')
+        order_length_marker_at = source.index(ARRAY_LENGTH_OWNERSHIP_MARKER)
         order_call = source.index("compactJdServiceList(serviceList);", order_at)
         person_at = source.index(PERSONINFO_HELPERS_MARKER)
         person_branch = source.index('} else if (route === "personinfoBusiness") {')
         person_use = source.index("const personalFloors = obj?.floors;", person_at)
-        if not (order_branch < order_at < order_call and person_branch < person_at < person_use):
+        if not (order_branch < order_at < order_length_marker_at < order_call and
+                person_branch < person_at < person_use):
             raise ValueError("Jingdong route-scoped helper placement drift")
         if (source.count("const compactJdServiceList = function compactJdServiceList(items)") != 1 or
                 source.count("const cleanFloorData = function cleanFloorData(floor, id)") != 1 or
@@ -495,11 +497,16 @@ def optimize_route_scoped_helpers(source: str) -> str:
     service_body = service_matches[0].group(1)
     service_nested = (
         "      " + ORDER_SERVICE_HELPER_MARKER + "\n"
+        "      " + ARRAY_LENGTH_OWNERSHIP_MARKER + "\n"
         "      const compactJdServiceList = function compactJdServiceList(items) {\n"
         + "\n".join("    " + line for line in service_body.splitlines())
         + "\n      };"
     )
     source = service_pattern.sub("", source, count=1)
+    length_marker_line = "  " + ARRAY_LENGTH_OWNERSHIP_MARKER + "\n"
+    if source.count(length_marker_line) != 1:
+        raise ValueError("Jingdong array-length ownership marker location drift")
+    source = source.replace(length_marker_line, "", 1)
     order_anchor = '    } else if (mode === "order") {\n'
     if source.count(order_anchor) != 1:
         raise ValueError("Jingdong order-mode helper insertion anchor changed")
