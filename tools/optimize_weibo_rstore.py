@@ -1161,7 +1161,7 @@ def optimize_source(source, commit="unknown"):
         if "__loonSource32" not in source or not any(signature in source for signature in ("compactWeiboInPlace(items, mode)", "compactWeiboInPlace(items, mode, knownLength")):
             raise ValueError("marked Weibo script is incomplete")
         optimized = optimize_comment_status_page_info_cache(optimize_vote_info_nested_reference_cache(optimize_shared_feed_cleanup_cache(optimize_is_ad_property_cache(optimize_profile_timeline_property_cache(optimize_search_timeline_category_cache(optimize_search_timeline_nested_reference_cache(optimize_flowlist_asyn_nested_reference_cache(optimize_hot_timeline_data_cache(optimize_following_timeline_data_cache(optimize_comment_array_reference_cache(optimize_profile_timeline_data_cache(optimize_comment_decoration_single_read(optimize_remove_avatar_property_cache(optimize_comment_user_reference_cache(optimize_comment_data_reference_cache(optimize_root_comment_user_cache(optimize_topic_group_nested_data_cache(optimize_topic_group_in_place(optimize_page_filter_cached_itemid(optimize_scalar_membership(add_lazy_serialization_guard(source)))))))))))))))))) ))))
-        return optimize_preload_lazy_serialization(optimize_preload_array_reference_cache(optimize_topic_feed_item_cache(optimize_searchall_card_mblog_cache(optimize_hot_loop_substring_checks(optimize_preparse_route_guard(optimize_status_extend_menu_compaction(optimize_cardlist_mblog_reference_cache(optimize_page_route_array_reference_cache(optimize_cardlist_array_reference_length_cache(optimize_callback_free_compaction(optimize_profile_statuses_tab_array_cache(optimize_profile_me_array_cache(optimize_reply_comment_noop_compaction(optimize_comment_array_length_cache(optimize_checkin_lazy_serialization(optimize_sdkad_lazy_serialization(optimized)))))))))))))))))
+        return optimize_route_scoped_compaction_helper(optimize_preload_lazy_serialization(optimize_preload_array_reference_cache(optimize_topic_feed_item_cache(optimize_searchall_card_mblog_cache(optimize_hot_loop_substring_checks(optimize_preparse_route_guard(optimize_status_extend_menu_compaction(optimize_cardlist_mblog_reference_cache(optimize_page_route_array_reference_cache(optimize_cardlist_array_reference_length_cache(optimize_callback_free_compaction(optimize_profile_statuses_tab_array_cache(optimize_profile_me_array_cache(optimize_reply_comment_noop_compaction(optimize_comment_array_length_cache(optimize_checkin_lazy_serialization(optimize_sdkad_lazy_serialization(optimized))))))))))))))))))
     source = source.replace("const url = $request.url;", "const url = $request.url;\n" + GUARD_DECLARATION + "\n\n" + HELPER, 1)
     if source.count(HELPER) != 1:
         raise ValueError("Weibo helper insertion failed")
@@ -1174,7 +1174,7 @@ def optimize_source(source, commit="unknown"):
     if sorted(remaining) != ["newActions", "newII"]:
         raise ValueError("unexpected remaining Weibo temporary arrays: " + repr(remaining))
     optimized = optimize_comment_status_page_info_cache(optimize_vote_info_nested_reference_cache(optimize_shared_feed_cleanup_cache(optimize_is_ad_property_cache(optimize_profile_timeline_property_cache(optimize_search_timeline_category_cache(optimize_search_timeline_nested_reference_cache(optimize_flowlist_asyn_nested_reference_cache(optimize_hot_timeline_data_cache(optimize_following_timeline_data_cache(optimize_comment_array_reference_cache(optimize_profile_timeline_data_cache(optimize_comment_decoration_single_read(optimize_remove_avatar_property_cache(optimize_comment_user_reference_cache(optimize_comment_data_reference_cache(optimize_root_comment_user_cache(optimize_topic_group_nested_data_cache(optimize_topic_group_in_place(optimize_page_filter_cached_itemid(optimize_scalar_membership(add_lazy_serialization_guard(MARKER + commit + "\n" + source)))))))))))))))))) ))))
-    return optimize_preload_lazy_serialization(optimize_preload_array_reference_cache(optimize_topic_feed_item_cache(optimize_searchall_card_mblog_cache(optimize_hot_loop_substring_checks(optimize_preparse_route_guard(optimize_status_extend_menu_compaction(optimize_cardlist_mblog_reference_cache(optimize_page_route_array_reference_cache(optimize_cardlist_array_reference_length_cache(optimize_callback_free_compaction(optimize_profile_statuses_tab_array_cache(optimize_profile_me_array_cache(optimize_reply_comment_noop_compaction(optimize_comment_array_length_cache(optimize_checkin_lazy_serialization(optimize_sdkad_lazy_serialization(optimized)))))))))))))))))
+    return optimize_route_scoped_compaction_helper(optimize_preload_lazy_serialization(optimize_preload_array_reference_cache(optimize_topic_feed_item_cache(optimize_searchall_card_mblog_cache(optimize_hot_loop_substring_checks(optimize_preparse_route_guard(optimize_status_extend_menu_compaction(optimize_cardlist_mblog_reference_cache(optimize_page_route_array_reference_cache(optimize_cardlist_array_reference_length_cache(optimize_callback_free_compaction(optimize_profile_statuses_tab_array_cache(optimize_profile_me_array_cache(optimize_reply_comment_noop_compaction(optimize_comment_array_length_cache(optimize_checkin_lazy_serialization(optimize_sdkad_lazy_serialization(optimized))))))))))))))))))
 
 SCALAR_MEMBERSHIP_MARKER = "// loon-change: Weibo hot-loop scalar membership v1"
 SCALAR_MEMBERSHIP_REWRITES = [
@@ -3523,6 +3523,73 @@ def optimize_preload_lazy_serialization(source):
     if result.count(marker) != 1:
         raise ValueError("Weibo splash/preload lazy-serialization postcondition failed")
     return result
+
+
+
+WEIBO_ROUTE_SCOPED_COMPACTION_MARKER = "// loon-change: Weibo route-scoped compaction helper v1"
+
+
+def optimize_route_scoped_compaction_helper(source):
+    """Initialize Weibo's mode-dispatched compactor only inside the non-SDK JSON-response branch."""
+    scope_marker = WEIBO_ROUTE_SCOPED_COMPACTION_MARKER
+    helper_marker = CALLBACK_FREE_COMPACTION_MARKER
+    helper_signature = "function compactWeiboInPlace(items, mode"
+    if source.count(helper_marker) != 1 or source.count(helper_signature) != 1:
+        raise ValueError("Weibo callback-free compaction helper inventory changed")
+    if source.count(scope_marker) > 1:
+        raise ValueError("Weibo route-scoped compaction marker is duplicated")
+
+    route_guard_marker = PRE_PARSE_ROUTE_GUARD_MARKER
+    route_guard = "if (!shouldProcess) { $done({}); } else {"
+    body_guard = "if (!$response) $done({});"
+    generic_parse = "  let obj = JSON.parse(body);"
+    scope_at = source.find(scope_marker)
+    helper_at = source.find(helper_marker)
+    route_guard_at = source.find(route_guard)
+    body_guard_at = source.find(body_guard)
+    parse_at = source.find(generic_parse)
+    if min(helper_at, route_guard_at, body_guard_at, parse_at) < 0 or route_guard_marker not in source:
+        raise ValueError("Weibo route-scoped helper anchors changed")
+
+    if scope_at >= 0:
+        generic_else_at = source.rfind("} else {", 0, parse_at)
+        sdk_done = source.find('$done(sdkAdModified ? {body: JSON.stringify(obj) + "OK"} : {});')
+        if not (body_guard_at < route_guard_at < sdk_done < generic_else_at < scope_at < helper_at < parse_at):
+            raise ValueError("Weibo route-scoped helper placement drift")
+        if source.find(helper_marker, 0, body_guard_at) >= 0:
+            raise ValueError("Weibo top-level callback-free helper remains")
+        return source
+
+    # Migrate the reviewed legacy layout where the compactor is above both early-return gates.
+    if helper_at > body_guard_at:
+        raise ValueError("Weibo legacy top-level helper anchor changed")
+    end_anchor = "\n}\nif (!$response) $done({});"
+    end_at = source.find(end_anchor, helper_at)
+    if end_at < 0:
+        raise ValueError("Weibo legacy callback-free helper boundary changed")
+    helper_block = source[helper_at:end_at + 2].rstrip()
+    source = source[:helper_at] + source[end_at + 2:]
+
+    parse_at = source.find(generic_parse)
+    if parse_at < 0 or source.find(generic_parse, parse_at + 1) >= 0:
+        raise ValueError("Weibo generic JSON parse anchor changed")
+    indented = "  " + scope_marker + "\n" + "\n".join(
+        "  " + line if line else "" for line in helper_block.splitlines()
+    )
+    source = source[:parse_at] + indented + "\n" + source[parse_at:]
+
+    scope_at = source.find(scope_marker)
+    helper_at = source.find(helper_marker)
+    route_guard_at = source.find(route_guard)
+    body_guard_at = source.find(body_guard)
+    parse_at = source.find(generic_parse)
+    generic_else_at = source.rfind("} else {", 0, parse_at)
+    sdk_done = source.find('$done(sdkAdModified ? {body: JSON.stringify(obj) + "OK"} : {});')
+    if not (body_guard_at < route_guard_at < sdk_done < generic_else_at < scope_at < helper_at < parse_at):
+        raise ValueError("Weibo route-scoped helper postcondition failed")
+    if source.find(helper_marker, 0, body_guard_at) >= 0:
+        raise ValueError("Weibo top-level callback-free helper remains")
+    return source
 
 
 if __name__ == "__main__":
