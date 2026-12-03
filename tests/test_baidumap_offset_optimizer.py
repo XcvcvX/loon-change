@@ -5,7 +5,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 
-from optimize_baidumap import (\n    EARLY_BINARY_GATE_MARKER, MARKER, REBUILD_MARKER,\n    optimize_early_binary_gate, optimize_segment_rebuild_without_chunks, optimize_source,\n)
+from optimize_baidumap import (
+    EARLY_BINARY_GATE_MARKER, MARKER, REBUILD_MARKER,
+    optimize_early_binary_gate, optimize_segment_rebuild_without_chunks, optimize_source,
+)
 
 
 class BaiduMapOffsetOptimizerTests(unittest.TestCase):
