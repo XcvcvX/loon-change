@@ -63,7 +63,7 @@ class JingdongLazySerializationTests(unittest.TestCase):
         self.assertEqual(optimize_route_scoped_helpers(source), source)
         self.assertEqual(optimize_route_scoped_compaction_helper(source), source)
         self.assertEqual(optimize_source(source), source)
-        self.assertNotRegex(source, r"(?m)^  function compactJdInPlace\\(")
+        self.assertNotRegex(source, r"(?m)^  function compactJdInPlace\(")
 
         damaged_compactor = source.replace(COMPACTION_HELPER_MARKER, "// damaged compactor marker", 1)
         with self.assertRaisesRegex(ValueError, "unmarked partial migration"):
