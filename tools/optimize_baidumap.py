@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Cache BaiduMap RepHead segment offsets in the initial binary header scan."""
+"""Gate BaiduMap embedded dependencies before target-signature scanning and cache segment offsets."""
 import argparse
 from pathlib import Path
 
@@ -252,7 +252,7 @@ def main() -> None:
     args = parser.parse_args()
     path = Path(args.source)
     path.write_text(optimize_source(path.read_text(encoding="utf-8")), encoding="utf-8")
-    print("BaiduMap target segment offset reads cached")
+    print("BaiduMap early signature gate and target segment offset cache applied")
 
 
 if __name__ == "__main__":
