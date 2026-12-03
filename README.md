@@ -47,6 +47,10 @@
 | rule-history.json | 最近 30 次成功生产同步的规则变化与来源趋势历史 |
 | tools/audit_plugin.py | 基础只读审计全局 UDP/443、MITM 通配覆盖候选、Script URL 与错放 Rewrite Action |
 | tools/deep_audit.py | 深度只读审计 Rewrite 宽泛匹配/动作冲突、MITM 字面守卫候选、Script URL 复用与触发类型，可输出 JSON/Markdown |
+| tests/ci_test_suites.json | PR、生产同步、Amap 上游专项与本地覆盖测试的唯一分组清单 |
+| tools/run_ci_tests.py | 校验测试清单、检查模块归属并执行命名测试组 |
+| tools/README.md | 工具脚本按构建、优化、校验与审计职责分类的索引 |
+| tests/README.md | 测试分组、fixture 与兼容性符号链接说明 |
 | optimization_invariants.json / optimization_output_invariants.json | 本地性能优化及最终产物结构的 fail-closed 不变量清单 |
 | audits/ | 按阶段/批次保存优化审计记录；入口见 [审计索引](audits/README.md) |
 
@@ -77,16 +81,24 @@ GitHub Actions 每天北京时间 09:07 / 21:23 执行：转换 R-Store → 拉�
 
 ## 本地检查
 
-    python3 -m unittest -v tests.test_validate_plugin tests.test_merge_plugins tests.test_source_guard tests.test_audit_plugin tests.test_deep_audit tests.test_amap_dependency_guard tests.test_compare_rule_provenance tests.test_source_health_guard tests.test_rule_risk_history tests.test_stage_romeo_plugins tests.test_amap_response_guard tests.test_xianyu_zhihu_route_guards
-    python3 -m py_compile tools/merge_plugins.py tools/validate_plugin.py tools/source_guard.py tools/stage_romeo_plugins.py tools/audit_plugin.py tools/deep_audit.py tools/amap_dependency_guard.py tools/compare_rule_provenance.py tools/source_health_guard.py tools/rule_risk_history.py tools/rule_semantics.py tools/optimize_dushu365.py tools/convert_qx2loon.py tools/convert_filter_qx2loon.py
+CI 测试分组统一维护在 `tests/ci_test_suites.json`，可先查看可用分组：
+
+    python3 tools/run_ci_tests.py --list
+
+常用本地检查：
+
+    python3 tools/run_ci_tests.py pr-unit
+    python3 tools/run_ci_tests.py plugin-overrides
+    python3 tools/check_script_v2.py allAdRewrite.plugin
     python3 tools/validate_plugin.py allAdRewrite.plugin
-    python3 tools/validate_plugin.py allAdRewrite.plugin --update-readme README.md
-    python3 tools/validate_plugin.py allAdRewrite.plugin --check-remote
     python3 tools/audit_plugin.py allAdRewrite.plugin --summary-only
     python3 tools/deep_audit.py allAdRewrite.plugin --summary-only
-    python3 tools/deep_audit.py allAdRewrite.plugin --json deep-audit.json --markdown deep-audit.md
 
---check-remote 会对最多 80 个唯一远程脚本 URL 发起 HEAD 检查，仅输出警告，不代表脚本逻辑已通过测试；部分 CDN 不支持 HEAD 或会限流。`tools/audit_plugin.py` 输出基础运行风险统计。`tools/deep_audit.py` 进一步输出 Rewrite 宽泛匹配、同匹配器多动作、MITM 未发现明显字面守卫的候选，以及 Script 触发器类型和远程 URL 复用报告；第五阶段第二批规范化正则中的转义 URL 分隔符，并区分域名限定、子域名通配、路径通配和无明确域名约束的 Rewrite，减少正常域名规则的误报。第五阶段第三批补充现代条件式 Rewrite 的正则边界识别，兼容未转义 URL 斜杠、正则 flags、`as m` 捕获别名、`&&`/`||` 条件以及数字型旧式动作（如 `302`），并继续保留无法识别的条目并生成兼容性警告。分类与解析结果仅用于审计，不自动删改规则。第五阶段第四批进一步按语义归类 Rewrite 动作，覆盖拒绝、重定向、响应模拟、响应正文改写、JSON 修改、请求正文改写和 Header 修改，并为可能改变业务响应/请求行为的动作生成自动诊断优先级与原因。动作分类是自动诊断线索，不代表规则有错；不自动删改规则。第五阶段第五批增加样本驱动的 Rewrite 交叉命中审计：为受限安全子集生成代表性 URL 样本，检查不同 matcher 是否可能命中同一 URL，并区分同阶段不同动作、同类动作、request/response 明确跨阶段命中，以及 legacy 语法无法确定阶段的歧义命中；复杂正则会跳过并记录为自动诊断警告。样本审计不是完整正则交集证明，也不推断 Loon 规则执行顺序，不自动修复或删改正式规则。第五阶段第六批进一步将 Rewrite 与 Script 的字面 URL 触发主机和 MITM hostname 做关联覆盖审计，识别未被正向 MITM 覆盖、被负向 hostname 排除、动态主机的稳定后缀能否被通配项覆盖，以及没有明显字面触发器引用的 MITM 正向项；纯 HTTP 和裸 IPv4 单独分类，不误报为应补入 MITM 的缺口。通配覆盖按子域语义核对，负向排除优先提示；Script 的远程脚本下载主机与脚本触发 URL 主机分开处理，不能把 CDN 下载域名误当作需要 MITM 的业务请求域名。结果仅为自动诊断候选，不自动添加或删除 MITM。第五阶段第七批在此基础上增加 MITM 必要性证据分级：区分被字面触发器覆盖、仅在规则文本中出现的间接/嵌入主机、动态或通用触发证据不足，以及未发现字面引用的候选；对未覆盖项进一步区分 HTTPS 明确候选与协议/matcher 歧义。通用 Script、动态主机、通配域和脚本/CDN 地址均保留不确定性，不把静态未引用等同于冗余。该分级仅用于自动诊断提示，不自动增删 hostname，也不生成删除建议。第五阶段第八批改进 MITM 主机提取：识别可选/动态端口、可选子域名和带稳定字面后缀的动态主机；仅把明确转义的点号视为域名标签边界，公共后缀及无法证明的复杂表达式继续保留歧义，不自动增删 MITM。
+生产同步使用的完整回归组为 `sync-unit`；`amap-upstream-smoke` 依赖已暂存并应用本地覆盖的高德上游源码，按工作流上下文执行。不要把两组上下文测试当作独立的全仓测试命令运行。
+
+如需检查 Python 工具语法，可运行：
+
+    python3 -m py_compile tools/*.py
 
 ## 历史优化记录
 
