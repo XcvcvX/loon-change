@@ -121,6 +121,107 @@ if (!hasBaiduTargetAds(binaryBody, 0, binaryBody.byteLength)) {
     return source.rstrip() + "\n}\n"
 
 
+
+EARLY_BINARY_GATE_MARKER = "// loon-change: Baidu protobuf dependency early binary signature gate v1"
+RESPONSE_BYTES_BLOCK = """const isQuanX = typeof $task != "undefined";
+const responseBytes = isQuanX ? $response.bodyBytes : $response.body;
+const binaryBody = responseBytes instanceof Uint8Array
+  ? responseBytes
+  : new Uint8Array(responseBytes);
+
+"""
+SCHEMA_ROOT_MARKER = "// loon-change: Baidu protobuf lazy schema preflight v1"
+SCHEMA_PREFIX_ANCHOR = "const prefixLength = new DataView(binaryBody.buffer, binaryBody.byteOffset, beginOffset).getInt32(0);"
+
+
+def optimize_early_binary_gate(source: str) -> str:
+    """Run the cheap raw-signature gate before evaluating embedded protobuf/MD5 modules."""
+    dependency_anchor = "let protobuf;"
+    scanner_marker = "// loon-change: Baidu protobuf raw-signature Ads preflight v2"
+    scanner_function = "function hasBaiduTargetAds("
+    preflight = "if (!hasBaiduTargetAds(binaryBody, 0, binaryBody.byteLength))"
+    root_line = "baiduMapRoot = protobuf.Root.fromJSON(baiduMapJson);"
+
+    def validate(result: str) -> str:
+        dep = result.find(dependency_anchor)
+        scan = result.find(scanner_function)
+        body = result.find("const binaryBody = responseBytes instanceof Uint8Array")
+        gate = result.find(preflight)
+        root = result.find(root_line)
+        required = (
+            EARLY_BINARY_GATE_MARKER,
+            SCHEMA_ROOT_MARKER,
+            scanner_marker,
+            "const responseBytes = isQuanX ? $response.bodyBytes : $response.body;",
+            "if (!responseBytes) {",
+            "const binaryBody = responseBytes instanceof Uint8Array",
+            "if (!hasBaiduTargetAds(binaryBody, 0, binaryBody.byteLength))",
+            "let baiduMapRoot;",
+            root_line,
+        )
+        if (result.count(EARLY_BINARY_GATE_MARKER) != 1 or
+                any(token not in result for token in required) or
+                scan < 0 or dep < 0 or body < 0 or gate < 0 or root < 0 or
+                not (scan < body < gate < dep < root) or
+                result.count("const responseBytes = isQuanX ? $response.bodyBytes : $response.body;") != 1 or
+                result.count("function hasBaiduTargetAds(") != 1 or
+                not result.endswith("\\n}\\n}\\n}\\n")):
+            raise ValueError("BaiduMap early binary signature gate marker/structure drift")
+        if result.find(SCHEMA_ROOT_MARKER) > gate:
+            raise ValueError("BaiduMap schema marker is no longer on the pre-dependency gate")
+        return result
+
+    if EARLY_BINARY_GATE_MARKER in source:
+        return validate(source)
+
+    scan_start = source.find(scanner_marker)
+    scan_end = source.find("\\n\\nfunction assembleBaiduResponse(", scan_start)
+    if scan_start < 0 or scan_end < 0 or source.count(scanner_marker) != 1:
+        raise ValueError("BaiduMap raw signature helper anchor drift; refusing early gate")
+    scanner = source[scan_start:scan_end]
+    source = source[:scan_start] + source[scan_end + 2:]
+
+    if source.count(RESPONSE_BYTES_BLOCK) != 1:
+        raise ValueError("BaiduMap response byte declaration anchor drift")
+    response_pos = source.index(RESPONSE_BYTES_BLOCK)
+    source = source[:response_pos] + source[response_pos + len(RESPONSE_BYTES_BLOCK):]
+
+    if source.count(dependency_anchor) != 1:
+        raise ValueError("BaiduMap embedded dependency anchor drift")
+    top_gate = (
+        scanner + "\\n\\n"
+        + "const isQuanX = typeof $task != \\"undefined\\";\\n"
+        + "const responseBytes = isQuanX ? $response.bodyBytes : $response.body;\\n"
+        + "if (!responseBytes) {\\n  $done({});\\n} else {\\n"
+        + "  const binaryBody = responseBytes instanceof Uint8Array\\n"
+        + "    ? responseBytes\\n    : new Uint8Array(responseBytes);\\n"
+        + "  " + EARLY_BINARY_GATE_MARKER + "\\n"
+        + "  " + SCHEMA_ROOT_MARKER + "\\n"
+        + "  if (!hasBaiduTargetAds(binaryBody, 0, binaryBody.byteLength)) {\\n"
+        + "    $done({});\\n  } else {\\n"
+    )
+    source = source.replace(dependency_anchor, top_gate + dependency_anchor, 1)
+
+    root_pos = source.find("let baiduMapRoot;")
+    marker_pos = source.rfind(SCHEMA_ROOT_MARKER, 0, root_pos)
+    prefix_pos = source.find(SCHEMA_PREFIX_ANCHOR, root_pos)
+    if root_pos < 0 or marker_pos < 0 or prefix_pos < 0:
+        raise ValueError("BaiduMap lazy schema preflight block drift")
+    legacy_gate = source[marker_pos:prefix_pos]
+    if preflight not in legacy_gate or root_line not in legacy_gate:
+        raise ValueError("BaiduMap lazy schema preflight structure drift")
+    source = (
+        source[:marker_pos]
+        + "let baiduMapRoot;\\nbaiduMapRoot = protobuf.Root.fromJSON(baiduMapJson);\\n"
+        + source[prefix_pos:]
+    )
+
+    source = source.rstrip()
+    if not source.endswith("\\n}\\n}"):
+        raise ValueError("BaiduMap response gate closing brace anchor drift")
+    source = source[:-1] + "}\\n}\\n"
+    return validate(source)
+
 def optimize_source(source: str) -> str:
     source = optimize_lazy_schema_preflight(source)
     if MARKER in source:
