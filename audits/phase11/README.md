@@ -89,3 +89,4 @@
 - Batch 84 — Jingdong order comment-remind parent reference cache: reuse `commentRemindInfo` during the existing `orderIdFloor` cleanup.
 - Batch 85 — Spotify Home byte-level section-name classifier: inspect protobuf header suffix bytes directly and decode only confirmed ad section names.
 - [Phase 11 · Batch 86 · Jingdong lazy floor.data access](phase11-batch86-jingdong-lazy-floor-data-access.md): defer payload access until a floor ID matches one of the three cleanup branches.
+- [Phase 11 · Batch 87 · BaiduMap early signature gate before embedded dependencies](phase11-batch87-baidumap-early-signature-gate.md)
