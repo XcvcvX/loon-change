@@ -14,10 +14,17 @@ https://raw.githubusercontent.com/zirawell/R-Store/main/Rule/Surge/Adblock/App/G
 const url = $request.url;
 // loon-change: Amap mutation-aware lazy serialization v1
 let modified = false;
-function sameValue(current, next) {
+// loon-change: Amap empty-object first-key comparison fast path v1
+function sameValue(current, next, nextIsEmptyObject = false) {
   if (Object.is(current, next)) return true;
   if (Array.isArray(next)) return Array.isArray(current) && current.length === next.length && next.length === 0;
   if (!next || typeof next !== "object" || !current || typeof current !== "object" || Array.isArray(current)) return false;
+  if (nextIsEmptyObject) {
+    for (const key in current) {
+      if (Object.prototype.hasOwnProperty.call(current, key)) return false;
+    }
+    return true;
+  }
   let count = 0;
   for (const key in next) {
     if (!Object.prototype.hasOwnProperty.call(next, key)) continue;
@@ -29,8 +36,8 @@ function sameValue(current, next) {
   }
   return count === 0;
 }
-function setIfDifferent(target, key, value) {
-  if (sameValue(target[key], value)) return false;
+function setIfDifferent(target, key, value, nextIsEmptyObject = false) {
+  if (sameValue(target[key], value, nextIsEmptyObject)) return false;
   target[key] = value;
   modified = true;
   return true;
@@ -346,15 +353,15 @@ if (isAmapRoute01) {
 } else if (isAmapRoute04) {
   // 步行导航结束推广卡片
   if (obj?.data?.modules?.C1EndNaviEngine?.data) {
-    setIfDifferent(obj.data.modules.C1EndNaviEngine, "data", {});
+    setIfDifferent(obj.data.modules.C1EndNaviEngine, "data", {}, true);
   }
 } else if (isAmapRoute05) {
   // loon-change: Amap af-nearby promotion cleanup v1
   if (obj?.data?.modules?.banner) {
-    setIfDifferent(obj.data.modules, "banner", {});
+    setIfDifferent(obj.data.modules, "banner", {}, true);
   }
   if (obj?.data?.modules?.contentPoster) {
-    setIfDifferent(obj.data.modules, "contentPoster", {});
+    setIfDifferent(obj.data.modules, "contentPoster", {}, true);
   }
 } else if (isAmapRoute16) {
   // 路线规划页
@@ -536,7 +543,7 @@ if (isAmapRoute01) {
   }
 } else if (isAmapRoute08) {
   if (obj?.data) {
-    setIfDifferent(obj, "data", {});
+    setIfDifferent(obj, "data", {}, true);
   }
 } else if (isAmapRoute20) {
   // 附近页面
