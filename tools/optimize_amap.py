@@ -292,6 +292,101 @@ def hoist_static_arrays(source):
     return source.replace(anchor, anchor + "\n" + ARRAY_MARKER + "\n" + "\n".join(declarations), 1)
 
 
+ROUTE_LOCAL_ARRAY_MARKER = "// loon-change: Amap route-local static filter arrays v1"
+ROUTE_STATIC_ARRAY_ROUTES = (
+    ("01", "22"),
+    ("02", "03"),
+    ("03", "07"),
+    ("04", "23"),
+    ("05", "28"),
+    ("07", "09"),
+    ("08", "15"),
+)
+
+
+def localize_route_static_filter_arrays(source):
+    """Move each large static list into the only Amap route branch that consumes it."""
+    marker = ROUTE_LOCAL_ARRAY_MARKER
+
+    def validate(result):
+        if result.count(marker) != 1:
+            raise ValueError("Amap route-local static array marker count drift")
+        if ARRAY_MARKER in result:
+            raise ValueError("Amap global static array hoist marker remains")
+        if "const AMAP_STATIC_ITEMS_" in result:
+            raise ValueError("Amap top-level static filter arrays remain")
+        if result.count("const items = [") != len(ROUTE_STATIC_ARRAY_ROUTES):
+            raise ValueError("Amap route-local static array inventory changed")
+
+        for array_id, route_id in ROUTE_STATIC_ARRAY_ROUTES:
+            route_flag = "isAmapRoute" + route_id
+            branch_anchor = "if (" + route_flag + ") {"
+            if result.count(branch_anchor) != 1:
+                raise ValueError("Amap static array route branch changed: " + route_flag)
+            branch_start = result.index(branch_anchor)
+            branch_end = result.find("} else if (", branch_start + len(branch_anchor))
+            if branch_end < 0:
+                branch_end = result.find("} else", branch_start + len(branch_anchor))
+            if branch_end < 0:
+                raise ValueError("Amap static array branch terminator missing: " + route_flag)
+            branch = result[branch_start:branch_end]
+            if branch.count("const items = [") != 1:
+                raise ValueError("Amap static filter array is not local to " + route_flag)
+            if "AMAP_STATIC_ITEMS_" + array_id in result:
+                raise ValueError("Amap stale static array identifier remains: " + array_id)
+        return result
+
+    if marker in source and ARRAY_MARKER not in source:
+        return validate(source)
+
+    if source.count(ARRAY_MARKER) != 1:
+        raise ValueError("Amap global static array marker missing or duplicated")
+    if marker in source and source.count(marker) != 1:
+        raise ValueError("Amap route-local static array marker duplicated")
+
+    for array_id, route_id in ROUTE_STATIC_ARRAY_ROUTES:
+        name = "AMAP_STATIC_ITEMS_" + array_id
+        declaration_pattern = re.compile(
+            r"^const " + re.escape(name) + r" = (\[[\s\S]*?\]);;?[ \t]*$",
+            re.M,
+        )
+        declarations = list(declaration_pattern.finditer(source))
+        if len(declarations) != 1:
+            raise ValueError("Expected exactly one Amap static array declaration: " + name)
+        literal = declarations[0].group(1)
+
+        use_pattern = re.compile(
+            r"^([ \t]*)const items = " + re.escape(name) + r";[ \t]*$",
+            re.M,
+        )
+        uses = list(use_pattern.finditer(source))
+        if len(uses) != 1:
+            raise ValueError("Expected exactly one Amap static array consumer: " + name)
+        use = uses[0]
+        replacement = use.group(1) + "const items = " + literal + ";"
+        source = source[:use.start()] + replacement + source[use.end():]
+
+        # Remove the top-level declaration after the route-local literal is installed.
+        declaration_pattern = re.compile(
+            r"^const " + re.escape(name) + r" = \[[\s\S]*?\];;?[ \t]*(?:\n|$)",
+            re.M,
+        )
+        source, removed = declaration_pattern.subn("", source, count=1)
+        if removed != 1:
+            raise ValueError("Could not remove Amap top-level static array: " + name)
+
+    source = source.replace(ARRAY_MARKER, marker, 1)
+    source = re.sub(
+        r"(" + re.escape(marker) + r")\n(?:[ \t]*\n){2,}",
+        r"\1\n\n",
+        source,
+        count=1,
+    )
+    return validate(source)
+
+
+
+
 
 def compact_search_suggestions_in_place(source):
     marker = "// loon-change: Amap cached suggestion tip access v1"
