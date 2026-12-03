@@ -4779,6 +4779,17 @@ def remove_shadowed_ishowshu_amap_response_triggers(lines):
     return [line for index, line in enumerate(lines) if index not in remove_indexes], len(remove_indexes)
 
 
+def _remove_requires_body_option(line, duplicate_error, option_pattern=r",\\s*requires[-_]body\\s*=\\s*true(?=\\s*(?:,|$))"):
+    """Remove one explicitly enabled requires-body option, rejecting ambiguous duplicates."""
+    matches = list(re.finditer(option_pattern, line, re.I))
+    if len(matches) > 1:
+        raise ValueError(duplicate_error)
+    if not matches:
+        return line, False
+    match = matches[0]
+    return line[:match.start()] + line[match.end():], True
+
+
 USMILE_RESPONSE_SCRIPT_MARKER = "www.myusmile.online/user/plaquetopic/selectbytype"
 USMILE_RESPONSE_SCRIPT_URL = "Res/Scripts/AntiAd/usmile.js"
 
@@ -4806,13 +4817,11 @@ def remove_unneeded_usmile_response_body_read(lines):
     removed = 0
     for index in candidates:
         line = updated[index]
-        matches = list(re.finditer(r",\s*requires[-_]body\s*=\s*true(?=\s*(?:,|$))", line, re.I))
-        if len(matches) > 1:
-            raise ValueError("duplicate Usmile requires-body option; refusing ambiguous cleanup")
-        if matches:
-            match = matches[0]
-            updated[index] = line[:match.start()] + line[match.end():]
-            removed += 1
+        updated[index], changed = _remove_requires_body_option(
+            line,
+            "duplicate Usmile requires-body option; refusing ambiguous cleanup",
+        )
+        removed += int(changed)
     return updated, removed
 
 
@@ -4847,13 +4856,11 @@ def remove_unneeded_header_only_response_body_reads(lines):
         if not candidates:
             continue
         index = candidates[0]
-        matches = list(re.finditer(r",\s*requires[-_]body\s*=\s*true(?=\s*(?:,|$))", updated[index], re.I))
-        if len(matches) > 1:
-            raise ValueError("duplicate requires-body option for header-only response handler %s" % marker)
-        if matches:
-            match = matches[0]
-            updated[index] = updated[index][:match.start()] + updated[index][match.end():]
-            removed += 1
+        updated[index], changed = _remove_requires_body_option(
+            updated[index],
+            "duplicate requires-body option for header-only response handler %s" % marker,
+        )
+        removed += int(changed)
     return updated, removed
 
 
@@ -4878,14 +4885,16 @@ def remove_unneeded_mgw_ecny_response_body_read(lines):
 
     index = candidates[0]
     line = lines[index]
-    matches = list(re.finditer(r",\s*requires-body\s*=\s*true(?=\s*(?:,|$))", line, re.I))
-    if len(matches) > 1:
-        raise ValueError("duplicate MGW ECNY requires-body option; refusing ambiguous cleanup")
-    if not matches:
+    cleaned_line, changed = _remove_requires_body_option(
+        line,
+        "duplicate MGW ECNY requires-body option; refusing ambiguous cleanup",
+        option_pattern=r",\s*requires-body\s*=\s*true(?=\s*(?:,|$))",
+    )
+    if not changed:
         return list(lines), 0
 
     updated = list(lines)
-    updated[index] = line[:matches[0].start()] + line[matches[0].end():]
+    updated[index] = cleaned_line
     return updated, 1
 
 
