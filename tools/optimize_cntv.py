@@ -934,7 +934,7 @@ def optimize_static_filter_arrays_route_scoped(source):
     if STATIC_FILTER_ROUTE_SCOPED_MARKER in source:
         if source.count(STATIC_FILTER_ROUTE_SCOPED_MARKER) != 1:
             raise ValueError("CNTV route-scoped static-list marker count drift")
-        if len(re.findall(r"^const CNTV_STATIC_FILTER_\\d+ =", source, re.M)) != len(expected_names):
+        if len(re.findall(r"^const CNTV_STATIC_FILTER_\d+ =", source, re.M)) != len(expected_names):
             raise ValueError("CNTV route-scoped static-list declaration count drift")
         guard = source.find("if (!shouldProcess)")
         if guard < 0:
@@ -953,7 +953,7 @@ def optimize_static_filter_arrays_route_scoped(source):
                     raise ValueError("CNTV static list escaped its route: " + name)
         return source
 
-    declaration_pattern = re.compile(r"(?ms)^const (CNTV_STATIC_FILTER_\\d+) = (\\[.*?\\]);")
+    declaration_pattern = re.compile(r"(?ms)^const (CNTV_STATIC_FILTER_\d+) = (\[.*?\]);")
     matches = list(declaration_pattern.finditer(source))
     declarations = {match.group(1): match.group(0) for match in matches}
     if (len(matches) != len(expected_names)
@@ -963,9 +963,9 @@ def optimize_static_filter_arrays_route_scoped(source):
 
     for match in reversed(matches):
         end = match.end()
-        if source.startswith("\\r\\n", end):
+        if source.startswith("\r\n", end):
             end += 2
-        elif source.startswith("\\n", end):
+        elif source.startswith("\n", end):
             end += 1
         source = source[:match.start()] + source[end:]
 
@@ -974,12 +974,12 @@ def optimize_static_filter_arrays_route_scoped(source):
             raise ValueError("CNTV static-filter route boundary changed: " + start)
         begin = source.index(start)
         finish = source.index(end, begin + len(start))
-        block = "\\n"
+        block = "\n"
         if index == 0:
-            block += "    " + STATIC_FILTER_ROUTE_SCOPED_MARKER + "\\n"
+            block += "    " + STATIC_FILTER_ROUTE_SCOPED_MARKER + "\n"
         for name in names:
             declaration = declarations[name]
-            block += "\\n".join("    " + line for line in declaration.splitlines()) + "\\n"
+            block += "\n".join("    " + line for line in declaration.splitlines()) + "\n"
         source = source[:begin + len(start)] + block + source[begin + len(start):]
 
     guard = source.find("if (!shouldProcess)")
