@@ -492,11 +492,13 @@ VIDEO_SAVE_LAZY_CACHE_LOAD_MARKER = "// loon-change: Xiaohongshu video-save lazy
 def optimize_video_save_lazy_cache_load(source):
     """Defer persistent cache read/JSON.parse until a non-empty note ID needs lookup."""
     marker = VIDEO_SAVE_LAZY_CACHE_LOAD_MARKER
+    storage_read = 'getEnv().getdata("redBookVideoFeed")' if ENV_LAZY_INIT_MARKER in source else '$.getdata("redBookVideoFeed")'
+    parse_statement = "const videoFeed = JSON.parse(" + storage_read + ");"
     required = (
         marker,
         'const noteId = saveData?.note_id;',
         'if (noteId !== "") {',
-        'const videoFeed = JSON.parse($.getdata("redBookVideoFeed"));',
+        parse_statement,
         'const videoFeedLength = videoFeed?.length || 0;',
         'if (videoFeedLength > 0) {',
         'saveData.download_url = item.url;',
@@ -506,16 +508,18 @@ def optimize_video_save_lazy_cache_load(source):
         if source.count(marker) != 1 or any(token not in source for token in required):
             raise ValueError("Xiaohongshu video-save lazy cache load structure drift")
         marker_index = source.index(marker)
-        parse_index = source.index('const videoFeed = JSON.parse($.getdata("redBookVideoFeed"));')
+        parse_index = source.index(parse_statement)
         guard_index = source.index('if (noteId !== "") {')
         restriction_index = source.index('if (saveData?.disable)')
         if not guard_index < marker_index < parse_index < restriction_index:
             raise ValueError("Xiaohongshu video-save cache parse escaped its lazy guard")
-        legacy = 'const noteId = saveData?.note_id;\n  const videoFeed = JSON.parse($.getdata("redBookVideoFeed"));'
+        legacy = 'const noteId = saveData?.note_id;\n  ' + parse_statement
         if legacy in source:
             raise ValueError("Xiaohongshu eager video-save cache load remains")
         return source
 
+    if ENV_LAZY_INIT_MARKER in source:
+        raise ValueError("Xiaohongshu Env marker exists without video-save lazy cache migration")
     old = '''  const noteId = saveData?.note_id;
   const videoFeed = JSON.parse($.getdata("redBookVideoFeed"));
   const videoFeedLength = videoFeed?.length || 0;
@@ -1215,8 +1219,11 @@ IMAGEFEED_NOTE_LIST_CACHE_NEW = "  // loon-change: Xiaohongshu imagefeed note-li
 
 def optimize_imagefeed_note_list_cache(source):
     if IMAGEFEED_NOTE_LIST_CACHE_MARKER in source:
+        expected_block = IMAGEFEED_NOTE_LIST_CACHE_NEW
+        if ENV_LAZY_INIT_MARKER in source:
+            expected_block = expected_block.replace('$.setdata(', 'getEnv().setdata(')
         if (source.count(IMAGEFEED_NOTE_LIST_CACHE_MARKER) != 1
-                or source.count(IMAGEFEED_NOTE_LIST_CACHE_NEW) != 1
+                or source.count(expected_block) != 1
                 or IMAGEFEED_NOTE_LIST_CACHE_OLD in source):
             raise ValueError("Xiaohongshu imagefeed note-list cache marker/structure drift")
         required = (
@@ -1363,6 +1370,52 @@ def optimize_live_photo_save_single_pass(source):
         raise ValueError("Xiaohongshu live-photo single-pass postcondition failed")
     return source
 
+
+ENV_LAZY_INIT_MARKER = "// loon-change: Xiaohongshu lazy Env initialization v1"
+
+
+def optimize_lazy_env_initialization(source):
+    """Create the Env wrapper only when a route first reads or writes persistent storage."""
+    if ENV_LAZY_INIT_MARKER in source:
+        required = (
+            "let $;",
+            "function getEnv() {",
+            "if (!$) $ = new Env('小红书');",
+            "return $;",
+        )
+        if source.count(ENV_LAZY_INIT_MARKER) != 1 or any(token not in source for token in required):
+            raise ValueError("Xiaohongshu lazy Env marker/initializer structure drift")
+        if source.count("new Env('小红书')") != 1 or "const $ = new Env('小红书');" in source:
+            raise ValueError("Xiaohongshu Env constructor is not uniquely lazy")
+        if "$.getdata(" in source or "$.setdata(" in source:
+            raise ValueError("Xiaohongshu direct eager Env access remains")
+        if "getEnv().getdata(" not in source or "getEnv().setdata(" not in source:
+            raise ValueError("Xiaohongshu lazy Env call sites are missing")
+        return source
+
+    anchor = "const $ = new Env('小红书');"
+    if source.count(anchor) != 1 or "function getEnv()" in source:
+        raise ValueError("Xiaohongshu Env construction anchor changed; refusing lazy initialization")
+    replacement = (
+        ENV_LAZY_INIT_MARKER + "\n"
+        "let $;\n"
+        "function getEnv() {\n"
+        "  if (!$) $ = new Env('小红书');\n"
+        "  return $;\n"
+        "}"
+    )
+    source = source.replace(anchor, replacement, 1)
+    source = source.replace("$.getdata(", "getEnv().getdata(")
+    source = source.replace("$.setdata(", "getEnv().setdata(")
+    if source.count(ENV_LAZY_INIT_MARKER) != 1 or "const $ = new Env('小红书');" in source:
+        raise ValueError("Xiaohongshu lazy Env insertion failed")
+    if "$.getdata(" in source or "$.setdata(" in source:
+        raise ValueError("Xiaohongshu eager Env access remains after migration")
+    if source.count("new Env('小红书')") != 1:
+        raise ValueError("Xiaohongshu lazy Env constructor count drift")
+    return source
+
+
 def optimize_source(source, commit="unknown"):
     COMMENT_BRANCH = r"""} else if (url.includes("/note/comment")) {
   const commentData = obj.data;
@@ -1428,6 +1481,7 @@ def optimize_source(source, commit="unknown"):
         source = apply_preparse_route_guard(source)
         source = optimize_cached_route_dispatch(source)
         source = optimize_videofeed_lazy_serialization(source)
+        source = optimize_lazy_env_initialization(source)
         return source
     source = once(source, "const url = $request.url;",
                   "const url = $request.url;\n" + HELPERS.strip(), "array helpers")
@@ -1558,6 +1612,7 @@ def optimize_source(source, commit="unknown"):
         raise ValueError("comment traversal visited WeakSet overhead remains")
     if "stack.push([commentFrameTag" in result or "Array.isArray(entry) && entry[0] === commentFrameTag" in result:
         raise ValueError("comment traversal tuple-frame allocation remains")
+    result = optimize_lazy_env_initialization(result)
     return result
 
 def rewrite_plugin(plugin):
