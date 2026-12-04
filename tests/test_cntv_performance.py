@@ -71,6 +71,14 @@ class CNTVOptimizerTests(unittest.TestCase):
                 self.assertGreater(declaration, guard, name)
 
 
+    def test_route_scoped_static_filter_optimizer_runs_after_array_removal_passes(self):
+        optimizer_source = (ROOT.parent / "tools" / "optimize_cntv.py").read_text(encoding="utf-8")
+        pipeline = optimizer_source.split("def apply_optimizers(result):", 1)[1].split("if MARKER in source:", 1)[0]
+        route_scope = pipeline.index("optimize_static_filter_arrays_route_scoped,")
+        self.assertGreater(route_scope, pipeline.index("optimize_iqiyi_home_feed_callback_free,"))
+        self.assertGreater(route_scope, pipeline.index("optimize_iqiyi_player_detail_switch_compaction,"))
+
+
     def test_iqiyi_feed_branches_use_in_place_compaction_without_temporary_arrays(self):
         source = SOURCE.read_text(encoding="utf-8")
         self.assertIn("// loon-change: CNTV iQIYI feed array compaction v1", source)
