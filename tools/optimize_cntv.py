@@ -241,6 +241,39 @@ def optimize_youku_home_query(source):
 YOUKU_HOME_QUERY_CALLBACK_FREE_HELPER_MARKER = "// loon-change: CNTV Youku home.query callback-free nested compaction v1"
 YOUKU_HOME_QUERY_CALLBACK_FREE_ROUTE_MARKER = "// loon-change: CNTV Youku home.query callback-free route v1"
 
+YOUKU_HOME_QUERY_ROUTE_LOCAL_HELPER_MARKER = "// loon-change: CNTV Youku home.query route-local helper initialization v1"
+IQIYI_HOME_FEED_ROUTE_LOCAL_HELPER_MARKER = "// loon-change: CNTV iQIYI home-feed route-local helper initialization v1"
+IQIYI_PLAYER_DETAIL_ROUTE_LOCAL_HELPER_MARKER = "// loon-change: CNTV iQIYI player-detail route-local helper initialization v1"
+
+
+def _extract_marked_function(source, marker, function_name):
+    """Extract one marked function, accepting global or four-space route-local indentation."""
+    if source.count(marker) != 1:
+        raise ValueError("%s helper marker count changed" % function_name)
+    marker_start = source.index(marker)
+    line_start = source.rfind("\n", 0, marker_start) + 1
+    indent = source[line_start:marker_start]
+    if indent not in ("", "    "):
+        raise ValueError("%s helper indentation changed" % function_name)
+    marker_line_end = source.find("\n", marker_start)
+    if marker_line_end < 0 or source[line_start:marker_line_end] != indent + marker:
+        raise ValueError("%s helper marker line changed" % function_name)
+    signature = "function " + function_name + "("
+    signature_start = source.find(signature, marker_line_end)
+    if signature_start < 0:
+        raise ValueError("%s helper declaration missing" % function_name)
+    signature_line_start = source.rfind("\n", 0, signature_start) + 1
+    if source[signature_line_start:signature_start] != indent:
+        raise ValueError("%s helper declaration indentation changed" % function_name)
+    closing = "\n" + indent + "}"
+    closing_start = source.find(closing, signature_start)
+    if closing_start < 0:
+        raise ValueError("%s helper closing boundary drift" % function_name)
+    end = closing_start + len(closing)
+    if end < len(source) and source[end] not in "\r\n":
+        raise ValueError("%s helper trailing boundary drift" % function_name)
+    return line_start, end, source[line_start:end], indent
+
 YOUKU_HOME_QUERY_CALLBACK_FREE_HELPER = """// loon-change: CNTV Youku home.query callback-free nested compaction v1
 function compactCntvYoukuHomeQuery(items, mode, knownLength) {
   const length = knownLength === undefined ? items.length : knownLength;
@@ -377,11 +410,14 @@ def optimize_youku_home_query_callback_free(source):
             raise ValueError("CNTV Youku home.query callback-free route structure drift")
         if "compactInPlace(" in branch or "=>" in branch:
             raise ValueError("CNTV Youku home.query route still contains predicate callbacks")
-        helper_start = source.index(YOUKU_HOME_QUERY_CALLBACK_FREE_HELPER_MARKER)
-        helper_end = source.find("\n}\n\n", helper_start)
-        if helper_end < 0:
-            raise ValueError("CNTV Youku home.query callback-free helper boundary drift")
-        helper = source[helper_start:helper_end + 2]
+        helper_start, helper_end, helper, helper_indent = _extract_marked_function(
+            source, YOUKU_HOME_QUERY_CALLBACK_FREE_HELPER_MARKER, "compactCntvYoukuHomeQuery"
+        )
+        if helper_indent == "    ":
+            if not (begin <= helper_start < finish) or source.count(YOUKU_HOME_QUERY_ROUTE_LOCAL_HELPER_MARKER) != 1:
+                raise ValueError("CNTV Youku home.query route-local helper scope drift")
+        elif YOUKU_HOME_QUERY_ROUTE_LOCAL_HELPER_MARKER in source:
+            raise ValueError("CNTV Youku home.query route-local marker has a global helper")
         if any(token not in helper for token in required_helper):
             raise ValueError("CNTV Youku home.query callback-free helper structure drift")
         if "=>" in helper or "compactInPlace(" in helper or ".filter(" in helper or ".map(" in helper or ".forEach(" in helper:
@@ -591,9 +627,14 @@ def optimize_iqiyi_home_feed_callback_free(source):
             "compactCntvIqiyiHomeCards(homeCards, homeCardsLength);",
             "if (write !== length) cards.length = write;",
         )
-        helper_start = source.find(IQIYI_HOME_FEED_CALLBACK_FREE_HELPER_MARKER)
-        helper_end = source.find("\n}\n", helper_start)
-        helper_block = source[helper_start:helper_end + 2] if helper_start >= 0 and helper_end >= 0 else ""
+        helper_start, helper_end, helper_block, helper_indent = _extract_marked_function(
+            source, IQIYI_HOME_FEED_CALLBACK_FREE_HELPER_MARKER, "compactCntvIqiyiHomeCards"
+        )
+        if helper_indent == "    ":
+            if not (begin <= helper_start < finish) or source.count(IQIYI_HOME_FEED_ROUTE_LOCAL_HELPER_MARKER) != 1:
+                raise ValueError("CNTV iQIYI home-feed route-local helper scope drift")
+        elif IQIYI_HOME_FEED_ROUTE_LOCAL_HELPER_MARKER in source:
+            raise ValueError("CNTV iQIYI home-feed route-local marker has a global helper")
         if (source.count(IQIYI_HOME_FEED_CALLBACK_FREE_HELPER_MARKER) != 1 or
                 source.count(IQIYI_HOME_FEED_CALLBACK_FREE_ROUTE_MARKER) != 1 or
                 any(token not in source for token in required) or
@@ -1012,6 +1053,14 @@ def optimize_iqiyi_player_detail_switch_compaction(source):
                 "compactCntvIqiyiPlayerCards(playerCards, playerCardsLength);" not in branch or
                 "compactInPlace(" in branch or "=>" in branch):
             raise ValueError("CNTV iQIYI player-detail switch marker/structure drift")
+        helper_start, helper_end, _, helper_indent = _extract_marked_function(
+            source, IQIYI_PLAYER_DETAIL_SWITCH_MARKER, "compactCntvIqiyiPlayerCards"
+        )
+        if helper_indent == "    ":
+            if not (a <= helper_start < b) or source.count(IQIYI_PLAYER_DETAIL_ROUTE_LOCAL_HELPER_MARKER) != 1:
+                raise ValueError("CNTV iQIYI player-detail route-local helper scope drift")
+        elif IQIYI_PLAYER_DETAIL_ROUTE_LOCAL_HELPER_MARKER in source:
+            raise ValueError("CNTV iQIYI player-detail route-local marker has a global helper")
         return source
     old_branch = "  } else if (url.includes(\"/views_plt/\")) {\n    // 爱奇艺 播放详情页组件\n    if (obj?.kv_pair) {\n      // activity_tab活动标签页 cloud_cinema云影院卡片 vip_fixed_card会员优惠购买卡片\n      const items = [\"activity_tab\", \"cloud_cinema\", \"vip_fixed_card\"];\n      for (let i of items) {\n        delete obj.kv_pair[i];\n      }\n    }\n    if (obj?.cards?.length > 0) {\n      compactInPlace(obj.cards, \n          (i) =>\n              ![\n                \"bi_playlist\", // 必播单 当下最热电影推荐\n                // \"cloud_cinema_detail_character\", // 云影院演员列表\n                // \"cloud_cinema_detail_synopsis\", // 云影院详情简介\n                // \"cloud_cinema_play_detail_tag\", // 云影院详情标签\n                \"cloud_cinema_play_privilege\", // 云影院底部文字\n                \"cloud_cinema_playlist\", // 云影院播单\n                \"cloud_cinema_playlist_1\", // 云影院播单2\n                \"cloud_cinema_playlist_2\", // 云影院播单3\n                // \"cloud_cinema_preview_collection\", // 云影院预告片选集\n                \"cloud_cinema_privilege_icon\", // 云影院内容权益\n                \"cloud_cinema_star_activities\", // 云影院推广横幅\n                \"play_ad_no_vip\", // 视频关联广告\n                \"play_around\", // 周边视频 短视频\n                // \"play_collection\", // 选集\n                \"play_custom_card\", // 偶像练习生定制卡片\n                // \"play_detail_tag\", // 详情标签\n                // \"play_rap_custom\", // 综艺 svip舞台纯享\n                // \"play_series_collection\", // 综艺 选集 看点\n                \"play_splendid_collection\", // 综艺 合集 正片没有的都在这里\n                \"play_type_topical_card_3\", // 综艺 幕后花絮\n                \"play_type_topical_card_4\", // 综艺 精彩二创\n                \"play_variety_custom_2\", // 综艺 精彩看点\n                \"play_vertical\", // 综艺 竖屏内容\n                \"play_vip_promotion\", // 会员推广\n                \"play_water_fall_like\", // 猜你喜欢\n                \"play_water_fall_like_title\", // 猜你喜欢标题\n                \"plt_cloud_cinema_photo\", // 云影院剧照 清晰度低\n                // \"plt_cloud_cinema_short1\", // 云影院官方短视频\n                \"plt_cloud_cinema_short2\", // 云影院短视频剪辑\n                \"plt_playlist\", // 播单\n                \"plt_playlist_1\", // 播单2\n                \"plt_playlist_2\", // 播单3\n                \"funny_short_video\" // 精彩短视频\n              ]?.includes(i?.alias_name)\n      );\n    }\n"
     if branch != old_branch:
@@ -1133,6 +1182,99 @@ def optimize_youku_noop_array_writes(source):
     source = source[:comment_begin] + branch + source[comment_finish:]
     return source
 
+
+
+def _ensure_cntv_helper_route_local(
+    source, helper_marker, route_marker, function_name, route_start, route_end, route_comment
+):
+    """Move a single-use CNTV walker into its route, or validate the existing local form."""
+    if source.count(route_start) != 1 or source.count(route_end) != 1:
+        raise ValueError("%s route boundary changed" % function_name)
+    begin = source.index(route_start)
+    finish = source.index(route_end, begin + len(route_start))
+    if finish <= begin:
+        raise ValueError("%s route order changed" % function_name)
+
+    helper_start, helper_end, helper, indent = _extract_marked_function(
+        source, helper_marker, function_name
+    )
+    route_marker_count = source.count(route_marker)
+    branch = source[begin:finish]
+
+    if indent == "    ":
+        if route_marker_count != 1 or route_marker not in branch:
+            raise ValueError("%s route-local marker/branch mismatch" % function_name)
+        if not (begin <= helper_start < helper_end <= finish):
+            raise ValueError("%s helper escaped its consuming route" % function_name)
+        helper_end_relative = helper_end - begin
+        if branch.find(function_name + "(", helper_end_relative) < 0:
+            raise ValueError("%s route call is missing after local helper" % function_name)
+        return source
+
+    if indent != "" or route_marker_count != 0 or begin <= helper_start < finish:
+        raise ValueError("%s helper is neither global nor route-local" % function_name)
+
+    # Remove the old global declaration and recompute route offsets before insertion.
+    source = source[:helper_start] + source[helper_end:]
+    if source.count(route_start) != 1 or source.count(route_end) != 1:
+        raise ValueError("%s route boundaries changed during relocation" % function_name)
+    begin = source.index(route_start)
+    finish = source.index(route_end, begin + len(route_start))
+    branch = source[begin:finish]
+    if branch.count(route_comment) != 1:
+        raise ValueError("%s route insertion comment changed" % function_name)
+    insert_at = begin + branch.index(route_comment) + len(route_comment)
+    indented = "\n".join(("    " + line) if line else "" for line in helper.splitlines())
+    insertion = "    " + route_marker + "\n" + indented + "\n\n"
+    source = source[:insert_at] + insertion + source[insert_at:]
+
+    # Postconditions: helper and call both remain in the matching branch.
+    new_begin = source.index(route_start)
+    new_finish = source.index(route_end, new_begin + len(route_start))
+    new_helper_start, new_helper_end, _, new_indent = _extract_marked_function(
+        source, helper_marker, function_name
+    )
+    if (new_indent != "    " or not (new_begin <= new_helper_start < new_helper_end <= new_finish)
+            or source.count(route_marker) != 1):
+        raise ValueError("%s route-local relocation postcondition failed" % function_name)
+    local_branch = source[new_begin:new_finish]
+    if local_branch.find(function_name + "(", new_helper_end - new_begin) < 0:
+        raise ValueError("%s route invocation postcondition failed" % function_name)
+    return source
+
+
+def optimize_cntv_route_scoped_helpers(source):
+    """Initialize the Youku and iQIYI nested walkers only inside their sole consumer routes."""
+    source = _ensure_cntv_helper_route_local(
+        source,
+        YOUKU_HOME_QUERY_CALLBACK_FREE_HELPER_MARKER,
+        YOUKU_HOME_QUERY_ROUTE_LOCAL_HELPER_MARKER,
+        "compactCntvYoukuHomeQuery",
+        '  } else if (url.includes("columbus.home.query/")) {',
+        '  } else if (url.includes("columbus.uc.query/")) {',
+        "    // 优酷首页菜单与信息流：四层节点直接遍历，不创建逐项回调。\n",
+    )
+    source = _ensure_cntv_helper_route_local(
+        source,
+        IQIYI_HOME_FEED_CALLBACK_FREE_HELPER_MARKER,
+        IQIYI_HOME_FEED_ROUTE_LOCAL_HELPER_MARKER,
+        "compactCntvIqiyiHomeCards",
+        '  } else if (url.includes("/views_home/")) {',
+        '  } else if (url.includes("/views_plt/")) {',
+        "    // 爱奇艺首页信息流：回调-free 稳定原地压缩广告卡片。\n",
+    )
+    source = _ensure_cntv_helper_route_local(
+        source,
+        IQIYI_PLAYER_DETAIL_SWITCH_MARKER,
+        IQIYI_PLAYER_DETAIL_ROUTE_LOCAL_HELPER_MARKER,
+        "compactCntvIqiyiPlayerCards",
+        '  } else if (url.includes("/views_plt/")) {',
+        '  } else if (url.includes("/views_search/")) {',
+        "    // 爱奇艺 播放详情页组件\n",
+    )
+    return source
+
+
 def optimize_source(source, commit="unknown"):
     def apply_optimizers(result):
         for optimizer in (
@@ -1148,6 +1290,7 @@ def optimize_source(source, commit="unknown"):
             optimize_iqiyi_home_feed_callback_free,
             optimize_iqiyi_player_detail_switch_compaction,
             optimize_static_filter_arrays_route_scoped,
+            optimize_cntv_route_scoped_helpers,
         ):
             result = optimizer(result)
         return result

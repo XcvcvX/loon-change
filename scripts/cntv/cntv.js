@@ -20,160 +20,11 @@ const url = $request.url;
 if (!$response.body) {
   $done({});
 } else {
-// loon-change: CNTV Youku home.query callback-free nested compaction v1
-function compactCntvYoukuHomeQuery(items, mode, knownLength) {
-  const length = knownLength === undefined ? items.length : knownLength;
-  let write = 0;
 
-  if (mode === "root") {
-    for (let read = 0; read < length; read++) {
-      const item = items[read];
-      const itemData = item?.data;
-      const nodeKey = itemData?.nodeKey;
-      if (nodeKey === "CHILD" || nodeKey === "COMIC2" || nodeKey === "20230929GREATWORKMFK") continue;
 
-      const indexPositionResult = itemData?.indexPositionResult;
-      if (indexPositionResult?.length > 0) itemData.indexPositionResult = [];
-      if (itemData?.refreshImg) delete itemData.refreshImg;
 
-      const childNodes = item?.nodes;
-      const childLength = childNodes?.length || 0;
-      if (childLength > 0) compactCntvYoukuHomeQuery(childNodes, "level2", childLength);
 
-      if (write !== read) items[write] = item;
-      write++;
-    }
-  } else if (mode === "level2") {
-    for (let read = 0; read < length; read++) {
-      const item = items[read];
-      const itemData = item?.data;
-      if (itemData?.crmSale) delete itemData.crmSale;
 
-      const itemTypeName = item?.typeName;
-      if (itemTypeName === "UC广告抽屉" || itemTypeName === "橱窗广告") continue;
-
-      const itemId = item?.id;
-      if (itemId === 31476) {
-        const keywords = itemData?.keywords;
-        if (keywords?.length > 0) delete itemData.keywords;
-      } else {
-        if (itemId === 35505 || itemId === 37335) continue;
-        const childNodes = item?.nodes;
-        const childLength = childNodes?.length || 0;
-        if (childLength > 0) compactCntvYoukuHomeQuery(childNodes, "level3", childLength);
-      }
-
-      if (write !== read) items[write] = item;
-      write++;
-    }
-  } else if (mode === "level3") {
-    for (let read = 0; read < length; read++) {
-      const item = items[read];
-      const itemTypeName = item?.typeName;
-      if (itemTypeName === "PHONE_FEED_CARD_B_AD" ||
-          itemTypeName === "PHONE_FEED_CARD_S_AD" ||
-          itemTypeName === "PHONE_H_UC_AD" ||
-          itemTypeName === "PHONE_IMG_A" ||
-          itemTypeName === "PHONE_YK_AD_BANNER") continue;
-
-      const childNodes = item?.nodes;
-      const childLength = childNodes?.length || 0;
-      if (childLength > 0) compactCntvYoukuHomeQuery(childNodes, "level4", childLength);
-
-      if (write !== read) items[write] = item;
-      write++;
-    }
-  } else if (mode === "level4") {
-    for (let read = 0; read < length; read++) {
-      const item = items[read];
-      const itemTypeName = item?.typeName;
-      const itemData = item?.data;
-      if (itemTypeName === "PHONE_FEED_CARD_S_AD" || itemData?.hasOwnProperty("ad")) continue;
-      if (write !== read) items[write] = item;
-      write++;
-    }
-  } else {
-    return items;
-  }
-
-  if (write !== length) items.length = write;
-  return items;
-}
-
-// loon-change: CNTV iQIYI home-feed callback-free compaction v1
-function compactCntvIqiyiHomeCards(cards, knownLength) {
-  const length = knownLength === undefined ? cards.length : knownLength;
-  let write = 0;
-
-  for (let read = 0; read < length; read++) {
-    const card = cards[read];
-    const aliasName = card?.alias_name;
-    if (aliasName === "ad_mobile_flow" ||
-        aliasName === "ad_trueview" ||
-        aliasName === "focus" ||
-        aliasName === "qy_home_vip_opr_banner") continue;
-
-    const topBanner = card?.top_banner;
-    const blocks = topBanner?.l_blocks;
-    const blocksLength = blocks?.length || 0;
-    for (let blockIndex = 0; blockIndex < blocksLength; blockIndex++) {
-      const block = blocks[blockIndex];
-      const buttons = block?.buttons;
-      if (buttons?.length > 0) delete block.buttons;
-    }
-
-    if (write !== read) cards[write] = card;
-    write++;
-  }
-
-  if (write !== length) cards.length = write;
-  return cards;
-}
-
-// loon-change: CNTV iQIYI player-detail switch compaction v1
-function compactCntvIqiyiPlayerCards(cards, knownLength) {
-  const length = knownLength === undefined ? cards.length : knownLength;
-  let write = 0;
-  for (let read = 0; read < length; read++) {
-    const card = cards[read];
-    const aliasName = card?.alias_name;
-    let keep = true;
-    switch (aliasName) {
-      case "bi_playlist":
-      case "cloud_cinema_play_privilege":
-      case "cloud_cinema_playlist":
-      case "cloud_cinema_playlist_1":
-      case "cloud_cinema_playlist_2":
-      case "cloud_cinema_privilege_icon":
-      case "cloud_cinema_star_activities":
-      case "play_ad_no_vip":
-      case "play_around":
-      case "play_custom_card":
-      case "play_splendid_collection":
-      case "play_type_topical_card_3":
-      case "play_type_topical_card_4":
-      case "play_variety_custom_2":
-      case "play_vertical":
-      case "play_vip_promotion":
-      case "play_water_fall_like":
-      case "play_water_fall_like_title":
-      case "plt_cloud_cinema_photo":
-      case "plt_cloud_cinema_short2":
-      case "plt_playlist":
-      case "plt_playlist_1":
-      case "plt_playlist_2":
-      case "funny_short_video":
-        keep = false;
-        break;
-    }
-    if (keep) {
-      if (write !== read) cards[write] = card;
-      write++;
-    }
-  }
-  if (write !== length) cards.length = write;
-  return cards;
-}
 
 const isIQY = url.includes("iqiyi.com/");
 const isMG = url.includes("mgtv.com/");
@@ -363,6 +214,37 @@ if (isIQY) {
     }
   } else if (url.includes("/views_home/")) { 
     // 爱奇艺首页信息流：回调-free 稳定原地压缩广告卡片。
+    // loon-change: CNTV iQIYI home-feed route-local helper initialization v1
+    // loon-change: CNTV iQIYI home-feed callback-free compaction v1
+    function compactCntvIqiyiHomeCards(cards, knownLength) {
+      const length = knownLength === undefined ? cards.length : knownLength;
+      let write = 0;
+
+      for (let read = 0; read < length; read++) {
+        const card = cards[read];
+        const aliasName = card?.alias_name;
+        if (aliasName === "ad_mobile_flow" ||
+            aliasName === "ad_trueview" ||
+            aliasName === "focus" ||
+            aliasName === "qy_home_vip_opr_banner") continue;
+
+        const topBanner = card?.top_banner;
+        const blocks = topBanner?.l_blocks;
+        const blocksLength = blocks?.length || 0;
+        for (let blockIndex = 0; blockIndex < blocksLength; blockIndex++) {
+          const block = blocks[blockIndex];
+          const buttons = block?.buttons;
+          if (buttons?.length > 0) delete block.buttons;
+        }
+
+        if (write !== read) cards[write] = card;
+        write++;
+      }
+
+      if (write !== length) cards.length = write;
+      return cards;
+    }
+
     if (obj?.base?.statistics?.ad_str) delete obj.base.statistics.ad_str;
     const homeCards = obj?.cards;
     const homeCardsLength = homeCards?.length || 0;
@@ -372,6 +254,52 @@ if (isIQY) {
     // loon-change: CNTV iQIYI home-feed callback-free route v1
   } else if (url.includes("/views_plt/")) {
     // 爱奇艺 播放详情页组件
+    // loon-change: CNTV iQIYI player-detail route-local helper initialization v1
+    // loon-change: CNTV iQIYI player-detail switch compaction v1
+    function compactCntvIqiyiPlayerCards(cards, knownLength) {
+      const length = knownLength === undefined ? cards.length : knownLength;
+      let write = 0;
+      for (let read = 0; read < length; read++) {
+        const card = cards[read];
+        const aliasName = card?.alias_name;
+        let keep = true;
+        switch (aliasName) {
+          case "bi_playlist":
+          case "cloud_cinema_play_privilege":
+          case "cloud_cinema_playlist":
+          case "cloud_cinema_playlist_1":
+          case "cloud_cinema_playlist_2":
+          case "cloud_cinema_privilege_icon":
+          case "cloud_cinema_star_activities":
+          case "play_ad_no_vip":
+          case "play_around":
+          case "play_custom_card":
+          case "play_splendid_collection":
+          case "play_type_topical_card_3":
+          case "play_type_topical_card_4":
+          case "play_variety_custom_2":
+          case "play_vertical":
+          case "play_vip_promotion":
+          case "play_water_fall_like":
+          case "play_water_fall_like_title":
+          case "plt_cloud_cinema_photo":
+          case "plt_cloud_cinema_short2":
+          case "plt_playlist":
+          case "plt_playlist_1":
+          case "plt_playlist_2":
+          case "funny_short_video":
+            keep = false;
+            break;
+        }
+        if (keep) {
+          if (write !== read) cards[write] = card;
+          write++;
+        }
+      }
+      if (write !== length) cards.length = write;
+      return cards;
+    }
+
     if (obj?.kv_pair) {
       delete obj.kv_pair.activity_tab;
       delete obj.kv_pair.cloud_cinema;
@@ -646,6 +574,87 @@ if (isIQY) {
     }
   } else if (url.includes("columbus.home.query/")) {
     // 优酷首页菜单与信息流：四层节点直接遍历，不创建逐项回调。
+    // loon-change: CNTV Youku home.query route-local helper initialization v1
+    // loon-change: CNTV Youku home.query callback-free nested compaction v1
+    function compactCntvYoukuHomeQuery(items, mode, knownLength) {
+      const length = knownLength === undefined ? items.length : knownLength;
+      let write = 0;
+
+      if (mode === "root") {
+        for (let read = 0; read < length; read++) {
+          const item = items[read];
+          const itemData = item?.data;
+          const nodeKey = itemData?.nodeKey;
+          if (nodeKey === "CHILD" || nodeKey === "COMIC2" || nodeKey === "20230929GREATWORKMFK") continue;
+
+          const indexPositionResult = itemData?.indexPositionResult;
+          if (indexPositionResult?.length > 0) itemData.indexPositionResult = [];
+          if (itemData?.refreshImg) delete itemData.refreshImg;
+
+          const childNodes = item?.nodes;
+          const childLength = childNodes?.length || 0;
+          if (childLength > 0) compactCntvYoukuHomeQuery(childNodes, "level2", childLength);
+
+          if (write !== read) items[write] = item;
+          write++;
+        }
+      } else if (mode === "level2") {
+        for (let read = 0; read < length; read++) {
+          const item = items[read];
+          const itemData = item?.data;
+          if (itemData?.crmSale) delete itemData.crmSale;
+
+          const itemTypeName = item?.typeName;
+          if (itemTypeName === "UC广告抽屉" || itemTypeName === "橱窗广告") continue;
+
+          const itemId = item?.id;
+          if (itemId === 31476) {
+            const keywords = itemData?.keywords;
+            if (keywords?.length > 0) delete itemData.keywords;
+          } else {
+            if (itemId === 35505 || itemId === 37335) continue;
+            const childNodes = item?.nodes;
+            const childLength = childNodes?.length || 0;
+            if (childLength > 0) compactCntvYoukuHomeQuery(childNodes, "level3", childLength);
+          }
+
+          if (write !== read) items[write] = item;
+          write++;
+        }
+      } else if (mode === "level3") {
+        for (let read = 0; read < length; read++) {
+          const item = items[read];
+          const itemTypeName = item?.typeName;
+          if (itemTypeName === "PHONE_FEED_CARD_B_AD" ||
+              itemTypeName === "PHONE_FEED_CARD_S_AD" ||
+              itemTypeName === "PHONE_H_UC_AD" ||
+              itemTypeName === "PHONE_IMG_A" ||
+              itemTypeName === "PHONE_YK_AD_BANNER") continue;
+
+          const childNodes = item?.nodes;
+          const childLength = childNodes?.length || 0;
+          if (childLength > 0) compactCntvYoukuHomeQuery(childNodes, "level4", childLength);
+
+          if (write !== read) items[write] = item;
+          write++;
+        }
+      } else if (mode === "level4") {
+        for (let read = 0; read < length; read++) {
+          const item = items[read];
+          const itemTypeName = item?.typeName;
+          const itemData = item?.data;
+          if (itemTypeName === "PHONE_FEED_CARD_S_AD" || itemData?.hasOwnProperty("ad")) continue;
+          if (write !== read) items[write] = item;
+          write++;
+        }
+      } else {
+        return items;
+      }
+
+      if (write !== length) items.length = write;
+      return items;
+    }
+
     if (obj?.data?.["2019061000"]?.data) {
       const objData = obj.data["2019061000"].data;
       const homeData = objData?.data;
