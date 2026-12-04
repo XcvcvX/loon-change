@@ -219,7 +219,7 @@ const rrtv_ad_getall = "/ad/getAll";
 const rrtv_watch_v4 = "/watch/v4";"""
     source = source[:route_start] + route_block + source[route_end:]
     route_block_end = source.index(route_block) + len(route_block)
-    source = source[:route_block_end] + "\\n\\n" + ROUTE_LOCAL_HELPERS + source[route_block_end:]
+    source = source[:route_block_end] + "\n\n" + ROUTE_LOCAL_HELPERS + source[route_block_end:]
     for route_name in ("rrtv_tab_home", "rrtv_tab_my", "rrtv_tab_cfg", "rrtv_drama_detail", "rrtv_user_info", "rrtv_level", "rrtv_ad_getall", "rrtv_watch_v4"):
         old_match = route_name + ".test(magicJS.request.url)"
         if source.count(old_match) != 1:
