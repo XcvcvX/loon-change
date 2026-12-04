@@ -2739,15 +2739,15 @@ class WeiboPreParseRouteGuardTests(unittest.TestCase):
             self.assertLess(source.index(signature), parse)
 
         # Recreate the legacy global-tail layout and verify migration.
-        marker_line = "  " + marker + "\\n"
+        marker_line = "  " + marker + chr(10)
         block_start = source.index(marker_line)
         parse_start = source.index("  let obj = JSON.parse(body);", block_start)
         block_lines = source[block_start + len(marker_line):parse_start].rstrip().splitlines()
-        legacy_tail = "\\n".join(line[2:] if line.startswith("  ") else line for line in block_lines)
+        legacy_tail = chr(10).join(line[2:] if line.startswith("  ") else line for line in block_lines)
         legacy = source[:block_start] + source[parse_start:]
         close_start = legacy.index(PRE_PARSE_ROUTE_GUARD_CLOSE_MARKER)
-        close_end = legacy.index("\\n", close_start) + 1
-        legacy = legacy[:close_end] + "\\n" + legacy_tail + "\\n" + legacy[close_end:]
+        close_end = legacy.index(chr(10), close_start) + 1
+        legacy = legacy[:close_end] + chr(10) + legacy_tail + chr(10) + legacy[close_end:]
         self.assertEqual(optimize_shared_cleanup_helpers_json_scope(legacy), source)
 
         damaged = source.replace("function removeFeedAd(item) {", "function removeFeedAd(candidate) {", 1)
