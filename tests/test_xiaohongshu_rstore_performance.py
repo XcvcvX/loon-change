@@ -79,7 +79,7 @@ class RStoreXiaohongshuOptimizerTests(unittest.TestCase):
         self.assertEqual(optimize_video_save_lazy_cache_load(source), source)
         self.assertEqual(optimize_source(source), source)
         guard = 'if (noteId !== "") {'
-        parse = 'const videoFeed = JSON.parse($.getdata("redBookVideoFeed"));'
+        parse = 'const videoFeed = JSON.parse(getEnv().getdata("redBookVideoFeed"));'
         self.assertLess(source.index(guard), source.index(VIDEO_SAVE_LAZY_CACHE_LOAD_MARKER))
         self.assertLess(source.index(VIDEO_SAVE_LAZY_CACHE_LOAD_MARKER), source.index(parse))
         damaged = source.replace(guard, 'if (noteId === "") {', 1)
