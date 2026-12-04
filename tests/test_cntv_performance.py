@@ -44,8 +44,8 @@ class CNTVOptimizerTests(unittest.TestCase):
         self.assertIn(STATIC_FILTER_ROUTE_SCOPED_MARKER, source)
         guard = source.index("if (!shouldProcess)")
         pre_guard = source[:guard]
-        self.assertIsNone(re.search(r"^const CNTV_STATIC_FILTER_\\d+ =", pre_guard, re.M))
-        self.assertEqual(len(re.findall(r"^const CNTV_STATIC_FILTER_\\d+ =", source, re.M)), 18)
+        self.assertIsNone(re.search(r"^const CNTV_STATIC_FILTER_\d+ =", pre_guard, re.M))
+        self.assertEqual(len(re.findall(r"^const CNTV_STATIC_FILTER_\d+ =", source, re.M)), 18)
 
         route_groups = (
             (("CNTV_STATIC_FILTER_01",), '  if (url.includes("/bottom_theme?")) {', '  } else if (url.includes("/common_switch?")) {'),
@@ -57,7 +57,7 @@ class CNTVOptimizerTests(unittest.TestCase):
             (("CNTV_STATIC_FILTER_09", "CNTV_STATIC_FILTER_10"), '  if (url.includes("/dynamic/v") && url.includes("/channel/index/")) {', '  } else if (url.includes("/channel/vrsList/")) {'),
             (("CNTV_STATIC_FILTER_11", "CNTV_STATIC_FILTER_12"), '  } else if (url.includes("/vod/info?")) {', '  } else if (url.includes("/module/list?")) {'),
             (("CNTV_STATIC_FILTER_13", "CNTV_STATIC_FILTER_14", "CNTV_STATIC_FILTER_15"), '  } else if (url.includes("/module/list?")) {', '  } else if (url.includes("/video/info?")) {'),
-            (("CNTV_STATIC_FILTER_16",), '  } else if (url.includes("/video/info?")) {', '\\n} else if (isYK) {'),
+            (("CNTV_STATIC_FILTER_16",), '  } else if (url.includes("/video/info?")) {', '\n} else if (isYK) {'),
             (("CNTV_STATIC_FILTER_17",), '  } else if (url.includes("columbus.gateway.new.execute")) {', '  } else if (url.includes("columbus.home.feed/")) {'),
             (("CNTV_STATIC_FILTER_18",), '  } else if (url.includes("columbus.uc.query/")) {', '  } else if (url.includes("columbus.ycp.query/")) {'),
             (("CNTV_STATIC_FILTER_19",), '  } else if (url.includes("haidai.lantern.appconfig.get/")) {', '  } else if (url.includes("huluwa.dispatcher.youthmode.config2/")) {'),
