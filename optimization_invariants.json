@@ -785,13 +785,24 @@
         "// loon-change: RRTV cached substring route dispatch v1",
         "const requestUrl = typeof $request !== \"undefined\" && $request ? ($request.url || \"\") : \"\"",
         "requestUrl.includes(rrtv_tab_home)",
-        "requestUrl.includes(rrtv_watch_v4)"
+        "requestUrl.includes(rrtv_watch_v4)",
+        "if (requestUrl.includes(rrtv_tab_home)) {",
+        "let compactRrtvHomeSections;",
+        "compactRrtvHomeSections = function compactRrtvHomeSections(sections)",
+        "if (requestUrl.includes(rrtv_drama_detail) || requestUrl.includes(rrtv_watch_v4)) {",
+        "// loon-change: RRTV playback rewrite helper route-local init v1",
+        "let rewritePlaybackFlags;",
+        "const playbackFlags = /currentQuality",
+        "rewritePlaybackFlags = function rewritePlaybackFlags(body)"
       ],
       "forbidden": [
         "function compactInPlace(items, keep)",
         "compactInPlace(obj.data.sections, section =>",
         "function compactInPlace(",
-        ".test(magicJS.request.url)"
+        ".test(magicJS.request.url)",
+        "\nfunction compactRrtvHomeSections(sections) {",
+        "\nfunction rewritePlaybackFlags(body) {",
+        "\nconst playbackFlags = /currentQuality"
       ]
     },
     {
