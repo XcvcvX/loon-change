@@ -841,8 +841,8 @@ def ensure_lazy_serialization(source: str) -> str:
                 if body.count(helper) != 1:
                     raise ValueError("CNFTP route-local helper is outside response mutation scan")
                 body = body.replace(helper, "", 1)
-        if (re.search(r"^[ \\t]*delete\\s+", body, re.MULTILINE)
-                or re.search(r"^[ \\t]*[A-Za-z_$][\\w$]*(?:(?:\\.[A-Za-z_$][\\w$]*)|(?:\\[[^\\]]+\\]))+\\s*=(?!=).*;$", body, re.MULTILINE)):
+        if (re.search(r"^[ \t]*delete\s+", body, re.MULTILINE)
+                or re.search(r"^[ \t]*[A-Za-z_$][\w$]*(?:(?:\.[A-Za-z_$][\w$]*)|(?:\[[^\]]+\]))+\s*=(?!=).*;$", body, re.MULTILINE)):
             raise ValueError("CNFTP lazy serialization untracked mutation; refusing unsafe pass-through")
         return source
     if "let modified = false;" in source or lazy_final in source:
