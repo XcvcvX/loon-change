@@ -13,6 +13,7 @@ MARKER = "// loon-change: RRTV lightweight runtime and response fast paths v1; u
 HOME_SECTIONS_MARKER = "// loon-change: RRTV homepage callback-free section compaction v1"
 AD_LIST_IN_PLACE_MARKER = "// loon-change: RRTV ad-list in-place clearing v1"
 EARLY_ROUTE_MARKER = "// loon-change: RRTV pre-runtime supported-route guard v1"
+PLAYBACK_ROUTE_MARKER = "// loon-change: RRTV playback rewrite helper route-local init v1"
 
 RUNTIME = '''function createLoonRuntime(name) {
   return {
@@ -30,36 +31,43 @@ RUNTIME = '''function createLoonRuntime(name) {
       else $done(value);
     }
   };
-}
+}'''
 
-// loon-change: RRTV homepage callback-free section compaction v1
-function compactRrtvHomeSections(sections) {
-  let write = 0;
-  const length = sections.length;
-  for (let read = 0; read < length; read++) {
-    const section = sections[read];
-    const sectionType = section.sectionType;
-    if (sectionType !== "AD" && sectionType !== "SINGLE_IMAGE" && sectionType !== "SHORT_VIDEO") {
-      if (write !== read) sections[write] = section;
-      write++;
+ROUTE_LOCAL_HELPERS = r'''let compactRrtvHomeSections;
+if (requestUrl.includes(rrtv_tab_home)) {
+  // loon-change: RRTV homepage callback-free section compaction v1
+  compactRrtvHomeSections = function compactRrtvHomeSections(sections) {
+    let write = 0;
+    const length = sections.length;
+    for (let read = 0; read < length; read++) {
+      const section = sections[read];
+      const sectionType = section.sectionType;
+      if (sectionType !== "AD" && sectionType !== "SINGLE_IMAGE" && sectionType !== "SHORT_VIDEO") {
+        if (write !== read) sections[write] = section;
+        write++;
+      }
     }
-  }
-  if (write === length) return false;
-  sections.length = write;
-  return true;
+    if (write === length) return false;
+    sections.length = write;
+    return true;
+  };
 }
 
-const playbackFlags = /currentQuality":"\\w+|canPlay":false|canShowVip":true|externalAds":true/g;
-function rewritePlaybackFlags(body) {
-  const rewritten = body.replace(playbackFlags, match => {
-    if (match.startsWith('currentQuality":"')) return 'currentQuality":"AI_OD';
-    if (match === 'canPlay":false') return 'canPlay":true';
-    if (match === 'canShowVip":true') return 'canShowVip":false';
-    return 'externalAds":false';
-  });
-  return rewritten === body ? null : rewritten;
-}
-'''
+let rewritePlaybackFlags;
+if (requestUrl.includes(rrtv_drama_detail) || requestUrl.includes(rrtv_watch_v4)) {
+  // loon-change: RRTV playback rewrite helper route-local init v1
+  const playbackFlags = /currentQuality":"\w+|canPlay":false|canShowVip":true|externalAds":true/g;
+  rewritePlaybackFlags = function rewritePlaybackFlags(body) {
+    const rewritten = body.replace(playbackFlags, match => {
+      if (match.startsWith('currentQuality":"')) return 'currentQuality":"AI_OD';
+      if (match === 'canPlay":false') return 'canPlay":true';
+      if (match === 'canShowVip":true') return 'canShowVip":false';
+      return 'externalAds":false';
+    });
+    return rewritten === body ? null : rewritten;
+  };
+}'''
+
 
 def replace_once(source: str, old: str, new: str, label: str) -> str:
     count = source.count(old)
@@ -85,12 +93,27 @@ def optimize_source(source: str, commit: str = "unknown") -> str:
         if source.count("// loon-change: RRTV cached substring route dispatch v1") != 1 or ".test(magicJS.request.url)" in source:
             raise ValueError("RRTV cached substring route dispatch is missing")
         for route_name in ("rrtv_tab_home", "rrtv_tab_my", "rrtv_tab_cfg", "rrtv_drama_detail", "rrtv_user_info", "rrtv_level", "rrtv_ad_getall", "rrtv_watch_v4"):
-            if source.count("requestUrl.includes(" + route_name + ")") != 1:
-                raise ValueError("RRTV route matcher count drift: " + route_name)
-        if source.count("function rewritePlaybackFlags(body)") != 1:
-            raise ValueError("RRTV playback rewrite helper count drift")
-        if source.count(HOME_SECTIONS_MARKER) != 1 or source.count("function compactRrtvHomeSections(sections)") != 1:
-            raise ValueError("RRTV homepage specialized compactor count drift")
+            expected_uses = 2 if route_name in ("rrtv_tab_home", "rrtv_drama_detail", "rrtv_watch_v4") else 1
+            if source.count("requestUrl.includes(" + route_name + ")") != expected_uses:
+                raise ValueError("RRTV route matcher/helper-scope count drift: " + route_name)
+        home_scope = "if (requestUrl.includes(rrtv_tab_home)) {"
+        playback_scope = "if (requestUrl.includes(rrtv_drama_detail) || requestUrl.includes(rrtv_watch_v4)) {"
+        if (source.count(HOME_SECTIONS_MARKER) != 1
+                or source.count("function compactRrtvHomeSections(sections)") != 1
+                or source.count(home_scope) != 1
+                or not (source.index(home_scope) < source.index(HOME_SECTIONS_MARKER)
+                        < source.index("compactRrtvHomeSections = function compactRrtvHomeSections(sections)")
+                        < source.index("compactRrtvHomeSections(obj.data.sections)"))):
+            raise ValueError("RRTV homepage helper route scope drift")
+        if (source.count(PLAYBACK_ROUTE_MARKER) != 1
+                or source.count("function rewritePlaybackFlags(body)") != 1
+                or source.count("const playbackFlags = /currentQuality") != 1
+                or source.count(playback_scope) != 1
+                or not (source.index(playback_scope) < source.index(PLAYBACK_ROUTE_MARKER)
+                        < source.index("const playbackFlags = /currentQuality")
+                        < source.index("rewritePlaybackFlags = function rewritePlaybackFlags(body)")
+                        < source.index("rewritePlaybackFlags(magicJS.response.body)"))):
+            raise ValueError("RRTV playback helper route scope drift")
         if "function compactInPlace(items, keep)" in source or "compactInPlace(obj.data.sections" in source:
             raise ValueError("RRTV homepage callback-based compaction remains")
         if source.count(AD_LIST_IN_PLACE_MARKER) != 1:
@@ -196,6 +219,8 @@ const rrtv_level = "/level/info";
 const rrtv_ad_getall = "/ad/getAll";
 const rrtv_watch_v4 = "/watch/v4";"""
     source = source[:route_start] + route_block + source[route_end:]
+    route_block_end = source.index(route_block) + len(route_block)
+    source = source[:route_block_end] + "\n\n" + ROUTE_LOCAL_HELPERS + source[route_block_end:]
     for route_name in ("rrtv_tab_home", "rrtv_tab_my", "rrtv_tab_cfg", "rrtv_drama_detail", "rrtv_user_info", "rrtv_level", "rrtv_ad_getall", "rrtv_watch_v4"):
         old_match = route_name + ".test(magicJS.request.url)"
         if source.count(old_match) != 1:

@@ -29,33 +29,6 @@ function createLoonRuntime(name) {
   };
 }
 
-// loon-change: RRTV homepage callback-free section compaction v1
-function compactRrtvHomeSections(sections) {
-  let write = 0;
-  const length = sections.length;
-  for (let read = 0; read < length; read++) {
-    const section = sections[read];
-    const sectionType = section.sectionType;
-    if (sectionType !== "AD" && sectionType !== "SINGLE_IMAGE" && sectionType !== "SHORT_VIDEO") {
-      if (write !== read) sections[write] = section;
-      write++;
-    }
-  }
-  if (write === length) return false;
-  sections.length = write;
-  return true;
-}
-
-const playbackFlags = /currentQuality":"\w+|canPlay":false|canShowVip":true|externalAds":true/g;
-function rewritePlaybackFlags(body) {
-  const rewritten = body.replace(playbackFlags, match => {
-    if (match.startsWith('currentQuality":"')) return 'currentQuality":"AI_OD';
-    if (match === 'canPlay":false') return 'canPlay":true';
-    if (match === 'canShowVip":true') return 'canShowVip":false';
-    return 'externalAds":false';
-  });
-  return rewritten === body ? null : rewritten;
-}
 const scriptName = "RRTV";
 if (!$response || !$response.body) {
   $done({});
@@ -84,6 +57,41 @@ const rrtv_user_info = "/user/personal";
 const rrtv_level = "/level/info";
 const rrtv_ad_getall = "/ad/getAll";
 const rrtv_watch_v4 = "/watch/v4";
+
+let compactRrtvHomeSections;
+if (requestUrl.includes(rrtv_tab_home)) {
+  // loon-change: RRTV homepage callback-free section compaction v1
+  compactRrtvHomeSections = function compactRrtvHomeSections(sections) {
+    let write = 0;
+    const length = sections.length;
+    for (let read = 0; read < length; read++) {
+      const section = sections[read];
+      const sectionType = section.sectionType;
+      if (sectionType !== "AD" && sectionType !== "SINGLE_IMAGE" && sectionType !== "SHORT_VIDEO") {
+        if (write !== read) sections[write] = section;
+        write++;
+      }
+    }
+    if (write === length) return false;
+    sections.length = write;
+    return true;
+  };
+}
+
+let rewritePlaybackFlags;
+if (requestUrl.includes(rrtv_drama_detail) || requestUrl.includes(rrtv_watch_v4)) {
+  // loon-change: RRTV playback rewrite helper route-local init v1
+  const playbackFlags = /currentQuality":"\w+|canPlay":false|canShowVip":true|externalAds":true/g;
+  rewritePlaybackFlags = function rewritePlaybackFlags(body) {
+    const rewritten = body.replace(playbackFlags, match => {
+      if (match.startsWith('currentQuality":"')) return 'currentQuality":"AI_OD';
+      if (match === 'canPlay":false') return 'canPlay":true';
+      if (match === 'canShowVip":true') return 'canShowVip":false';
+      return 'externalAds":false';
+    });
+    return rewritten === body ? null : rewritten;
+  };
+}
 
 (() => {
   let body = null;

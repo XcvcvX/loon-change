@@ -4,7 +4,7 @@ import subprocess
 import unittest
 from pathlib import Path
 
-from optimize_rrtv import EXPECTED_TRIGGERS, LOCAL, MARKER, REMOTE, HOME_SECTIONS_MARKER, AD_LIST_IN_PLACE_MARKER, optimize_source, rewrite_plugin
+from optimize_rrtv import EXPECTED_TRIGGERS, LOCAL, MARKER, REMOTE, HOME_SECTIONS_MARKER, AD_LIST_IN_PLACE_MARKER, PLAYBACK_ROUTE_MARKER, optimize_source, rewrite_plugin
 
 ROOT = Path(__file__).resolve().parent
 SOURCE = ROOT / "scripts" / "rrtv" / "rrtv.js"
@@ -32,9 +32,18 @@ class RRTVOptimizerTests(unittest.TestCase):
         ):
             self.assertIn('requestUrl.includes("' + route + '")', source)
         self.assertNotIn(".test(magicJS.request.url)", source)
-        self.assertEqual(source.count("requestUrl.includes(rrtv_"), 8)
+        self.assertEqual(source.count("requestUrl.includes(rrtv_"), 11)
         self.assertIn(HOME_SECTIONS_MARKER, source)
         self.assertIn("function compactRrtvHomeSections(sections)", source)
+        home_scope = "if (requestUrl.includes(rrtv_tab_home)) {"
+        playback_scope = "if (requestUrl.includes(rrtv_drama_detail) || requestUrl.includes(rrtv_watch_v4)) {"
+        self.assertLess(source.index("const rrtv_watch_v4"), source.index(home_scope))
+        self.assertLess(source.index(home_scope), source.index(HOME_SECTIONS_MARKER))
+        self.assertLess(source.index(HOME_SECTIONS_MARKER), source.index("compactRrtvHomeSections(obj.data.sections)"))
+        self.assertIn(PLAYBACK_ROUTE_MARKER, source)
+        self.assertLess(source.index(playback_scope), source.index(PLAYBACK_ROUTE_MARKER))
+        self.assertLess(source.index(PLAYBACK_ROUTE_MARKER), source.index("rewritePlaybackFlags(magicJS.response.body)"))
+        self.assertEqual(source.count("const playbackFlags = /currentQuality"), 1)
         self.assertNotIn("function compactInPlace(items, keep)", source)
         self.assertNotIn("compactInPlace(obj.data.sections", source)
         self.assertIn(AD_LIST_IN_PLACE_MARKER, source)
@@ -62,7 +71,9 @@ class RRTVRuntimeTests(unittest.TestCase):
     def run_script(self, url, body):
         runner = r"""
 const fs = require("fs"), vm = require("vm");
-const source = fs.readFileSync(process.argv[1], "utf8");
+let source = fs.readFileSync(process.argv[1], "utf8");
+source = source.replace("// loon-change: RRTV homepage callback-free section compaction v1", "globalThis.__rrtvHomeHelperInitCount = (globalThis.__rrtvHomeHelperInitCount || 0) + 1;");
+source = source.replace("// loon-change: RRTV playback rewrite helper route-local init v1", "globalThis.__rrtvPlaybackHelperInitCount = (globalThis.__rrtvPlaybackHelperInitCount || 0) + 1;");
 const input = JSON.parse(fs.readFileSync(0, "utf8"));
 const parse = JSON.parse.bind(JSON), stringify = JSON.stringify.bind(JSON);
 const replace = String.prototype.replace;
@@ -85,7 +96,11 @@ vm.runInContext(
 vm.runInContext(source, c, {timeout:5000});
 if (doneCount !== 1) throw new Error("expected one $done, got " + doneCount);
 const output = doneValue && typeof doneValue.body === "string" ? parse(doneValue.body) : null;
-process.stdout.write(stringify({done:doneValue,output,parseCount:c.parseCount,stringifyCount:c.stringifyCount,replaceCount:c.replaceCount}));
+process.stdout.write(stringify({
+  done:doneValue,output,parseCount:c.parseCount,stringifyCount:c.stringifyCount,replaceCount:c.replaceCount,
+  homeHelperInitCount:c.__rrtvHomeHelperInitCount||0,
+  playbackHelperInitCount:c.__rrtvPlaybackHelperInitCount||0
+}));
 """
         result = subprocess.run(
             [NODE, "-e", runner, str(SOURCE)],
@@ -93,6 +108,30 @@ process.stdout.write(stringify({done:doneValue,output,parseCount:c.parseCount,st
             capture_output=True, text=True, check=True, timeout=10,
         )
         return json.loads(result.stdout)
+
+    def test_route_specific_helpers_initialize_only_for_consuming_routes(self):
+        home_url = "https://api.rr.tv/v3plus/index/channel?pageNum=1&position=CHANNEL_INDEX"
+        home = self.run_script(home_url, json.dumps({"data":{"sections":[]}}))
+        self.assertEqual(home["homeHelperInitCount"], 1)
+        self.assertEqual(home["playbackHelperInitCount"], 0)
+
+        playback = self.run_script(
+            "https://api.rr.tv/watch/v4?id=1",
+            '{"currentQuality":"AI_OD","canPlay":true,"canShowVip":false,"externalAds":false}',
+        )
+        self.assertEqual(playback["homeHelperInitCount"], 0)
+        self.assertEqual(playback["playbackHelperInitCount"], 1)
+
+        non_consuming = self.run_script(
+            "https://api.rr.tv/level/info",
+            json.dumps({"data":{"level":"0","valid":False}}),
+        )
+        self.assertEqual(non_consuming["homeHelperInitCount"], 0)
+        self.assertEqual(non_consuming["playbackHelperInitCount"], 0)
+
+        unmatched = self.run_script("https://api.rr.tv/unmatched", '{"ok":true}')
+        self.assertEqual(unmatched["homeHelperInitCount"], 0)
+        self.assertEqual(unmatched["playbackHelperInitCount"], 0)
 
     def test_empty_body_stops_before_json_parse(self):
         r = self.run_script("https://api.rr.tv/level/info", None)
