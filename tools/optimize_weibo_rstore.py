@@ -1395,7 +1395,7 @@ function removeVoteInfo(item, cachedPageInfo, hasCachedPageInfo) {
 def optimize_vote_info_nested_reference_cache(source):
     """Cache nested vote-info references before the conditional delete."""
     if VOTE_INFO_NESTED_REFERENCE_CACHE_MARKER in source:
-        if VOTE_INFO_NESTED_REFERENCE_CACHE_NEW not in source:
+        if not _weibo_helper_block_is_present(source, VOTE_INFO_NESTED_REFERENCE_CACHE_NEW):
             raise ValueError("Weibo vote-info nested reference cache structure drift")
         return source
     if source.count(VOTE_INFO_NESTED_REFERENCE_CACHE_OLD) != 1:
