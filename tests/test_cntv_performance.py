@@ -10,7 +10,7 @@ from apply_local_overrides import (
     CNTV_REMOTE_SCRIPT_URL,
     migrate_cntv_script_to_local,
 )
-from optimize_cntv import MARKER, MENUS_MARKER, STATIC_FILTER_MARKER, STATIC_FILTER_PATTERN, STATIC_FILTER_ROUTE_SCOPED_MARKER, YOUKU_HOME_FEED_MARKER, YOUKU_PROFILE_MARKER, YOUKU_COMMENT_MARKER, YOUKU_QUERY_MARKER, YOUKU_HOME_QUERY_BRANCH, YOUKU_HOME_QUERY_CALLBACK_FREE_HELPER_MARKER, YOUKU_HOME_QUERY_CALLBACK_FREE_ROUTE_MARKER, optimize_source, optimize_youku_profile_comment_arrays, optimize_youku_home_query_callback_free, IQIYI_HOME_FEED_CALLBACK_FREE_HELPER_MARKER, IQIYI_HOME_FEED_CALLBACK_FREE_ROUTE_MARKER, optimize_iqiyi_home_feed_callback_free, rewrite_plugin, IQIYI_PLAYER_DETAIL_SWITCH_MARKER, IQIYI_PLAYER_DETAIL_SWITCH_ROUTE_MARKER, optimize_iqiyi_player_detail_switch_compaction, YOUKU_NOOP_ARRAY_WRITES_MARKER, optimize_youku_noop_array_writes
+from optimize_cntv import MARKER, MENUS_MARKER, STATIC_FILTER_MARKER, STATIC_FILTER_PATTERN, STATIC_FILTER_ROUTE_SCOPED_MARKER, YOUKU_HOME_FEED_MARKER, YOUKU_PROFILE_MARKER, YOUKU_COMMENT_MARKER, YOUKU_QUERY_MARKER, YOUKU_HOME_QUERY_BRANCH, YOUKU_HOME_QUERY_CALLBACK_FREE_HELPER_MARKER, YOUKU_HOME_QUERY_CALLBACK_FREE_ROUTE_MARKER, optimize_source, optimize_youku_profile_comment_arrays, optimize_youku_home_query_callback_free, IQIYI_HOME_FEED_CALLBACK_FREE_HELPER_MARKER, IQIYI_HOME_FEED_CALLBACK_FREE_ROUTE_MARKER, optimize_iqiyi_home_feed_callback_free, rewrite_plugin, IQIYI_PLAYER_DETAIL_SWITCH_MARKER, IQIYI_PLAYER_DETAIL_SWITCH_ROUTE_MARKER, IQIYI_PLAYER_DETAIL_ROUTE_LOCAL_HELPER_MARKER, IQIYI_HOME_FEED_ROUTE_LOCAL_HELPER_MARKER, YOUKU_HOME_QUERY_ROUTE_LOCAL_HELPER_MARKER, optimize_iqiyi_player_detail_switch_compaction, optimize_cntv_route_scoped_helpers, YOUKU_NOOP_ARRAY_WRITES_MARKER, optimize_youku_noop_array_writes
 
 ROOT = Path(__file__).resolve().parent
 SOURCE = ROOT.parent / "scripts" / "cntv" / "cntv.js"
@@ -142,6 +142,84 @@ class CNTVOptimizerTests(unittest.TestCase):
         )
         with self.assertRaisesRegex(ValueError, "callback-free marker/structure drift"):
             optimize_iqiyi_home_feed_callback_free(damaged)
+
+
+    def test_route_only_walkers_are_initialized_only_inside_their_consumer_branches(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        cases = (
+            (
+                '  } else if (url.includes("columbus.home.query/")) {',
+                '  } else if (url.includes("columbus.uc.query/")) {',
+                "compactCntvYoukuHomeQuery",
+                YOUKU_HOME_QUERY_CALLBACK_FREE_HELPER_MARKER,
+                YOUKU_HOME_QUERY_ROUTE_LOCAL_HELPER_MARKER,
+                'compactCntvYoukuHomeQuery(rootNodes, "root", rootNodesLength);',
+            ),
+            (
+                '  } else if (url.includes("/views_home/")) {',
+                '  } else if (url.includes("/views_plt/")) {',
+                "compactCntvIqiyiHomeCards",
+                IQIYI_HOME_FEED_CALLBACK_FREE_HELPER_MARKER,
+                IQIYI_HOME_FEED_ROUTE_LOCAL_HELPER_MARKER,
+                "compactCntvIqiyiHomeCards(homeCards, homeCardsLength);",
+            ),
+            (
+                '  } else if (url.includes("/views_plt/")) {',
+                '  } else if (url.includes("/views_search/")) {',
+                "compactCntvIqiyiPlayerCards",
+                IQIYI_PLAYER_DETAIL_SWITCH_MARKER,
+                IQIYI_PLAYER_DETAIL_ROUTE_LOCAL_HELPER_MARKER,
+                "compactCntvIqiyiPlayerCards(playerCards, playerCardsLength);",
+            ),
+        )
+        self.assertEqual(optimize_cntv_route_scoped_helpers(source), source)
+        for start, end, function_name, helper_marker, route_marker, call in cases:
+            begin = source.index(start)
+            finish = source.index(end, begin + len(start))
+            branch = source[begin:finish]
+            self.assertEqual(source.count(helper_marker), 1, function_name)
+            self.assertEqual(source.count(route_marker), 1, function_name)
+            self.assertIn(route_marker, branch)
+            self.assertIn(helper_marker, branch)
+            self.assertIn("function " + function_name + "(", branch)
+            helper_end = branch.index("\n    }", branch.index(helper_marker)) + len("\n    }")
+            self.assertIn(call, branch[helper_end:])
+            self.assertNotIn("\nfunction " + function_name + "(", source)
+
+        damaged = source.replace(YOUKU_HOME_QUERY_ROUTE_LOCAL_HELPER_MARKER, "route marker damaged", 1)
+        with self.assertRaisesRegex(ValueError, "route-local marker/branch mismatch"):
+            optimize_cntv_route_scoped_helpers(damaged)
+
+    def test_route_local_walker_optimizer_migrates_global_helpers_and_is_idempotent(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        # Reconstruct the pre-route-local layout from the marked declarations.
+        for helper_marker, route_marker in (
+            (YOUKU_HOME_QUERY_CALLBACK_FREE_HELPER_MARKER, YOUKU_HOME_QUERY_ROUTE_LOCAL_HELPER_MARKER),
+            (IQIYI_HOME_FEED_CALLBACK_FREE_HELPER_MARKER, IQIYI_HOME_FEED_ROUTE_LOCAL_HELPER_MARKER),
+            (IQIYI_PLAYER_DETAIL_SWITCH_MARKER, IQIYI_PLAYER_DETAIL_ROUTE_LOCAL_HELPER_MARKER),
+        ):
+            marker_at = source.index(helper_marker)
+            line_start = source.rfind("\n", 0, marker_at) + 1
+            indent = source[line_start:marker_at]
+            self.assertEqual(indent, "    ")
+            function_name = source[marker_at:source.find("\n", marker_at)].split()
+            name = function_name[-1]
+            signature = source.index("function ", marker_at)
+            close = source.index("\n    }", signature)
+            end = close + len("\n    }")
+            helper = source[line_start:end]
+            source = source[:line_start] + source[end:]
+            source = source.replace("    " + route_marker + "\n", "", 1)
+            global_helper = "\n".join(line[4:] if line.startswith("    ") else line for line in helper.splitlines())
+            anchor = 'const isIQY = url.includes("iqiyi.com/");'
+            self.assertEqual(source.count(anchor), 1)
+            source = source.replace(anchor, global_helper + "\n\n" + anchor, 1)
+
+        restored = optimize_cntv_route_scoped_helpers(source)
+        checked_in = SOURCE.read_text(encoding="utf-8")
+        self.assertEqual(restored, checked_in)
+        self.assertEqual(optimize_cntv_route_scoped_helpers(restored), restored)
+
 
     def test_all_26_response_triggers_are_migrated_and_idempotent(self):
         fixture = "[Script]\n" + "\n".join(
