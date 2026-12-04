@@ -1145,9 +1145,9 @@ def optimize_source(source, commit="unknown"):
             optimize_mgtv_arrays,
             optimize_pre_parse_route_guard,
             optimize_static_filter_arrays,
-            optimize_static_filter_arrays_route_scoped,
             optimize_iqiyi_home_feed_callback_free,
             optimize_iqiyi_player_detail_switch_compaction,
+            optimize_static_filter_arrays_route_scoped,
         ):
             result = optimizer(result)
         return result
