@@ -565,7 +565,10 @@
         "if (settingWrite !== settingLength) settingNodes.length = settingWrite;",
         "if (userCenterWrite !== userCenterLength) userCenterNodes.length = userCenterWrite;",
         "if (childWrite !== childLength) childNodes.length = childWrite;",
-        "for (let commentRead = 0; commentRead < commentLength; commentRead++)"
+        "for (let commentRead = 0; commentRead < commentLength; commentRead++)",
+        "// loon-change: CNTV Youku home.query route-local helper initialization v1",
+        "// loon-change: CNTV iQIYI home-feed route-local helper initialization v1",
+        "// loon-change: CNTV iQIYI player-detail route-local helper initialization v1"
       ],
       "forbidden": [
         "compactInPlace(objData.nodes, item => {",
@@ -574,7 +577,10 @@
         "compactInPlace(ii.nodes, iii =>",
         "CNTV_STATIC_FILTER_06.includes(card?.alias_name)",
         "commentWrite",
-        "commentNodes.length ="
+        "commentNodes.length =",
+        "\nfunction compactCntvYoukuHomeQuery(",
+        "\nfunction compactCntvIqiyiHomeCards(",
+        "\nfunction compactCntvIqiyiPlayerCards("
       ]
     },
     {
