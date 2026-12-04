@@ -207,7 +207,7 @@
         "// loon-change: Xiaohongshu video-save lazy cache load v1",
         "if (noteId !== \"\") {",
         "if (videoFeedLength > 0) {",
-        "if (noteId !== \"\") {\n    // loon-change: Xiaohongshu video-save lazy cache load v1\n    const videoFeed = JSON.parse($.getdata(\"redBookVideoFeed\"));",
+        "if (noteId !== \"\") {\n    // loon-change: Xiaohongshu video-save lazy cache load v1\n    const videoFeed = JSON.parse(getEnv().getdata(\"redBookVideoFeed\"));",
         "// loon-change: R-Store Xiaohongshu cached route dispatch v1",
         "// loon-change: R-Store Xiaohongshu cached video-feed version routes v1",
         "const isSearchBannerRoute = url.includes(\"/search/banner_list\");",
@@ -244,7 +244,13 @@
         "mediaSaveConfig.disable_weibo_cover !== true",
         "videoFeedResponseModified = true;",
         "shouldSerializeResponse = videoFeedResponseModified;",
-        "$done(shouldSerializeResponse ? {body: JSON.stringify(obj)} : {});"
+        "$done(shouldSerializeResponse ? {body: JSON.stringify(obj)} : {});",
+        "// loon-change: Xiaohongshu lazy Env initialization v1",
+        "function getEnv() {",
+        "if (!$) $ = new Env('小红书');",
+        "getEnv().getdata(\"redBookVideoFeed\")",
+        "getEnv().getdata(\"xiaohongshu.imageQuality\")",
+        "getEnv().setdata(JSON.stringify(livePhotoCache), \"redBookLivePhoto\")"
       ],
       "forbidden": [
         "JSON.stringify(images_list), \"redBookLivePhoto\"",
