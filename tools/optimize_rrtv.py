@@ -93,8 +93,9 @@ def optimize_source(source: str, commit: str = "unknown") -> str:
         if source.count("// loon-change: RRTV cached substring route dispatch v1") != 1 or ".test(magicJS.request.url)" in source:
             raise ValueError("RRTV cached substring route dispatch is missing")
         for route_name in ("rrtv_tab_home", "rrtv_tab_my", "rrtv_tab_cfg", "rrtv_drama_detail", "rrtv_user_info", "rrtv_level", "rrtv_ad_getall", "rrtv_watch_v4"):
-            if source.count("requestUrl.includes(" + route_name + ")") != 1:
-                raise ValueError("RRTV route matcher count drift: " + route_name)
+            expected_uses = 2 if route_name in ("rrtv_tab_home", "rrtv_drama_detail", "rrtv_watch_v4") else 1
+            if source.count("requestUrl.includes(" + route_name + ")") != expected_uses:
+                raise ValueError("RRTV route matcher/helper-scope count drift: " + route_name)
         home_scope = "if (requestUrl.includes(rrtv_tab_home)) {"
         playback_scope = "if (requestUrl.includes(rrtv_drama_detail) || requestUrl.includes(rrtv_watch_v4)) {"
         if (source.count(HOME_SECTIONS_MARKER) != 1
