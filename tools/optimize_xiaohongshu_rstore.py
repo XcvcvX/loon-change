@@ -1382,7 +1382,7 @@ def optimize_lazy_env_initialization(source):
             raise ValueError("Xiaohongshu Env constructor is not uniquely lazy")
         if "$.getdata(" in source or "$.setdata(" in source:
             raise ValueError("Xiaohongshu direct eager Env access remains")
-        if not re.search(r"getEnv\(\)\.getdata\(", source) or not re.search(r"getEnv\(\)\.setdata\(", source):
+        if "getEnv().getdata(" not in source or "getEnv().setdata(" not in source:
             raise ValueError("Xiaohongshu lazy Env call sites are missing")
         return source
 
