@@ -1,6 +1,6 @@
 # 阶段 11 历史审计索引
 
-本目录归档 103 份专项审计记录。历史报告仅供追溯；当前行为以主分支脚本、生成器与自动化测试为准。
+本目录归档 104 份专项审计记录。历史报告仅供追溯；当前行为以主分支脚本、生成器与自动化测试为准。
 
 - [Phase 11 · Batch 1 · xiaohongshu feed nested loop cache](phase11-batch1-xiaohongshu-feed-nested-loop-cache.md)
 - [Phase 11 · Batch 2 · youku profile comment array compaction](phase11-batch2-youku-profile-comment-array-compaction.md)
@@ -103,3 +103,4 @@
 - [Phase 11 · Batch 98 · Meituan route-scoped response helpers](phase11-batch98-meituan-route-scoped-response-helpers.md): defer Linglong helpers to image requests and initialize only the selected JSON route cleaner.
 - [Phase 11 · Batch 99 · CNTV route-scoped static filter initialization](phase11-batch99-cntv-route-scoped-static-filter-init.md): allocate each of the 18 static membership arrays only in its consuming route branch, after the empty-body and supported-route guards.
 - [Phase 11 · Batch 100 · Xiaohongshu RStore lazy Env initialization](phase11-batch100-xiaohongshu-rstore-lazy-env-init.md): defer the storage/logging/HTTP wrapper until a supported route first reads or writes persistent storage.
+- [Phase 11 · Batch 101 · CNFTP Youku route-local walker initialization](phase11-batch101-cnftp-youku-route-local-walker-init.md): move the Youku home-feed and home-query walkers into their consuming route branches so unrelated CNFTP routes avoid creating those helper functions; restore CI discovery for the existing Youku home-query regression tests.
