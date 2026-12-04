@@ -907,6 +907,93 @@ def optimize_static_filter_arrays(source):
     return source.replace(anchor, "\n".join(declarations) + "\n" + anchor, 1)
 
 
+STATIC_FILTER_ROUTE_SCOPED_MARKER = "// loon-change: CNTV route-scoped static membership lists v1"
+STATIC_FILTER_ROUTE_GROUPS = (
+    (("CNTV_STATIC_FILTER_01",), '  if (url.includes("/bottom_theme?")) {', '  } else if (url.includes("/common_switch?")) {'),
+    (("CNTV_STATIC_FILTER_02",), '  } else if (url.includes("/getMyMenus?")) {', '  } else if (url.includes("/home_top_menu?")) {'),
+    (("CNTV_STATIC_FILTER_03",), '  } else if (url.includes("/home_top_menu?")) {', '  } else if (url.includes("/mixer?")) {'),
+    (("CNTV_STATIC_FILTER_04",), '  } else if (url.includes("/views_category/")) {', '  } else if (url.includes("/views_comment/")) {'),
+    (("CNTV_STATIC_FILTER_05",), '  } else if (url.includes("/views_comment/")) {', '  } else if (url.includes("/views_home/")) {'),
+    (("CNTV_STATIC_FILTER_07", "CNTV_STATIC_FILTER_08"), '  } else if (url.includes("/views_search/")) {', '  } else if (url.includes("/waterfall/")) {'),
+    (("CNTV_STATIC_FILTER_09", "CNTV_STATIC_FILTER_10"), '  if (url.includes("/dynamic/v") && url.includes("/channel/index/")) {', '  } else if (url.includes("/channel/vrsList/")) {'),
+    (("CNTV_STATIC_FILTER_11", "CNTV_STATIC_FILTER_12"), '  } else if (url.includes("/vod/info?")) {', '  } else if (url.includes("/module/list?")) {'),
+    (("CNTV_STATIC_FILTER_13", "CNTV_STATIC_FILTER_14", "CNTV_STATIC_FILTER_15"), '  } else if (url.includes("/module/list?")) {', '  } else if (url.includes("/video/info?")) {'),
+    (("CNTV_STATIC_FILTER_16",), '  } else if (url.includes("/video/info?")) {', '\n} else if (isYK) {'),
+    (("CNTV_STATIC_FILTER_17",), '  } else if (url.includes("columbus.gateway.new.execute")) {', '  } else if (url.includes("columbus.home.feed/")) {'),
+    (("CNTV_STATIC_FILTER_18",), '  } else if (url.includes("columbus.uc.query/")) {', '  } else if (url.includes("columbus.ycp.query/")) {'),
+    (("CNTV_STATIC_FILTER_19",), '  } else if (url.includes("haidai.lantern.appconfig.get/")) {', '  } else if (url.includes("huluwa.dispatcher.youthmode.config2/")) {'),
+)
+
+
+def optimize_static_filter_arrays_route_scoped(source):
+    """Allocate each static membership list only inside its consuming route."""
+    expected_names = tuple(name for names, _, _ in STATIC_FILTER_ROUTE_GROUPS for name in names)
+    if source.count(STATIC_FILTER_MARKER) != 1:
+        raise ValueError("CNTV static membership-list marker count drift")
+
+    if STATIC_FILTER_ROUTE_SCOPED_MARKER in source:
+        if source.count(STATIC_FILTER_ROUTE_SCOPED_MARKER) != 1:
+            raise ValueError("CNTV route-scoped static-list marker count drift")
+        if len(re.findall(r"^\s*const CNTV_STATIC_FILTER_\d+ =", source, re.M)) != len(expected_names):
+            raise ValueError("CNTV route-scoped static-list declaration count drift")
+        guard = source.find("if (!shouldProcess)")
+        if guard < 0:
+            raise ValueError("CNTV route-scoped static-list pre-parse guard missing")
+        for names, start, end in STATIC_FILTER_ROUTE_GROUPS:
+            if source.count(start) != 1 or source.count(end) != 1:
+                raise ValueError("CNTV route-scoped static-list route boundary drift: " + start)
+            begin = source.index(start)
+            finish = source.index(end, begin + len(start))
+            for name in names:
+                token = "const " + name + " ="
+                if source.count(token) != 1:
+                    raise ValueError("CNTV route-scoped static-list declaration drift: " + name)
+                position = source.index(token)
+                if not (guard < begin < position < finish):
+                    raise ValueError("CNTV static list escaped its route: " + name)
+        return source
+
+    declaration_pattern = re.compile(r"(?ms)^const (CNTV_STATIC_FILTER_\d+) = (\[.*?\]);")
+    matches = list(declaration_pattern.finditer(source))
+    declarations = {match.group(1): match.group(0) for match in matches}
+    if (len(matches) != len(expected_names)
+            or set(declarations) != set(expected_names)
+            or len(declarations) != len(expected_names)):
+        raise ValueError("CNTV static-filter inventory changed; refusing route-local relocation")
+
+    for match in reversed(matches):
+        end = match.end()
+        if source.startswith("\r\n", end):
+            end += 2
+        elif source.startswith("\n", end):
+            end += 1
+        source = source[:match.start()] + source[end:]
+
+    for index, (names, start, end) in enumerate(STATIC_FILTER_ROUTE_GROUPS):
+        if source.count(start) != 1 or source.count(end) != 1:
+            raise ValueError("CNTV static-filter route boundary changed: " + start)
+        begin = source.index(start)
+        finish = source.index(end, begin + len(start))
+        block = "\n"
+        if index == 0:
+            block += "    " + STATIC_FILTER_ROUTE_SCOPED_MARKER + "\n"
+        for name in names:
+            declaration = declarations[name]
+            block += "\n".join("    " + line for line in declaration.splitlines()) + "\n"
+        source = source[:begin + len(start)] + block + source[begin + len(start):]
+
+    guard = source.find("if (!shouldProcess)")
+    if guard < 0 or STATIC_FILTER_ROUTE_SCOPED_MARKER not in source:
+        raise ValueError("CNTV route-scoped static-list insertion failed")
+    for names, start, end in STATIC_FILTER_ROUTE_GROUPS:
+        begin = source.index(start)
+        finish = source.index(end, begin + len(start))
+        for name in names:
+            position = source.index("const " + name + " =")
+            if not (guard < begin < position < finish):
+                raise ValueError("CNTV static list was not moved into its route: " + name)
+    return source
+
 IQIYI_PLAYER_DETAIL_SWITCH_MARKER = "// loon-change: CNTV iQIYI player-detail switch compaction v1"
 IQIYI_PLAYER_DETAIL_SWITCH_ROUTE_MARKER = "// loon-change: CNTV iQIYI player-detail switch route v1"
 
@@ -1060,6 +1147,7 @@ def optimize_source(source, commit="unknown"):
             optimize_static_filter_arrays,
             optimize_iqiyi_home_feed_callback_free,
             optimize_iqiyi_player_detail_switch_compaction,
+            optimize_static_filter_arrays_route_scoped,
         ):
             result = optimizer(result)
         return result

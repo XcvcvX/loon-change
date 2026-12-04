@@ -16,29 +16,6 @@ https://raw.githubusercontent.com/zirawell/R-Store/main/Rule/Surge/Adblock/App/Y
 ********************************/
 
 // loon-change: CNTV hoisted static membership lists v1
-const CNTV_STATIC_FILTER_01 = ["29", "31", "34"];
-const CNTV_STATIC_FILTER_02 = ["wd_liebiao_2", "wd_liebiao_3", "wd_liebiao_4"];
-const CNTV_STATIC_FILTER_03 = ["1017", "8196", "4525518866820370"];
-const CNTV_STATIC_FILTER_04 = ["block_321", "block_415", "block_416"];
-const CNTV_STATIC_FILTER_05 = ["comment_resource_card", "comment_resource_convention_card"];
-const CNTV_STATIC_FILTER_07 = [
-          "ad_mobile_flow", "hot_query_bottom", "hot_query_search_top_ad",
-          "search_com_related_query", "search_intent_detail_onesearch",
-          "search_mid_text_ad", "search_onebox_v2", "search_small_card_ad",
-          "search_topbanner_text", "search_vip_banner"
-        ];
-const CNTV_STATIC_FILTER_08 = [861, 959];
-const CNTV_STATIC_FILTER_09 = ["热门", "推荐"];
-const CNTV_STATIC_FILTER_10 = ["842", "2237", "5418"];
-const CNTV_STATIC_FILTER_11 = ["1", "2"];
-const CNTV_STATIC_FILTER_12 = [202, 203, 301, 601, 701, 702];
-const CNTV_STATIC_FILTER_13 = [3, 5, 6, 8];
-const CNTV_STATIC_FILTER_14 = ["领取芒果卡权益", "签到赢积分"];
-const CNTV_STATIC_FILTER_15 = ["功能实验室", "芒果壁纸", "我的音乐"];
-const CNTV_STATIC_FILTER_16 = [2, 8, 9, 14, 17];
-const CNTV_STATIC_FILTER_17 = ["detail", "planet"];
-const CNTV_STATIC_FILTER_18 = [683367, 683368, 683372, 683502];
-const CNTV_STATIC_FILTER_19 = ["HOME", "NEW_UCENTER", "VIP_MEMBER"];
 const url = $request.url;
 if (!$response.body) {
   $done({});
@@ -262,6 +239,9 @@ let obj = JSON.parse($response.body);
 
 if (isIQY) {
   if (url.includes("/bottom_theme?")) {
+    // loon-change: CNTV route-scoped static membership lists v1
+    const CNTV_STATIC_FILTER_01 = ["29", "31", "34"];
+
     // 爱奇艺 底部tab
     if (obj?.cards?.length > 0) {
       let card = obj.cards[0];
@@ -302,6 +282,8 @@ if (isIQY) {
       delete obj.content.weather;
     }
   } else if (url.includes("/getMyMenus?")) {
+    const CNTV_STATIC_FILTER_02 = ["wd_liebiao_2", "wd_liebiao_3", "wd_liebiao_4"];
+
     // loon-change: CNTV getMyMenus in-place compaction v1
     // 爱奇艺 我的页面
     if (obj?.data?.length > 0) {
@@ -318,6 +300,8 @@ if (isIQY) {
       });
     }
   } else if (url.includes("/home_top_menu?")) {
+    const CNTV_STATIC_FILTER_03 = ["1017", "8196", "4525518866820370"];
+
     // 爱奇艺 顶部tab
     if (obj?.cards?.length > 0) {
       let card = obj.cards[0];
@@ -349,6 +333,8 @@ if (isIQY) {
       obj.show_style.roll_period = 1000;
     }
   } else if (url.includes("/views_category/")) {
+    const CNTV_STATIC_FILTER_04 = ["block_321", "block_415", "block_416"];
+
     // loon-change: CNTV iQIYI feed array compaction v1 
     // 爱奇艺各菜单列表：原地压缩 cards/blocks，避免双层临时数组。
     if (obj?.base?.statistics?.ad_str) delete obj.base.statistics.ad_str;
@@ -364,6 +350,8 @@ if (isIQY) {
       });
     }
   } else if (url.includes("/views_comment/")) {
+    const CNTV_STATIC_FILTER_05 = ["comment_resource_card", "comment_resource_convention_card"];
+
     // 爱奇艺 播放页评论区
     if (obj?.cards?.length > 0) {
       // 评论资源位 无alias_name字段的为广告
@@ -395,7 +383,15 @@ if (isIQY) {
       compactCntvIqiyiPlayerCards(playerCards, playerCardsLength);
     }
     // loon-change: CNTV iQIYI player-detail switch route v1
-  } else if (url.includes("/views_search/")) { 
+  } else if (url.includes("/views_search/")) {
+    const CNTV_STATIC_FILTER_07 = [
+              "ad_mobile_flow", "hot_query_bottom", "hot_query_search_top_ad",
+              "search_com_related_query", "search_intent_detail_onesearch",
+              "search_mid_text_ad", "search_onebox_v2", "search_small_card_ad",
+              "search_topbanner_text", "search_vip_banner"
+            ];
+    const CNTV_STATIC_FILTER_08 = [861, 959];
+ 
     // 爱奇艺搜索结果：卡片与 blocks 均原地压缩。
     if (obj?.cards?.length > 0) {
       compactInPlace(obj.cards, card => {
@@ -424,6 +420,9 @@ if (isIQY) {
   }
 } else if (isMG) {
   if (url.includes("/dynamic/v") && url.includes("/channel/index/")) {
+    const CNTV_STATIC_FILTER_09 = ["热门", "推荐"];
+    const CNTV_STATIC_FILTER_10 = ["842", "2237", "5418"];
+
     // loon-change: CNTV MangoTV response array compaction v1
     // 芒果 首页信息流
     if (obj?.adInfo) {
@@ -492,6 +491,9 @@ if (isIQY) {
       compactInPlace(obj.data, item => item?.moduleType !== "childslideicon");
     }
   } else if (url.includes("/vod/info?")) {
+    const CNTV_STATIC_FILTER_11 = ["1", "2"];
+    const CNTV_STATIC_FILTER_12 = [202, 203, 301, 601, 701, 702];
+
     // 芒果 播放页详情页组件
     if (obj?.data?.config?.ad) {
       // 播放广告
@@ -524,6 +526,10 @@ if (isIQY) {
       delete obj.data.template.theme;
     }
   } else if (url.includes("/module/list?")) {
+    const CNTV_STATIC_FILTER_13 = [3, 5, 6, 8];
+    const CNTV_STATIC_FILTER_14 = ["领取芒果卡权益", "签到赢积分"];
+    const CNTV_STATIC_FILTER_15 = ["功能实验室", "芒果壁纸", "我的音乐"];
+
     // 芒果 我的页面组件
     if (obj?.data?.list?.length > 0) {
       compactInPlace(obj.data.list, item => {
@@ -538,6 +544,8 @@ if (isIQY) {
       });
     }
   } else if (url.includes("/video/info?")) {
+    const CNTV_STATIC_FILTER_16 = [2, 8, 9, 14, 17];
+
     // 芒果 播放详情页组件
     if (obj?.data?.categoryList?.length > 0) {
       // 1正片 2花絮片段 6设备信息 7未知 8看了还会看 9精华打包 10未知 14vip
@@ -556,6 +564,8 @@ if (isIQY) {
       }
     }
   } else if (url.includes("columbus.gateway.new.execute")) {
+    const CNTV_STATIC_FILTER_17 = ["detail", "planet"];
+
     // 优酷 播放详情页组件
     if (obj?.data?.["2019030100"]?.data) {
       let objData = obj.data["2019030100"].data;
@@ -651,6 +661,8 @@ if (isIQY) {
   // loon-change: CNTV Youku home.query callback-free route v1
   // loon-change: CNTV Youku home.query nested in-place compaction v1
   } else if (url.includes("columbus.uc.query/")) {
+    const CNTV_STATIC_FILTER_18 = [683367, 683368, 683372, 683502];
+
     // loon-change: CNTV Youku user-center nested in-place compaction v1
     // 保留原有 allowlist 和顺序，直接压缩个人中心节点及两层子节点。
     if (obj?.data?.["2019061000"]?.data) {
@@ -737,6 +749,8 @@ if (isIQY) {
       }
     }
   } else if (url.includes("haidai.lantern.appconfig.get/")) {
+    const CNTV_STATIC_FILTER_19 = ["HOME", "NEW_UCENTER", "VIP_MEMBER"];
+
     // 优酷 底部tab
     if (obj?.data?.model?.configInfo?.bottomNavigate) {
       let bottom = obj.data.model.configInfo.bottomNavigate;

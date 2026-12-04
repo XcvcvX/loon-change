@@ -10,7 +10,7 @@ from apply_local_overrides import (
     CNTV_REMOTE_SCRIPT_URL,
     migrate_cntv_script_to_local,
 )
-from optimize_cntv import MARKER, MENUS_MARKER, STATIC_FILTER_MARKER, STATIC_FILTER_PATTERN, YOUKU_HOME_FEED_MARKER, YOUKU_PROFILE_MARKER, YOUKU_COMMENT_MARKER, YOUKU_QUERY_MARKER, YOUKU_HOME_QUERY_BRANCH, YOUKU_HOME_QUERY_CALLBACK_FREE_HELPER_MARKER, YOUKU_HOME_QUERY_CALLBACK_FREE_ROUTE_MARKER, optimize_source, optimize_youku_profile_comment_arrays, optimize_youku_home_query_callback_free, IQIYI_HOME_FEED_CALLBACK_FREE_HELPER_MARKER, IQIYI_HOME_FEED_CALLBACK_FREE_ROUTE_MARKER, optimize_iqiyi_home_feed_callback_free, rewrite_plugin, IQIYI_PLAYER_DETAIL_SWITCH_MARKER, IQIYI_PLAYER_DETAIL_SWITCH_ROUTE_MARKER, optimize_iqiyi_player_detail_switch_compaction, YOUKU_NOOP_ARRAY_WRITES_MARKER, optimize_youku_noop_array_writes
+from optimize_cntv import MARKER, MENUS_MARKER, STATIC_FILTER_MARKER, STATIC_FILTER_PATTERN, STATIC_FILTER_ROUTE_SCOPED_MARKER, YOUKU_HOME_FEED_MARKER, YOUKU_PROFILE_MARKER, YOUKU_COMMENT_MARKER, YOUKU_QUERY_MARKER, YOUKU_HOME_QUERY_BRANCH, YOUKU_HOME_QUERY_CALLBACK_FREE_HELPER_MARKER, YOUKU_HOME_QUERY_CALLBACK_FREE_ROUTE_MARKER, optimize_source, optimize_youku_profile_comment_arrays, optimize_youku_home_query_callback_free, IQIYI_HOME_FEED_CALLBACK_FREE_HELPER_MARKER, IQIYI_HOME_FEED_CALLBACK_FREE_ROUTE_MARKER, optimize_iqiyi_home_feed_callback_free, rewrite_plugin, IQIYI_PLAYER_DETAIL_SWITCH_MARKER, IQIYI_PLAYER_DETAIL_SWITCH_ROUTE_MARKER, optimize_iqiyi_player_detail_switch_compaction, YOUKU_NOOP_ARRAY_WRITES_MARKER, optimize_youku_noop_array_writes
 
 ROOT = Path(__file__).resolve().parent
 SOURCE = ROOT.parent / "scripts" / "cntv" / "cntv.js"
@@ -34,9 +34,50 @@ class CNTVOptimizerTests(unittest.TestCase):
     def test_static_membership_lists_are_hoisted_out_of_per_item_predicates(self):
         source = SOURCE.read_text(encoding="utf-8")
         self.assertIn(STATIC_FILTER_MARKER, source)
-        self.assertGreater(len(re.findall(r"^const CNTV_STATIC_FILTER_\d+ =", source, re.M)), 0)
+        self.assertGreater(len(re.findall(r"^\s*const CNTV_STATIC_FILTER_\d+ =", source, re.M)), 0)
         self.assertIsNone(STATIC_FILTER_PATTERN.search(source))
         self.assertEqual(optimize_source(source), source)
+
+
+    def test_static_membership_lists_are_initialized_only_in_their_consuming_route(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        self.assertIn(STATIC_FILTER_ROUTE_SCOPED_MARKER, source)
+        guard = source.index("if (!shouldProcess)")
+        pre_guard = source[:guard]
+        self.assertIsNone(re.search(r"^\s*const CNTV_STATIC_FILTER_\d+ =", pre_guard, re.M))
+        self.assertEqual(len(re.findall(r"^\s*const CNTV_STATIC_FILTER_\d+ =", source, re.M)), 18)
+
+        route_groups = (
+            (("CNTV_STATIC_FILTER_01",), '  if (url.includes("/bottom_theme?")) {', '  } else if (url.includes("/common_switch?")) {'),
+            (("CNTV_STATIC_FILTER_02",), '  } else if (url.includes("/getMyMenus?")) {', '  } else if (url.includes("/home_top_menu?")) {'),
+            (("CNTV_STATIC_FILTER_03",), '  } else if (url.includes("/home_top_menu?")) {', '  } else if (url.includes("/mixer?")) {'),
+            (("CNTV_STATIC_FILTER_04",), '  } else if (url.includes("/views_category/")) {', '  } else if (url.includes("/views_comment/")) {'),
+            (("CNTV_STATIC_FILTER_05",), '  } else if (url.includes("/views_comment/")) {', '  } else if (url.includes("/views_home/")) {'),
+            (("CNTV_STATIC_FILTER_07", "CNTV_STATIC_FILTER_08"), '  } else if (url.includes("/views_search/")) {', '  } else if (url.includes("/waterfall/")) {'),
+            (("CNTV_STATIC_FILTER_09", "CNTV_STATIC_FILTER_10"), '  if (url.includes("/dynamic/v") && url.includes("/channel/index/")) {', '  } else if (url.includes("/channel/vrsList/")) {'),
+            (("CNTV_STATIC_FILTER_11", "CNTV_STATIC_FILTER_12"), '  } else if (url.includes("/vod/info?")) {', '  } else if (url.includes("/module/list?")) {'),
+            (("CNTV_STATIC_FILTER_13", "CNTV_STATIC_FILTER_14", "CNTV_STATIC_FILTER_15"), '  } else if (url.includes("/module/list?")) {', '  } else if (url.includes("/video/info?")) {'),
+            (("CNTV_STATIC_FILTER_16",), '  } else if (url.includes("/video/info?")) {', '\n} else if (isYK) {'),
+            (("CNTV_STATIC_FILTER_17",), '  } else if (url.includes("columbus.gateway.new.execute")) {', '  } else if (url.includes("columbus.home.feed/")) {'),
+            (("CNTV_STATIC_FILTER_18",), '  } else if (url.includes("columbus.uc.query/")) {', '  } else if (url.includes("columbus.ycp.query/")) {'),
+            (("CNTV_STATIC_FILTER_19",), '  } else if (url.includes("haidai.lantern.appconfig.get/")) {', '  } else if (url.includes("huluwa.dispatcher.youthmode.config2/")) {'),
+        )
+        for names, start, end in route_groups:
+            begin = source.index(start)
+            finish = source.index(end, begin + len(start))
+            for name in names:
+                declaration = source.index("const " + name + " =", begin)
+                self.assertLess(declaration, finish, name)
+                self.assertGreater(declaration, guard, name)
+
+
+    def test_route_scoped_static_filter_optimizer_runs_after_array_removal_passes(self):
+        optimizer_source = (ROOT.parent / "tools" / "optimize_cntv.py").read_text(encoding="utf-8")
+        pipeline = optimizer_source.split("def apply_optimizers(result):", 1)[1].split("if MARKER in source:", 1)[0]
+        route_scope = pipeline.index("optimize_static_filter_arrays_route_scoped,")
+        self.assertGreater(route_scope, pipeline.index("optimize_iqiyi_home_feed_callback_free,"))
+        self.assertGreater(route_scope, pipeline.index("optimize_iqiyi_player_detail_switch_compaction,"))
+
 
     def test_iqiyi_feed_branches_use_in_place_compaction_without_temporary_arrays(self):
         source = SOURCE.read_text(encoding="utf-8")
