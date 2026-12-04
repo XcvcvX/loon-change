@@ -604,6 +604,10 @@ def optimize_profile_timeline_property_cache(source):
         raise ValueError("Weibo profile property-cache repeated-read postcondition failed")
     return source[:left] + block + source[right:]
 
+def _weibo_helper_block_is_present(source, block):
+    """Recognize a helper block both at script scope and inside the JSON branch."""
+    indented = chr(10).join("  " + line if line else "" for line in block.splitlines())
+    return block in source or indented in source
 
 IS_AD_PROPERTY_CACHE_MARKER = "// loon-change: Weibo shared ad predicate single-read cache v1"
 IS_AD_OLD = '''function isAd(data) {
@@ -652,7 +656,7 @@ IS_AD_NEW = '''function isAd(data) {
 }'''
 def optimize_is_ad_property_cache(source):
     if IS_AD_PROPERTY_CACHE_MARKER in source:
-        if source.count(IS_AD_PROPERTY_CACHE_MARKER) != 1 or IS_AD_NEW not in source:
+        if source.count(IS_AD_PROPERTY_CACHE_MARKER) != 1 or not _weibo_helper_block_is_present(source, IS_AD_NEW):
             raise ValueError("Weibo isAd cache marker/structure drift")
         return source
     if source.count(IS_AD_OLD) != 1:
@@ -708,7 +712,7 @@ REMOVE_FEED_AD_NEW = '''function removeFeedAd(item) {
 }'''
 def optimize_shared_feed_cleanup_cache(source):
     if REMOVE_FEED_AD_CACHE_MARKER in source:
-        if source.count(REMOVE_FEED_AD_CACHE_MARKER) != 1 or REMOVE_FEED_AD_NEW not in source:
+        if source.count(REMOVE_FEED_AD_CACHE_MARKER) != 1 or not _weibo_helper_block_is_present(source, REMOVE_FEED_AD_NEW):
             raise ValueError("Weibo shared feed-cleanup cache marker/structure drift")
         return source
     if source.count(REMOVE_FEED_AD_OLD) != 1:
@@ -1445,7 +1449,7 @@ def optimize_comment_status_page_info_cache(source):
     if COMMENT_STATUS_PAGE_INFO_CACHE_MARKER in source:
         if (source.count(COMMENT_STATUS_PAGE_INFO_CACHE_MARKER) != 1
                 or COMMENT_STATUS_NEW not in source
-                or VOTE_INFO_HELPER_NEW not in source):
+                or not _weibo_helper_block_is_present(source, VOTE_INFO_HELPER_NEW)):
             raise ValueError("Weibo comment-status page-info marker/structure drift")
         return optimize_comment_adtype_single_read(source)
     if source.count(COMMENT_STATUS_OLD) != 1 or source.count(VOTE_INFO_HELPER_OLD) != 1:
