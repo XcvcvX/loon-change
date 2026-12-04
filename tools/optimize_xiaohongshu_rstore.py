@@ -1363,6 +1363,52 @@ def optimize_live_photo_save_single_pass(source):
         raise ValueError("Xiaohongshu live-photo single-pass postcondition failed")
     return source
 
+
+ENV_LAZY_INIT_MARKER = "// loon-change: Xiaohongshu lazy Env initialization v1"
+
+
+def optimize_lazy_env_initialization(source):
+    """Create the Env wrapper only when a route first reads or writes persistent storage."""
+    if ENV_LAZY_INIT_MARKER in source:
+        required = (
+            "let $;",
+            "function getEnv() {",
+            "if (!$) $ = new Env('小红书');",
+            "return $;",
+        )
+        if source.count(ENV_LAZY_INIT_MARKER) != 1 or any(token not in source for token in required):
+            raise ValueError("Xiaohongshu lazy Env marker/initializer structure drift")
+        if source.count("new Env('小红书')") != 1 or "const $ = new Env('小红书');" in source:
+            raise ValueError("Xiaohongshu Env constructor is not uniquely lazy")
+        if "$.getdata(" in source or "$.setdata(" in source:
+            raise ValueError("Xiaohongshu direct eager Env access remains")
+        if not re.search(r"getEnv\(\)\.getdata\(", source) or not re.search(r"getEnv\(\)\.setdata\(", source):
+            raise ValueError("Xiaohongshu lazy Env call sites are missing")
+        return source
+
+    anchor = "const $ = new Env('小红书');"
+    if source.count(anchor) != 1 or "function getEnv()" in source:
+        raise ValueError("Xiaohongshu Env construction anchor changed; refusing lazy initialization")
+    replacement = (
+        ENV_LAZY_INIT_MARKER + "\n"
+        "let $;\n"
+        "function getEnv() {\n"
+        "  if (!$) $ = new Env('小红书');\n"
+        "  return $;\n"
+        "}"
+    )
+    source = source.replace(anchor, replacement, 1)
+    source = source.replace("$.getdata(", "getEnv().getdata(")
+    source = source.replace("$.setdata(", "getEnv().setdata(")
+    if source.count(ENV_LAZY_INIT_MARKER) != 1 or "const $ = new Env('小红书');" in source:
+        raise ValueError("Xiaohongshu lazy Env insertion failed")
+    if "$.getdata(" in source or "$.setdata(" in source:
+        raise ValueError("Xiaohongshu eager Env access remains after migration")
+    if source.count("new Env('小红书')") != 1:
+        raise ValueError("Xiaohongshu lazy Env constructor count drift")
+    return source
+
+
 def optimize_source(source, commit="unknown"):
     COMMENT_BRANCH = r"""} else if (url.includes("/note/comment")) {
   const commentData = obj.data;
@@ -1428,6 +1474,7 @@ def optimize_source(source, commit="unknown"):
         source = apply_preparse_route_guard(source)
         source = optimize_cached_route_dispatch(source)
         source = optimize_videofeed_lazy_serialization(source)
+        source = optimize_lazy_env_initialization(source)
         return source
     source = once(source, "const url = $request.url;",
                   "const url = $request.url;\n" + HELPERS.strip(), "array helpers")
@@ -1558,6 +1605,7 @@ def optimize_source(source, commit="unknown"):
         raise ValueError("comment traversal visited WeakSet overhead remains")
     if "stack.push([commentFrameTag" in result or "Array.isArray(entry) && entry[0] === commentFrameTag" in result:
         raise ValueError("comment traversal tuple-frame allocation remains")
+    result = optimize_lazy_env_initialization(result)
     return result
 
 def rewrite_plugin(plugin):
