@@ -205,6 +205,39 @@ function compactYoukuHomeFeed(rootNodes, knownLength) {
 YOUKU_HOME_QUERY_HELPER_MARKER = "// loon-change: Youku home.query callback-free nested compaction v1"
 YOUKU_HOME_QUERY_BRANCH_MARKER = "// loon-change: Youku home.query callback-free route v1"
 
+YOUKU_HOME_FEED_ROUTE_LOCAL_MARKER = "// loon-change: Youku home.feed route-local helper initialization v1"
+YOUKU_HOME_QUERY_ROUTE_LOCAL_MARKER = "// loon-change: Youku home.query route-local helper initialization v1"
+
+def _extract_marked_helper_block(source: str, marker: str, function_name: str):
+    """Extract one marked function while validating its indentation and closing boundary."""
+    if source.count(marker) != 1:
+        raise ValueError("%s marker count changed" % function_name)
+    marker_start = source.index(marker)
+    line_start = source.rfind("\n", 0, marker_start) + 1
+    indent = source[line_start:marker_start]
+    if indent not in ("", "    "):
+        raise ValueError("%s helper indentation changed" % function_name)
+    marker_line_end = source.find("\n", marker_start)
+    if marker_line_end < 0 or source[line_start:marker_line_end] != indent + marker:
+        raise ValueError("%s marker line changed" % function_name)
+    signature = "function " + function_name + "("
+    signature_start = source.find(signature, marker_line_end)
+    if signature_start < 0:
+        raise ValueError("%s helper declaration missing" % function_name)
+    signature_line_start = source.rfind("\n", 0, signature_start) + 1
+    if source[signature_line_start:signature_start] != indent:
+        raise ValueError("%s helper declaration indentation changed" % function_name)
+    closing = "\n" + indent + "}"
+    closing_start = source.find(closing, signature_start)
+    if closing_start < 0:
+        raise ValueError("%s helper closing boundary drift" % function_name)
+    end = closing_start + len(closing)
+    if end < len(source) and source[end] not in "\r\n":
+        raise ValueError("%s helper trailing boundary drift" % function_name)
+    return line_start, end, source[line_start:end], indent
+
+
+
 YOUKU_HOME_QUERY_HELPER = """// loon-change: Youku home.query callback-free nested compaction v1
 function compactYoukuHomeQuery(items, mode, knownLength) {
   const length = knownLength === undefined ? items.length : knownLength;
@@ -342,11 +375,9 @@ def ensure_youku_home_query_helper(source: str) -> str:
     if YOUKU_HOME_QUERY_HELPER_MARKER in source:
         if source.count(YOUKU_HOME_QUERY_HELPER_MARKER) != 1 or any(token not in source for token in required):
             raise ValueError("Youku home.query callback-free helper marker/structure drift")
-        helper_start = source.index(YOUKU_HOME_QUERY_HELPER_MARKER)
-        helper_end = source.index("\n}\n\n", helper_start)
-        if helper_end < 0:
-            raise ValueError("Youku home.query helper closing boundary drift")
-        helper = source[helper_start:helper_end + 2]
+        _, _, helper, _ = _extract_marked_helper_block(
+            source, YOUKU_HOME_QUERY_HELPER_MARKER, "compactYoukuHomeQuery"
+        )
         if "=>" in helper or "keep(" in helper or "compactInPlace(" in helper:
             raise ValueError("Youku home.query helper unexpectedly retains callback compaction")
         return source
@@ -416,11 +447,9 @@ def ensure_youku_home_feed_helper(source: str) -> str:
     if YOUKU_HOME_FEED_HELPER_MARKER in source:
         if source.count(YOUKU_HOME_FEED_HELPER_MARKER) != 1 or any(token not in source for token in required):
             raise ValueError("Youku home.feed callback-free helper marker/structure drift")
-        helper_start = source.index(YOUKU_HOME_FEED_HELPER_MARKER)
-        helper_end = source.index("\n}\n\n", helper_start)
-        if helper_end < 0:
-            raise ValueError("Youku home.feed helper closing boundary drift")
-        helper = source[helper_start:helper_end + 2]
+        _, _, helper, _ = _extract_marked_helper_block(
+            source, YOUKU_HOME_FEED_HELPER_MARKER, "compactYoukuHomeFeed"
+        )
         if "=>" in helper or "compactInPlace(" in helper or ".forEach(" in helper:
             raise ValueError("Youku home.feed helper unexpectedly retains per-item callbacks")
         return source
@@ -505,11 +534,110 @@ def optimize_literal_membership(source: str) -> str:
     return optimized[:source_marker.end()] + LITERAL_MEMBERSHIP_MARKER + "\n" + optimized[source_marker.end():]
 
 
+
+def _ensure_youku_helper_route_local(
+    source: str,
+    helper_marker: str,
+    route_local_marker: str,
+    function_name: str,
+    route_start: str,
+    route_end: str,
+    route_comment: str,
+) -> str:
+    """Move one global Youku walker into its sole consuming route, or validate it there."""
+    if source.count(route_start) != 1 or source.count(route_end) != 1:
+        raise ValueError("%s route boundary drift" % function_name)
+    left = source.index(route_start)
+    right = source.index(route_end, left + len(route_start))
+    if right <= left:
+        raise ValueError("%s route order changed" % function_name)
+
+    helper_start, helper_end, helper, indent = _extract_marked_helper_block(
+        source, helper_marker, function_name
+    )
+    local_count = source.count(route_local_marker)
+    branch = source[left:right]
+
+    if indent == "    ":
+        local_position = source.find(route_local_marker)
+        if local_count != 1 or not (left <= local_position < right):
+            raise ValueError("%s route-local marker/branch mismatch" % function_name)
+        if local_position > helper_start or route_local_marker not in branch:
+            raise ValueError("%s route-local marker order changed" % function_name)
+        call = function_name + "("
+        helper_end_in_branch = helper_end - left
+        if branch.find(call, helper_end_in_branch) < 0:
+            raise ValueError("%s route-local helper is not followed by its route call" % function_name)
+        return source
+
+    if indent != "" or local_count != 0 or left <= helper_start < right:
+        raise ValueError("%s helper is neither global nor correctly route-local" % function_name)
+
+    # Remove the global helper before calculating the target branch offsets again.
+    source = source[:helper_start] + source[helper_end:]
+    if source.count(route_start) != 1 or source.count(route_end) != 1:
+        raise ValueError("%s route boundary changed while moving helper" % function_name)
+    left = source.index(route_start)
+    right = source.index(route_end, left + len(route_start))
+    branch = source[left:right]
+    if branch.count(route_comment) != 1:
+        raise ValueError("%s route insertion anchor drift" % function_name)
+    anchor_end = branch.index(route_comment) + len(route_comment)
+
+    indented_helper = "\n".join(
+        "    " + line if line else ""
+        for line in helper.splitlines()
+    )
+    insertion = (
+        "    " + route_local_marker + "\n"
+        + indented_helper + "\n\n"
+    )
+    insert_at = left + anchor_end
+    source = source[:insert_at] + insertion + source[insert_at:]
+
+    # Fail closed if the relocated declaration or invocation is no longer inside the route.
+    new_left = source.index(route_start)
+    new_right = source.index(route_end, new_left + len(route_start))
+    new_branch = source[new_left:new_right]
+    new_helper_start, new_helper_end, _, new_indent = _extract_marked_helper_block(
+        source, helper_marker, function_name
+    )
+    if new_indent != "    " or not (new_left <= new_helper_start < new_right):
+        raise ValueError("%s helper relocation postcondition failed" % function_name)
+    if new_branch.count(route_local_marker) != 1 or new_branch.find(function_name + "(", new_helper_end - new_left) < 0:
+        raise ValueError("%s route-local invocation postcondition failed" % function_name)
+    return source
+
+
+def ensure_youku_route_local_helpers(source: str) -> str:
+    """Defer the two Youku-only walkers until their consuming route branch is entered."""
+    source = _ensure_youku_helper_route_local(
+        source,
+        YOUKU_HOME_FEED_HELPER_MARKER,
+        YOUKU_HOME_FEED_ROUTE_LOCAL_MARKER,
+        "compactYoukuHomeFeed",
+        '  } else if (url.includes("columbus.home.feed/")) {',
+        '  } else if (url.includes("columbus.home.query/")) {',
+        "    // 优酷 首页信息流\n",
+    )
+    source = _ensure_youku_helper_route_local(
+        source,
+        YOUKU_HOME_QUERY_HELPER_MARKER,
+        YOUKU_HOME_QUERY_ROUTE_LOCAL_MARKER,
+        "compactYoukuHomeQuery",
+        '  } else if (url.includes("columbus.home.query/")) {',
+        '  } else if (url.includes("columbus.uc.query/")) {',
+        "    // 优酷 各菜单列表 剧集 电影 综艺 信息流\n",
+    )
+    return source
+
+
 def finalize_youku_home_query_optimization(source: str) -> str:
     source = ensure_youku_home_query_helper(source)
     source = ensure_youku_home_query_callback_free(source)
     source = ensure_youku_home_feed_helper(source)
     source = ensure_youku_home_feed_callback_free(source)
+    source = ensure_youku_route_local_helpers(source)
     return optimize_literal_membership(source)
 
 
