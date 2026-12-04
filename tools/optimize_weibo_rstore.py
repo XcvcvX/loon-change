@@ -3672,7 +3672,7 @@ def optimize_shared_cleanup_helpers_json_scope(source):
         previous_end = cursor - 1
         previous_start = source.rfind(chr(10), 0, previous_end) + 1
         previous_line = source[previous_start:previous_end].strip()
-        if not previous_line.startswith("//"):
+        if not previous_line.startswith("//") or previous_line == close_marker:
             break
         tail_at = previous_start
         cursor = previous_start
