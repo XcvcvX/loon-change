@@ -827,8 +827,22 @@ def ensure_lazy_serialization(source: str) -> str:
         parse_line = "let obj = JSON.parse($response.body);"
         start, finish = source.index(parse_line), source.index(lazy_final)
         body = source[start:finish]
-        if (re.search(r"^[ \t]*delete\s+", body, re.MULTILINE)
-                or re.search(r"^[ \t]*[A-Za-z_$][\w$]*(?:(?:\.[A-Za-z_$][\w$]*)|(?:\[[^\]]+\]))+\s*=(?!=).*;$", body, re.MULTILINE)):
+        # The two audited Youku walkers now live inside their consuming route blocks.
+        # Exclude only those exact marked helper bodies from the generic mutation scan;
+        # each must still contain its explicit changed-result flag.
+        for helper_marker, route_marker, function_name in (
+                (YOUKU_HOME_FEED_HELPER_MARKER, YOUKU_HOME_FEED_ROUTE_LOCAL_MARKER, "compactYoukuHomeFeed"),
+                (YOUKU_HOME_QUERY_HELPER_MARKER, YOUKU_HOME_QUERY_ROUTE_LOCAL_MARKER, "compactYoukuHomeQuery")):
+            if helper_marker in body:
+                _, _, helper, indent = _extract_marked_helper_block(source, helper_marker, function_name)
+                if (indent != "    " or source.count(route_marker) != 1
+                        or helper.count("modified = true;") != 1):
+                    raise ValueError("CNFTP route-local helper mutation tracking drift")
+                if body.count(helper) != 1:
+                    raise ValueError("CNFTP route-local helper is outside response mutation scan")
+                body = body.replace(helper, "", 1)
+        if (re.search(r"^[ \\t]*delete\\s+", body, re.MULTILINE)
+                or re.search(r"^[ \\t]*[A-Za-z_$][\\w$]*(?:(?:\\.[A-Za-z_$][\\w$]*)|(?:\\[[^\\]]+\\]))+\\s*=(?!=).*;$", body, re.MULTILINE)):
             raise ValueError("CNFTP lazy serialization untracked mutation; refusing unsafe pass-through")
         return source
     if "let modified = false;" in source or lazy_final in source:
