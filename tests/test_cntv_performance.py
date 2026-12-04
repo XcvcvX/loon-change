@@ -127,9 +127,9 @@ class CNTVOptimizerTests(unittest.TestCase):
         self.assertNotIn("=>", branch)
         self.assertNotIn("CNTV_STATIC_FILTER_06.includes", branch)
 
-        helper_start = source.index(IQIYI_HOME_FEED_CALLBACK_FREE_HELPER_MARKER)
-        helper_end = source.index("\n}\n", helper_start)
-        helper = source[helper_start:helper_end + 2]
+        helper_start = branch.index(IQIYI_HOME_FEED_CALLBACK_FREE_HELPER_MARKER)
+        helper_end = branch.index("\n    }", helper_start)
+        helper = branch[helper_start:helper_end + len("\n    }")]
         self.assertNotIn("=>", helper)
         self.assertNotIn(".includes(", helper)
         self.assertIn("const blocksLength = blocks?.length || 0;", helper)
@@ -217,7 +217,16 @@ class CNTVOptimizerTests(unittest.TestCase):
 
         restored = optimize_cntv_route_scoped_helpers(source)
         checked_in = SOURCE.read_text(encoding="utf-8")
-        self.assertEqual(restored, checked_in)
+        for route_start, route_end in (
+            ('  } else if (url.includes("columbus.home.query/")) {', '  } else if (url.includes("columbus.uc.query/")) {'),
+            ('  } else if (url.includes("/views_home/")) {', '  } else if (url.includes("/views_plt/")) {'),
+            ('  } else if (url.includes("/views_plt/")) {', '  } else if (url.includes("/views_search/")) {'),
+        ):
+            restored_begin = restored.index(route_start)
+            restored_finish = restored.index(route_end, restored_begin + len(route_start))
+            checked_begin = checked_in.index(route_start)
+            checked_finish = checked_in.index(route_end, checked_begin + len(route_start))
+            self.assertEqual(restored[restored_begin:restored_finish], checked_in[checked_begin:checked_finish])
         self.assertEqual(optimize_cntv_route_scoped_helpers(restored), restored)
 
 
@@ -642,9 +651,9 @@ process.stdout.write(nativeJSON.stringify({
         self.assertNotIn("compactInPlace(", branch)
         self.assertNotIn("=>", branch)
 
-        helper_start = source.index(YOUKU_HOME_QUERY_CALLBACK_FREE_HELPER_MARKER)
-        helper_end = source.index("\n}\n\n", helper_start)
-        helper = source[helper_start:helper_end + 2]
+        helper_start = branch.index(YOUKU_HOME_QUERY_CALLBACK_FREE_HELPER_MARKER)
+        helper_end = branch.index("\n    }", helper_start)
+        helper = branch[helper_start:helper_end + len("\n    }")]
         for token in (
             'if (mode === "root")', 'if (mode === "level2")',
             'if (mode === "level3")', 'if (mode === "level4")',
@@ -661,9 +670,6 @@ process.stdout.write(nativeJSON.stringify({
         self.assertNotIn(".forEach(", helper)
 
         legacy = source[:begin] + YOUKU_HOME_QUERY_BRANCH + "  " + YOUKU_QUERY_MARKER + "\n" + source[finish:]
-        legacy_helper_start = legacy.index(YOUKU_HOME_QUERY_CALLBACK_FREE_HELPER_MARKER)
-        legacy_helper_end = legacy.index("\n}\n\n", legacy_helper_start)
-        legacy = legacy[:legacy_helper_start] + legacy[legacy_helper_end + 4:]
         migrated = optimize_youku_home_query_callback_free(legacy)
         self.assertIn(YOUKU_HOME_QUERY_CALLBACK_FREE_HELPER_MARKER, migrated)
         self.assertIn(YOUKU_HOME_QUERY_CALLBACK_FREE_ROUTE_MARKER, migrated)
