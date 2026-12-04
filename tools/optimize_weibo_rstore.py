@@ -3620,7 +3620,6 @@ def optimize_shared_cleanup_helpers_json_scope(source):
         raise ValueError("Weibo shared cleanup helper inventory changed")
 
     close_marker = PRE_PARSE_ROUTE_GUARD_CLOSE_MARKER
-    tail_anchor = "// 判断信息流\\nfunction isAd(data) {"
     parse_anchor = "  let obj = JSON.parse(body);"
     route_guard = "if (!shouldProcess) { $done({}); } else {"
     body_guard = "if (!$response) $done({});"
@@ -3659,13 +3658,32 @@ def optimize_shared_cleanup_helpers_json_scope(source):
     if marker in source:
         return validate_placement(source)
 
-    if source.count(tail_anchor) != 1:
-        raise ValueError("Weibo legacy shared cleanup helper tail anchor drift")
-    tail_at = source.index(tail_anchor)
+    first_helper = re.search(r"(?m)^(?P<indent>[ \\t]*)function isAd\\(data\\) \\{", source)
+    if not first_helper:
+        raise ValueError("Weibo legacy shared cleanup helper declaration anchor drift")
+    tail_at = first_helper.start()
+    # Keep the comment immediately attached to isAd with the moved helper block.
+    cursor = tail_at
+    while cursor > 0:
+        previous_end = cursor - 1
+        previous_start = source.rfind("\\n", 0, previous_end) + 1
+        previous_line = source[previous_start:previous_end].strip()
+        if not previous_line.startswith("//"):
+            break
+        tail_at = previous_start
+        cursor = previous_start
+
     close_at = source.index(close_marker)
     if tail_at <= close_at:
         raise ValueError("Weibo shared cleanup helpers are not in the legacy tail")
-    legacy_tail = source[tail_at:].rstrip()
+    legacy_lines = source[tail_at:].rstrip().splitlines()
+    base_indent = first_helper.group("indent")
+    if base_indent:
+        legacy_lines = [
+            line[len(base_indent):] if line.startswith(base_indent) else line
+            for line in legacy_lines
+        ]
+    legacy_tail = "\\n".join(legacy_lines)
     declarations = re.findall(r"(?m)^function\\s+([A-Za-z_$][\\w$]*)\\s*\\(", legacy_tail)
     if declarations != ["isAd", "removeAvatar", "removeFeedAd", "removeVoteInfo"]:
         raise ValueError("Weibo shared cleanup helper declaration order/inventory drift")
