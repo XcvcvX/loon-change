@@ -492,11 +492,13 @@ VIDEO_SAVE_LAZY_CACHE_LOAD_MARKER = "// loon-change: Xiaohongshu video-save lazy
 def optimize_video_save_lazy_cache_load(source):
     """Defer persistent cache read/JSON.parse until a non-empty note ID needs lookup."""
     marker = VIDEO_SAVE_LAZY_CACHE_LOAD_MARKER
+    storage_read = 'getEnv().getdata("redBookVideoFeed")' if ENV_LAZY_INIT_MARKER in source else '$.getdata("redBookVideoFeed")'
+    parse_statement = "const videoFeed = JSON.parse(" + storage_read + ");"
     required = (
         marker,
         'const noteId = saveData?.note_id;',
         'if (noteId !== "") {',
-        'const videoFeed = JSON.parse($.getdata("redBookVideoFeed"));',
+        parse_statement,
         'const videoFeedLength = videoFeed?.length || 0;',
         'if (videoFeedLength > 0) {',
         'saveData.download_url = item.url;',
@@ -506,16 +508,18 @@ def optimize_video_save_lazy_cache_load(source):
         if source.count(marker) != 1 or any(token not in source for token in required):
             raise ValueError("Xiaohongshu video-save lazy cache load structure drift")
         marker_index = source.index(marker)
-        parse_index = source.index('const videoFeed = JSON.parse($.getdata("redBookVideoFeed"));')
+        parse_index = source.index(parse_statement)
         guard_index = source.index('if (noteId !== "") {')
         restriction_index = source.index('if (saveData?.disable)')
         if not guard_index < marker_index < parse_index < restriction_index:
             raise ValueError("Xiaohongshu video-save cache parse escaped its lazy guard")
-        legacy = 'const noteId = saveData?.note_id;\n  const videoFeed = JSON.parse($.getdata("redBookVideoFeed"));'
+        legacy = 'const noteId = saveData?.note_id;\n  ' + parse_statement
         if legacy in source:
             raise ValueError("Xiaohongshu eager video-save cache load remains")
         return source
 
+    if ENV_LAZY_INIT_MARKER in source:
+        raise ValueError("Xiaohongshu Env marker exists without video-save lazy cache migration")
     old = '''  const noteId = saveData?.note_id;
   const videoFeed = JSON.parse($.getdata("redBookVideoFeed"));
   const videoFeedLength = videoFeed?.length || 0;
@@ -1215,8 +1219,11 @@ IMAGEFEED_NOTE_LIST_CACHE_NEW = "  // loon-change: Xiaohongshu imagefeed note-li
 
 def optimize_imagefeed_note_list_cache(source):
     if IMAGEFEED_NOTE_LIST_CACHE_MARKER in source:
+        expected_block = IMAGEFEED_NOTE_LIST_CACHE_NEW
+        if ENV_LAZY_INIT_MARKER in source:
+            expected_block = expected_block.replace('$.setdata(', 'getEnv().setdata(')
         if (source.count(IMAGEFEED_NOTE_LIST_CACHE_MARKER) != 1
-                or source.count(IMAGEFEED_NOTE_LIST_CACHE_NEW) != 1
+                or source.count(expected_block) != 1
                 or IMAGEFEED_NOTE_LIST_CACHE_OLD in source):
             raise ValueError("Xiaohongshu imagefeed note-list cache marker/structure drift")
         required = (
