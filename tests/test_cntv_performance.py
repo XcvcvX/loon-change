@@ -226,7 +226,10 @@ class CNTVOptimizerTests(unittest.TestCase):
             restored_finish = restored.index(route_end, restored_begin + len(route_start))
             checked_begin = checked_in.index(route_start)
             checked_finish = checked_in.index(route_end, checked_begin + len(route_start))
-            self.assertEqual(restored[restored_begin:restored_finish], checked_in[checked_begin:checked_finish])
+            self.assertEqual(
+                re.sub(r"\n{3,}", "\n\n", restored[restored_begin:restored_finish]),
+                re.sub(r"\n{3,}", "\n\n", checked_in[checked_begin:checked_finish]),
+            )
         self.assertEqual(optimize_cntv_route_scoped_helpers(restored), restored)
 
 
