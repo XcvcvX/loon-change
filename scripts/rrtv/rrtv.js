@@ -27,9 +27,7 @@ function createLoonRuntime(name) {
       else $done(value);
     }
   };
-}
-
-const scriptName = "RRTV";
+}const scriptName = "RRTV";
 if (!$response || !$response.body) {
   $done({});
 } else {
