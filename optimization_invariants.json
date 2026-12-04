@@ -41,7 +41,9 @@
         "const groupNodesLength = groupNodes?.length || 0;",
         "compactYoukuHomeFeed(rootNodes, rootNodesLength);",
         "if (write !== groupNodesLength)",
-        "groupNodes.length = write;"
+        "groupNodes.length = write;",
+        "// loon-change: Youku home.feed route-local helper initialization v1",
+        "// loon-change: Youku home.query route-local helper initialization v1"
       ],
       "forbidden": [
         "// Stable in-place compaction avoids four generations of nested filtered-copy arrays.\n        compactInPlace(objData.nodes, (node1) =>",
@@ -49,7 +51,9 @@
         "if (node2?.nodes?.length > 0) {\n                compactInPlace(node2.nodes, (node3) =>",
         "if (node3?.nodes?.length > 0) {\n                    compactInPlace(node3.nodes, (node4) =>",
         "compactInPlace(objData.nodes, (node1) =>",
-        "compactInPlace(node1.nodes, (node2) =>"
+        "compactInPlace(node1.nodes, (node2) =>",
+        "\nfunction compactYoukuHomeFeed(",
+        "\nfunction compactYoukuHomeQuery("
       ]
     },
     {

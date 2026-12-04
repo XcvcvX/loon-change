@@ -3,7 +3,7 @@ import subprocess
 import unittest
 from pathlib import Path
 
-from optimize_cnftp import FILTER_MARKER, LOCAL_URL, REMOTE_URL, SOURCE_MARKER, YOUKU_HOME_QUERY_HELPER_MARKER, YOUKU_HOME_QUERY_BRANCH_MARKER, YOUKU_HOME_FEED_HELPER_MARKER, YOUKU_HOME_FEED_BRANCH_MARKER, HOME_QUERY_BRANCH, ensure_youku_home_query_callback_free, ensure_youku_home_feed_callback_free, optimize_source, rewrite_plugin
+from optimize_cnftp import FILTER_MARKER, LOCAL_URL, REMOTE_URL, SOURCE_MARKER, YOUKU_HOME_QUERY_HELPER_MARKER, YOUKU_HOME_QUERY_BRANCH_MARKER, YOUKU_HOME_FEED_HELPER_MARKER, YOUKU_HOME_FEED_BRANCH_MARKER, YOUKU_HOME_FEED_ROUTE_LOCAL_MARKER, YOUKU_HOME_QUERY_ROUTE_LOCAL_MARKER, HOME_QUERY_BRANCH, ensure_youku_home_query_callback_free, ensure_youku_home_feed_callback_free, optimize_source, rewrite_plugin
 
 ROOT = Path(__file__).parent
 SOURCE_PATH = ROOT / "scripts" / "cnftp" / "cnftp.js"
@@ -220,6 +220,26 @@ if (children.length !== 2 || children[0].id !== "keep-1" || children[1].id !== "
         with self.assertRaisesRegex(ValueError, "trigger inventory changed"):
             rewrite_plugin(fixture)
 
+
+    def test_youku_walkers_are_initialized_only_in_their_target_route(self):
+        source = SOURCE_PATH.read_text(encoding="utf-8")
+        feed_start = source.index('  } else if (url.includes("columbus.home.feed/")) {')
+        feed_end = source.index('  } else if (url.includes("columbus.home.query/")) {', feed_start)
+        query_end = source.index('  } else if (url.includes("columbus.uc.query/")) {', feed_end)
+        feed = source[feed_start:feed_end]
+        query = source[feed_end:query_end]
+
+        self.assertEqual(source.count(YOUKU_HOME_FEED_ROUTE_LOCAL_MARKER), 1)
+        self.assertEqual(source.count(YOUKU_HOME_QUERY_ROUTE_LOCAL_MARKER), 1)
+        self.assertIn(YOUKU_HOME_FEED_ROUTE_LOCAL_MARKER, feed)
+        self.assertIn(YOUKU_HOME_QUERY_ROUTE_LOCAL_MARKER, query)
+        self.assertNotIn("\\nfunction compactYoukuHomeFeed(", source)
+        self.assertNotIn("\\nfunction compactYoukuHomeQuery(", source)
+        self.assertIn("function compactYoukuHomeFeed(", feed)
+        self.assertIn("function compactYoukuHomeQuery(", query)
+        self.assertEqual(optimize_source(source), source)
+
+
     def test_youku_home_feed_callback_free_optimizer_is_idempotent_and_fails_closed(self):
         source = SOURCE_PATH.read_text(encoding="utf-8")
         self.assertEqual(source.count(YOUKU_HOME_FEED_HELPER_MARKER), 1)
@@ -229,14 +249,16 @@ if (children.length !== 2 || children[0].id !== "keep-1" || children[1].id !== "
         feed_start = source.index('  } else if (url.includes("columbus.home.feed/")) {')
         feed_end = source.index('  } else if (url.includes("columbus.home.query/")) {', feed_start)
         feed = source[feed_start:feed_end]
-        self.assertEqual(feed.count("compactYoukuHomeFeed("), 1)
+        self.assertIn("compactYoukuHomeFeed(rootNodes, rootNodesLength);", feed)
+        self.assertIn(YOUKU_HOME_FEED_ROUTE_LOCAL_MARKER, feed)
+        self.assertIn(YOUKU_HOME_FEED_HELPER_MARKER, feed)
         self.assertNotIn("compactInPlace(", feed)
         self.assertNotIn("=>", feed)
         self.assertIn("const rootNodesLength = rootNodes?.length || 0;", feed)
 
-        helper_start = source.index(YOUKU_HOME_FEED_HELPER_MARKER)
-        helper_end = source.index(YOUKU_HOME_QUERY_HELPER_MARKER, helper_start)
-        helper = source[helper_start:helper_end]
+        helper_start = feed.index(YOUKU_HOME_FEED_HELPER_MARKER)
+        helper_end = feed.index(YOUKU_HOME_FEED_BRANCH_MARKER, helper_start)
+        helper = feed[helper_start:helper_end]
         self.assertNotIn("=>", helper)
         self.assertNotIn("compactInPlace(", helper)
         self.assertNotIn(".forEach(", helper)
@@ -751,8 +773,6 @@ if(!result||Object.keys(result).length!==0)throw Error("Mango no-op response mus
 
 
 
-if __name__ == "__main__":
-    unittest.main()
 
 
     def test_youku_home_query_optimizer_is_callback_free_idempotent_and_fails_closed(self):
@@ -764,7 +784,9 @@ if __name__ == "__main__":
         start = source.index('  } else if (url.includes("columbus.home.query/")) {')
         end = source.index('  } else if (url.includes("columbus.uc.query/")) {', start)
         branch = source[start:end]
-        self.assertEqual(branch.count("compactYoukuHomeQuery("), 1)
+        self.assertIn("compactYoukuHomeQuery(rootNodes, \"root\", rootNodesLength);", branch)
+        self.assertIn(YOUKU_HOME_QUERY_ROUTE_LOCAL_MARKER, branch)
+        self.assertIn(YOUKU_HOME_QUERY_HELPER_MARKER, branch)
         self.assertNotIn("compactInPlace(", branch)
         self.assertNotIn("=>", branch)
 
@@ -861,3 +883,6 @@ if(nodeArrayReads.length<4||nodeArrayReads.some(([,count])=>count!==1)) throw ne
             capture_output=True, text=True, check=False, timeout=10,
         )
         self.assertEqual(result.returncode, 0, result.stderr or result.stdout)
+
+if __name__ == "__main__":
+    unittest.main()
