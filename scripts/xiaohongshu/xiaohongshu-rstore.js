@@ -15,7 +15,12 @@ Surge module link:
 https://raw.githubusercontent.com/zirawell/R-Store/main/Rule/Surge/Adblock/App/X/小红书/xiaohongshu.sgmodule
 ********************************/
 
-const $ = new Env('小红书');
+// loon-change: Xiaohongshu lazy Env initialization v1
+let $;
+function getEnv() {
+  if (!$) $ = new Env('小红书');
+  return $;
+}
 const url = $request.url;
 if (!$response.body) { $done({}); } else {
 // loon-change: Xiaohongshu callback-free mode-dispatched compaction v1
@@ -140,8 +145,8 @@ const shouldProcess = isImageFeedRoute ||
   isSearchNotesRoute ||
   isNoteCommentRoute;
 // loon-change: Xiaohongshu cache-miss response fast exit v1
-const livePhotoSaveCache = isLivePhotoSaveRoute ? $.getdata("redBookLivePhoto") : null;
-const commentVideoCache = isCommentVideoDownloadRoute ? $.getdata("xiaohongshu.comments.rsp") : null;
+const livePhotoSaveCache = isLivePhotoSaveRoute ? getEnv().getdata("redBookLivePhoto") : null;
+const commentVideoCache = isCommentVideoDownloadRoute ? getEnv().getdata("xiaohongshu.comments.rsp") : null;
 const cacheMiss = !shouldProcess ||
   (isLivePhotoSaveRoute && (livePhotoSaveCache == null || livePhotoSaveCache.length === 0)) ||
   (isCommentVideoDownloadRoute && !commentVideoCache);
@@ -194,7 +199,7 @@ if (isImageFeedRoute) {
       // Collect live-photo save fields during the image-enhancement traversal.
       const livePhotoCache = [];
       imageEnhance(imagesList, livePhotoCache);
-      $.setdata(JSON.stringify(livePhotoCache), "redBookLivePhoto");
+      getEnv().setdata(JSON.stringify(livePhotoCache), "redBookLivePhoto");
     }
   }
 // 实况照片保存请求
@@ -359,7 +364,7 @@ if (isImageFeedRoute) {
           }
         }
         // 写入本地持久化缓存
-        $.setdata(JSON.stringify(videoData), "redBookVideoFeed");
+        getEnv().setdata(JSON.stringify(videoData), "redBookVideoFeed");
     }
   }
   shouldSerializeResponse = videoFeedResponseModified;
@@ -370,7 +375,7 @@ if (isImageFeedRoute) {
   const noteId = saveData?.note_id;
   if (noteId !== "") {
     // loon-change: Xiaohongshu video-save lazy cache load v1
-    const videoFeed = JSON.parse($.getdata("redBookVideoFeed"));
+    const videoFeed = JSON.parse(getEnv().getdata("redBookVideoFeed"));
     const videoFeedLength = videoFeed?.length || 0;
     if (videoFeedLength > 0) {
     for (let read = 0; read < videoFeedLength; read++) {
@@ -429,7 +434,7 @@ if (isImageFeedRoute) {
   const note_id = commentData?.comments?.[0]?.note_id || "";
   if (livePhotos.length > 0) {
     let commitsRsp;
-    const commitsCache = $.getdata("xiaohongshu.comments.rsp");
+    const commitsCache = getEnv().getdata("xiaohongshu.comments.rsp");
     if (!commitsCache) {
       commitsRsp = {noteId: note_id, livePhotos: livePhotos};
     } else {
@@ -440,7 +445,7 @@ if (isImageFeedRoute) {
         commitsRsp = {noteId: note_id, livePhotos: livePhotos};
       }
     }
-    $.setdata(JSON.stringify(commitsRsp), "xiaohongshu.comments.rsp");
+    getEnv().setdata(JSON.stringify(commitsRsp), "xiaohongshu.comments.rsp");
   }
 
 
@@ -471,7 +476,7 @@ function imageEnhance(images, livePhotoCache) {
   // loon-change: Xiaohongshu image traversal array classification cache v1
   if (!images || typeof images !== "object") return images;
   const livePhotoTarget = Array.isArray(livePhotoCache) ? livePhotoCache : null;
-  const quality = $.getdata("xiaohongshu.imageQuality");
+  const quality = getEnv().getdata("xiaohongshu.imageQuality");
   const originalPattern = /\?imageView2\/2[^&]*(?:&redImage\/frame\/0)/;
   const widthPattern = /imageView2\/2\/w\/\d+\/format/g;
   const heightPattern = /imageView2\/2\/h\/\d+\/format/g;
