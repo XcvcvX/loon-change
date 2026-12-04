@@ -2701,6 +2701,59 @@ class WeiboPreParseRouteGuardTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "helper inventory changed"):
             optimize_route_scoped_compaction_helper(damaged)
 
+    def test_shared_cleanup_helpers_are_scoped_to_non_sdk_json_branch(self):
+        from optimize_weibo_rstore import (
+            WEIBO_SHARED_HELPERS_JSON_SCOPE_MARKER,
+            optimize_shared_cleanup_helpers_json_scope,
+            PRE_PARSE_ROUTE_GUARD_CLOSE_MARKER,
+        )
+
+        source = SCRIPT.read_text(encoding="utf-8")
+        marker = WEIBO_SHARED_HELPERS_JSON_SCOPE_MARKER
+        self.assertEqual(source.count(marker), 1)
+        self.assertEqual(optimize_shared_cleanup_helpers_json_scope(source), source)
+
+        body_guard = source.index("if (!$response) $done({});")
+        route_guard = source.index("if (!shouldProcess) { $done({}); } else {")
+        sdk_done = source.index('$done(sdkAdModified ? {body: JSON.stringify(obj) + "OK"} : {});')
+        compact_scope = source.index(WEIBO_ROUTE_SCOPED_COMPACTION_MARKER)
+        shared_scope = source.index(marker)
+        parse = source.index("let obj = JSON.parse(body);")
+        close = source.index(PRE_PARSE_ROUTE_GUARD_CLOSE_MARKER)
+        self.assertLess(body_guard, route_guard)
+        self.assertLess(route_guard, sdk_done)
+        self.assertLess(sdk_done, compact_scope)
+        self.assertLess(compact_scope, shared_scope)
+        self.assertLess(shared_scope, parse)
+        self.assertLess(parse, close)
+
+        signatures = (
+            "function isAd(data) {",
+            "function removeAvatar(data, user = data?.user) {",
+            "function removeFeedAd(item) {",
+            "function removeVoteInfo(item, cachedPageInfo, hasCachedPageInfo) {",
+        )
+        for signature in signatures:
+            self.assertEqual(source.count(signature), 1)
+            self.assertGreater(source.index(signature), shared_scope)
+            self.assertLess(source.index(signature), parse)
+
+        # Recreate the legacy global-tail layout and verify migration.
+        marker_line = "  " + marker + "\\n"
+        block_start = source.index(marker_line)
+        parse_start = source.index("  let obj = JSON.parse(body);", block_start)
+        block_lines = source[block_start + len(marker_line):parse_start].rstrip().splitlines()
+        legacy_tail = "\\n".join(line[2:] if line.startswith("  ") else line for line in block_lines)
+        legacy = source[:block_start] + source[parse_start:]
+        close_start = legacy.index(PRE_PARSE_ROUTE_GUARD_CLOSE_MARKER)
+        close_end = legacy.index("\\n", close_start) + 1
+        legacy = legacy[:close_end] + "\\n" + legacy_tail + "\\n" + legacy[close_end:]
+        self.assertEqual(optimize_shared_cleanup_helpers_json_scope(legacy), source)
+
+        damaged = source.replace("function removeFeedAd(item) {", "function removeFeedAd(candidate) {", 1)
+        with self.assertRaisesRegex(ValueError, "helper inventory changed"):
+            optimize_shared_cleanup_helpers_json_scope(damaged)
+
     def test_preparse_route_guard_is_idempotent_and_fails_closed(self):
         from optimize_weibo_rstore import (
             PRE_PARSE_ROUTE_GUARD_MARKER,
@@ -2793,8 +2846,11 @@ process.stdout.write(nativeStringify({parseCount,stringifyCount,doneResult,outpu
 const fs=require("fs"),vm=require("vm"),nativeStringify=JSON.stringify.bind(JSON),nativeParse=JSON.parse.bind(JSON);
 let source=fs.readFileSync(process.argv[1],"utf8");
 const marker="  // loon-change: Weibo route-scoped compaction helper v1";
+const sharedMarker="  // loon-change: Weibo shared cleanup helpers JSON-branch scope v1";
 if(!source.includes(marker)) throw new Error("route-scoped helper marker missing");
+if(!source.includes(sharedMarker)) throw new Error("shared cleanup helper scope marker missing");
 source=source.replace(marker,"  globalThis.__weiboCompactionHelperInitCount = (globalThis.__weiboCompactionHelperInitCount || 0) + 1;");
+source=source.replace(sharedMarker,"  globalThis.__weiboSharedHelpersInitCount = (globalThis.__weiboSharedHelpersInitCount || 0) + 1;");
 function run(url,body,sdk){
   let doneResult,parseCount=0,stringifyCount=0;
   const trackedJSON={
@@ -2807,7 +2863,7 @@ function run(url,body,sdk){
     $done(value){doneResult=value;},console:{log(){},warn(){},error(){}}
   };
   vm.runInNewContext(source,context,{timeout:5000});
-  return {helperInitCount:context.__weiboCompactionHelperInitCount||0,parseCount,stringifyCount,doneResult};
+  return {helperInitCount:context.__weiboCompactionHelperInitCount||0,sharedHelpersInitCount:context.__weiboSharedHelpersInitCount||0,parseCount,stringifyCount,doneResult};
 }
 process.stdout.write(nativeStringify({
   unrelated:run("https://api.weibo.cn/2/unrelated/large-response",{id:1},false),
@@ -2825,6 +2881,9 @@ process.stdout.write(nativeStringify({
         self.assertEqual(result["unrelated"]["parseCount"], 0)
         self.assertEqual(result["sdk"]["helperInitCount"], 0)
         self.assertEqual(result["sdk"]["parseCount"], 1)
+        self.assertEqual(result["unrelated"]["sharedHelpersInitCount"], 0)
+        self.assertEqual(result["sdk"]["sharedHelpersInitCount"], 0)
+        self.assertEqual(result["generic"]["sharedHelpersInitCount"], 1)
         self.assertEqual(result["generic"]["helperInitCount"], 1)
         self.assertEqual(result["generic"]["parseCount"], 1)
 
