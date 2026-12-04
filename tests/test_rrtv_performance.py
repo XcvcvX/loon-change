@@ -32,7 +32,7 @@ class RRTVOptimizerTests(unittest.TestCase):
         ):
             self.assertIn('requestUrl.includes("' + route + '")', source)
         self.assertNotIn(".test(magicJS.request.url)", source)
-        self.assertEqual(source.count("requestUrl.includes(rrtv_"), 8)
+        self.assertEqual(source.count("requestUrl.includes(rrtv_"), 11)
         self.assertIn(HOME_SECTIONS_MARKER, source)
         self.assertIn("function compactRrtvHomeSections(sections)", source)
         home_scope = "if (requestUrl.includes(rrtv_tab_home)) {"
