@@ -934,7 +934,7 @@ def optimize_static_filter_arrays_route_scoped(source):
     if STATIC_FILTER_ROUTE_SCOPED_MARKER in source:
         if source.count(STATIC_FILTER_ROUTE_SCOPED_MARKER) != 1:
             raise ValueError("CNTV route-scoped static-list marker count drift")
-        if len(re.findall(r"^const CNTV_STATIC_FILTER_\d+ =", source, re.M)) != len(expected_names):
+        if len(re.findall(r"^\s*const CNTV_STATIC_FILTER_\d+ =", source, re.M)) != len(expected_names):
             raise ValueError("CNTV route-scoped static-list declaration count drift")
         guard = source.find("if (!shouldProcess)")
         if guard < 0:
