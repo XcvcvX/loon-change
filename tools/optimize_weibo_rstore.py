@@ -604,6 +604,10 @@ def optimize_profile_timeline_property_cache(source):
         raise ValueError("Weibo profile property-cache repeated-read postcondition failed")
     return source[:left] + block + source[right:]
 
+def _weibo_helper_block_is_present(source, block):
+    """Recognize a helper block both at script scope and inside the JSON branch."""
+    indented = chr(10).join("  " + line if line else "" for line in block.splitlines())
+    return block in source or indented in source
 
 IS_AD_PROPERTY_CACHE_MARKER = "// loon-change: Weibo shared ad predicate single-read cache v1"
 IS_AD_OLD = '''function isAd(data) {
@@ -652,7 +656,7 @@ IS_AD_NEW = '''function isAd(data) {
 }'''
 def optimize_is_ad_property_cache(source):
     if IS_AD_PROPERTY_CACHE_MARKER in source:
-        if source.count(IS_AD_PROPERTY_CACHE_MARKER) != 1 or IS_AD_NEW not in source:
+        if source.count(IS_AD_PROPERTY_CACHE_MARKER) != 1 or not _weibo_helper_block_is_present(source, IS_AD_NEW):
             raise ValueError("Weibo isAd cache marker/structure drift")
         return source
     if source.count(IS_AD_OLD) != 1:
@@ -708,7 +712,7 @@ REMOVE_FEED_AD_NEW = '''function removeFeedAd(item) {
 }'''
 def optimize_shared_feed_cleanup_cache(source):
     if REMOVE_FEED_AD_CACHE_MARKER in source:
-        if source.count(REMOVE_FEED_AD_CACHE_MARKER) != 1 or REMOVE_FEED_AD_NEW not in source:
+        if source.count(REMOVE_FEED_AD_CACHE_MARKER) != 1 or not _weibo_helper_block_is_present(source, REMOVE_FEED_AD_NEW):
             raise ValueError("Weibo shared feed-cleanup cache marker/structure drift")
         return source
     if source.count(REMOVE_FEED_AD_OLD) != 1:
@@ -1173,7 +1177,7 @@ def optimize_source(source, commit="unknown"):
         if "__loonSource32" not in source or not any(signature in source for signature in ("compactWeiboInPlace(items, mode)", "compactWeiboInPlace(items, mode, knownLength")):
             raise ValueError("marked Weibo script is incomplete")
         optimized = optimize_comment_status_page_info_cache(optimize_vote_info_nested_reference_cache(optimize_shared_feed_cleanup_cache(optimize_is_ad_property_cache(optimize_profile_timeline_property_cache(optimize_search_timeline_category_cache(optimize_search_timeline_nested_reference_cache(optimize_flowlist_asyn_nested_reference_cache(optimize_hot_timeline_data_cache(optimize_following_timeline_data_cache(optimize_comment_array_reference_cache(optimize_profile_timeline_data_cache(optimize_comment_decoration_single_read(optimize_remove_avatar_property_cache(optimize_comment_user_reference_cache(optimize_comment_data_reference_cache(optimize_root_comment_user_cache(optimize_topic_group_nested_data_cache(optimize_topic_group_in_place(optimize_page_filter_cached_itemid(optimize_scalar_membership(add_lazy_serialization_guard(source)))))))))))))))))) ))))
-        return optimize_route_scoped_compaction_helper(optimize_preload_lazy_serialization(optimize_preload_array_reference_cache(optimize_topic_feed_item_cache(optimize_searchall_card_mblog_cache(optimize_hot_loop_substring_checks(optimize_preparse_route_guard(optimize_status_extend_menu_compaction(optimize_cardlist_mblog_reference_cache(optimize_page_route_array_reference_cache(optimize_cardlist_array_reference_length_cache(optimize_callback_free_compaction(optimize_profile_statuses_tab_array_cache(optimize_profile_me_array_cache(optimize_reply_comment_noop_compaction(optimize_comment_array_length_cache(optimize_checkin_lazy_serialization(optimize_sdkad_lazy_serialization(optimized))))))))))))))))))
+        return optimize_shared_cleanup_helpers_json_scope(optimize_route_scoped_compaction_helper(optimize_preload_lazy_serialization(optimize_preload_array_reference_cache(optimize_topic_feed_item_cache(optimize_searchall_card_mblog_cache(optimize_hot_loop_substring_checks(optimize_preparse_route_guard(optimize_status_extend_menu_compaction(optimize_cardlist_mblog_reference_cache(optimize_page_route_array_reference_cache(optimize_cardlist_array_reference_length_cache(optimize_callback_free_compaction(optimize_profile_statuses_tab_array_cache(optimize_profile_me_array_cache(optimize_reply_comment_noop_compaction(optimize_comment_array_length_cache(optimize_checkin_lazy_serialization(optimize_sdkad_lazy_serialization(optimized)))))))))))))))))))
     source = source.replace("const url = $request.url;", "const url = $request.url;\n" + GUARD_DECLARATION + "\n\n" + HELPER, 1)
     if source.count(HELPER) != 1:
         raise ValueError("Weibo helper insertion failed")
@@ -1186,7 +1190,7 @@ def optimize_source(source, commit="unknown"):
     if sorted(remaining) != ["newActions", "newII"]:
         raise ValueError("unexpected remaining Weibo temporary arrays: " + repr(remaining))
     optimized = optimize_comment_status_page_info_cache(optimize_vote_info_nested_reference_cache(optimize_shared_feed_cleanup_cache(optimize_is_ad_property_cache(optimize_profile_timeline_property_cache(optimize_search_timeline_category_cache(optimize_search_timeline_nested_reference_cache(optimize_flowlist_asyn_nested_reference_cache(optimize_hot_timeline_data_cache(optimize_following_timeline_data_cache(optimize_comment_array_reference_cache(optimize_profile_timeline_data_cache(optimize_comment_decoration_single_read(optimize_remove_avatar_property_cache(optimize_comment_user_reference_cache(optimize_comment_data_reference_cache(optimize_root_comment_user_cache(optimize_topic_group_nested_data_cache(optimize_topic_group_in_place(optimize_page_filter_cached_itemid(optimize_scalar_membership(add_lazy_serialization_guard(MARKER + commit + "\n" + source)))))))))))))))))) ))))
-    return optimize_route_scoped_compaction_helper(optimize_preload_lazy_serialization(optimize_preload_array_reference_cache(optimize_topic_feed_item_cache(optimize_searchall_card_mblog_cache(optimize_hot_loop_substring_checks(optimize_preparse_route_guard(optimize_status_extend_menu_compaction(optimize_cardlist_mblog_reference_cache(optimize_page_route_array_reference_cache(optimize_cardlist_array_reference_length_cache(optimize_callback_free_compaction(optimize_profile_statuses_tab_array_cache(optimize_profile_me_array_cache(optimize_reply_comment_noop_compaction(optimize_comment_array_length_cache(optimize_checkin_lazy_serialization(optimize_sdkad_lazy_serialization(optimized))))))))))))))))))
+    return optimize_shared_cleanup_helpers_json_scope(optimize_route_scoped_compaction_helper(optimize_preload_lazy_serialization(optimize_preload_array_reference_cache(optimize_topic_feed_item_cache(optimize_searchall_card_mblog_cache(optimize_hot_loop_substring_checks(optimize_preparse_route_guard(optimize_status_extend_menu_compaction(optimize_cardlist_mblog_reference_cache(optimize_page_route_array_reference_cache(optimize_cardlist_array_reference_length_cache(optimize_callback_free_compaction(optimize_profile_statuses_tab_array_cache(optimize_profile_me_array_cache(optimize_reply_comment_noop_compaction(optimize_comment_array_length_cache(optimize_checkin_lazy_serialization(optimize_sdkad_lazy_serialization(optimized)))))))))))))))))))
 
 SCALAR_MEMBERSHIP_MARKER = "// loon-change: Weibo hot-loop scalar membership v1"
 SCALAR_MEMBERSHIP_REWRITES = [
@@ -1391,7 +1395,7 @@ function removeVoteInfo(item, cachedPageInfo, hasCachedPageInfo) {
 def optimize_vote_info_nested_reference_cache(source):
     """Cache nested vote-info references before the conditional delete."""
     if VOTE_INFO_NESTED_REFERENCE_CACHE_MARKER in source:
-        if VOTE_INFO_NESTED_REFERENCE_CACHE_NEW not in source:
+        if not _weibo_helper_block_is_present(source, VOTE_INFO_NESTED_REFERENCE_CACHE_NEW):
             raise ValueError("Weibo vote-info nested reference cache structure drift")
         return source
     if source.count(VOTE_INFO_NESTED_REFERENCE_CACHE_OLD) != 1:
@@ -1445,7 +1449,7 @@ def optimize_comment_status_page_info_cache(source):
     if COMMENT_STATUS_PAGE_INFO_CACHE_MARKER in source:
         if (source.count(COMMENT_STATUS_PAGE_INFO_CACHE_MARKER) != 1
                 or COMMENT_STATUS_NEW not in source
-                or VOTE_INFO_HELPER_NEW not in source):
+                or not _weibo_helper_block_is_present(source, VOTE_INFO_HELPER_NEW)):
             raise ValueError("Weibo comment-status page-info marker/structure drift")
         return optimize_comment_adtype_single_read(source)
     if source.count(COMMENT_STATUS_OLD) != 1 or source.count(VOTE_INFO_HELPER_OLD) != 1:
@@ -3602,6 +3606,111 @@ def optimize_route_scoped_compaction_helper(source):
     if source.find(helper_marker, 0, body_guard_at) >= 0:
         raise ValueError("Weibo top-level callback-free helper remains")
     return source
+
+
+WEIBO_SHARED_HELPERS_JSON_SCOPE_MARKER = "// loon-change: Weibo shared cleanup helpers JSON-branch scope v1"
+
+
+def optimize_shared_cleanup_helpers_json_scope(source):
+    """Create Weibo's shared cleanup helpers only for the ordinary JSON-response branch."""
+    marker = WEIBO_SHARED_HELPERS_JSON_SCOPE_MARKER
+    signatures = (
+        "function isAd(data) {",
+        "function removeAvatar(data, user = data?.user) {",
+        "function removeFeedAd(item) {",
+        "function removeVoteInfo(item, cachedPageInfo, hasCachedPageInfo) {",
+    )
+    if any(source.count(signature) != 1 for signature in signatures):
+        raise ValueError("Weibo shared cleanup helper inventory changed")
+
+    close_marker = PRE_PARSE_ROUTE_GUARD_CLOSE_MARKER
+    parse_anchor = "  let obj = JSON.parse(body);"
+    route_guard = "if (!shouldProcess) { $done({}); } else {"
+    body_guard = "if (!$response) $done({});"
+    sdk_done_anchor = '$done(sdkAdModified ? {body: JSON.stringify(obj) + "OK"} : {});'
+
+    if source.count(close_marker) != 1 or source.count(parse_anchor) != 1:
+        raise ValueError("Weibo shared cleanup helper scope anchors changed")
+
+    def validate_placement(text):
+        if text.count(marker) != 1:
+            raise ValueError("Weibo shared cleanup helper scope marker duplicated/missing")
+        marker_at = text.index(marker)
+        parse_at = text.index(parse_anchor)
+        close_at = text.index(close_marker)
+        body_at = text.find(body_guard)
+        route_at = text.find(route_guard)
+        sdk_at = text.find(sdk_done_anchor)
+        else_at = text.find("} else {", sdk_at + len(sdk_done_anchor)) if sdk_at >= 0 else -1
+        compact_scope_at = text.find(WEIBO_ROUTE_SCOPED_COMPACTION_MARKER)
+        compact_helper_at = text.find(CALLBACK_FREE_COMPACTION_MARKER)
+        if min(body_at, route_at, sdk_at, else_at, compact_scope_at, compact_helper_at) < 0:
+            raise ValueError("Weibo shared cleanup helper placement anchors changed")
+        if not (body_at < route_at < sdk_at < else_at < compact_scope_at < compact_helper_at < marker_at < parse_at < close_at):
+            raise ValueError("Weibo shared cleanup helpers are outside the ordinary JSON branch")
+        for signature in signatures:
+            helper_at = text.index(signature)
+            brace_at = text.find("{", helper_at)
+            if not (marker_at < helper_at < parse_at < close_at):
+                raise ValueError("Weibo shared cleanup helper escaped JSON branch: " + signature)
+            if brace_at < 0 or _matching_brace(text, brace_at) >= parse_at:
+                raise ValueError("Weibo shared cleanup helper body is malformed: " + signature)
+            if text.find(signature, 0, marker_at) >= 0 or text.find(signature, close_at) >= 0:
+                raise ValueError("Weibo global shared cleanup helper remains: " + signature)
+        return text
+
+    if marker in source:
+        return validate_placement(source)
+
+    first_helper_at = source.find(signatures[0])
+    if first_helper_at < 0:
+        raise ValueError("Weibo legacy shared cleanup helper declaration anchor drift")
+    tail_at = source.rfind(chr(10), 0, first_helper_at) + 1
+    base_indent = source[tail_at:first_helper_at]
+    if base_indent.strip():
+        raise ValueError("Weibo shared cleanup helper declaration indentation drift")
+
+    # Keep any // comment immediately attached to isAd with the moved helper block.
+    cursor = tail_at
+    while cursor > 0:
+        previous_end = cursor - 1
+        previous_start = source.rfind(chr(10), 0, previous_end) + 1
+        previous_line = source[previous_start:previous_end].strip()
+        if not previous_line.startswith("//") or previous_line == close_marker:
+            break
+        tail_at = previous_start
+        cursor = previous_start
+
+    close_at = source.index(close_marker)
+    if tail_at <= close_at:
+        raise ValueError("Weibo shared cleanup helpers are not in the legacy tail")
+    legacy_lines = source[tail_at:].rstrip().splitlines()
+    if base_indent:
+        legacy_lines = [
+            line[len(base_indent):] if line.startswith(base_indent) else line
+            for line in legacy_lines
+        ]
+    legacy_tail = chr(10).join(legacy_lines)
+    declarations = [
+        line.lstrip().split("(", 1)[0].removeprefix("function ").strip()
+        for line in legacy_tail.splitlines()
+        if line.lstrip().startswith("function ")
+    ]
+    if declarations != ["isAd", "removeAvatar", "removeFeedAd", "removeVoteInfo"]:
+        raise ValueError("Weibo shared cleanup helper declaration order/inventory drift")
+    final_brace = legacy_tail.find("{", legacy_tail.index(signatures[-1]))
+    if final_brace < 0 or _matching_brace(legacy_tail, final_brace) != len(legacy_tail) - 1:
+        raise ValueError("Weibo shared cleanup helper legacy tail boundary drift")
+
+    base = source[:tail_at].rstrip() + chr(10)
+    parse_at = base.find(parse_anchor)
+    if parse_at < 0 or base.find(parse_anchor, parse_at + 1) >= 0:
+        raise ValueError("Weibo generic JSON parse anchor drift")
+    indented = "  " + marker + chr(10) + chr(10).join(
+        "  " + line if line else "" for line in legacy_tail.splitlines()
+    ) + chr(10)
+    result = base[:parse_at] + indented + base[parse_at:]
+    return validate_placement(result)
 
 
 if __name__ == "__main__":

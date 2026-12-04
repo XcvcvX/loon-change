@@ -92,6 +92,132 @@ if (url.includes("/interface/sdk/sdkad.php")) {
     if (write !== length) { items.length = write; modified = true; }
     return items;
   }
+  // loon-change: Weibo shared cleanup helpers JSON-branch scope v1
+  // 判断信息流
+  function isAd(data) {
+    // loon-change: Weibo shared ad predicate single-read cache v1
+    const mblogTypeName = data?.mblogtypename;
+    if (mblogTypeName?.includes("广告")) {
+      return true;
+    }
+    if (mblogTypeName?.includes("热推")) {
+      return true;
+    }
+    const promotion = data?.promotion;
+    const promotionType = promotion?.type;
+    if (promotionType?.includes("ad")) {
+      return true;
+    }
+    const contentAuthInfo = data?.content_auth_info;
+    const contentAuthTitle = contentAuthInfo?.content_auth_title;
+    if (contentAuthTitle?.includes("广告")) {
+      return true;
+    }
+    const adsMaterialInfo = data?.ads_material_info;
+    const isAds = adsMaterialInfo?.is_ads;
+    if (isAds === true) {
+      return true;
+    }
+    return false;
+  }
+
+  // 移除头像挂件,关注按钮
+  function removeAvatar(data, user = data?.user) {
+    // loon-change: Weibo removeAvatar cached user reference v1
+    // loon-change: Weibo removeAvatar single-read property cache v1
+    const blockCardBg = data?.block_card_bg;
+    if (blockCardBg) {
+      modified = true;
+      delete data.block_card_bg;
+    }
+    const buttons = data?.buttons;
+    if (buttons) {
+      modified = true;
+      delete data.buttons;
+    }
+    const cardId = data?.cardid;
+    if (cardId) {
+      modified = true;
+      delete data.cardid;
+    }
+    const icons = data?.icons;
+    if (icons) {
+      modified = true;
+      delete data.icons;
+    }
+    const mblogButtons = data?.mblog_buttons;
+    if (mblogButtons) {
+      // 转发按钮图标
+      modified = true;
+      delete data.mblog_buttons;
+    }
+    const picBgNew = data?.pic_bg_new;
+    if (picBgNew) {
+      modified = true;
+      delete data.pic_bg_new;
+    }
+    const avatarGjId = user?.avatargj_id;
+    if (avatarGjId) {
+      modified = true;
+      delete user.avatargj_id;
+    }
+    const avatarExtendInfo = user?.avatar_extend_info;
+    if (avatarExtendInfo) {
+      modified = true;
+      delete user.avatar_extend_info;
+    }
+    const userCardId = user?.cardid;
+    if (userCardId) {
+      modified = true;
+      delete user.cardid;
+    }
+    const userIcons = user?.icons;
+    if (userIcons) {
+      modified = true;
+      delete user.icons;
+    }
+    const memberType = user?.mbtype;
+    if (memberType) {
+      // 会员等级图标
+      modified = true;
+      delete user.mbtype;
+    }
+  }
+
+  // 移除信息流关注按钮,推广,热评
+  function removeFeedAd(item) {
+    // loon-change: Weibo shared feed cleanup nested reference cache v1
+    // 头像挂件,关注按钮
+    removeAvatar(item);
+    const retweetedStatus = item?.retweeted_status;
+    if (retweetedStatus) {
+      removeAvatar(retweetedStatus);
+    }
+    // 商品橱窗
+    if (item?.common_struct) {
+      delete item.common_struct;
+    }
+    // 移除信息流中的热评
+    if (item?.comment_summary) {
+      delete item.comment_summary;
+    }
+    // 商品橱窗
+    if (item?.semantic_brand_params) {
+      delete item.semantic_brand_params;
+    }
+  }
+
+  // 移除投票窗口
+  // loon-change: Weibo vote-info nested reference cache v1
+  function removeVoteInfo(item, cachedPageInfo, hasCachedPageInfo) {
+    const pageInfo = hasCachedPageInfo ? cachedPageInfo : item?.page_info;
+    const mediaInfo = pageInfo?.media_info;
+    const voteInfo = mediaInfo?.vote_info;
+    if (voteInfo) {
+      modified = true;
+      delete mediaInfo.vote_info;
+    }
+  }
   let obj = JSON.parse(body);
   if (url.includes("/2/cardlist")) {
     // loon-change: Weibo cardlist array references and lengths cached v1
@@ -1660,128 +1786,3 @@ if (url.includes("/interface/sdk/sdkad.php")) {
 }
 
 // loon-change: Weibo pre-parse route guard scope close v1
-// 判断信息流
-function isAd(data) {
-  // loon-change: Weibo shared ad predicate single-read cache v1
-  const mblogTypeName = data?.mblogtypename;
-  if (mblogTypeName?.includes("广告")) {
-    return true;
-  }
-  if (mblogTypeName?.includes("热推")) {
-    return true;
-  }
-  const promotion = data?.promotion;
-  const promotionType = promotion?.type;
-  if (promotionType?.includes("ad")) {
-    return true;
-  }
-  const contentAuthInfo = data?.content_auth_info;
-  const contentAuthTitle = contentAuthInfo?.content_auth_title;
-  if (contentAuthTitle?.includes("广告")) {
-    return true;
-  }
-  const adsMaterialInfo = data?.ads_material_info;
-  const isAds = adsMaterialInfo?.is_ads;
-  if (isAds === true) {
-    return true;
-  }
-  return false;
-}
-
-// 移除头像挂件,关注按钮
-function removeAvatar(data, user = data?.user) {
-  // loon-change: Weibo removeAvatar cached user reference v1
-  // loon-change: Weibo removeAvatar single-read property cache v1
-  const blockCardBg = data?.block_card_bg;
-  if (blockCardBg) {
-    modified = true;
-    delete data.block_card_bg;
-  }
-  const buttons = data?.buttons;
-  if (buttons) {
-    modified = true;
-    delete data.buttons;
-  }
-  const cardId = data?.cardid;
-  if (cardId) {
-    modified = true;
-    delete data.cardid;
-  }
-  const icons = data?.icons;
-  if (icons) {
-    modified = true;
-    delete data.icons;
-  }
-  const mblogButtons = data?.mblog_buttons;
-  if (mblogButtons) {
-    // 转发按钮图标
-    modified = true;
-    delete data.mblog_buttons;
-  }
-  const picBgNew = data?.pic_bg_new;
-  if (picBgNew) {
-    modified = true;
-    delete data.pic_bg_new;
-  }
-  const avatarGjId = user?.avatargj_id;
-  if (avatarGjId) {
-    modified = true;
-    delete user.avatargj_id;
-  }
-  const avatarExtendInfo = user?.avatar_extend_info;
-  if (avatarExtendInfo) {
-    modified = true;
-    delete user.avatar_extend_info;
-  }
-  const userCardId = user?.cardid;
-  if (userCardId) {
-    modified = true;
-    delete user.cardid;
-  }
-  const userIcons = user?.icons;
-  if (userIcons) {
-    modified = true;
-    delete user.icons;
-  }
-  const memberType = user?.mbtype;
-  if (memberType) {
-    // 会员等级图标
-    modified = true;
-    delete user.mbtype;
-  }
-}
-
-// 移除信息流关注按钮,推广,热评
-function removeFeedAd(item) {
-  // loon-change: Weibo shared feed cleanup nested reference cache v1
-  // 头像挂件,关注按钮
-  removeAvatar(item);
-  const retweetedStatus = item?.retweeted_status;
-  if (retweetedStatus) {
-    removeAvatar(retweetedStatus);
-  }
-  // 商品橱窗
-  if (item?.common_struct) {
-    delete item.common_struct;
-  }
-  // 移除信息流中的热评
-  if (item?.comment_summary) {
-    delete item.comment_summary;
-  }
-  // 商品橱窗
-  if (item?.semantic_brand_params) {
-    delete item.semantic_brand_params;
-  }
-}
-
-// 移除投票窗口
-// loon-change: Weibo vote-info nested reference cache v1
-function removeVoteInfo(item, cachedPageInfo, hasCachedPageInfo) {
-  const pageInfo = hasCachedPageInfo ? cachedPageInfo : item?.page_info;
-  const mediaInfo = pageInfo?.media_info;
-  const voteInfo = mediaInfo?.vote_info;
-  if (voteInfo) {
-    modified = true;
-    delete mediaInfo.vote_info;
-  }
-}
