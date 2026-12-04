@@ -3658,15 +3658,19 @@ def optimize_shared_cleanup_helpers_json_scope(source):
     if marker in source:
         return validate_placement(source)
 
-    first_helper = re.search(r"(?m)^(?P<indent>[ \\t]*)function isAd\\(data\\) \\{", source)
-    if not first_helper:
+    first_helper_at = source.find(signatures[0])
+    if first_helper_at < 0:
         raise ValueError("Weibo legacy shared cleanup helper declaration anchor drift")
-    tail_at = first_helper.start()
-    # Keep the comment immediately attached to isAd with the moved helper block.
+    tail_at = source.rfind(chr(10), 0, first_helper_at) + 1
+    base_indent = source[tail_at:first_helper_at]
+    if base_indent.strip():
+        raise ValueError("Weibo shared cleanup helper declaration indentation drift")
+
+    # Keep any // comment immediately attached to isAd with the moved helper block.
     cursor = tail_at
     while cursor > 0:
         previous_end = cursor - 1
-        previous_start = source.rfind("\\n", 0, previous_end) + 1
+        previous_start = source.rfind(chr(10), 0, previous_end) + 1
         previous_line = source[previous_start:previous_end].strip()
         if not previous_line.startswith("//"):
             break
@@ -3677,27 +3681,30 @@ def optimize_shared_cleanup_helpers_json_scope(source):
     if tail_at <= close_at:
         raise ValueError("Weibo shared cleanup helpers are not in the legacy tail")
     legacy_lines = source[tail_at:].rstrip().splitlines()
-    base_indent = first_helper.group("indent")
     if base_indent:
         legacy_lines = [
             line[len(base_indent):] if line.startswith(base_indent) else line
             for line in legacy_lines
         ]
-    legacy_tail = "\\n".join(legacy_lines)
-    declarations = re.findall(r"(?m)^function\\s+([A-Za-z_$][\\w$]*)\\s*\\(", legacy_tail)
+    legacy_tail = chr(10).join(legacy_lines)
+    declarations = [
+        line.lstrip().split("(", 1)[0].removeprefix("function ").strip()
+        for line in legacy_tail.splitlines()
+        if line.lstrip().startswith("function ")
+    ]
     if declarations != ["isAd", "removeAvatar", "removeFeedAd", "removeVoteInfo"]:
         raise ValueError("Weibo shared cleanup helper declaration order/inventory drift")
     final_brace = legacy_tail.find("{", legacy_tail.index(signatures[-1]))
     if final_brace < 0 or _matching_brace(legacy_tail, final_brace) != len(legacy_tail) - 1:
         raise ValueError("Weibo shared cleanup helper legacy tail boundary drift")
 
-    base = source[:tail_at].rstrip() + "\\n"
+    base = source[:tail_at].rstrip() + chr(10)
     parse_at = base.find(parse_anchor)
     if parse_at < 0 or base.find(parse_anchor, parse_at + 1) >= 0:
         raise ValueError("Weibo generic JSON parse anchor drift")
-    indented = "  " + marker + "\\n" + "\\n".join(
+    indented = "  " + marker + chr(10) + chr(10).join(
         "  " + line if line else "" for line in legacy_tail.splitlines()
-    ) + "\\n"
+    ) + chr(10)
     result = base[:parse_at] + indented + base[parse_at:]
     return validate_placement(result)
 
