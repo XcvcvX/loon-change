@@ -6,40 +6,6 @@
       "change_counts": {
         "rewrite": {
           "action_changed": 0,
-          "added": 0,
-          "removed": 0
-        },
-        "rule": {
-          "action_changed": 0,
-          "added": 0,
-          "removed": 0
-        },
-        "script": {
-          "action_changed": 0,
-          "added": 0,
-          "removed": 0
-        }
-      },
-      "risk_counts": {
-        "high": 0,
-        "low": 0,
-        "medium": 0
-      },
-      "run_id": "46987279403",
-      "source_changes": {},
-      "upstream_revisions": {
-        "AlipayAdBlock": "6724831ed5dbd4d7251a8b1aa0d5cef86b48d4cd",
-        "Amap": "6724831ed5dbd4d7251a8b1aa0d5cef86b48d4cd",
-        "GuaZiVideoAds": "6724831ed5dbd4d7251a8b1aa0d5cef86b48d4cd",
-        "aoomee": "6724831ed5dbd4d7251a8b1aa0d5cef86b48d4cd",
-        "source_migrations": "",
-        "zmjde": "6724831ed5dbd4d7251a8b1aa0d5cef86b48d4cd"
-      }
-    },
-    {
-      "change_counts": {
-        "rewrite": {
-          "action_changed": 0,
           "added": 1,
           "removed": 0
         },
@@ -1086,14 +1052,64 @@
         "source_migrations": "",
         "zmjde": "03d50e13d4cb24bda8d900061988b088e9620b78"
       }
+    },
+    {
+      "change_counts": {
+        "rewrite": {
+          "action_changed": 1,
+          "added": 0,
+          "removed": 0
+        },
+        "rule": {
+          "action_changed": 0,
+          "added": 0,
+          "removed": 0
+        },
+        "script": {
+          "action_changed": 30,
+          "added": 2,
+          "removed": 2
+        }
+      },
+      "risk_counts": {
+        "high": 33,
+        "low": 0,
+        "medium": 2
+      },
+      "run_id": "47570764033",
+      "source_changes": {
+        "aoomee": {
+          "action_changed": 29,
+          "added": 0,
+          "removed": 0
+        },
+        "local_overrides": {
+          "action_changed": 0,
+          "added": 2,
+          "removed": 2
+        },
+        "zmjapp": {
+          "action_changed": 2,
+          "added": 0,
+          "removed": 0
+        }
+      },
+      "upstream_revisions": {
+        "AlipayAdBlock": "d78fd7e281755509b694bb33da695945e6bcbde4",
+        "Amap": "d78fd7e281755509b694bb33da695945e6bcbde4",
+        "GuaZiVideoAds": "d78fd7e281755509b694bb33da695945e6bcbde4",
+        "aoomee": "d78fd7e281755509b694bb33da695945e6bcbde4",
+        "source_migrations": "",
+        "zmjde": "d78fd7e281755509b694bb33da695945e6bcbde4"
+      }
     }
   ],
   "source_trends_last_30_snapshots": {
     "aoomee": {
-      "action_changed": 87,
+      "action_changed": 116,
       "added": 0,
       "removed": 7,
-      "snapshots_seen": 4
+      "snapshots_seen": 5
     },
     "base": {
       "action_changed": 0,
@@ -1103,15 +1119,15 @@
     },
     "local_overrides": {
       "action_changed": 0,
-      "added": 7,
-      "removed": 6,
-      "snapshots_seen": 4
+      "added": 9,
+      "removed": 8,
+      "snapshots_seen": 5
     },
     "zmjapp": {
-      "action_changed": 6,
+      "action_changed": 8,
       "added": 0,
       "removed": 0,
-      "snapshots_seen": 3
+      "snapshots_seen": 4
     }
   }
 }
