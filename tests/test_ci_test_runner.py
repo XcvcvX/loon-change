@@ -47,7 +47,17 @@ class CiTestSuiteManifestTests(unittest.TestCase):
         )
         self.assertEqual(discovered, documented)
 
-    def test_audit_phase_indexes_cover_every_report(self):
+    def test_audit_root_index_links_resolve(self):
+        audits_root = ROOT / "audits"
+        index_path = audits_root / "README.md"
+        index = index_path.read_text(encoding="utf-8")
+        linked_paths = re.findall(r"\]\(([^)]+\.md)\)", index)
+        self.assertTrue(linked_paths, "audits/README.md must contain Markdown links")
+        for linked_path in linked_paths:
+            target = audits_root / linked_path
+            self.assertTrue(target.is_file(), f"broken audit index link: {linked_path}")
+
+    def test_audit_phase_indexes_cover_every_report_exactly_once(self):
         audits_root = ROOT / "audits"
         for phase_root in sorted(audits_root.glob("phase*")):
             index_path = phase_root / "README.md"
@@ -59,11 +69,16 @@ class CiTestSuiteManifestTests(unittest.TestCase):
                 if path.name != "README.md"
             }
             index = index_path.read_text(encoding="utf-8")
-            linked_names = set(re.findall(r"\]\(([^)]+\.md)\)", index))
+            linked_names = re.findall(r"\]\(([^)]+\.md)\)", index)
+            self.assertEqual(
+                len(linked_names),
+                len(set(linked_names)),
+                f"duplicate report links in {index_path}",
+            )
             declared_count = re.search(r"归档 (\d+) 份专项审计记录", index)
             self.assertIsNotNone(declared_count, f"{index_path} must declare its report count")
             self.assertEqual(int(declared_count.group(1)), len(report_names), str(index_path))
-            self.assertEqual(report_names, linked_names, str(index_path))
+            self.assertEqual(report_names, set(linked_names), str(index_path))
 
     def test_historical_snapshot_exclusions_are_explicit_and_valid(self):
         manifest = load_manifest()
