@@ -70,6 +70,8 @@
 - [Phase 11 · Batch 66 · jingdong array length ownership](phase11-batch66-jingdong-array-length-ownership.md)
 - [Phase 11 · Batch 67 · meituan ai skill single hit reset](phase11-batch67-meituan-ai-skill-single-hit-reset.md)
 - [Phase 11 · Batch 68 · amap splash creative reference cache](phase11-batch68-amap-splash-creative-reference-cache.md)
+- [Phase 11 · Batch 72 · Xiaohongshu V4 image traversal array-length snapshot](phase11-batch72-xiaohongshu-v4-image-array-length-snapshot.md)
+- [Phase 11 · Batch 73 · Bilibili vertical story-feed single array-length read](phase11-batch73-bilibili-story-feed-array-length-cache.md)
 - [Phase 11 · meituan cached route dispatch](phase11-meituan-cached-route-dispatch.md)
 - [Phase 11 · rrtv cached substring route dispatch](phase11-rrtv-cached-substring-route-dispatch.md)
 - [Phase 11 · soul pre parse supported route guard](phase11-soul-pre-parse-supported-route-guard.md)
@@ -84,10 +86,10 @@
 - [Phase 11 · Batch 79 · Zhihu compaction no-op length-write elision](phase11-batch79-zhihu-compaction-noop-length-write-elision.md)
 - [Phase 11 · Batch 80 · CNTV Youku no-op array write elision](phase11-batch80-cntv-youku-noop-array-write-elision.md)
 - [Phase 11 · Batch 81 · Goofish compaction changed-result fast path](phase11-batch81-goofish-compaction-change-signal.md)
-- Batch 82 — Weibo splash/preload lazy serialization: skip unchanged writes and response serialization on the targeted startup-ad routes.
-- Batch 83 — Jingdong start-splash response property cache: read `images` and `showTimesDaily` once before applying the existing cleanup.
-- Batch 84 — Jingdong order comment-remind parent reference cache: reuse `commentRemindInfo` during the existing `orderIdFloor` cleanup.
-- Batch 85 — Spotify Home byte-level section-name classifier: inspect protobuf header suffix bytes directly and decode only confirmed ad section names.
+- [Phase 11 · Batch 82 · Weibo splash/preload lazy serialization](phase11-batch82-weibo-splash-preload-lazy-serialization.md): skip unchanged writes and response serialization on targeted startup-ad routes.
+- [Phase 11 · Batch 83 · Jingdong start-splash property read cache](phase11-batch83-jingdong-start-splash-property-cache.md): read `images` and `showTimesDaily` once before applying the existing cleanup.
+- [Phase 11 · Batch 84 · Jingdong order comment-remind parent reference cache](phase11-batch84-jingdong-order-comment-remind-reference-cache.md): reuse `commentRemindInfo` during the existing `orderIdFloor` cleanup.
+- [Phase 11 · Batch 85 · Spotify Home byte-level section-name classifier](phase11-batch85-spotify-home-byte-name-classifier.md): inspect protobuf header suffix bytes directly and decode only confirmed ad section names.
 - [Phase 11 · Batch 86 · Jingdong lazy floor.data access](phase11-batch86-jingdong-lazy-floor-data-access.md): defer payload access until a floor ID matches one of the three cleanup branches.
 - [Phase 11 · Batch 87 · BaiduMap early signature gate before embedded dependencies](phase11-batch87-baidumap-early-signature-gate.md)
 - [Phase 11 · Batch 88 · Pinduoduo seven-query endpoint matcher alternation](phase11-batch88-pinduoduo-query-endpoint-alternation.md): combine seven request URL checks into one equivalent anchored alternation.
