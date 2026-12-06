@@ -60,7 +60,7 @@ class CiTestSuiteManifestTests(unittest.TestCase):
     def test_audit_root_index_covers_every_top_level_report_and_phase_index(self):
         audits_root = ROOT / "audits"
         index = (audits_root / "README.md").read_text(encoding="utf-8")
-        linked_paths = re.findall(r"\\]\\(([^)]+\\.md)\\)", index)
+        linked_paths = re.findall(r"\]\(([^)]+\.md)\)", index)
         self.assertEqual(
             len(linked_paths),
             len(set(linked_paths)),
