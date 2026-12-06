@@ -59,8 +59,8 @@ class CiTestSuiteManifestTests(unittest.TestCase):
                 if path.name != "README.md"
             }
             index = index_path.read_text(encoding="utf-8")
-            linked_names = set(re.findall(r"\\]\(([^)]+\\.md)\\)", index))
-            declared_count = re.search(r"归档 (\\d+) 份专项审计记录", index)
+            linked_names = set(re.findall(r"\]\(([^)]+\.md)\)", index))
+            declared_count = re.search(r"归档 (\d+) 份专项审计记录", index)
             self.assertIsNotNone(declared_count, f"{index_path} must declare its report count")
             self.assertEqual(int(declared_count.group(1)), len(report_names), str(index_path))
             self.assertEqual(report_names, linked_names, str(index_path))
