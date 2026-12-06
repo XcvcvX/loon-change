@@ -57,6 +57,26 @@ class CiTestSuiteManifestTests(unittest.TestCase):
             target = audits_root / linked_path
             self.assertTrue(target.is_file(), f"broken audit index link: {linked_path}")
 
+    def test_audit_root_index_covers_every_top_level_report_and_phase_index(self):
+        audits_root = ROOT / "audits"
+        index = (audits_root / "README.md").read_text(encoding="utf-8")
+        linked_paths = re.findall(r"\\]\\(([^)]+\\.md)\\)", index)
+        self.assertEqual(
+            len(linked_paths),
+            len(set(linked_paths)),
+            "audits/README.md must not contain duplicate links",
+        )
+        expected_paths = {
+            path.relative_to(audits_root).as_posix()
+            for path in audits_root.glob("*.md")
+            if path.name != "README.md"
+        }
+        expected_paths.update(
+            path.relative_to(audits_root).as_posix()
+            for path in audits_root.glob("phase*/README.md")
+        )
+        self.assertEqual(expected_paths, set(linked_paths))
+
     def test_audit_phase_indexes_cover_every_report_exactly_once(self):
         audits_root = ROOT / "audits"
         for phase_root in sorted(audits_root.glob("phase*")):
