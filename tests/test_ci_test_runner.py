@@ -47,6 +47,24 @@ class CiTestSuiteManifestTests(unittest.TestCase):
         )
         self.assertEqual(discovered, documented)
 
+    def test_audit_phase_indexes_cover_every_report(self):
+        audits_root = ROOT / "audits"
+        for phase_root in sorted(audits_root.glob("phase*")):
+            index_path = phase_root / "README.md"
+            if not index_path.is_file():
+                continue
+            report_names = {
+                path.name
+                for path in phase_root.glob("*.md")
+                if path.name != "README.md"
+            }
+            index = index_path.read_text(encoding="utf-8")
+            linked_names = set(re.findall(r"\\]\(([^)]+\\.md)\\)", index))
+            declared_count = re.search(r"归档 (\\d+) 份专项审计记录", index)
+            self.assertIsNotNone(declared_count, f"{index_path} must declare its report count")
+            self.assertEqual(int(declared_count.group(1)), len(report_names), str(index_path))
+            self.assertEqual(report_names, linked_names, str(index_path))
+
     def test_historical_snapshot_exclusions_are_explicit_and_valid(self):
         manifest = load_manifest()
         plugin_suite = manifest["suites"]["plugin-overrides"]
