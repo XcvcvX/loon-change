@@ -32,6 +32,21 @@ class CiTestSuiteManifestTests(unittest.TestCase):
         dedicated = {"tests.test_check_script_v2"}
         self.assertEqual(discovered - dedicated, configured)
 
+    def test_dedicated_script_v2_module_is_owned_by_its_workflow(self):
+        workflow_path = ROOT / ".github" / "workflows" / "script-v2-guard.yml"
+        self.assertTrue(workflow_path.is_file(), "dedicated Script v2 workflow is missing")
+        workflow = workflow_path.read_text(encoding="utf-8")
+        self.assertIn(
+            "python3 -m unittest -v tests.test_check_script_v2",
+            workflow,
+            "dedicated Script v2 workflow must execute its regression module",
+        )
+        self.assertIn(
+            "'tests/test_check_script_v2.py'",
+            workflow,
+            "dedicated Script v2 workflow must trigger when its regression module changes",
+        )
+
     def test_tools_directory_index_covers_every_python_tool(self):
         tools_root = ROOT / "tools"
         discovered = {
