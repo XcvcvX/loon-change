@@ -15,6 +15,7 @@
     "stages": [
       "merge",
       "spotify_integration",
+      "fliggy_integration",
       "local_overrides"
     ],
     "unmatched_final_entries": 0
@@ -7819,91 +7820,6 @@
           "priority": 4,
           "source": "base",
           "source_entry_index": 454
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https?://acs\\\\.m\\\\.taobao\\\\.com/gw/mtop\\\\.fliggy\\\\.crm\\\\.(?:popresource|screen)', ('REJECT', 'reject', 'reject(404)'))",
-      "output_entry_index": 455,
-      "output_line": "request if ${url} ~= /^https?:\\/\\/acs\\.m\\.taobao\\.com\\/gw\\/mtop\\.fliggy\\.crm\\.(?:popresource|screen)/ then reject(404)",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "request if ${url} ~= /^https?:\\/\\/acs\\.m\\.taobao\\.com\\/gw\\/mtop\\.fliggy\\.crm\\.(?:popresource|screen)/ then reject(404)",
-          "input_section": "Rewrite",
-          "priority": 4,
-          "source": "base",
-          "source_entry_index": 455
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https?://acs\\\\.m\\\\.taobao\\\\.com/gw/mtop\\\\.trip\\\\.guide\\\\.guess\\\\.what\\\\.you\\\\.like', ('REJECT', 'reject', 'reject(404)'))",
-      "output_entry_index": 456,
-      "output_line": "request if ${url} ~= /^https?:\\/\\/acs\\.m\\.taobao\\.com\\/gw\\/mtop\\.trip\\.guide\\.guess\\.what\\.you\\.like/ then reject(404)",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "request if ${url} ~= /^https?:\\/\\/acs\\.m\\.taobao\\.com\\/gw\\/mtop\\.trip\\.guide\\.guess\\.what\\.you\\.like/ then reject(404)",
-          "input_section": "Rewrite",
-          "priority": 4,
-          "source": "base",
-          "source_entry_index": 456
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https?://acs\\\\.m\\\\.taobao\\\\.com/gw/mtop\\\\.fliggy\\\\.tripbaymax\\\\.busi\\\\.buyer\\\\.promote\\\\.track', ('REJECT', 'reject', 'reject(404)'))",
-      "output_entry_index": 457,
-      "output_line": "request if ${url} ~= /^https?:\\/\\/acs\\.m\\.taobao\\.com\\/gw\\/mtop\\.fliggy\\.tripbaymax\\.busi\\.buyer\\.promote\\.track/ then reject(404)",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "request if ${url} ~= /^https?:\\/\\/acs\\.m\\.taobao\\.com\\/gw\\/mtop\\.fliggy\\.tripbaymax\\.busi\\.buyer\\.promote\\.track/ then reject(404)",
-          "input_section": "Rewrite",
-          "priority": 4,
-          "source": "base",
-          "source_entry_index": 457
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https?://acs\\\\.m\\\\.taobao\\\\.com/gw/mtop\\\\.trip\\\\.traffic\\\\.ai\\\\.chat\\\\.init', ('REJECT', 'reject', 'reject(404)'))",
-      "output_entry_index": 458,
-      "output_line": "request if ${url} ~= /^https?:\\/\\/acs\\.m\\.taobao\\.com\\/gw\\/mtop\\.trip\\.traffic\\.ai\\.chat\\.init/ then reject(404)",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "request if ${url} ~= /^https?:\\/\\/acs\\.m\\.taobao\\.com\\/gw\\/mtop\\.trip\\.traffic\\.ai\\.chat\\.init/ then reject(404)",
-          "input_section": "Rewrite",
-          "priority": 4,
-          "source": "base",
-          "source_entry_index": 458
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https?://outfliggys\\\\.m\\\\.taobao\\\\.com/app/trip/rx-travel-detail/pages/index', ('response-body-replace-regex', 'response-body-replace-regex \"showAiAssistant\":true, \"showAiAssistant\":false,'))",
-      "output_entry_index": 459,
-      "output_line": "^https?:\\/\\/outfliggys\\.m\\.taobao\\.com\\/app\\/trip\\/rx-travel-detail\\/pages\\/index response-body-replace-regex \"showAiAssistant\":true, \"showAiAssistant\":false,",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "^https?:\\/\\/outfliggys\\.m\\.taobao\\.com\\/app\\/trip\\/rx-travel-detail\\/pages\\/index response-body-replace-regex \"showAiAssistant\":true, \"showAiAssistant\":false,",
-          "input_section": "Rewrite",
-          "priority": 4,
-          "source": "base",
-          "source_entry_index": 459
         }
       ],
       "trace_status": "mapped"
@@ -39591,27 +39507,6 @@
       "trace_status": "mapped"
     },
     {
-      "canonical_key": "('guarded', '^https://acs\\\\.m\\\\.taobao\\\\.com/gw/mtop\\\\.fliggy\\\\.crm\\\\.screen\\\\.(allresource|predict)', ('REJECT', 'reject_dict', 'reject_dict(200)'))",
-      "output_entry_index": 2295,
-      "output_line": "request if ${url} ~= /^https:\\/\\/acs\\.m\\.taobao\\.com\\/gw\\/mtop\\.fliggy\\.crm\\.screen\\.(allresource|predict)/i then reject_dict(200)",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "request if ${url} ~= /^https:\\/\\/acs\\.m\\.taobao\\.com\\/gw\\/mtop\\.fliggy\\.crm\\.screen\\.(allresource|predict)/i then reject_dict(200)",
-          "input_section": "Rewrite",
-          "priority": 0,
-          "source": "zmjapp",
-          "source_entry_index": 79,
-          "source_file": "Plugin/Taobao_remove_ads.lpx",
-          "source_line_number": 22,
-          "source_original_section": "Rewrite",
-          "source_raw_line": "request if ${url} ~= /^https:\\/\\/acs\\.m\\.taobao\\.com\\/gw\\/mtop\\.fliggy\\.crm\\.screen\\.(allresource|predict)/i then reject_dict(200)"
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
       "canonical_key": "('guarded', '^https://(?:gw|heic)\\\\.alicdn\\\\.com/imgextra/i\\\\d/\\\\d*/?[\\\\w!]+-\\\\d-(?:octopus|tps)-(?:1080|1125)-\\\\d{4}\\\\.(?:jpg|png)_(?:1\\\\d{3}|9\\\\d{2})x(?:\\\\d|1\\\\d{3}|9\\\\d{2})q[59]0', ('REJECT', 'reject_dict', 'reject_dict(200)'))",
       "output_entry_index": 2304,
       "output_line": "request if ${url} ~= /^https:\\/\\/(?:gw|heic)\\.alicdn\\.com\\/imgextra\\/i\\d\\/\\d*\\/?[\\w!]+-\\d-(?:octopus|tps)-(?:1080|1125)-\\d{4}\\.(?:jpg|png)_(?:1\\d{3}|9\\d{2})x(?:\\d|1\\d{3}|9\\d{2})q[59]0/i then reject_dict(200)",
@@ -40600,6 +40495,270 @@
           "source": "Spotify",
           "source_file": "sources/spotify/Spotify.lpx",
           "transform_stage": "spotify_integration"
+        }
+      ]
+    },
+    {
+      "output_line": "request if ${url} ~= /mtop\\.fliggy\\.crm\\.pageresources/ then reject_dict(200)",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "Fliggy",
+          "source_file": "sources/fliggy/Fliggy.plugin",
+          "transform_stage": "fliggy_integration"
+        }
+      ]
+    },
+    {
+      "output_line": "request if ${url} ~= /mtop\\.fliggy\\.crm\\.popresource/ then reject_dict(200)",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "Fliggy",
+          "source_file": "sources/fliggy/Fliggy.plugin",
+          "transform_stage": "fliggy_integration"
+        }
+      ]
+    },
+    {
+      "output_line": "request if ${url} ~= /mtop\\.fliggy\\.crm\\.screen\\.predict/ then reject_dict(200)",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "Fliggy",
+          "source_file": "sources/fliggy/Fliggy.plugin",
+          "transform_stage": "fliggy_integration"
+        }
+      ]
+    },
+    {
+      "output_line": "request if ${url} ~= /mtop\\.trip\\.my\\.recommendcard/ then reject_dict(200)",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "Fliggy",
+          "source_file": "sources/fliggy/Fliggy.plugin",
+          "transform_stage": "fliggy_integration"
+        }
+      ]
+    },
+    {
+      "output_line": "request if ${url} ~= /mtop\\.fliggy\\.tripzoo\\.newcrowd\\.couponlist/ then reject_dict(200)",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "Fliggy",
+          "source_file": "sources/fliggy/Fliggy.plugin",
+          "transform_stage": "fliggy_integration"
+        }
+      ]
+    },
+    {
+      "output_line": "request if ${url} ~= /mtop\\.trip\\.marketing\\.section/ then reject_dict(200)",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "Fliggy",
+          "source_file": "sources/fliggy/Fliggy.plugin",
+          "transform_stage": "fliggy_integration"
+        }
+      ]
+    },
+    {
+      "output_line": "request if ${url} ~= /mtop\\.trip\\.hotel\\.bnbguessyoulikev2/ then reject_dict(200)",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "Fliggy",
+          "source_file": "sources/fliggy/Fliggy.plugin",
+          "transform_stage": "fliggy_integration"
+        }
+      ]
+    },
+    {
+      "output_line": "request if ${url} ~= /mtop\\.trip\\.hotel\\.guess\\.recommend/ then reject_dict(200)",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "Fliggy",
+          "source_file": "sources/fliggy/Fliggy.plugin",
+          "transform_stage": "fliggy_integration"
+        }
+      ]
+    },
+    {
+      "output_line": "request if ${url} ~= /mtop\\.trip\\.hotel\\.homerecommend/ then reject_dict(200)",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "Fliggy",
+          "source_file": "sources/fliggy/Fliggy.plugin",
+          "transform_stage": "fliggy_integration"
+        }
+      ]
+    },
+    {
+      "output_line": "request if ${url} ~= /mtop\\.trip\\.hotel\\.hotelhome/ then reject_dict(200)",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "Fliggy",
+          "source_file": "sources/fliggy/Fliggy.plugin",
+          "transform_stage": "fliggy_integration"
+        }
+      ]
+    },
+    {
+      "output_line": "request if ${url} ~= /mtop\\.trip\\.train\\.coupon/ then reject_dict(200)",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "Fliggy",
+          "source_file": "sources/fliggy/Fliggy.plugin",
+          "transform_stage": "fliggy_integration"
+        }
+      ]
+    },
+    {
+      "output_line": "request if ${url} ~= /mtop\\.trip\\.train\\.queryrecommendroute/ then reject_dict(200)",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "Fliggy",
+          "source_file": "sources/fliggy/Fliggy.plugin",
+          "transform_stage": "fliggy_integration"
+        }
+      ]
+    },
+    {
+      "output_line": "request if ${url} ~= /mtop\\.fliggy\\.recommend\\.common\\.guess\\.tab\\.feeds/ then reject_dict(200)",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "Fliggy",
+          "source_file": "sources/fliggy/Fliggy.plugin",
+          "transform_stage": "fliggy_integration"
+        }
+      ]
+    },
+    {
+      "output_line": "request if ${url} ~= /mtop\\.trip\\.tfsug\\.home\\.topbanner/ then reject_dict(200)",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "Fliggy",
+          "source_file": "sources/fliggy/Fliggy.plugin",
+          "transform_stage": "fliggy_integration"
+        }
+      ]
+    },
+    {
+      "output_line": "request if ${url} ~= /mtop\\.trip\\.traffic\\.prefetchresource/ then reject_dict(200)",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "Fliggy",
+          "source_file": "sources/fliggy/Fliggy.plugin",
+          "transform_stage": "fliggy_integration"
+        }
+      ]
+    },
+    {
+      "output_line": "request if ${url} ~= /mtop\\.trip\\.train\\.homepage/ then reject_dict(200)",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "Fliggy",
+          "source_file": "sources/fliggy/Fliggy.plugin",
+          "transform_stage": "fliggy_integration"
+        }
+      ]
+    },
+    {
+      "output_line": "request if ${url} ~= /mtop\\.trip\\.tfsug\\.sug\\.list/ then reject_dict(200)",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "Fliggy",
+          "source_file": "sources/fliggy/Fliggy.plugin",
+          "transform_stage": "fliggy_integration"
+        }
+      ]
+    },
+    {
+      "output_line": "request if ${url} ~= /mtop\\.trip\\.cheap\\.flight\\.suggest/ then reject_dict(200)",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "Fliggy",
+          "source_file": "sources/fliggy/Fliggy.plugin",
+          "transform_stage": "fliggy_integration"
+        }
+      ]
+    },
+    {
+      "output_line": "request if ${url} ~= /mtop\\.trip\\.train\\.searchranklist/ then reject_dict(200)",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "Fliggy",
+          "source_file": "sources/fliggy/Fliggy.plugin",
+          "transform_stage": "fliggy_integration"
+        }
+      ]
+    },
+    {
+      "output_line": "request if ${url} ~= /mtop\\.trip\\.bus\\.bushomepage/ then reject_dict(200)",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "Fliggy",
+          "source_file": "sources/fliggy/Fliggy.plugin",
+          "transform_stage": "fliggy_integration"
+        }
+      ]
+    },
+    {
+      "output_line": "request if ${url} ~= /mtop\\.trip\\.tfsug\\.home/ then reject_dict(200)",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "Fliggy",
+          "source_file": "sources/fliggy/Fliggy.plugin",
+          "transform_stage": "fliggy_integration"
+        }
+      ]
+    },
+    {
+      "output_line": "request if ${url} ~= /mtop\\.trip\\.traffic\\.homepage\\.gateway/ then reject_dict(200)",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "Fliggy",
+          "source_file": "sources/fliggy/Fliggy.plugin",
+          "transform_stage": "fliggy_integration"
+        }
+      ]
+    },
+    {
+      "output_line": "request if ${url} ~= /mtop\\.trip\\.ftaxi\\.promotion\\.cards\\.suggest/ then reject_dict(200)",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "Fliggy",
+          "source_file": "sources/fliggy/Fliggy.plugin",
+          "transform_stage": "fliggy_integration"
+        }
+      ]
+    },
+    {
+      "output_line": "request if ${url} ~= /mtop\\.trip\\.hotel\\.recommend/ then reject_dict(200)",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "Fliggy",
+          "source_file": "sources/fliggy/Fliggy.plugin",
+          "transform_stage": "fliggy_integration"
         }
       ]
     },
@@ -48454,6 +48613,34 @@
       "source_file": "sources/spotify/Spotify.lpx",
       "status": "included",
       "transform_stage": "spotify_integration"
+    },
+    {
+      "output_line": "DOMAIN-SUFFIX,h-adashx.ut.fliggy.com,REJECT",
+      "source": "Fliggy",
+      "source_file": "sources/fliggy/Fliggy.plugin",
+      "status": "included",
+      "transform_stage": "fliggy_integration"
+    },
+    {
+      "output_line": "DOMAIN-SUFFIX,wgo.mmstat.com,REJECT",
+      "source": "Fliggy",
+      "source_file": "sources/fliggy/Fliggy.plugin",
+      "status": "included",
+      "transform_stage": "fliggy_integration"
+    },
+    {
+      "output_line": "DOMAIN-SUFFIX,log.mmstat.com,REJECT",
+      "source": "Fliggy",
+      "source_file": "sources/fliggy/Fliggy.plugin",
+      "status": "included",
+      "transform_stage": "fliggy_integration"
+    },
+    {
+      "output_line": "DOMAIN-SUFFIX,s-gm.mmstat.com,REJECT",
+      "source": "Fliggy",
+      "source_file": "sources/fliggy/Fliggy.plugin",
+      "status": "included",
+      "transform_stage": "fliggy_integration"
     }
   ],
   "rule_scope_adjustments": [],
@@ -49569,40 +49756,6 @@
           "transform_stage": "local_overrides"
         }
       ]
-    },
-    {
-      "canonical_key": "('guarded', '^https?://acs\\\\.m\\\\.taobao\\\\.com/gw/mtop\\\\.fliggy\\\\.ssif\\\\.pattern\\\\.home', ('^https?:\\\\/\\\\/acs\\\\.m\\\\.taobao\\\\.com\\\\/gw\\\\/mtop\\\\.fliggy\\\\.ssif\\\\.pattern\\\\.home', '^https?:\\\\/\\\\/acs\\\\.m\\\\.taobao\\\\.com\\\\/gw\\\\/mtop\\\\.fliggy\\\\.ssif\\\\.pattern\\\\.home script-path=https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/fliggy.js,tag=FLIGGY,requires-body=true'))",
-      "output_entry_index": 104,
-      "output_line": "http-response ^https?:\\/\\/acs\\.m\\.taobao\\.com\\/gw\\/mtop\\.fliggy\\.ssif\\.pattern\\.home script-path=https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/fliggy.js,tag=FLIGGY,requires-body=true",
-      "section": "Script",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "http-response ^https?:\\/\\/acs\\.m\\.taobao\\.com\\/gw\\/mtop\\.fliggy\\.ssif\\.pattern\\.home script-path=https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/fliggy.js,tag=FLIGGY,requires-body=true",
-          "input_section": "Script",
-          "priority": 4,
-          "source": "base",
-          "source_entry_index": 103
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https?://acs\\\\.m\\\\.taobao\\\\.com/gw/mtop\\\\.fliggy\\\\.traveldetail\\\\.ultron\\\\.detail\\\\.firstscreen\\\\.get', ('^https?:\\\\/\\\\/acs\\\\.m\\\\.taobao\\\\.com\\\\/gw\\\\/mtop\\\\.fliggy\\\\.traveldetail\\\\.ultron\\\\.detail\\\\.firstscreen\\\\.get', '^https?:\\\\/\\\\/acs\\\\.m\\\\.taobao\\\\.com\\\\/gw\\\\/mtop\\\\.fliggy\\\\.traveldetail\\\\.ultron\\\\.detail\\\\.firstscreen\\\\.get script-path=https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/fliggy.js,tag=FLIGGY-2,requires-body=true'))",
-      "output_entry_index": 105,
-      "output_line": "http-response ^https?:\\/\\/acs\\.m\\.taobao\\.com\\/gw\\/mtop\\.fliggy\\.traveldetail\\.ultron\\.detail\\.firstscreen\\.get script-path=https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/fliggy.js,tag=FLIGGY-2,requires-body=true",
-      "section": "Script",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "http-response ^https?:\\/\\/acs\\.m\\.taobao\\.com\\/gw\\/mtop\\.fliggy\\.traveldetail\\.ultron\\.detail\\.firstscreen\\.get script-path=https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/fliggy.js,tag=FLIGGY-2,requires-body=true",
-          "input_section": "Script",
-          "priority": 4,
-          "source": "base",
-          "source_entry_index": 104
-        }
-      ],
-      "trace_status": "mapped"
     },
     {
       "canonical_key": "('guarded', '^https?://www\\\\.flyert(rip)?\\\\.com(\\\\.cn)?/.*plugin', ('^https?:\\\\/\\\\/www\\\\.flyert', '^https?:\\\\/\\\\/www\\\\.flyert(rip)?\\\\.com(\\\\.cn)?\\\\/.*plugin script-path=https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/flyert.js,tag=FLYERT,requires-body=true'))",
@@ -53157,6 +53310,17 @@
       ]
     },
     {
+      "output_line": "http-response ^https:\\/\\/acs\\.m\\.taobao\\.com\\/gw\\/mtop\\.(?:fliggy\\.crm\\.screen\\.availablesplashstrategies|trip\\.badge\\.query|trip\\.search\\.hotword\\.rax|fliggy\\.traveldetail\\.ultron\\.detail\\.thirdscreen\\.get|fliggy\\.ssif\\.pattern\\.home|fliggy\\.guide\\.pattern\\.route)/[0-9.]+ script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/fliggy/Fliggy.js, requires-body=true, binary-body-mode=false, timeout=30, tag=飞猪去广告",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "Fliggy",
+          "source_file": "sources/fliggy/Fliggy.plugin",
+          "transform_stage": "fliggy_integration"
+        }
+      ]
+    },
+    {
       "output_line": "http-response ^https?:\\/\\/(g-)?acs\\.m\\.goofish\\.com\\/gw\\/mtop\\.taobao\\.idlehome\\.home\\.nextfresh\\/ script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xianyu/goofish.js,tag=GOOFISH-NEXTFRESH,requires-body=true",
       "provenance_kind": "post_merge_transform",
       "sources": [
@@ -53321,14 +53485,14 @@
       "included": 0
     },
     "post_transform_reconciled": true,
-    "rewrite_output_entries": 2300,
+    "rewrite_output_entries": 2318,
     "rule_covered_or_duplicate_events": 121,
     "rule_included_events": 723,
-    "rule_output_entries": 719,
+    "rule_output_entries": 723,
     "rule_safety_excluded_events": 3,
     "rule_scope_adjustments": 0,
     "rule_source_events": 847,
-    "script_output_entries": 325
+    "script_output_entries": 324
   },
   "upstream_revisions": {
     "AlipayAdBlock": {
@@ -53404,6 +53568,16 @@
       },
       "upstream_commit": "407e3f3c4c0fe93d932145a3230c131a510d4ab3",
       "upstream_repository": "https://github.com/ifflagged/Romeo"
+    },
+    "Fliggy": {
+      "bytes": 7465,
+      "entries": 29,
+      "runtime_script_path": "scripts/fliggy/Fliggy.js",
+      "source_mode": "pinned commit; runtime script mirrored into loon-change",
+      "upstream_commit": "b070bea699bd9e95ee8f6c23fa56fbfc1830a396",
+      "upstream_plugin_path": "Fliggy.plugin",
+      "upstream_repository": "https://github.com/xingjiu29/Fliggy",
+      "upstream_script_path": "Fliggy.js"
     },
     "GuaZiVideoAds": {
       "bytes": 3448,
