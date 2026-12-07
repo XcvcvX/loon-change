@@ -15,6 +15,8 @@ def parse_sections(text):
         match = re.match(r"^\[([^\]]+)\]\s*$", line.strip())
         if match:
             current = match.group(1)
+            if current.lower() == "mitm":
+                current = "MITM"
             if current in sections:
                 raise ValueError("duplicate section: " + current)
             order.append(current)
