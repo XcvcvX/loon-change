@@ -17,9 +17,7 @@ class BilibiliProfileRegexCacheTests(unittest.TestCase):
         self.assertIn(PROFILE_REGEX_MARKER, source)
         self.assertEqual(optimize_source(source), source)
         dispatch = source.split("// loon-change: Bilibili hot-loop scalar membership v1", 1)[1]
-        story = dispatch.split('url.includes("/account/mine?")', 1)[1].split(
-            'url.includes("/account/mine/ipad")', 1
-        )[0]
+        story = dispatch.split("case 2: {", 1)[1].split("case 3: {", 1)[0]
         self.assertNotIn("/user_center\\/feedback/g.test", story)
         self.assertNotIn("/user_center\\/setting/g.test", story)
         self.assertIn("USER_CENTER_FEEDBACK_URI_RE.test(i?.uri)", story)
