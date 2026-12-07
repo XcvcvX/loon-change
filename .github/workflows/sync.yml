@@ -420,6 +420,8 @@ jobs:
           python3 tools/optimize_pinduoduo.py --plugin /tmp/loon-build/allAdRewrite.plugin
           python3 tools/optimize_cross_app_triggers.py --plugin /tmp/loon-build/allAdRewrite.plugin
           python3 tools/optimize_jd.py --plugin /tmp/loon-build/allAdRewrite.plugin
+          # JD route generation can restore its aggregate trigger; reapply the reviewed JDPure ownership split after it.
+          python3 tools/apply_local_overrides.py --plugin /tmp/loon-build/allAdRewrite.plugin
           python3 tools/optimize_cnftp.py --plugin /tmp/loon-build/allAdRewrite.plugin
           python3 tools/optimize_xiaohongshu.py --plugin /tmp/loon-build/allAdRewrite.plugin
           python3 tools/optimize_xiaohongshu_rstore.py --plugin /tmp/loon-build/allAdRewrite.plugin
