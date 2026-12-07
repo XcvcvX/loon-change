@@ -319,7 +319,7 @@ process.stdout.write(NativeJSON.stringify({
         ):
             self.assertIn(token, source)
 
-        legacy_block = '''case 9: {
+        legacy_block = '''  case 9: {
   // 观影页
   if (obj.result?.modules?.length > 0) {
     const modules = obj.result.modules;
@@ -348,10 +348,10 @@ process.stdout.write(NativeJSON.stringify({
       }
     }
   }
-  break;
-}'''
-        current_block = source[source.index("case 9: {"):
-                               source.index("case 10: {")]
+    break;
+  }'''
+        current_block = source[source.index("  case 9: {"):
+                               source.index("  case 10: {")]
         legacy = source.replace(current_block, legacy_block + "\n", 1)
         legacy = legacy.replace(
             "function compactBilibiliList(items, mode, knownLength) {\n    const length = knownLength === undefined ? items.length : knownLength;",
