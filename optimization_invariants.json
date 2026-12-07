@@ -824,7 +824,9 @@
         "if (route === 0)",
         "const shouldDeleteData = route >= 1 && route <= 8;",
         "if (route === 10 && mod_rsp && mod_rsp.data) {",
-        "// loon-change: Soul planet-config helper lazy scope v1"
+        "// loon-change: Soul planet-config helper lazy scope v1",
+        "const isSoulGameTitleToRemove = function isSoulGameTitleToRemove(title)",
+        "const compactSoulGameCards = function compactSoulGameCards(items, normalizeCoreCardStyle, compactNestedSecondCards)"
       ],
       "forbidden": [
         "function compactInPlace(",
