@@ -71,14 +71,14 @@
 
     if (route === 10 && mod_rsp && mod_rsp.data) {
         // loon-change: Soul planet-config helper lazy scope v1
-        function isSoulGameTitleToRemove(title) {
+        const isSoulGameTitleToRemove = function isSoulGameTitleToRemove(title) {
           return title === "异世界回响" || title === "狼人魅影" ||
             title === "梦想海岛王" || title === "幻想星球" ||
             title === "爆弹喵" || title === "星球实验室" ||
             title === "兴趣群组" || title === "群聊派对";
-        }
+        ;
 
-        function compactSoulGameCards(items, normalizeCoreCardStyle, compactNestedSecondCards) {
+        const compactSoulGameCards = function compactSoulGameCards(items, normalizeCoreCardStyle, compactNestedSecondCards) {
           const length = items.length;
           let write = 0;
           let modified = false;
@@ -104,7 +104,7 @@
             modified = true;
           }
           return modified;
-        }
+        ;
       const data = mod_rsp.data;
       if (data.gameInfo && Array.isArray(data.gameInfo.gameCards)) {
         modified = compactSoulGameCards(data.gameInfo.gameCards) || modified;
