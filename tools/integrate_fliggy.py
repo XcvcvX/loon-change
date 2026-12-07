@@ -111,7 +111,8 @@ def integrate(plugin_text, source_text, script_url, upstream_commit):
         for line in current:
             if re.match(r"^\s*hostname\s*=", line, re.I):
                 prefix, values = line.split("=", 1)
-                hosts = [item.strip() for item in values.split(",") if item.strip()\n                         and item.strip().lower() != "outfliggys.m.taobao.com"]
+                hosts = [item.strip() for item in values.split(",") if item.strip()
+                         and item.strip().lower() != "outfliggys.m.taobao.com"]
                 host_found = any(item.lower() == "acs.m.taobao.com" for item in hosts)
                 if not host_found:
                     hosts.append("acs.m.taobao.com")
