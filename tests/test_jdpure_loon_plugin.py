@@ -66,7 +66,7 @@ class JDPureLoonTrialPluginTests(unittest.TestCase):
 
     def test_large_uniform_recommend_feeds_are_excluded_and_timeout_matches_upstream(self):
         scripts = section(self.plugin, "Script")
-        self.assertIn("uniformRecommend(?:6)?", scripts)
+        self.assertIn("uniformRecommend(?:6|7)?", scripts)
         self.assertNotIn("uniformRecommend\\w*", scripts)
         self.assertNotIn("uniformRecommend9", scripts)
         self.assertNotIn("uniformRecommend93", scripts)
@@ -82,12 +82,13 @@ class JDPureLoonTrialPluginTests(unittest.TestCase):
         self.assertIn("JDPure Loon H5", scripts)
         self.assertIn("JDPure Loon Settings", scripts)
 
-    def test_header_negotiation_cleanup_uses_response_header_rewrite(self):
+    def test_compression_negotiation_is_removed_before_request_is_sent(self):
         rewrite = section(self.plugin, "Rewrite")
-        self.assertIn("response.header.del", rewrite)
+        self.assertIn("request if ${url}", rewrite)
+        self.assertIn("request.header.del", rewrite)
         for header in ('"j-e-c"', '"j-e-h"', '"available-dictionary"'):
             self.assertIn(header, rewrite)
-        self.assertNotIn("request.header.del", rewrite)
+        self.assertNotIn("response.header.del", rewrite)
 
     def test_trial_plugin_uses_only_the_minimum_mitm_hosts(self):
         mitm = section(self.plugin, "MITM")
@@ -129,10 +130,11 @@ class JDPureLoonTrialPluginTests(unittest.TestCase):
         self.assertIn("Response Script", self.doc)
         self.assertNotIn("JDPure-Loon-Test.plugin", self.all_ad)
 
-    def test_allad_request_rejections_are_disclosed(self):
-        for route in ("searchBoxWord", "uniformRecommend7", "lite_advertising"):
+    def test_allad_keeps_product_detail_api_and_retains_ad_endpoint_blocks(self):
+        for route in ("searchBoxWord", "lite_advertising"):
             self.assertIn(f"`{route}`", self.doc)
-        self.assertIn("请求阶段拒绝", self.doc)
+        self.assertIn("已在本地覆盖流水线中移除", self.doc)
+        self.assertIn("`uniformRecommend7`", self.doc)
 
 
 if __name__ == "__main__":

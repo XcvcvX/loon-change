@@ -17,11 +17,11 @@
 ## 已适配内容
 
 - 使用 Loon 3.5.1(983)+ 的 Script v2 `request` / `response` 语法。
-- 主响应脚本与 H5 脚本超时均设为 8 秒，与上游一致；将可能承载大量商品卡片的 `uniformRecommend9/93` 首页/特价大流排除，只保留消息抽屉与购物车方向的精确范围。
+- 主响应脚本与 H5 脚本超时均设为 8 秒，与上游一致；保留 `uniformRecommend7` 商品详情半屏商品信息及购物车相关处理，同时排除可能承载大量商品卡片的 `uniformRecommend9/93` 首页/特价大流。
 - 京东主 API、京东外卖秒送 API 的 JDPure Core 响应处理，按 `functionId` 白名单触发。
 - 两个 H5 活动页处理。
 - 京东「我的 → 设置 → 去广告设置」本地设置页；三个参数可在插件设置里调整，页面保存项使用 Loon `$persistentStore`。
-- 将上游的 `j-e-c`、`j-e-h`、`available-dictionary` 响应协商头删除转换为 Loon 原生 Response Header Rewrite。
+- 将上游的 `j-e-c`、`j-e-h`、`available-dictionary` 请求协商头删除转换为 Loon 原生 Request Header Rewrite。必须在请求发出前删除 `available-dictionary`，让京东服务器不要协商返回 `dcb` 字典压缩响应；在响应阶段删除响应头已经太晚，无法解码已压缩的 Body。
 - 仅声明脚本实际需要的六个 MITM hostname。
 
 ## 为降低冲突而暂缓移植的部分
@@ -36,7 +36,9 @@
 
 原因是这些项和综合插件现有京东规则/用户自己的路由策略重叠概率较高，而且可能改变请求结果或网络路径。特别是图片 CDN 规则不能简单按域名粗略转换，否则会连商品图片一起误伤。首轮优先验证响应 JSON 清理、H5 页面和设置页，不把 DNS、QUIC 或全局路由变化混入试用。
 
-上游原始 Surge Script 配置对主响应脚本设有 `max-size=2097152`（2 MB）。Loon Script v2 的公开 `with` 选项目前没有等价的 Body 大小上限；本插件不伪造这个参数，也不修改上游 JS。为降低成本，首版排除了 `uniformRecommend9/93` 这类大商品流，只保留消息抽屉/购物车方向；其余命中接口仍需观察实际响应体大小与 8 秒超时日志。若实测出现超大响应或延迟，应进一步收窄接口范围，而不是放宽超时或复制上游脚本。
+上游模块的 Header Rewrite 是请求阶段处理：它删除客户端发给京东网关的压缩协商 Header，尤其是 `available-dictionary`，避免商品详情接口协商到 `Content-Encoding: dcb` 字典压缩响应。Loon 版本必须使用 `request.header.del`，不能在收到响应后再删除这些 Header。此次修正前误用了 Response Header 阶段，可能导致 `wareBusiness` 商品详情数据及其后续资源初始化无法正常处理。
+
+上游原始 Surge Script 配置对主响应脚本设有 `max-size=2097152`（2 MB）。Loon Script v2 的公开 `with` 选项目前没有等价的 Body 大小上限；本插件不伪造这个参数，也不修改上游 JS。为降低成本，首版排除了 `uniformRecommend9/93` 这类大商品流，但保留 `uniformRecommend7`：上游明确说明它可能承载 0.01 元红包半屏商品详情与凑单商品流，不能像广告接口一样直接拒绝。其余命中接口仍需观察实际响应体大小与 8 秒超时日志。若实测出现超大响应或延迟，应进一步收窄接口范围，而不是放宽超时或复制上游脚本。
 
 ## 与现有 allAdRewrite 的冲突点
 
@@ -59,7 +61,7 @@
 
 ### 2. allAdRewrite 仍有请求级拦截
 
-当前综合插件还会在请求阶段拒绝部分京东接口，例如 `searchBoxWord`、`uniformRecommend7` 和 `lite_advertising`。请求已被拒绝时，JDPure 不可能再收到对应响应。这些规则是现有综合插件的独立处理，不是本试用插件重复添加的规则。
+综合插件原先把 `uniformRecommend7` 与 `searchBoxWord` 等广告接口一起拒绝；这会误伤商品详情半屏商品信息及凑单流。本次修复已在本地覆盖流水线中移除 `uniformRecommend7` 这一项，其他广告接口（如 `searchBoxWord`、`lite_advertising`）仍按原规则处理。
 
 ### 3. Rewrite 与 Script 的优先关系
 

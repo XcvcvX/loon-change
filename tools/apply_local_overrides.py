@@ -2041,6 +2041,53 @@ def remove_redundant_amap_legacy_scripts(lines, expected_count=AMAP_LEGACY_SCRIP
 
 
 
+JD_UNSAFE_UNIFORM_RECOMMEND_RULE = (
+    r"^https?:\/\/api\.m\.jd\.com\/client\.action\?functionId="
+    r"(?:searchBoxWord|xview2Config|stationPullService|getWidget|widget|hybrid|"
+    r"jdDiscoveryRedPoint|queryMaterialAdverts|apollo_style|jdaPreDownload|uniformRecommend7) reject-200"
+)
+JD_SAFE_UNIFORM_RECOMMEND_RULE = JD_UNSAFE_UNIFORM_RECOMMEND_RULE.replace(
+    "|uniformRecommend7", ""
+)
+
+
+def allow_jd_product_detail_recommendation_api(lines):
+    """Keep uniformRecommend7 alive: JD uses it for product-detail/rebuy data."""
+    section = ""
+    output = []
+    unsafe_count = 0
+    safe_count = 0
+
+    for line in lines:
+        if line.startswith("[") and line.endswith("]"):
+            section = line[1:-1]
+            output.append(line)
+            continue
+
+        value = line.strip()
+        if section == "Rewrite" and "uniformRecommend7" in value and "functionId=" in value:
+            if value == JD_UNSAFE_UNIFORM_RECOMMEND_RULE:
+                unsafe_count += 1
+                output.append(JD_SAFE_UNIFORM_RECOMMEND_RULE)
+                continue
+            if value == JD_SAFE_UNIFORM_RECOMMEND_RULE:
+                safe_count += 1
+                output.append(line)
+                continue
+            raise ValueError(
+                "Jingdong uniformRecommend7 block changed; refusing unreviewed override: "
+                + value
+            )
+
+        output.append(line)
+
+    if unsafe_count > 1 or safe_count > 1 or (unsafe_count and safe_count):
+        raise ValueError("Jingdong uniformRecommend7 block is duplicated or mixed")
+    if unsafe_count == 1:
+        return output, 1
+    return list(lines), 0
+
+
 # 京东四个广告相关域名同时存在精确 DOMAIN-SUFFIX 与更宽的 DOMAIN-KEYWORD。
 # Loon 的 DOMAIN-SUFFIX 已覆盖目标域名及其子域；DOMAIN-KEYWORD 会匹配域名任意位置的子串。
 JD_KEYWORD_SCOPE_HOSTS = (
@@ -7001,6 +7048,7 @@ def apply(text: str) -> str:
 
     lines, _ = remove_github_website_compatibility_overrides(lines)
     lines, _ = scope_taobao_ossgw_ad_assets(lines)
+    lines, _ = allow_jd_product_detail_recommendation_api(lines)
     lines, _ = remove_redundant_jd_keyword_rules(lines)
     lines, _ = remove_jd_core_service_domain_blocks(lines)
     lines, _ = scope_pdd_image_cdn_ad_rules(lines)
