@@ -114,6 +114,6 @@
 
 - [Phase 11 · Batch 105 · Soul cached route dispatch and lazy planet-config helpers](phase11-batch105-soul-route-cached-dispatch-and-lazy-planet-helpers.md): classify each supported response route once and defer game-card cleanup helpers to the sole planet-config branch.
 
-- [Phase 11 · Batch 107 · Bilibili single-pass route dispatch](phase11-batch107-bilibili-single-pass-route-dispatch.md): cache one of the ten supported response routes before parsing, then branch by route ID to avoid repeating the same URL scans after parsing.
-
 - [Phase 11 · Batch 106 · RRTV single-pass route dispatch](phase11-batch106-rrtv-single-pass-route-dispatch.md): classify the eight supported response routes once, then reuse the cached numeric route for helper initialization and response handling.
+
+- [Phase 11 · Batch 107 · Bilibili single-pass route dispatch](phase11-batch107-bilibili-single-pass-route-dispatch.md): cache one of the ten supported response routes before parsing, then branch by route ID to avoid repeating the same URL scans after parsing.
