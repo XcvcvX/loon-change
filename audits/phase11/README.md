@@ -1,6 +1,6 @@
 # 阶段 11 历史审计索引
 
-本目录归档 107 份专项审计记录。历史报告仅供追溯；当前行为以主分支脚本、生成器与自动化测试为准。
+本目录归档 108 份专项审计记录。历史报告仅供追溯；当前行为以主分支脚本、生成器与自动化测试为准。
 
 - [Phase 11 · Batch 1 · xiaohongshu feed nested loop cache](phase11-batch1-xiaohongshu-feed-nested-loop-cache.md)
 - [Phase 11 · Batch 2 · youku profile comment array compaction](phase11-batch2-youku-profile-comment-array-compaction.md)
@@ -111,3 +111,5 @@
 - [Phase 11 · Batch 103 · Weibo shared cleanup helper JSON-branch scope](phase11-batch103-weibo-shared-helper-json-scope.md): move four cross-route helpers out of script scope and skip their setup on unmatched and SDK splash-ad responses.
 
 - [Phase 11 · Batch 104 · RRTV route-local response helpers](phase11-batch104-rrtv-route-local-helpers.md): defer homepage compaction and playback rewrite helper creation to their consuming routes.
+
+- [Phase 11 · Batch 105 · Soul cached route dispatch and lazy planet-config helpers](phase11-batch105-soul-route-cached-dispatch-and-lazy-planet-helpers.md): classify each supported response route once and defer game-card cleanup helpers to the sole planet-config branch.
