@@ -4,7 +4,8 @@
   const response = typeof $response !== "undefined" && $response ? $response : {};
   const req_url = request.url || "";
   const rsp_body = response.body;
-  // loon-change: Soul cached route dispatch v1
+  // loon-change: Soul pre-parse supported-route guard v1
+// loon-change: Soul cached route dispatch v1
   let route = 0;
   if (req_url.includes("/post/homepage/guide/card")) route = 1;
   else if (req_url.includes("/furion/position/content")) route = 2;
