@@ -22,7 +22,7 @@
   "repository": "XcvcvX/loon-change",
   "rewrite": [
     {
-      "output_line": "request if ${url} ~= /^https?:\\\\/\\\\/(?:(?:beta-)?api\\\\.m\\\\.jd\\\\.com|api-ai\\\\.jd\\\\.com|color\\\\.jddj\\\\.com)\\\\//i then request.header.del([\"j-e-c\", \"j-e-h\", \"available-dictionary\"])",
+      "output_line": "request if ${url} ~= /^https?:\\/\\/(?:(?:beta-)?api\\.m\\.jd\\.com|api-ai\\.jd\\.com|color\\.jddj\\.com)\\//i then request.header.del([\"j-e-c\", \"j-e-h\", \"available-dictionary\"])",
       "provenance_kind": "post_merge_transform",
       "sources": [
         {
@@ -49999,7 +49999,7 @@
       "trace_status": "mapped"
     },
     {
-      "output_line": "response if ${url} ~= /^https?:\\\\/\\\\/(?:(?:beta-)?api\\\\.m\\\\.jd\\\\.com|api-ai\\\\.jd\\\\.com|color\\\\.jddj\\\\.com)\\\\/(?:client\\\\.action|api)?\\\\?(?:[^#]*&)?functionId=(?:basicConfig|start|welcomeHome|personinfoBusiness|myOrderInfo|deliverLayer|orderTrackBusiness|getTabHomeInfo|queryFloorDataForColor|hours_home|hours_feeds_\\\\d+|hours_feeds_page|wmHome|dp\\\\w*|dianping\\\\w*|uniformRecommend(?:6|7)?|payFinish\\\\w*|getPayFinish\\\\w*|queryMessages\\\\w*|accountButtonV714|msgConfig|cart|qryAppBabelFloors|queryUpgradeMultiTab|myjdSetBusiness|jdDiscoveryFloorWithList|videoHb_newCustomerHbLayer|hotSearchTerms|wareBusiness|queryWechatDomainActivity_jsf)(?:&|$)/i && ${response.status} == 200 then script(\"https://raw.githubusercontent.com/Hey-sayiwanna/Surge-Modules/1a56c85e6fc86a675a7a81361c3498eb2d2c9a71/JDPure.v17.js\", \"顶栏保留特价=${jd_top_keep_tejia}&顶栏保留新品=${jd_top_keep_new}&我的保留钱包=${jd_keep_wallet}\") with requires_body=true, timeout=8, tag=\"JDPure 京东响应清理\"",
+      "output_line": "response if ${url} ~= /^https?:\\/\\/(?:(?:beta-)?api\\.m\\.jd\\.com|api-ai\\.jd\\.com|color\\.jddj\\.com)\\/(?:client\\.action|api)?\\?(?:[^#]*&)?functionId=(?:basicConfig|start|welcomeHome|personinfoBusiness|myOrderInfo|deliverLayer|orderTrackBusiness|getTabHomeInfo|queryFloorDataForColor|hours_home|hours_feeds_\\d+|hours_feeds_page|wmHome|dp\\w*|dianping\\w*|uniformRecommend(?:6|7)?|payFinish\\w*|getPayFinish\\w*|queryMessages\\w*|accountButtonV714|msgConfig|cart|qryAppBabelFloors|queryUpgradeMultiTab|myjdSetBusiness|jdDiscoveryFloorWithList|videoHb_newCustomerHbLayer|hotSearchTerms|wareBusiness|queryWechatDomainActivity_jsf)(?:&|$)/i && ${response.status} == 200 then script(\"https://raw.githubusercontent.com/Hey-sayiwanna/Surge-Modules/1a56c85e6fc86a675a7a81361c3498eb2d2c9a71/JDPure.v17.js\", \"顶栏保留特价=${jd_top_keep_tejia}&顶栏保留新品=${jd_top_keep_new}&我的保留钱包=${jd_keep_wallet}\") with requires_body=true, timeout=8, tag=\"JDPure 京东响应清理\"",
       "provenance_kind": "post_merge_transform",
       "sources": [
         {
@@ -50010,7 +50010,7 @@
       ]
     },
     {
-      "output_line": "response if ${url} ~= /^https?:\\\\/\\\\/(?:pro|h5static)\\\\.m\\\\.jd\\\\.com\\\\/mall\\\\/active\\\\/(?:3qiRpDyYgnnYFbuzuTatBgbKdtFr|3ejBfFZtaQMQ4RYpBxHekmm9vyrs)\\\\//i && ${response.status} == 200 then script(\"https://raw.githubusercontent.com/Hey-sayiwanna/Surge-Modules/1a56c85e6fc86a675a7a81361c3498eb2d2c9a71/JDPure.v17.js\", \"顶栏保留特价=${jd_top_keep_tejia}&顶栏保留新品=${jd_top_keep_new}&我的保留钱包=${jd_keep_wallet}\") with requires_body=true, timeout=8, tag=\"JDPure 京东 H5 清理\"",
+      "output_line": "response if ${url} ~= /^https?:\\/\\/(?:pro|h5static)\\.m\\.jd\\.com\\/mall\\/active\\/(?:3qiRpDyYgnnYFbuzuTatBgbKdtFr|3ejBfFZtaQMQ4RYpBxHekmm9vyrs)\\//i && ${response.status} == 200 then script(\"https://raw.githubusercontent.com/Hey-sayiwanna/Surge-Modules/1a56c85e6fc86a675a7a81361c3498eb2d2c9a71/JDPure.v17.js\", \"顶栏保留特价=${jd_top_keep_tejia}&顶栏保留新品=${jd_top_keep_new}&我的保留钱包=${jd_keep_wallet}\") with requires_body=true, timeout=8, tag=\"JDPure 京东 H5 清理\"",
       "provenance_kind": "post_merge_transform",
       "sources": [
         {
@@ -50021,7 +50021,7 @@
       ]
     },
     {
-      "output_line": "request if ${url} ~= /^https?:\\\\/\\\\/pro\\\\.m\\\\.jd\\\\.com\\\\/jdpure\\\\//i then script(\"https://raw.githubusercontent.com/Hey-sayiwanna/Surge-Modules/1a56c85e6fc86a675a7a81361c3498eb2d2c9a71/JDPure.v17.js\", \"顶栏保留特价=${jd_top_keep_tejia}&顶栏保留新品=${jd_top_keep_new}&我的保留钱包=${jd_keep_wallet}\") with requires_body=true, timeout=10, tag=\"JDPure 京东本地设置页\"",
+      "output_line": "request if ${url} ~= /^https?:\\/\\/pro\\.m\\.jd\\.com\\/jdpure\\//i then script(\"https://raw.githubusercontent.com/Hey-sayiwanna/Surge-Modules/1a56c85e6fc86a675a7a81361c3498eb2d2c9a71/JDPure.v17.js\", \"顶栏保留特价=${jd_top_keep_tejia}&顶栏保留新品=${jd_top_keep_new}&我的保留钱包=${jd_keep_wallet}\") with requires_body=true, timeout=10, tag=\"JDPure 京东本地设置页\"",
       "provenance_kind": "post_merge_transform",
       "sources": [
         {
@@ -50032,7 +50032,7 @@
       ]
     },
     {
-      "output_line": "http-response ^https?:\\\\/\\\\/api\\\\.m\\\\.jd\\\\.com\\\\/client\\\\.action\\\\?functionId=readCustomSurfaceList script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/jingdong/jd.js,tag=JD-READ-CUSTOM,requires-body=true",
+      "output_line": "http-response ^https?:\\/\\/api\\.m\\.jd\\.com\\/client\\.action\\?functionId=readCustomSurfaceList script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/jingdong/jd.js,tag=JD-READ-CUSTOM,requires-body=true",
       "provenance_kind": "post_merge_transform",
       "sources": [
         {
