@@ -52,7 +52,7 @@ class SoulOptimizerTests(unittest.TestCase):
     def test_cached_route_dispatch_fails_closed_when_route_checks_drift(self):
         source = SOURCE.read_text(encoding="utf-8")
         damaged = source.replace('route === 9 &&', 'req_url.includes("/chat/limitInfo") &&', 1)
-        with self.assertRaisesRegex(ValueError, "repeated URL route scan remains"):
+        with self.assertRaisesRegex(ValueError, "Soul cached route path inventory drift"):
             optimize_cached_route_dispatch(damaged)
 
     def test_nine_triggers_migrate_and_fail_closed(self):
