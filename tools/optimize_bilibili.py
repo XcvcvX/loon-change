@@ -389,6 +389,7 @@ def optimize_pgc_module_cache_routed(source: str) -> str:
       }
     }
   }
+
     break;
   }'''
     if block.count(legacy) != 1:
@@ -403,9 +404,9 @@ def optimize_pgc_module_cache_routed(source: str) -> str:
 
 
 def optimize_pgc_module_cache(source: str) -> str:
+    """Cache PGC modules, per-module references and array lengths in the module walker."""
     if ROUTE_DISPATCH_MARKER in source:
         return optimize_pgc_module_cache_routed(source)
-    """Cache PGC modules, per-module references and array lengths in the module walker."""
     marker = PGC_MODULE_CACHE_MARKER
     start = '} else if (url.includes("/pgc/page/")) {'
     end = '} else if (url.includes("/index/getInfoByRoom")) {'
