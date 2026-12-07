@@ -82,12 +82,13 @@ class JDPureLoonTrialPluginTests(unittest.TestCase):
         self.assertIn("JDPure Loon H5", scripts)
         self.assertIn("JDPure Loon Settings", scripts)
 
-    def test_header_negotiation_cleanup_uses_response_header_rewrite(self):
+    def test_compression_negotiation_is_removed_before_request_is_sent(self):
         rewrite = section(self.plugin, "Rewrite")
-        self.assertIn("response.header.del", rewrite)
+        self.assertIn("request if ${url}", rewrite)
+        self.assertIn("request.header.del", rewrite)
         for header in ('"j-e-c"', '"j-e-h"', '"available-dictionary"'):
             self.assertIn(header, rewrite)
-        self.assertNotIn("request.header.del", rewrite)
+        self.assertNotIn("response.header.del", rewrite)
 
     def test_trial_plugin_uses_only_the_minimum_mitm_hosts(self):
         mitm = section(self.plugin, "MITM")
