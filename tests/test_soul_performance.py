@@ -46,6 +46,8 @@ class SoulOptimizerTests(unittest.TestCase):
         self.assertLess(marker, title_helper)
         self.assertLess(title_helper, compact_helper)
         self.assertLess(compact_helper, data)
+        self.assertIn("const isSoulGameTitleToRemove = function isSoulGameTitleToRemove(title)", source)
+        self.assertIn("const compactSoulGameCards = function compactSoulGameCards(items, normalizeCoreCardStyle, compactNestedSecondCards)", source)
 
     def test_cached_route_dispatch_fails_closed_when_route_checks_drift(self):
         source = SOURCE.read_text(encoding="utf-8")
