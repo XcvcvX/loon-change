@@ -2,6 +2,7 @@
 # -*- coding: utf-8 -*-
 """Apply callback-free, scenario-specific compaction to the local Bilibili response script."""
 import argparse
+import re
 from pathlib import Path
 
 MARKER = "// loon-change: Bilibili callback-free response list compaction v1"
@@ -295,8 +296,8 @@ def optimize_story_feed_single_length(source: str) -> str:
 
 def optimize_pgc_module_cache_routed(source: str) -> str:
     """Preserve PGC optimizer/idempotence coverage after outer route dispatch is cached."""
-    start = "case 9: {"
-    end = "case 10: {"
+    start = "  case 9: {"
+    end = "  case 10: {"
     if source.count(start) != 1 or source.count(end) != 1:
         raise ValueError("Bilibili PGC route-dispatch boundary drift")
     left = source.index(start)
@@ -319,7 +320,7 @@ def optimize_pgc_module_cache_routed(source: str) -> str:
             raise ValueError("Bilibili PGC module cache marker/structure drift")
         return source
 
-    legacy = '''case 9: {
+    legacy = '''  case 9: {
   // 观影页
   if (obj.result?.modules?.length > 0) {
     const modules = obj.result.modules;
@@ -348,9 +349,9 @@ def optimize_pgc_module_cache_routed(source: str) -> str:
       }
     }
   }
-  break;
-}'''
-    optimized = '''case 9: {
+    break;
+  }'''
+    optimized = '''  case 9: {
   // 观影页
   // loon-change: Bilibili PGC module reference and length cache v1
   const modules = obj.result?.modules;
@@ -388,8 +389,8 @@ def optimize_pgc_module_cache_routed(source: str) -> str:
       }
     }
   }
-  break;
-}'''
+    break;
+  }'''
     if block.count(legacy) != 1:
         raise ValueError("Bilibili PGC route-dispatch legacy module-walker anchor drift")
     source = source[:left] + block.replace(legacy, optimized, 1) + source[right:]
