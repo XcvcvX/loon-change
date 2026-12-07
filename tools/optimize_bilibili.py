@@ -394,7 +394,7 @@ def optimize_pgc_module_cache_routed(source: str) -> str:
         raise ValueError("Bilibili PGC route-dispatch legacy module-walker anchor drift")
     source = source[:left] + block.replace(legacy, optimized, 1) + source[right:]
 
-    helper_old = "function compactBilibiliList(items, mode) {\\n    const length = items.length;"
+    helper_old = "function compactBilibiliList(items, mode) {\n    const length = items.length;"
     helper_new = "function compactBilibiliList(items, mode, knownLength) {\\n    const length = knownLength === undefined ? items.length : knownLength;"
     if source.count(helper_old) != 1:
         raise ValueError("Bilibili compactor length-cache helper anchor drift")
@@ -589,7 +589,7 @@ def optimize_single_pass_route_dispatch(source: str) -> str:
             f"  route = {index};",
             "}",
         ))
-    source = source[:guard_start] + "\\n".join(classifier_lines) + "\\n" + source[guard_end:]
+    source = source[:guard_start] + "\n".join(classifier_lines) + "\n" + source[guard_end:]
     source = replace_once(
         source,
         "if (!isSupportedRoute || !$response.body) {",
@@ -611,7 +611,7 @@ def optimize_single_pass_route_dispatch(source: str) -> str:
         new = f'}}\\n    break;\\n  }}\\n  case {index}: {{'
         source = replace_once(source, old, new, f"route switch case {index}")
 
-    end_anchor = '\\n}\\n\\n$done(modified ? {body: JSON.stringify(obj)} : {});'
+    end_anchor = '\n}\n\n$done(modified ? {body: JSON.stringify(obj)} : {});'
     end_replacement = '\\n    break;\\n  }\\n}\\n\\n$done(modified ? {body: JSON.stringify(obj)} : {});'
     source = replace_once(source, end_anchor, end_replacement, "route switch close")
     return validate_single_pass_route_dispatch(source)
