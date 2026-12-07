@@ -2253,7 +2253,7 @@ def consolidate_jingdong_scripts(lines):
                       JD_LOCAL_COMBINED_TRIGGER}
     unknown_triggers = [
         line for line in scoped
-        if "api.m.jd.com/client.action?functionId=" in line.replace("\\", "")
+        if "api.m.jd.com/client.action?functionId=" in line.replace(chr(92) * 2, "")
         and ("tag=JD" in line or "jingdong.js" in line or "/jd.js" in line)
         and line not in known_triggers
     ]
