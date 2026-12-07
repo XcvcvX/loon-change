@@ -220,7 +220,7 @@ switch (route) {
       if (obj.data.top[0].pos !== 1) { obj.data.top[0].pos = 1; modified = true; }
     }
   }
-}
+
     break;
   }
   case 2: {
@@ -305,7 +305,7 @@ switch (route) {
       obj.data.vip.role = 3;
     }
   }
-}
+
     break;
   }
   case 3: {
@@ -319,7 +319,7 @@ switch (route) {
     // 797我的客服 798设置 1070青少年守护
     compactBilibiliList(obj.data.ipad_more_sections, "ipadMore");
   }
-}
+
     break;
   }
   case 4: {
@@ -333,7 +333,7 @@ switch (route) {
       obj.data.vip.role = 3;
     }
   }
-}
+
     break;
   }
   case 5: {
@@ -346,7 +346,7 @@ switch (route) {
     obj.data.config.toast.has_toast = false;
     modified = true;
   }
-}
+
     break;
   }
   case 6: {
@@ -375,7 +375,7 @@ switch (route) {
       modified = true;
     }
   }
-}
+
     break;
   }
   case 7: {
@@ -392,7 +392,7 @@ switch (route) {
       modified = true;
     }
   }
-}
+
     break;
   }
   case 8: {
@@ -425,7 +425,7 @@ switch (route) {
       }
     }
   }
-}
+
     break;
   }
   case 9: {
@@ -466,7 +466,7 @@ switch (route) {
       }
     }
   }
-}
+
     break;
   }
   case 10: {
