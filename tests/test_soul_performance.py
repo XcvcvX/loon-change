@@ -32,7 +32,7 @@ class SoulOptimizerTests(unittest.TestCase):
         self.assertNotIn("GAME_TITLES_TO_REMOVE.indexOf(", source)
         self.assertIn("if (modified)", source)
         self.assertIn("Soul pre-parse supported-route guard v1", source)
-        self.assertIn("if (!isSupportedRoute)", source)
+        self.assertIn("if (route === 0)", source)
         self.assertIn(ROUTE_DISPATCH_MARKER, source)
         self.assertEqual(source.count("req_url.includes("), 12)
         self.assertNotIn("const isSupportedRoute =", source)
