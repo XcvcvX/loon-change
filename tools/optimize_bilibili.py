@@ -395,7 +395,7 @@ def optimize_pgc_module_cache_routed(source: str) -> str:
     source = source[:left] + block.replace(legacy, optimized, 1) + source[right:]
 
     helper_old = "function compactBilibiliList(items, mode) {\n    const length = items.length;"
-    helper_new = "function compactBilibiliList(items, mode, knownLength) {\\n    const length = knownLength === undefined ? items.length : knownLength;"
+    helper_new = "function compactBilibiliList(items, mode, knownLength) {\n    const length = knownLength === undefined ? items.length : knownLength;"
     if source.count(helper_old) != 1:
         raise ValueError("Bilibili compactor length-cache helper anchor drift")
     return source.replace(helper_old, helper_new, 1)
@@ -566,7 +566,7 @@ def validate_single_pass_route_dispatch(source: str) -> str:
     dispatch = source.split("// loon-change: Bilibili hot-loop scalar membership v1", 1)[1]
     if "url.includes(" in dispatch:
         raise ValueError("Bilibili response branches still rescan the request URL")
-    cases = re.findall(r"^\\s*case (\\d+): \\{$", dispatch, re.M)
+    cases = re.findall(r"^\s*case (\d+): \{$", dispatch, re.M)
     if [int(value) for value in cases] != list(range(1, len(ROUTE_PATHS) + 1)):
         raise ValueError("Bilibili route switch inventory/order changed")
     return source
@@ -598,21 +598,21 @@ def optimize_single_pass_route_dispatch(source: str) -> str:
     )
 
     dispatch_anchor = (
-        '// loon-change: Bilibili hot-loop scalar membership v1\\n'
+        '// loon-change: Bilibili hot-loop scalar membership v1\n'
         'if (url.includes("/x/resource/show/tab/")) {'
     )
     dispatch_replacement = (
-        '// loon-change: Bilibili hot-loop scalar membership v1\\n'
-        'switch (route) {\\n  case 1: {'
+        '// loon-change: Bilibili hot-loop scalar membership v1\n'
+        'switch (route) {\n  case 1: {'
     )
     source = replace_once(source, dispatch_anchor, dispatch_replacement, "route switch start")
     for index, path in enumerate(ROUTE_PATHS[1:], 2):
         old = f'}} else if (url.includes("{path}")) {{'
-        new = f'}}\\n    break;\\n  }}\\n  case {index}: {{'
+        new = f'}}\n    break;\n  }}\n  case {index}: {{'
         source = replace_once(source, old, new, f"route switch case {index}")
 
     end_anchor = '\n}\n\n$done(modified ? {body: JSON.stringify(obj)} : {});'
-    end_replacement = '\\n    break;\\n  }\\n}\\n\\n$done(modified ? {body: JSON.stringify(obj)} : {});'
+    end_replacement = '\n    break;\n  }\n}\n\n$done(modified ? {body: JSON.stringify(obj)} : {});'
     source = replace_once(source, end_anchor, end_replacement, "route switch close")
     return validate_single_pass_route_dispatch(source)
 
