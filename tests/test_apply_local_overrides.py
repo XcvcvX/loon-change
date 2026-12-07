@@ -1698,6 +1698,8 @@ class JingdongScriptConsolidationTests(unittest.TestCase):
         self.rstore = JD_RSTORE_LEGACY_TRIGGER
         self.fmz = JD_FMZ_LEGACY_TRIGGER
         self.base = """#!name=jd-test
+[Argument]
+fixture_switch = switch,true,false,tag=fixture
 [Rewrite]
 ^https?:\\/\\/example\\.com reject
 [Script]
@@ -1754,7 +1756,7 @@ hostname = creditcard.bankcomm.cn, creditcard.bankcomm.com, creditcardapp.bankco
             JDPURE_HEADER_REWRITE, JD_READ_CUSTOM_TRIGGER,
             JDPURE_ARGUMENTS, JDPURE_MITM_HOSTS, consolidate_jingdong_scripts,
         )
-        fixture = "[Argument]\n[Rewrite]\n[Script]\n" + JD_LOCAL_COMBINED_TRIGGER + "\n[MITM]\nhostname = api.m.jd.com\n"
+        fixture = "[Argument]\nfixture_switch = switch,true,false,tag=fixture\n[Rewrite]\n[Script]\n" + JD_LOCAL_COMBINED_TRIGGER + "\n[MITM]\nhostname = api.m.jd.com\n"
         lines = fixture.splitlines()
         self.assertEqual(consolidate_jingdong_scripts(lines), (lines, 0))
         result = apply(fixture)
@@ -6261,7 +6263,7 @@ class JDPureAllAdIntegrationTests(unittest.TestCase):
             JD_LOCAL_COMBINED_TRIGGER,
         )
         fixture = (
-            "[Argument]\n"
+            "[Argument]\nfixture_switch = switch,true,false,tag=fixture\n"
             "[Rewrite]\n"
             "[Script]\n" + JD_LOCAL_COMBINED_TRIGGER + "\n"
             "[MITM]\nhostname = api.m.jd.com\n"
