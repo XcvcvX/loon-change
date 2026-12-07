@@ -21,7 +21,7 @@
 - 京东主 API、京东外卖秒送 API 的 JDPure Core 响应处理，按 `functionId` 白名单触发。
 - 两个 H5 活动页处理。
 - 京东「我的 → 设置 → 去广告设置」本地设置页；三个参数可在插件设置里调整，页面保存项使用 Loon `$persistentStore`。
-- 将上游的 `j-e-c`、`j-e-h`、`available-dictionary` 响应协商头删除转换为 Loon 原生 Response Header Rewrite。
+- 将上游的 `j-e-c`、`j-e-h`、`available-dictionary` 请求协商头删除转换为 Loon 原生 Request Header Rewrite。必须在请求发出前删除 `available-dictionary`，让京东服务器不要协商返回 `dcb` 字典压缩响应；在响应阶段删除响应头已经太晚，无法解码已压缩的 Body。
 - 仅声明脚本实际需要的六个 MITM hostname。
 
 ## 为降低冲突而暂缓移植的部分
@@ -35,6 +35,8 @@
 - 上游大批图片 CDN、Lottie、动态配置、XView 和购物车素材拦截规则。
 
 原因是这些项和综合插件现有京东规则/用户自己的路由策略重叠概率较高，而且可能改变请求结果或网络路径。特别是图片 CDN 规则不能简单按域名粗略转换，否则会连商品图片一起误伤。首轮优先验证响应 JSON 清理、H5 页面和设置页，不把 DNS、QUIC 或全局路由变化混入试用。
+
+上游模块的 Header Rewrite 是请求阶段处理：它删除客户端发给京东网关的压缩协商 Header，尤其是 `available-dictionary`，避免商品详情接口协商到 `Content-Encoding: dcb` 字典压缩响应。Loon 版本必须使用 `request.header.del`，不能在收到响应后再删除这些 Header。此次修正前误用了 Response Header 阶段，可能导致 `wareBusiness` 商品详情数据及其后续资源初始化无法正常处理。
 
 上游原始 Surge Script 配置对主响应脚本设有 `max-size=2097152`（2 MB）。Loon Script v2 的公开 `with` 选项目前没有等价的 Body 大小上限；本插件不伪造这个参数，也不修改上游 JS。为降低成本，首版排除了 `uniformRecommend9/93` 这类大商品流，只保留消息抽屉/购物车方向；其余命中接口仍需观察实际响应体大小与 8 秒超时日志。若实测出现超大响应或延迟，应进一步收窄接口范围，而不是放宽超时或复制上游脚本。
 
