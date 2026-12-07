@@ -11,19 +11,39 @@ https://raw.githubusercontent.com/zirawell/R-Store/main/Rule/Surge/Adblock/App/B
 ********************************/
 
 const url = $request.url;
-// loon-change: Bilibili pre-parse supported-route guard v1
-const isSupportedRoute =
-  url.includes("/x/resource/show/tab/") ||
-  url.includes("/account/mine?") ||
-  url.includes("/account/mine/ipad") ||
-  url.includes("/account/myinfo") ||
-  url.includes("/feed/index?") ||
-  url.includes("/feed/index/story") ||
-  url.includes("/search/square") ||
-  url.includes("/splash") ||
-  url.includes("/pgc/page/") ||
-  url.includes("/index/getInfoByRoom");
-if (!isSupportedRoute || !$response.body) {
+// loon-change: Bilibili single-pass route dispatch v1
+let route = 0;
+if (url.includes("/x/resource/show/tab/")) {
+  route = 1;
+}
+else if (url.includes("/account/mine?")) {
+  route = 2;
+}
+else if (url.includes("/account/mine/ipad")) {
+  route = 3;
+}
+else if (url.includes("/account/myinfo")) {
+  route = 4;
+}
+else if (url.includes("/feed/index?")) {
+  route = 5;
+}
+else if (url.includes("/feed/index/story")) {
+  route = 6;
+}
+else if (url.includes("/search/square")) {
+  route = 7;
+}
+else if (url.includes("/splash")) {
+  route = 8;
+}
+else if (url.includes("/pgc/page/")) {
+  route = 9;
+}
+else if (url.includes("/index/getInfoByRoom")) {
+  route = 10;
+}
+if (route === 0 || !$response.body) {
   $done({});
 } else {
   let obj = JSON.parse($response.body);
@@ -183,7 +203,8 @@ if (!isSupportedRoute || !$response.body) {
   const USER_CENTER_SETTING_URI_RE = /user_center\/setting/;
 
 // loon-change: Bilibili hot-loop scalar membership v1
-if (url.includes("/x/resource/show/tab/")) {
+switch (route) {
+  case 1: {
   // 底部选项卡
   if (obj?.data?.bottom?.length > 0) {
     compactBilibiliList(obj.data.bottom, "bottomTab");
@@ -199,7 +220,10 @@ if (url.includes("/x/resource/show/tab/")) {
       if (obj.data.top[0].pos !== 1) { obj.data.top[0].pos = 1; modified = true; }
     }
   }
-} else if (url.includes("/account/mine?")) {
+}
+    break;
+  }
+  case 2: {
   // 我的页面
   // 不必要项目
   deleteTracked(obj.data, "rework_v1");
@@ -281,7 +305,10 @@ if (url.includes("/x/resource/show/tab/")) {
       obj.data.vip.role = 3;
     }
   }
-} else if (url.includes("/account/mine/ipad")) {
+}
+    break;
+  }
+  case 3: {
   // ipad我的页面
   deleteTracked(obj.data, "ipad_upper_sections"); // 投稿 创作首页 稿件管理 有奖活动
   if (obj?.data?.ipad_recommend_sections?.length > 0) {
@@ -292,7 +319,10 @@ if (url.includes("/x/resource/show/tab/")) {
     // 797我的客服 798设置 1070青少年守护
     compactBilibiliList(obj.data.ipad_more_sections, "ipadMore");
   }
-} else if (url.includes("/account/myinfo")) {
+}
+    break;
+  }
+  case 4: {
   // 非会员开启会员专属清晰度
   if (obj?.data?.vip) {
     if (obj?.data?.vip?.status === 0) {
@@ -303,7 +333,10 @@ if (url.includes("/x/resource/show/tab/")) {
       obj.data.vip.role = 3;
     }
   }
-} else if (url.includes("/feed/index?")) {
+}
+    break;
+  }
+  case 5: {
   // 首页推荐信息流
   if (obj?.data?.items?.length > 0) {
     // 白名单
@@ -313,7 +346,10 @@ if (url.includes("/x/resource/show/tab/")) {
     obj.data.config.toast.has_toast = false;
     modified = true;
   }
-} else if (url.includes("/feed/index/story")) {
+}
+    break;
+  }
+  case 6: {
   // 竖屏模式信息流
   // loon-change: Bilibili story-feed array length single-read v1
   const items = obj?.data?.items;
@@ -339,7 +375,10 @@ if (url.includes("/x/resource/show/tab/")) {
       modified = true;
     }
   }
-} else if (url.includes("/search/square")) {
+}
+    break;
+  }
+  case 7: {
   // 搜索框
   if (obj?.data) {
     const current = obj.data;
@@ -353,7 +392,10 @@ if (url.includes("/x/resource/show/tab/")) {
       modified = true;
     }
   }
-} else if (url.includes("/splash")) {
+}
+    break;
+  }
+  case 8: {
   // 开屏广告
   if (obj?.data) {
     deleteTracked(obj.data, "account");
@@ -383,7 +425,10 @@ if (url.includes("/x/resource/show/tab/")) {
       }
     }
   }
-} else if (url.includes("/pgc/page/")) {
+}
+    break;
+  }
+  case 9: {
   // 观影页
   // loon-change: Bilibili PGC module reference and length cache v1
   const modules = obj.result?.modules;
@@ -421,7 +466,10 @@ if (url.includes("/x/resource/show/tab/")) {
       }
     }
   }
-} else if (url.includes("/index/getInfoByRoom")) {
+}
+    break;
+  }
+  case 10: {
   // 直播
   deleteTracked(obj.data, "activity_banner_info");
   if (obj?.data?.shopping_info) {
@@ -437,6 +485,8 @@ if (url.includes("/x/resource/show/tab/")) {
   }
   if (obj?.data?.new_tab_info?.outer_list?.length > 0) {
     compactBilibiliList(obj.data.new_tab_info.outer_list, "liveOuterList");
+  }
+    break;
   }
 }
 
