@@ -55,8 +55,8 @@ class JDPureIntegrationTests(unittest.TestCase):
         for trigger in JDPURE_INTEGRATED_TRIGGERS:
             self.assertNotIn(r"\\/", trigger)
             self.assertNotIn(r"\\.", trigger)
-        self.assertIn(r"https?:\\/\\/", JDPURE_CORE_TRIGGER)
-        self.assertIn(r"api\\.m\\.jd\\.com", JDPURE_CORE_TRIGGER)
+        self.assertIn(r"\/", JDPURE_CORE_TRIGGER)
+        self.assertIn(r"api\.m\.jd\.com", JDPURE_CORE_TRIGGER)
         self.assertNotIn(r"\\/", JDPURE_HEADER_REWRITE)
         self.assertNotIn(r"\\.", JDPURE_HEADER_REWRITE)
 
