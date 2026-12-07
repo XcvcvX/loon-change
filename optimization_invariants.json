@@ -1438,8 +1438,7 @@
         "compactBilibiliList(i.items, \"pgcFunction\");",
         "if (i?.items?.length > 0) {",
         "const isSupportedRoute =",
-        "if (!isSupportedRoute || !$response.body)",
-        "if (url.includes(\"/x/resource/show/tab/\"))"
+        "if (!isSupportedRoute || !$response.body)"
       ]
     },
     {
