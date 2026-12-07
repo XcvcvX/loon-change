@@ -47,7 +47,6 @@ if (route === 0) {
 } else {
 const magicJS = createLoonRuntime(scriptName);
 // loon-change: RRTV single-pass route dispatch v2
-// loon-change: RRTV single-pass route dispatch v2
 
 let compactRrtvHomeSections;
 if (route === 1) {
