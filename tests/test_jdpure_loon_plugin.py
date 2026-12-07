@@ -34,6 +34,11 @@ class JDPureLoonTrialPluginTests(unittest.TestCase):
         cls.doc = DOC.read_text(encoding="utf-8")
         cls.all_ad = ALL_AD.read_text(encoding="utf-8")
 
+    def test_dedicated_script_v2_workflow_checks_the_trial_plugin(self):
+        workflow = (ROOT / ".github" / "workflows" / "script-v2-guard.yml").read_text(encoding="utf-8")
+        self.assertEqual(workflow.count("      - 'JDPure-Loon-Test.plugin'"), 2)
+        self.assertIn("python3 tools/check_script_v2.py JDPure-Loon-Test.plugin", workflow)
+
     def test_plugin_uses_loom_script_v2_and_declares_minimum_version(self):
         self.assertIn("#!loon_version = 3.5.1(983)", self.plugin)
         self.assertIn("[Script]", self.plugin)
