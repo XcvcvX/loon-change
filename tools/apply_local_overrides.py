@@ -2313,19 +2313,19 @@ JDPURE_ARGUMENTS = (
 )
 JDPURE_ARGUMENT_STRING = "顶栏保留特价=${jd_top_keep_tejia}&顶栏保留新品=${jd_top_keep_new}&我的保留钱包=${jd_keep_wallet}"
 JDPURE_CORE_TRIGGER = (
-    r'response if ${url} ~= /^https?:\\/\\/(?:(?:beta-)?api\\.m\\.jd\\.com|api-ai\\.jd\\.com|color\\.jddj\\.com)\\/(?:client\\.action|api)?\\?(?:[^#]*&)?functionId=(?:basicConfig|start|welcomeHome|personinfoBusiness|myOrderInfo|deliverLayer|orderTrackBusiness|getTabHomeInfo|queryFloorDataForColor|hours_home|hours_feeds_\\d+|hours_feeds_page|wmHome|dp\\w*|dianping\\w*|uniformRecommend(?:6|7)?|payFinish\\w*|getPayFinish\\w*|queryMessages\\w*|accountButtonV714|msgConfig|cart|qryAppBabelFloors|queryUpgradeMultiTab|myjdSetBusiness|jdDiscoveryFloorWithList|videoHb_newCustomerHbLayer|hotSearchTerms|wareBusiness|queryWechatDomainActivity_jsf)(?:&|$)/i && ${response.status} == 200 then script("' + JDPURE_UPSTREAM_SCRIPT + r'", "' + JDPURE_ARGUMENT_STRING + r'") with requires_body=true, timeout=8, tag="JDPure 京东响应清理"'
+    r'response if ${url} ~= /^https?:\/\/(?:(?:beta-)?api\.m\.jd\.com|api-ai\.jd\.com|color\.jddj\.com)\/(?:client\.action|api)?\?(?:[^#]*&)?functionId=(?:basicConfig|start|welcomeHome|personinfoBusiness|myOrderInfo|deliverLayer|orderTrackBusiness|getTabHomeInfo|queryFloorDataForColor|hours_home|hours_feeds_\d+|hours_feeds_page|wmHome|dp\w*|dianping\w*|uniformRecommend(?:6|7)?|payFinish\w*|getPayFinish\w*|queryMessages\w*|accountButtonV714|msgConfig|cart|qryAppBabelFloors|queryUpgradeMultiTab|myjdSetBusiness|jdDiscoveryFloorWithList|videoHb_newCustomerHbLayer|hotSearchTerms|wareBusiness|queryWechatDomainActivity_jsf)(?:&|$)/i && ${response.status} == 200 then script("' + JDPURE_UPSTREAM_SCRIPT + r'", "' + JDPURE_ARGUMENT_STRING + r'") with requires_body=true, timeout=8, tag="JDPure 京东响应清理"'
 )
 JDPURE_H5_TRIGGER = (
-    r'response if ${url} ~= /^https?:\\/\\/(?:pro|h5static)\\.m\\.jd\\.com\\/mall\\/active\\/(?:3qiRpDyYgnnYFbuzuTatBgbKdtFr|3ejBfFZtaQMQ4RYpBxHekmm9vyrs)\\//i && ${response.status} == 200 then script("' + JDPURE_UPSTREAM_SCRIPT + r'", "' + JDPURE_ARGUMENT_STRING + r'") with requires_body=true, timeout=8, tag="JDPure 京东 H5 清理"'
+    r'response if ${url} ~= /^https?:\/\/(?:pro|h5static)\.m\.jd\.com\/mall\/active\/(?:3qiRpDyYgnnYFbuzuTatBgbKdtFr|3ejBfFZtaQMQ4RYpBxHekmm9vyrs)\//i && ${response.status} == 200 then script("' + JDPURE_UPSTREAM_SCRIPT + r'", "' + JDPURE_ARGUMENT_STRING + r'") with requires_body=true, timeout=8, tag="JDPure 京东 H5 清理"'
 )
 JDPURE_SETTINGS_TRIGGER = (
-    r'request if ${url} ~= /^https?:\\/\\/pro\\.m\\.jd\\.com\\/jdpure\\//i then script("' + JDPURE_UPSTREAM_SCRIPT + r'", "' + JDPURE_ARGUMENT_STRING + r'") with requires_body=true, timeout=10, tag="JDPure 京东本地设置页"'
+    r'request if ${url} ~= /^https?:\/\/pro\.m\.jd\.com\/jdpure\//i then script("' + JDPURE_UPSTREAM_SCRIPT + r'", "' + JDPURE_ARGUMENT_STRING + r'") with requires_body=true, timeout=10, tag="JDPure 京东本地设置页"'
 )
 JD_READ_CUSTOM_TRIGGER = (
-    r"http-response ^https?:\\/\\/api\\.m\\.jd\\.com\\/client\\.action\\?functionId=readCustomSurfaceList script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/jingdong/jd.js,tag=JD-READ-CUSTOM,requires-body=true"
+    r"http-response ^https?:\/\/api\.m\.jd\.com\/client\.action\?functionId=readCustomSurfaceList script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/jingdong/jd.js,tag=JD-READ-CUSTOM,requires-body=true"
 )
 JDPURE_HEADER_REWRITE = (
-    r'request if ${url} ~= /^https?:\\/\\/(?:(?:beta-)?api\\.m\\.jd\\.com|api-ai\\.jd\\.com|color\\.jddj\\.com)\\//i then request.header.del(["j-e-c", "j-e-h", "available-dictionary"])'
+    r'request if ${url} ~= /^https?:\/\/(?:(?:beta-)?api\.m\.jd\.com|api-ai\.jd\.com|color\.jddj\.com)\//i then request.header.del(["j-e-c", "j-e-h", "available-dictionary"])'
 )
 JDPURE_MITM_HOSTS = (
     "beta-api.m.jd.com", "api-ai.jd.com", "color.jddj.com",
@@ -2339,6 +2339,45 @@ JDPURE_INTEGRATED_TRIGGERS = (
 
 def integrate_jdpure_jingdong(lines):
     """Integrate JDPure into allAd and leave the unique legacy JD route intact."""
+    sections = {}
+    section = ""
+    for line in lines:
+        if line.startswith("[") and line.endswith("]"):
+            section = line[1:-1]
+        elif section:
+            sections.setdefault(section, []).append(line.strip())
+
+    # PR #732 emitted double-escaped URL regexes in the generated plugin.
+    # Normalize only the four owned JD triggers and matching header rewrite.
+    normalized = []
+    section = ""
+    changed_legacy = False
+    legacy_markers = {
+        'tag="JDPure 京东响应清理"': JDPURE_CORE_TRIGGER,
+        'tag="JDPure 京东 H5 清理"': JDPURE_H5_TRIGGER,
+        'tag="JDPure 京东本地设置页"': JDPURE_SETTINGS_TRIGGER,
+        "tag=JD-READ-CUSTOM": JD_READ_CUSTOM_TRIGGER,
+    }
+    for line in lines:
+        if line.startswith("[") and line.endswith("]"):
+            section = line[1:-1]
+        candidate = line.strip()
+        corrected = None
+        if section == "Script":
+            for marker, expected in legacy_markers.items():
+                if marker in candidate and candidate != expected:
+                    corrected = expected
+                    break
+        elif section == "Rewrite" and "request.header.del" in candidate and "j-e-c" in candidate:
+            if candidate != JDPURE_HEADER_REWRITE:
+                corrected = JDPURE_HEADER_REWRITE
+        if corrected is not None:
+            normalized.append(corrected)
+            changed_legacy = True
+        else:
+            normalized.append(line)
+    lines = normalized
+
     sections = {}
     section = ""
     for line in lines:
@@ -2361,7 +2400,7 @@ def integrate_jdpure_jingdong(lines):
                         for host in line.split("=", 1)[1].split(",")
                     })):
                 raise ValueError("JDPure integration is partial; refusing to silently repair generated output")
-            return list(lines), 0
+            return list(lines), 1 if changed_legacy else 0
         raise ValueError("JDPure integration trigger inventory is partial or duplicated")
 
     combined_count = script_lines.count(JD_LOCAL_COMBINED_TRIGGER)
