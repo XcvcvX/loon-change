@@ -28,7 +28,7 @@ http-response ^https?:\\\\/\\\\/acs\\\\.m\\\\.taobao\\\\.com\\\\/gw\\\\/mtop\\\\
 http-response ^https?:\\\\/\\\\/example.com script-path=https://example.com/test.js,tag=KEEP
 
 [MITM]
-hostname = example.com
+hostname = example.com, outfliggys.m.taobao.com
 """
 
     def test_replaces_legacy_rules_and_imports_full_upstream_sections(self):
@@ -44,7 +44,7 @@ hostname = example.com
         self.assertIn("tag=KEEP", output)
         self.assertIn(r"mtop\\.trip\\.other\\.keep", output)
         self.assertNotIn("AntiAd/fliggy.js", output)
-        self.assertNotIn("outfliggys", output)
+        self.assertNotIn("outfliggys.m.taobao.com", output)
         self.assertEqual(output.count(MANAGED_MARKER), 3)
 
     def test_is_idempotent(self):
