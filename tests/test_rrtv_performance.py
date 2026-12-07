@@ -37,7 +37,7 @@ class RRTVOptimizerTests(unittest.TestCase):
         self.assertIn("function compactRrtvHomeSections(sections)", source)
         home_scope = "if (route === 1) {"
         playback_scope = "if (route === 5 || route === 6) {"
-        self.assertLess(source.index("const rrtv_watch_v4"), source.index(home_scope))
+        self.assertLess(source.index(ROUTE_DISPATCH_MARKER), source.index(home_scope))
         self.assertLess(source.index(home_scope), source.index(HOME_SECTIONS_MARKER))
         self.assertLess(source.index(HOME_SECTIONS_MARKER), source.index("compactRrtvHomeSections(obj.data.sections)"))
         self.assertIn(PLAYBACK_ROUTE_MARKER, source)
