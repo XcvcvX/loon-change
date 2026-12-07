@@ -33,31 +33,24 @@ if (!$response || !$response.body) {
 } else {
 // loon-change: RRTV pre-runtime supported-route guard v1
 const requestUrl = typeof $request !== "undefined" && $request ? ($request.url || "") : "";
-const isSupportedRoute =
-  requestUrl.includes("/v3plus/index/channel?pageNum=1&position=CHANNEL_INDEX") ||
-  requestUrl.includes("/v3plus/index/channel?pageNum=1&position=CHANNEL_MY") ||
-  requestUrl.includes("/app/config/h5NativeBar") ||
-  requestUrl.includes("/drama/detail?") ||
-  requestUrl.includes("/user/personal") ||
-  requestUrl.includes("/level/info") ||
-  requestUrl.includes("/ad/getAll") ||
-  requestUrl.includes("/watch/v4");
-if (!isSupportedRoute) {
+let route = 0;
+if (requestUrl.includes("/v3plus/index/channel?pageNum=1&position=CHANNEL_INDEX")) route = 1;
+else if (requestUrl.includes("/app/config/h5NativeBar")) route = 2;
+else if (requestUrl.includes("/v3plus/index/channel?pageNum=1&position=CHANNEL_MY")) route = 3;
+else if (requestUrl.includes("/ad/getAll")) route = 4;
+else if (requestUrl.includes("/drama/detail?")) route = 5;
+else if (requestUrl.includes("/watch/v4")) route = 6;
+else if (requestUrl.includes("/user/personal")) route = 7;
+else if (requestUrl.includes("/level/info")) route = 8;
+if (route === 0) {
   $done({});
 } else {
 const magicJS = createLoonRuntime(scriptName);
-// loon-change: RRTV cached substring route dispatch v1
-const rrtv_tab_home = "/v3plus/index/channel?pageNum=1&position=CHANNEL_INDEX";
-const rrtv_tab_my = "/v3plus/index/channel?pageNum=1&position=CHANNEL_MY";
-const rrtv_tab_cfg = "/app/config/h5NativeBar";
-const rrtv_drama_detail = "/drama/detail?";
-const rrtv_user_info = "/user/personal";
-const rrtv_level = "/level/info";
-const rrtv_ad_getall = "/ad/getAll";
-const rrtv_watch_v4 = "/watch/v4";
+// loon-change: RRTV single-pass route dispatch v2
+// loon-change: RRTV single-pass route dispatch v2
 
 let compactRrtvHomeSections;
-if (requestUrl.includes(rrtv_tab_home)) {
+if (route === 1) {
   // loon-change: RRTV homepage callback-free section compaction v1
   compactRrtvHomeSections = function compactRrtvHomeSections(sections) {
     let write = 0;
@@ -77,7 +70,7 @@ if (requestUrl.includes(rrtv_tab_home)) {
 }
 
 let rewritePlaybackFlags;
-if (requestUrl.includes(rrtv_drama_detail) || requestUrl.includes(rrtv_watch_v4)) {
+if (route === 5 || route === 6) {
   // loon-change: RRTV playback rewrite helper route-local init v1
   const playbackFlags = /currentQuality":"\w+|canPlay":false|canShowVip":true|externalAds":true/g;
   rewritePlaybackFlags = function rewritePlaybackFlags(body) {
@@ -94,9 +87,9 @@ if (requestUrl.includes(rrtv_drama_detail) || requestUrl.includes(rrtv_watch_v4)
 (() => {
   let body = null;
   if (magicJS.isResponse) {
-    switch (true) {
+    switch (route) {
         //首页去广告
-      case requestUrl.includes(rrtv_tab_home):
+      case 1:
         try {
           let obj = JSON.parse(magicJS.response.body);
           //delete obj.data.bannerTop;
@@ -107,7 +100,7 @@ if (requestUrl.includes(rrtv_drama_detail) || requestUrl.includes(rrtv_watch_v4)
         }
         break;
         //去除广场
-      case requestUrl.includes(rrtv_tab_cfg):
+      case 2:
         try {
           let obj = JSON.parse(magicJS.response.body);
           obj['data']['homeBarPage'] = [{
@@ -165,7 +158,7 @@ if (requestUrl.includes(rrtv_drama_detail) || requestUrl.includes(rrtv_watch_v4)
         }
         break;
         //去除商城广告
-      case requestUrl.includes(rrtv_tab_my):
+      case 3:
         try {
           let obj = JSON.parse(magicJS.response.body);
           obj['data']['sections'] = [{
@@ -213,7 +206,7 @@ if (requestUrl.includes(rrtv_drama_detail) || requestUrl.includes(rrtv_watch_v4)
         }
         break;
         //rrtv_ad_getall
-      case requestUrl.includes(rrtv_ad_getall):
+      case 4:
         try {
           let obj = JSON.parse(magicJS.response.body);
           // loon-change: RRTV ad-list in-place clearing v1
@@ -229,7 +222,7 @@ if (requestUrl.includes(rrtv_drama_detail) || requestUrl.includes(rrtv_watch_v4)
         }
         break;
         //rrtv_drama
-      case requestUrl.includes(rrtv_drama_detail):
+      case 5:
         try {
           body = rewritePlaybackFlags(magicJS.response.body);
         } catch (err) {
@@ -237,7 +230,7 @@ if (requestUrl.includes(rrtv_drama_detail) || requestUrl.includes(rrtv_watch_v4)
         }
         break;
         //rrtv_watch_4
-      case requestUrl.includes(rrtv_watch_v4):
+      case 6:
         try {
           body = rewritePlaybackFlags(magicJS.response.body);
         } catch (err) {
@@ -245,7 +238,7 @@ if (requestUrl.includes(rrtv_drama_detail) || requestUrl.includes(rrtv_watch_v4)
         }
         break;
         //rrtv_pro
-      case requestUrl.includes(rrtv_user_info):
+      case 7:
         try {
           let obj = JSON.parse(magicJS.response.body);
           obj.data.user.medalList = [{
@@ -388,7 +381,7 @@ if (requestUrl.includes(rrtv_drama_detail) || requestUrl.includes(rrtv_watch_v4)
           magicJS.logError(`pro去广告出现异常：${err}`);
         }
         break;
-      case requestUrl.includes(rrtv_level):
+      case 8:
         try {
           let obj = JSON.parse(magicJS.response.body);
           obj.data = {
