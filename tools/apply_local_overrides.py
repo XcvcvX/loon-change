@@ -2042,7 +2042,7 @@ def remove_redundant_amap_legacy_scripts(lines, expected_count=AMAP_LEGACY_SCRIP
 
 
 JD_UNSAFE_UNIFORM_RECOMMEND_RULE = (
-    r"^https?:\\/\\/api\\.m\\.jd\\.com\\/client\\.action\\?functionId="
+    r"^https?:\/\/api\.m\.jd\.com\/client\.action\?functionId="
     r"(?:searchBoxWord|xview2Config|stationPullService|getWidget|widget|hybrid|"
     r"jdDiscoveryRedPoint|queryMaterialAdverts|apollo_style|jdaPreDownload|uniformRecommend7) reject-200"
 )
