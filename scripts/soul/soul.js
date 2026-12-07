@@ -1,33 +1,27 @@
 // loon-change: Soul core-card single-pass cleanup v3; upstream zirawell/R-Store@069786488c64265db1aac0793d39b92ecb31f216
-function isSoulGameTitleToRemove(title) {
-  return title === "异世界回响" || title === "狼人魅影" ||
-    title === "梦想海岛王" || title === "幻想星球" ||
-    title === "爆弹喵" || title === "星球实验室" ||
-    title === "兴趣群组" || title === "群聊派对";
-}
-
 (function () {
   const request = typeof $request !== "undefined" && $request ? $request : {};
   const response = typeof $response !== "undefined" && $response ? $response : {};
   const req_url = request.url || "";
   const rsp_body = response.body;
   // loon-change: Soul pre-parse supported-route guard v1
-  const isSupportedRoute =
-    req_url.includes("/post/homepage/guide/card") ||
-    req_url.includes("/furion/position/content") ||
-    req_url.includes("/hot/soul/rank") ||
-    req_url.includes("/post/gift/list") ||
-    req_url.includes("/mobile/app/version/queryIos") ||
-    req_url.includes("/teenager/config") ||
-    req_url.includes("/winterfell/v2/getIpByDomain") ||
-    req_url.includes("/official/scene/module") ||
-    req_url.includes("/chat/limitInfo") ||
-    req_url.includes("/v6/planet/config") ||
-    req_url.includes("/vip/meet/userInfo") ||
-    req_url.includes("/privilege/supervip/status");
+  // loon-change: Soul cached route dispatch v1
+  let route = 0;
+  if (req_url.includes("/post/homepage/guide/card")) route = 1;
+  else if (req_url.includes("/furion/position/content")) route = 2;
+  else if (req_url.includes("/hot/soul/rank")) route = 3;
+  else if (req_url.includes("/post/gift/list")) route = 4;
+  else if (req_url.includes("/mobile/app/version/queryIos")) route = 5;
+  else if (req_url.includes("/teenager/config")) route = 6;
+  else if (req_url.includes("/winterfell/v2/getIpByDomain")) route = 7;
+  else if (req_url.includes("/official/scene/module")) route = 8;
+  else if (req_url.includes("/chat/limitInfo")) route = 9;
+  else if (req_url.includes("/v6/planet/config")) route = 10;
+  else if (req_url.includes("/vip/meet/userInfo")) route = 11;
+  else if (req_url.includes("/privilege/supervip/status")) route = 12;
 
   // Skip JSON parsing entirely for responses outside Soul's supported endpoints.
-  if (!isSupportedRoute) {
+  if (route === 0) {
     $done({});
     return;
   }
@@ -49,18 +43,10 @@ function isSoulGameTitleToRemove(title) {
   let modified = false;
   let coreCardsStylesNormalized = false;
   try {
-    const shouldDeleteData =
-      req_url.includes("/post/homepage/guide/card") ||
-      req_url.includes("/furion/position/content") ||
-      req_url.includes("/hot/soul/rank") ||
-      req_url.includes("/post/gift/list") ||
-      req_url.includes("/mobile/app/version/queryIos") ||
-      req_url.includes("/teenager/config") ||
-      req_url.includes("/winterfell/v2/getIpByDomain") ||
-      req_url.includes("/official/scene/module");
+    const shouldDeleteData = route >= 1 && route <= 8;
 
     const shouldModifyLimitInfo =
-      req_url.includes("/chat/limitInfo") &&
+      route === 9 &&
       mod_rsp && mod_rsp.data &&
       mod_rsp.data.limit !== undefined;
 
@@ -84,7 +70,42 @@ function isSoulGameTitleToRemove(title) {
       }
     }
 
-    if (req_url.includes("/v6/planet/config") && mod_rsp && mod_rsp.data) {
+    if (route === 10 && mod_rsp && mod_rsp.data) {
+        // loon-change: Soul planet-config helper lazy scope v1
+        const isSoulGameTitleToRemove = function isSoulGameTitleToRemove(title) {
+          return title === "异世界回响" || title === "狼人魅影" ||
+            title === "梦想海岛王" || title === "幻想星球" ||
+            title === "爆弹喵" || title === "星球实验室" ||
+            title === "兴趣群组" || title === "群聊派对";
+        };
+
+        const compactSoulGameCards = function compactSoulGameCards(items, normalizeCoreCardStyle, compactNestedSecondCards) {
+          const length = items.length;
+          let write = 0;
+          let modified = false;
+          for (let read = 0; read < length; read++) {
+            const item = items[read];
+            if (!isSoulGameTitleToRemove(item.title)) {
+              if (normalizeCoreCardStyle && item.style === 2) {
+                item.style = 1;
+                modified = true;
+              }
+              if (compactNestedSecondCards) {
+                const secondCards = item.secondCards;
+                if (Array.isArray(secondCards)) {
+                  modified = compactSoulGameCards(secondCards) || modified;
+                }
+              }
+              if (write !== read) items[write] = item;
+              write++;
+            }
+          }
+          if (write !== length) {
+            items.length = write;
+            modified = true;
+          }
+          return modified;
+        };
       const data = mod_rsp.data;
       if (data.gameInfo && Array.isArray(data.gameInfo.gameCards)) {
         modified = compactSoulGameCards(data.gameInfo.gameCards) || modified;
@@ -118,33 +139,3 @@ function isSoulGameTitleToRemove(title) {
     $done({});
   }
 })();
-
-function compactSoulGameCards(items, normalizeCoreCardStyle, compactNestedSecondCards) {
-  const length = items.length;
-  let write = 0;
-  let modified = false;
-  for (let read = 0; read < length; read++) {
-    const item = items[read];
-    if (!isSoulGameTitleToRemove(item.title)) {
-      if (normalizeCoreCardStyle && item.style === 2) {
-        item.style = 1;
-        modified = true;
-      }
-      if (compactNestedSecondCards) {
-        const secondCards = item.secondCards;
-        if (Array.isArray(secondCards)) {
-          modified = compactSoulGameCards(secondCards) || modified;
-        }
-      }
-      if (write !== read) items[write] = item;
-      write++;
-    }
-  }
-  if (write !== length) {
-    items.length = write;
-    modified = true;
-  }
-  return modified;
-}
-
-

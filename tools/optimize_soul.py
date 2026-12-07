@@ -266,8 +266,142 @@ def upgrade_core_cards_single_pass(source: str) -> str:
     return source
 
 
+ROUTE_DISPATCH_MARKER = "// loon-change: Soul cached route dispatch v1"
+PLANET_HELPER_SCOPE_MARKER = "// loon-change: Soul planet-config helper lazy scope v1"
+SOUL_SUPPORTED_ROUTES = (
+    "/post/homepage/guide/card",
+    "/furion/position/content",
+    "/hot/soul/rank",
+    "/post/gift/list",
+    "/mobile/app/version/queryIos",
+    "/teenager/config",
+    "/winterfell/v2/getIpByDomain",
+    "/official/scene/module",
+    "/chat/limitInfo",
+    "/v6/planet/config",
+    "/vip/meet/userInfo",
+    "/privilege/supervip/status",
+)
+
+
+def optimize_cached_route_dispatch(source: str) -> str:
+    if ROUTE_DISPATCH_MARKER in source:
+        if source.count(ROUTE_DISPATCH_MARKER) != 1 or ROUTE_GUARD_MARKER not in source or "const isSupportedRoute =" in source:
+            raise ValueError("Soul cached route marker/inventory drift")
+        if sum(source.count('req_url.includes("%s")' % path) for path in SOUL_SUPPORTED_ROUTES) != len(SOUL_SUPPORTED_ROUTES):
+            raise ValueError("Soul cached route path inventory drift")
+        if source.count("req_url.includes(") != len(SOUL_SUPPORTED_ROUTES):
+            raise ValueError("Soul repeated URL route scan remains")
+        required = (
+            "if (route === 0)",
+            "const shouldDeleteData = route >= 1 && route <= 8;",
+            "route === 9 &&",
+            "if (route === 10 && mod_rsp && mod_rsp.data) {",
+        )
+        if any(token not in source for token in required):
+            raise ValueError("Soul cached route dispatch postcondition drift")
+        return source
+
+    start = source.find("// loon-change: Soul pre-parse supported-route guard v1")
+    end = source.find(";\n\n  // Skip JSON parsing entirely", start)
+    if start < 0 or end < 0:
+        raise ValueError("Soul supported-route guard anchor drift")
+    old = source[start:end + 1]
+    if any(old.count('req_url.includes("%s")' % path) != 1 for path in SOUL_SUPPORTED_ROUTES):
+        raise ValueError("Soul supported-route inventory changed")
+    block = "  " + ROUTE_GUARD_MARKER + "\n  " + ROUTE_DISPATCH_MARKER + "\n  let route = 0;\n"
+    for index, path in enumerate(SOUL_SUPPORTED_ROUTES, 1):
+        block += ("  if" if index == 1 else "  else if") + ' (req_url.includes("%s")) route = %d;\n' % (path, index)
+    source = source[:start] + block.rstrip("\n") + source[end + 1:]
+    if source.count("if (!isSupportedRoute)") != 1:
+        raise ValueError("Soul supported-route exit anchor drift")
+    source = source.replace("if (!isSupportedRoute)", "if (route === 0)", 1)
+
+    old_start = source.find("    const shouldDeleteData =")
+    old_end = source.find(";\n\n    const shouldModifyLimitInfo", old_start)
+    if old_start < 0 or old_end < 0:
+        raise ValueError("Soul delete-data route group anchor drift")
+    source = source[:old_start] + "    const shouldDeleteData = route >= 1 && route <= 8;" + source[old_end + 1:]
+
+    chat = 'req_url.includes("/chat/limitInfo") &&'
+    if source.count(chat) != 1:
+        raise ValueError("Soul chat route anchor drift")
+    source = source.replace(chat, "route === 9 &&", 1)
+    planet = 'if (req_url.includes("/v6/planet/config") && mod_rsp && mod_rsp.data) {'
+    if source.count(planet) != 1:
+        raise ValueError("Soul planet config route anchor drift")
+    source = source.replace(planet, "if (route === 10 && mod_rsp && mod_rsp.data) {", 1)
+    if source.count("req_url.includes(") != len(SOUL_SUPPORTED_ROUTES):
+        raise ValueError("Soul cached route postcondition failed")
+    return source
+
+
+def scope_planet_config_helpers(source: str) -> str:
+    marker = PLANET_HELPER_SCOPE_MARKER
+    branch = "if (route === 10 && mod_rsp && mod_rsp.data) {"
+    if marker in source:
+        branch_index = source.find(branch)
+        marker_index = source.find(marker)
+        title_index = source.find("function isSoulGameTitleToRemove(title)", branch_index)
+        compact_index = source.find("function compactSoulGameCards(items, normalizeCoreCardStyle, compactNestedSecondCards)", branch_index)
+        data_index = source.find("const data = mod_rsp.data;", branch_index)
+        if source.count(marker) != 1 or any(i < 0 for i in (branch_index, marker_index, title_index, compact_index, data_index)):
+            raise ValueError("Soul planet-config helper scope marker/inventory drift")
+        if not (branch_index < marker_index < title_index < compact_index < data_index):
+            raise ValueError("Soul planet-config helpers are not inside their consuming route")
+        if source.count("function isSoulGameTitleToRemove(title)") != 1 or source.count("function compactSoulGameCards(items, normalizeCoreCardStyle, compactNestedSecondCards)") != 1:
+            raise ValueError("Soul planet-config helper declaration duplicated")
+        if "const isSoulGameTitleToRemove = function isSoulGameTitleToRemove(title)" not in source or "const compactSoulGameCards = function compactSoulGameCards(items, normalizeCoreCardStyle, compactNestedSecondCards)" not in source:
+            raise ValueError("Soul planet-config helpers must use branch-local bindings")
+        title_start = source.find("const isSoulGameTitleToRemove = ", branch_index)
+        compact_start = source.find("const compactSoulGameCards = ", branch_index)
+        if not source[title_start:compact_start].rstrip().endswith("};") or not source[compact_start:data_index].rstrip().endswith("};"):
+            raise ValueError("Soul branch-local helper function expression terminator drift")
+        return source
+
+    title_start = source.find("function isSoulGameTitleToRemove(title) {")
+    iife_start = source.find("(function () {", title_start)
+    iife_end = source.find("\n})();", iife_start)
+    compact_start = source.find("\nfunction compactSoulGameCards(", iife_end)
+    if title_start < 0 or iife_start < 0 or iife_end < 0 or compact_start < 0:
+        raise ValueError("Soul global helper relocation anchors drift")
+    title_function = "const isSoulGameTitleToRemove = " + source[title_start:iife_start].strip() + ";"
+    compact_function = "const compactSoulGameCards = " + source[compact_start + 1:].strip() + ";"
+    if not compact_function.startswith("const compactSoulGameCards = function compactSoulGameCards(items, normalizeCoreCardStyle, compactNestedSecondCards) {"):
+        raise ValueError("Soul global compactor signature drift")
+    if source[iife_end + len("\n})();"):compact_start].strip():
+        raise ValueError("Unexpected source between Soul handler and global compactor")
+    iife = source[iife_start:compact_start]
+    branch_index = iife.find(branch)
+    data_index = iife.find("      const data = mod_rsp.data;", branch_index)
+    if branch_index < 0 or data_index < 0:
+        raise ValueError("Soul planet-config branch insertion anchor drift")
+
+    def indent_function(value: str) -> str:
+        return "\n".join("        " + line for line in value.splitlines())
+
+    injected = "        " + marker + "\n" + indent_function(title_function) + "\n\n" + indent_function(compact_function) + "\n"
+    iife = iife[:data_index] + injected + iife[data_index:]
+    result = source[:title_start] + iife
+    branch_index = result.find(branch)
+    marker_index = result.find(marker)
+    title_index = result.find("function isSoulGameTitleToRemove(title)", branch_index)
+    compact_index = result.find("function compactSoulGameCards(items, normalizeCoreCardStyle, compactNestedSecondCards)", branch_index)
+    data_index = result.find("const data = mod_rsp.data;", branch_index)
+    if not (branch_index < marker_index < title_index < compact_index < data_index):
+        raise ValueError("Soul planet-config helper relocation postcondition failed")
+    title_start = result.find("const isSoulGameTitleToRemove = ", branch_index)
+    compact_start = result.find("const compactSoulGameCards = ", branch_index)
+    if not result[title_start:compact_start].rstrip().endswith("};") or not result[compact_start:data_index].rstrip().endswith("};"):
+        raise ValueError("Soul branch-local helper function expression terminator drift")
+    return result
+
+
 def validate_core_cards_single_pass(source: str) -> str:
-    return upgrade_core_cards_single_pass(source)
+    source = upgrade_core_cards_single_pass(source)
+    source = optimize_cached_route_dispatch(source)
+    source = scope_planet_config_helpers(source)
+    return source
 
 def optimize_source(source: str, commit: str = "unknown") -> str:
     if MARKER in source or LEGACY_MARKER in source:
@@ -275,7 +409,7 @@ def optimize_source(source: str, commit: str = "unknown") -> str:
             raise ValueError("Soul optimization marker count drift")
         if LEGACY_MARKER in source:
             source = source.replace(LEGACY_MARKER, MARKER, 1)
-        source = upgrade_core_cards_single_pass(source)
+        source = validate_core_cards_single_pass(source)
         for required in ("function compactSoulGameCards(items, normalizeCoreCardStyle, compactNestedSecondCards)", "function isSoulGameTitleToRemove(title)"):
             if source.count(required) != 1:
                 raise ValueError("Soul optimized runtime helper drift: " + required)
@@ -287,8 +421,10 @@ def optimize_source(source: str, commit: str = "unknown") -> str:
             raise ValueError("Soul allocating Array.filter/map call remains")
         if "if (modified)" not in source:
             raise ValueError("Soul lazy serialization guard is missing")
-        if ROUTE_GUARD_MARKER not in source or "if (!isSupportedRoute)" not in source:
-            raise ValueError("Soul pre-parse supported-route guard is missing")
+        if ROUTE_GUARD_MARKER not in source or ROUTE_DISPATCH_MARKER not in source or "if (route === 0)" not in source:
+            raise ValueError("Soul cached supported-route dispatcher is missing")
+        if PLANET_HELPER_SCOPE_MARKER not in source:
+            raise ValueError("Soul planet-config helpers are not route-local")
         for field in ("subMsg", "extMsg", "abValue", "freeEquityStatus", "msg", "remainFreeCount", "type"):
             if ('"' + field + '" in limitData') not in source:
                 raise ValueError("Soul limitInfo field cleanup is missing: " + field)
