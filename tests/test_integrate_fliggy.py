@@ -18,10 +18,10 @@ DOMAIN,wgo.mmstat.com,REJECT
 DOMAIN,keep.example.com,REJECT
 
 [Rewrite]
-request if $URL ~= /^https?:\\\\/\\\\/acs\\\\.m\\\\.taobao\\\\.com\\\\/gw\\\\/mtop\\\\.fliggy\\\\.crm\\\\.(?:popresource|screen)/ then reject(404)
-request if $URL ~= /^https?:\\\\/\\\\/acs\\\\.m\\\\.taobao\\\\.com\\\\/gw\\\\/mtop\\\\.trip\\\\.guide\\\\.guess\\\\.what\\\\.you\\\\.like/ then reject(404)
+request if ${url} ~= /^https?:\\\\/\\\\/acs\\\\.m\\\\.taobao\\\\.com\\\\/gw\\\\/mtop\\\\.fliggy\\\\.crm\\\\.(?:popresource|screen)/ then reject(404)
+request if ${url} ~= /^https?:\\\\/\\\\/acs\\\\.m\\\\.taobao\\\\.com\\\\/gw\\\\/mtop\\\\.trip\\\\.guide\\\\.guess\\\\.what\\\\.you\\\\.like/ then reject(404)
 ^https?:\\\\/\\\\/outfliggys\\\\.m\\\\.taobao\\\\.com\\\\/app\\\\/trip response-body-replace-regex "showAiAssistant":true, "showAiAssistant":false,
-request if $URL ~= /^https?:\\\\/\\\\/acs\\\\.m\\\\.taobao\\\\.com\\\\/gw\\\\/mtop\\\\.trip\\\\.other\\\\.keep/ then reject(404)
+request if ${url} ~= /^https?:\\\\/\\\\/acs\\\\.m\\\\.taobao\\\\.com\\\\/gw\\\\/mtop\\\\.trip\\\\.other\\\\.keep/ then reject(404)
 
 [Script]
 http-response ^https?:\\\\/\\\\/acs\\\\.m\\\\.taobao\\\\.com\\\\/gw\\\\/mtop\\\\.fliggy\\\\.ssif\\\\.pattern\\\\.home script-path=https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/fliggy.js,tag=FLIGGY,requires-body=true
