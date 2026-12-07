@@ -111,7 +111,7 @@ const output = doneValue && typeof doneValue.body === "string" ? parse(doneValue
 process.stdout.write(stringify({
   done: doneValue, output, parseCount: c.parseCount,
   stringifyCount: c.stringifyCount, doneCount,
-  globalHelperFunctions: typeof isSoulGameTitleToRemove !== "undefined" || typeof compactSoulGameCards !== "undefined"
+  globalHelperFunctions: typeof c.isSoulGameTitleToRemove !== "undefined" || typeof c.compactSoulGameCards !== "undefined"
 }));
 """
         result = subprocess.run(
