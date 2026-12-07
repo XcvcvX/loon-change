@@ -390,6 +390,10 @@ def scope_planet_config_helpers(source: str) -> str:
     data_index = result.find("const data = mod_rsp.data;", branch_index)
     if not (branch_index < marker_index < title_index < compact_index < data_index):
         raise ValueError("Soul planet-config helper relocation postcondition failed")
+    title_start = result.find("const isSoulGameTitleToRemove = ", branch_index)
+    compact_start = result.find("const compactSoulGameCards = ", branch_index)
+    if not result[title_start:compact_start].rstrip().endswith("};") or not result[compact_start:data_index].rstrip().endswith("};"):
+        raise ValueError("Soul branch-local helper function expression terminator drift")
     return result
 
 
