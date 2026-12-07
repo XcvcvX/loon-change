@@ -13,7 +13,7 @@ keep_wallet = select,0,1,type=number,tag=我的页保留钱包
 
 [Rewrite]
 # JDPure 上游 Header Rewrite 的 Loon 对应项。Header 名称查找不区分大小写。
-response if ${url} ~= /^https?:\/\/(?:(?:beta-)?api\.m\.jd\.com|api-ai\.jd\.com|color\.jddj\.com)\//i then response.header.del(["j-e-c", "j-e-h", "available-dictionary"])
+request if ${url} ~= /^https?:\/\/(?:(?:beta-)?api\.m\.jd\.com|api-ai\.jd\.com|color\.jddj\.com)\//i then request.header.del(["j-e-c", "j-e-h", "available-dictionary"])
 
 [Script]
 # 京东主 API / 秒送 API：按 functionId 精确触发；字符串参数格式与上游脚本的 $argument 解析器一致。
