@@ -64,6 +64,16 @@ class JDPureLoonTrialPluginTests(unittest.TestCase):
             section(self.plugin, "Script"),
         )
 
+    def test_large_uniform_recommend_feeds_are_excluded_and_timeout_matches_upstream(self):
+        scripts = section(self.plugin, "Script")
+        self.assertIn("uniformRecommend(?:6)?", scripts)
+        self.assertNotIn("uniformRecommend\\w*", scripts)
+        self.assertNotIn("uniformRecommend9", scripts)
+        self.assertNotIn("uniformRecommend93", scripts)
+        self.assertEqual(scripts.count("timeout=8"), 2)
+        self.assertIn("max-size=2097152", self.doc)
+        self.assertIn("没有等价的 Body 大小上限", self.doc)
+
     def test_core_and_h5_response_scripts_require_complete_body(self):
         scripts = section(self.plugin, "Script")
         self.assertEqual(scripts.count("with requires_body=true"), 3)
