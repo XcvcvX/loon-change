@@ -7,7 +7,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT.parent))
-from tools.optimize_bilibili import PGC_MODULE_CACHE_MARKER, PROFILE_COMPACTION_MARKER, STORY_FEED_LENGTH_MARKER, optimize_pgc_module_cache, optimize_profile_compaction, optimize_story_feed_single_length, optimize_source
+from tools.optimize_bilibili import PGC_MODULE_CACHE_MARKER, PROFILE_COMPACTION_MARKER, ROUTE_DISPATCH_MARKER, STORY_FEED_LENGTH_MARKER, optimize_pgc_module_cache, optimize_profile_compaction, optimize_story_feed_single_length, optimize_source
 NODE = shutil.which("node")
 SOURCE = ROOT / "scripts" / "bilibili" / "bilibili-json.js"
 
@@ -127,11 +127,14 @@ let doneResult;
 const context = {
   JSON: instrumentedJSON,
   $request: { url: payload.url },
+  __requestUrl: payload.url,
+  urlIncludesCount: 0,
   $response: { body: NativeJSON.stringify(payload.body) },
   $done(value) { doneResult = value; },
   console: { log() {}, warn() {}, error() {} }
 };
 vm.createContext(context);
+vm.runInContext("const nativeStringIncludes = String.prototype.includes; String.prototype.includes = function(search, position) { if (String(this) === __requestUrl) urlIncludesCount++; return nativeStringIncludes.call(this, search, position); };", context);
 if (payload.guardArrayCallbacks) {
   vm.runInContext("Array.prototype.filter = function() { throw new Error('Array.filter callback path remains'); }; Array.prototype.forEach = function() { throw new Error('Array.forEach callback path remains'); }; Array.prototype.sort = function() { throw new Error('Array.sort callback path remains'); };", context);
 }
@@ -143,7 +146,8 @@ if (!doneResult) throw new Error("script did not call $done");
 const hasBody = typeof doneResult.body === "string";
 const output = hasBody ? NativeJSON.parse(doneResult.body) : payload.body;
 process.stdout.write(NativeJSON.stringify({
-  output, numericWrites, parseCalls, stringifyCalls, hasBody, profileLengthMetrics, storyFeedLengthMetrics, pgcPropertyMetrics
+  output, numericWrites, parseCalls, stringifyCalls, hasBody, profileLengthMetrics, storyFeedLengthMetrics, pgcPropertyMetrics,
+  urlIncludesCount: context.urlIncludesCount
 }));
 """
         completed = subprocess.run(
@@ -167,20 +171,45 @@ process.stdout.write(NativeJSON.stringify({
         )
         self.assertEqual(result["parseCalls"], 0)
         self.assertEqual(result["stringifyCalls"], 0)
+        self.assertEqual(result["urlIncludesCount"], 10)
         self.assertFalse(result["hasBody"])
 
     def test_supported_route_guard_preserves_all_existing_route_families(self):
         source = SOURCE.read_text(encoding="utf-8")
         self.assertEqual(optimize_source(source), source)
-        guard = source.split("// loon-change: Bilibili pre-parse supported-route guard v1", 1)[1].split("if (!isSupportedRoute", 1)[0]
+        guard = source.split(ROUTE_DISPATCH_MARKER, 1)[1].split("if (route === 0", 1)[0]
         routes = (
             "/x/resource/show/tab/", "/account/mine?", "/account/mine/ipad",
             "/account/myinfo", "/feed/index?", "/feed/index/story", "/search/square",
             "/splash", "/pgc/page/", "/index/getInfoByRoom",
         )
-        for route in routes:
+        for index, route in enumerate(routes, 1):
             self.assertIn(f'url.includes("{route}")', guard)
-        self.assertLess(source.index("if (!isSupportedRoute || !$response.body)"), source.index("JSON.parse($response.body)"))
+            self.assertIn(f"route = {index};", guard)
+            self.assertEqual(source.count(f'url.includes("{route}")'), 1)
+        self.assertLess(source.index("if (route === 0 || !$response.body)"), source.index("JSON.parse($response.body)"))
+        self.assertIn("switch (route) {", source)
+        dispatch = source.split("// loon-change: Bilibili hot-loop scalar membership v1", 1)[1]
+        self.assertNotIn("url.includes(", dispatch)
+
+    def test_supported_routes_are_classified_once_without_post_parse_rescans(self):
+        routes = (
+            ("/x/resource/show/tab/", {"data": {}}),
+            ("/account/mine?x=1", {"data": {}}),
+            ("/account/mine/ipad", {"data": {}}),
+            ("/account/myinfo", {"data": {}}),
+            ("/feed/index?pull=1", {"data": {}}),
+            ("/feed/index/story?pull=1", {"data": {}}),
+            ("/search/square", {"data": {}}),
+            ("/splash/list", {"data": {}}),
+            ("/pgc/page/bangumi", {"result": {"modules": []}}),
+            ("/index/getInfoByRoom", {"data": {}}),
+        )
+        for expected_checks, (path, body) in enumerate(routes, 1):
+            with self.subTest(path=path):
+                result = self.run_body("https://api.bilibili.com" + path, body)
+                self.assertEqual(result["urlIncludesCount"], expected_checks)
+                self.assertEqual(result["parseCalls"], 1)
 
     def test_feed_kept_items_are_not_written_back_to_the_same_indices(self):
         items = [{"id": "a", "card_goto": "av"}, {"id": "b", "card_goto": "av"}]
@@ -246,12 +275,12 @@ process.stdout.write(NativeJSON.stringify({
         source = SOURCE.read_text(encoding="utf-8")
         self.assertIn("// loon-change: Bilibili hot-loop scalar membership v1", source)
         dispatch = source.split("// loon-change: Bilibili hot-loop scalar membership v1", 1)[1]
-        story = dispatch.split('url.includes("/feed/index/story")', 1)[1].split('url.includes("/search/square")', 1)[0]
+        story = dispatch.split("case 6: {", 1)[1].split("case 7: {", 1)[0]
         self.assertIn('cardGoto === "vertical_ad_av"', story)
         self.assertIn('cardGoto === "vertical_live"', story)
         self.assertIn('cardGoto === "vertical_pgc"', story)
         self.assertNotIn('["vertical_ad_av", "vertical_live", "vertical_pgc"]', story)
-        pgc = dispatch.split('url.includes("/pgc/page/")', 1)[1].split('url.includes("/index/getInfoByRoom")', 1)[0]
+        pgc = dispatch.split("case 9: {", 1)[1].split("case 10: {", 1)[0]
         for module_id in (241, 1283, 1284, 1441):
             self.assertIn((f"(moduleId = i?.module_id) === {module_id}" if module_id == 241 else f"moduleId === {module_id}"), pgc)
         self.assertNotIn("[241, 1283, 1284, 1441]", pgc)
@@ -290,7 +319,7 @@ process.stdout.write(NativeJSON.stringify({
         ):
             self.assertIn(token, source)
 
-        legacy_block = '''} else if (url.includes("/pgc/page/")) {
+        legacy_block = '''  case 9: {
   // 观影页
   if (obj.result?.modules?.length > 0) {
     const modules = obj.result.modules;
@@ -318,9 +347,11 @@ process.stdout.write(NativeJSON.stringify({
         }
       }
     }
+  }
+    break;
   }'''
-        current_block = source[source.index('} else if (url.includes("/pgc/page/")) {'):
-                               source.index('} else if (url.includes("/index/getInfoByRoom")) {')]
+        current_block = source[source.index("  case 9: {"):
+                               source.index("  case 10: {")]
         legacy = source.replace(current_block, legacy_block + "\n", 1)
         legacy = legacy.replace(
             "function compactBilibiliList(items, mode, knownLength) {\n    const length = knownLength === undefined ? items.length : knownLength;",

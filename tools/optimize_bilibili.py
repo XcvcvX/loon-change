@@ -2,11 +2,25 @@
 # -*- coding: utf-8 -*-
 """Apply callback-free, scenario-specific compaction to the local Bilibili response script."""
 import argparse
+import re
 from pathlib import Path
 
 MARKER = "// loon-change: Bilibili callback-free response list compaction v1"
 PROFILE_REGEX_MARKER = "// loon-change: Bilibili profile URI regex cache v1"
 ROUTE_GUARD_MARKER = "// loon-change: Bilibili pre-parse supported-route guard v1"
+ROUTE_DISPATCH_MARKER = "// loon-change: Bilibili single-pass route dispatch v1"
+ROUTE_PATHS = (
+    "/x/resource/show/tab/",
+    "/account/mine?",
+    "/account/mine/ipad",
+    "/account/myinfo",
+    "/feed/index?",
+    "/feed/index/story",
+    "/search/square",
+    "/splash",
+    "/pgc/page/",
+    "/index/getInfoByRoom",
+)
 ROUTE_GUARD = """const url = $request.url;
 // loon-change: Bilibili pre-parse supported-route guard v1
 const isSupportedRoute =
@@ -66,7 +80,31 @@ def validate(source: str) -> str:
     )
     if any(token not in source for token in required):
         raise ValueError("Bilibili callback-free compaction is incomplete")
-    for forbidden in ("function filterInPlace(", "filterTracked(", "filterAndSortAllowed(", ".forEach(", ".sort(", "for (let i of ", "const modulesLength = modules.length;", 'i?.style?.startsWith("banner")', 'i?.style?.startsWith("function")', "i?.module_id === 241"):
+    if ROUTE_DISPATCH_MARKER in source:
+        route_required = (
+            "let route = 0;",
+            "if (route === 0 || !$response.body)",
+            "switch (route) {",
+            *tuple(f'url.includes("{path}")' for path in ROUTE_PATHS),
+            *tuple(f"route = {index};" for index in range(1, len(ROUTE_PATHS) + 1)),
+        )
+        if any(token not in source for token in route_required):
+            raise ValueError("Bilibili single-pass route dispatch is incomplete")
+    else:
+        route_required = (
+            ROUTE_GUARD_MARKER,
+            "const isSupportedRoute =",
+            "if (!isSupportedRoute || !$response.body)",
+            'url.includes("/index/getInfoByRoom")',
+        )
+        if any(token not in source for token in route_required):
+            raise ValueError("Bilibili pre-parse supported-route guard is incomplete")
+    for forbidden in (
+        "function filterInPlace(", "filterTracked(", "filterAndSortAllowed(",
+        ".forEach(", ".sort(", "for (let i of ", "const modulesLength = modules.length;",
+        'i?.style?.startsWith("banner")', 'i?.style?.startsWith("function")',
+        "i?.module_id === 241",
+    ):
         if forbidden in source:
             raise ValueError(f"Bilibili callback/iterator path remains: {forbidden}")
     if source.count(MARKER) != 1:
@@ -201,8 +239,12 @@ PGC_MODULE_CACHE_MARKER = "// loon-change: Bilibili PGC module reference and len
 
 def optimize_story_feed_single_length(source: str) -> str:
     """Read the vertical story-feed array length once and skip no-op length writes."""
-    start_token = '} else if (url.includes("/feed/index/story")) {'
-    end_token = '} else if (url.includes("/search/square")) {'
+    if ROUTE_DISPATCH_MARKER in source:
+        start_token = "case 6: {"
+        end_token = "case 7: {"
+    else:
+        start_token = '} else if (url.includes("/feed/index/story")) {'
+        end_token = '} else if (url.includes("/search/square")) {'
     if source.count(start_token) != 1 or source.count(end_token) != 1:
         raise ValueError("Bilibili story-feed route boundary drift")
     start = source.index(start_token)
@@ -251,8 +293,120 @@ def optimize_story_feed_single_length(source: str) -> str:
     return source[:start] + block + source[end:]
 
 
+
+def optimize_pgc_module_cache_routed(source: str) -> str:
+    """Preserve PGC optimizer/idempotence coverage after outer route dispatch is cached."""
+    start = "  case 9: {"
+    end = "  case 10: {"
+    if source.count(start) != 1 or source.count(end) != 1:
+        raise ValueError("Bilibili PGC route-dispatch boundary drift")
+    left = source.index(start)
+    right = source.index(end, left)
+    block = source[left:right]
+    required = (
+        PGC_MODULE_CACHE_MARKER,
+        "const modules = obj.result?.modules;",
+        "const modulesLength = modules?.length || 0;",
+        "const moduleStyle = i?.style;",
+        "let moduleId;",
+        "else if ((moduleId = i?.module_id) === 241 || moduleId === 1283 ||",
+        "const moduleItems = i.items;",
+        "const moduleItemsLength = moduleItems?.length || 0;",
+        'compactBilibiliList(moduleItems, "pgcBanner", moduleItemsLength);',
+        'compactBilibiliList(moduleItems, "pgcFunction", moduleItemsLength);',
+    )
+    if PGC_MODULE_CACHE_MARKER in block:
+        if block.count(PGC_MODULE_CACHE_MARKER) != 1 or any(token not in block for token in required):
+            raise ValueError("Bilibili PGC module cache marker/structure drift")
+        return source
+
+    legacy = '''  case 9: {
+  // 观影页
+  if (obj.result?.modules?.length > 0) {
+    const modules = obj.result.modules;
+    const modulesLength = modules.length;
+    for (let moduleRead = 0; moduleRead < modulesLength; moduleRead++) {
+      const i = modules[moduleRead];
+      if (i?.style?.startsWith("banner")) {
+        if (i?.items?.length > 0) {
+          compactBilibiliList(i.items, "pgcBanner");
+        }
+      } else if (i?.style?.startsWith("function")) {
+        if (i?.items?.length > 0) {
+          compactBilibiliList(i.items, "pgcFunction");
+        }
+      } else if (i?.module_id === 241 || i?.module_id === 1283 ||
+                 i?.module_id === 1284 || i?.module_id === 1441) {
+        if (i?.items?.length > 0) {
+          i.items = [];
+          modified = true;
+        }
+      } else if (i?.style?.startsWith("tip")) {
+        if (i?.items?.length > 0) {
+          i.items = [];
+          modified = true;
+        }
+      }
+    }
+  }
+    break;
+  }'''
+    optimized = '''  case 9: {
+  // 观影页
+  // loon-change: Bilibili PGC module reference and length cache v1
+  const modules = obj.result?.modules;
+  const modulesLength = modules?.length || 0;
+  if (modulesLength > 0) {
+    for (let moduleRead = 0; moduleRead < modulesLength; moduleRead++) {
+      const i = modules[moduleRead];
+      const moduleStyle = i?.style;
+      let moduleId;
+      if (moduleStyle?.startsWith("banner")) {
+        const moduleItems = i.items;
+        const moduleItemsLength = moduleItems?.length || 0;
+        if (moduleItemsLength > 0) {
+          compactBilibiliList(moduleItems, "pgcBanner", moduleItemsLength);
+        }
+      } else if (moduleStyle?.startsWith("function")) {
+        const moduleItems = i.items;
+        const moduleItemsLength = moduleItems?.length || 0;
+        if (moduleItemsLength > 0) {
+          compactBilibiliList(moduleItems, "pgcFunction", moduleItemsLength);
+        }
+      } else if ((moduleId = i?.module_id) === 241 || moduleId === 1283 ||
+                 moduleId === 1284 || moduleId === 1441) {
+        const moduleItems = i?.items;
+        if (moduleItems?.length > 0) {
+          i.items = [];
+          modified = true;
+        }
+      } else if (moduleStyle?.startsWith("tip")) {
+        const moduleItems = i?.items;
+        if (moduleItems?.length > 0) {
+          i.items = [];
+          modified = true;
+        }
+      }
+    }
+  }
+
+    break;
+  }'''
+    if block.count(legacy) != 1:
+        raise ValueError("Bilibili PGC route-dispatch legacy module-walker anchor drift")
+    source = source[:left] + block.replace(legacy, optimized, 1) + source[right:]
+
+    helper_old = "function compactBilibiliList(items, mode) {\n    const length = items.length;"
+    helper_new = "function compactBilibiliList(items, mode, knownLength) {\n    const length = knownLength === undefined ? items.length : knownLength;"
+    if source.count(helper_old) != 1:
+        raise ValueError("Bilibili compactor length-cache helper anchor drift")
+    return source.replace(helper_old, helper_new, 1)
+
+
 def optimize_pgc_module_cache(source: str) -> str:
     """Cache PGC modules, per-module references and array lengths in the module walker."""
+    if ROUTE_DISPATCH_MARKER in source:
+        return optimize_pgc_module_cache_routed(source)
     marker = PGC_MODULE_CACHE_MARKER
     start = '} else if (url.includes("/pgc/page/")) {'
     end = '} else if (url.includes("/index/getInfoByRoom")) {'
@@ -394,9 +548,89 @@ def optimize_preparse_route_guard(source: str) -> str:
     return source.replace(anchor, ROUTE_GUARD, 1)
 
 
+
+def validate_single_pass_route_dispatch(source: str) -> str:
+    """Fail closed if the cached route classifier and switch drift apart."""
+    if source.count(ROUTE_DISPATCH_MARKER) != 1:
+        raise ValueError("Bilibili single-pass route dispatch marker count changed")
+    classifier = source.split(ROUTE_DISPATCH_MARKER, 1)[1].split(
+        "if (route === 0 || !$response.body)", 1
+    )[0]
+    for index, path in enumerate(ROUTE_PATHS, 1):
+        if classifier.count(f'url.includes("{path}")') != 1:
+            raise ValueError(f"Bilibili route classifier changed: {path}")
+        if classifier.count(f"route = {index};") != 1:
+            raise ValueError(f"Bilibili route assignment changed: {index}")
+    if "const isSupportedRoute" in source or "if (!isSupportedRoute" in source:
+        raise ValueError("Bilibili legacy supported-route guard remains")
+    if source.count("switch (route) {") != 1:
+        raise ValueError("Bilibili cached route switch count changed")
+    dispatch = source.split("// loon-change: Bilibili hot-loop scalar membership v1", 1)[1]
+    if "url.includes(" in dispatch:
+        raise ValueError("Bilibili response branches still rescan the request URL")
+    cases = re.findall(r"^\s*case (\d+): \{$", dispatch, re.M)
+    if [int(value) for value in cases] != list(range(1, len(ROUTE_PATHS) + 1)):
+        raise ValueError("Bilibili route switch inventory/order changed")
+    return source
+
+
+def optimize_single_pass_route_dispatch(source: str) -> str:
+    """Classify supported response routes once and dispatch by the cached integer."""
+    if ROUTE_DISPATCH_MARKER in source:
+        return validate_single_pass_route_dispatch(source)
+    if ROUTE_GUARD_MARKER not in source:
+        raise ValueError("Bilibili pre-parse route guard is required before route dispatch")
+
+    guard_start = source.index(ROUTE_GUARD_MARKER)
+    guard_end = source.index("if (!isSupportedRoute || !$response.body) {", guard_start)
+    classifier_lines = [ROUTE_DISPATCH_MARKER, "let route = 0;"]
+    for index, path in enumerate(ROUTE_PATHS, 1):
+        keyword = "if" if index == 1 else "else if"
+        classifier_lines.extend((
+            f'{keyword} (url.includes("{path}")) {{',
+            f"  route = {index};",
+            "}",
+        ))
+    source = source[:guard_start] + "\n".join(classifier_lines) + "\n" + source[guard_end:]
+    source = replace_once(
+        source,
+        "if (!isSupportedRoute || !$response.body) {",
+        "if (route === 0 || !$response.body) {",
+        "route dispatch pre-parse guard",
+    )
+
+    dispatch_anchor = (
+        '// loon-change: Bilibili hot-loop scalar membership v1\n'
+        'if (url.includes("/x/resource/show/tab/")) {'
+    )
+    dispatch_replacement = (
+        '// loon-change: Bilibili hot-loop scalar membership v1\n'
+        'switch (route) {\n  case 1: {'
+    )
+    source = replace_once(source, dispatch_anchor, dispatch_replacement, "route switch start")
+    for index, path in enumerate(ROUTE_PATHS[1:], 2):
+        old = f'}} else if (url.includes("{path}")) {{'
+        new = f'\n    break;\n  }}\n  case {index}: {{'
+        source = replace_once(source, old, new, f"route switch case {index}")
+
+    end_anchor = '\n}\n\n$done(modified ? {body: JSON.stringify(obj)} : {});'
+    end_replacement = '\n    break;\n  }\n}\n\n$done(modified ? {body: JSON.stringify(obj)} : {});'
+    source = replace_once(source, end_anchor, end_replacement, "route switch close")
+    return validate_single_pass_route_dispatch(source)
+
+
 def optimize_source(source: str) -> str:
+    if ROUTE_DISPATCH_MARKER in source:
+        return validate_single_pass_route_dispatch(validate(source))
     if MARKER in source:
-        return optimize_preparse_route_guard(validate(optimize_pgc_module_cache(optimize_story_feed_single_length(optimize_profile_compaction(optimize_profile_uri_regexes(source))))))
+        prepared = optimize_preparse_route_guard(validate(
+            optimize_pgc_module_cache(
+                optimize_story_feed_single_length(
+                    optimize_profile_compaction(optimize_profile_uri_regexes(source))
+                )
+            )
+        ))
+        return optimize_single_pass_route_dispatch(prepared)
 
     start_token = "  function filterInPlace(items, predicate) {"
     end_token = "  function deleteTracked(target, key) {"
@@ -452,7 +686,12 @@ def optimize_source(source: str) -> str:
     )
     pgc = replace_once(pgc, "    });\n  }\n", "    }\n  }\n", "PGC module loop close")
     source = source[:pgc_start] + pgc + source[pgc_end:]
-    return optimize_preparse_route_guard(validate(optimize_story_feed_single_length(optimize_profile_compaction(optimize_profile_uri_regexes(source)))))
+    prepared = optimize_preparse_route_guard(validate(
+        optimize_story_feed_single_length(
+            optimize_profile_compaction(optimize_profile_uri_regexes(source))
+        )
+    ))
+    return optimize_single_pass_route_dispatch(prepared)
 
 
 def main() -> None:
