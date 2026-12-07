@@ -149,6 +149,8 @@ jobs:
         run: node --check scripts/dushu365/dushu365.js
       - name: 检查美团本地响应脚本语法
         run: node --check scripts/meituan/meituan.js
+      - name: 检查飞猪本地响应脚本语法
+        run: node --check scripts/fliggy/Fliggy.js
       - name: 运行单元与合并集成测试
         run: python3 tools/run_ci_tests.py pr-unit
       - name: 测试本地插件覆盖
