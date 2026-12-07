@@ -6,6 +6,7 @@ on:
       - 'tools/check_script_v2.py'
       - 'tests/test_check_script_v2.py'
       - 'tests/test_apply_local_overrides.py'
+      - 'tests/test_jdpure_integration.py'
       - 'tools/apply_local_overrides.py'
       - 'docs/jdpure-loon.md'
       - 'allAdRewrite.plugin'
@@ -45,4 +46,4 @@ jobs:
       - name: Validate current subscription plugin
         run: python3 tools/check_script_v2.py allAdRewrite.plugin
       - name: Test JDPure integration and JD trigger ownership
-        run: PYTHONPATH=tools python3 -m unittest -v tests.test_apply_local_overrides.JingdongScriptConsolidationTests tests.test_apply_local_overrides.JDPureAllAdIntegrationTests
+        run: PYTHONPATH=tools python3 -m unittest -v tests.test_jdpure_integration tests.test_apply_local_overrides.JingdongScriptConsolidationTests
