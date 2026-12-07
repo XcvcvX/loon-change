@@ -15,6 +15,7 @@ on:
       - 'tools/check_script_v2.py'
       - 'tests/test_check_script_v2.py'
       - 'allAdRewrite.plugin'
+      - 'JDPure-Loon-Test.plugin'
       - '.github/workflows/sync-alladrewrite-gist.yml'
       - '.github/workflows/script-v2-guard.yml'
   workflow_dispatch:
