@@ -309,7 +309,7 @@ def optimize_cached_route_dispatch(source: str) -> str:
     old = source[start:end + 1]
     if any(old.count('req_url.includes("%s")' % path) != 1 for path in SOUL_SUPPORTED_ROUTES):
         raise ValueError("Soul supported-route inventory changed")
-    block = ROUTE_GUARD_MARKER + "\n" + ROUTE_DISPATCH_MARKER + "\n  let route = 0;\n"
+    block = "  " + ROUTE_GUARD_MARKER + "\n  " + ROUTE_DISPATCH_MARKER + "\n  let route = 0;\n"
     for index, path in enumerate(SOUL_SUPPORTED_ROUTES, 1):
         block += ("  if" if index == 1 else "  else if") + ' (req_url.includes("%s")) route = %d;\n' % (path, index)
     source = source[:start] + block.rstrip("\n") + source[end + 1:]
@@ -353,6 +353,10 @@ def scope_planet_config_helpers(source: str) -> str:
             raise ValueError("Soul planet-config helper declaration duplicated")
         if "const isSoulGameTitleToRemove = function isSoulGameTitleToRemove(title)" not in source or "const compactSoulGameCards = function compactSoulGameCards(items, normalizeCoreCardStyle, compactNestedSecondCards)" not in source:
             raise ValueError("Soul planet-config helpers must use branch-local bindings")
+        title_start = source.find("const isSoulGameTitleToRemove = ", branch_index)
+        compact_start = source.find("const compactSoulGameCards = ", branch_index)
+        if not source[title_start:compact_start].rstrip().endswith("};") or not source[compact_start:data_index].rstrip().endswith("};"):
+            raise ValueError("Soul branch-local helper function expression terminator drift")
         return source
 
     title_start = source.find("function isSoulGameTitleToRemove(title) {")
