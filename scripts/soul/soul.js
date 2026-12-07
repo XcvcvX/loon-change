@@ -5,7 +5,7 @@
   const req_url = request.url || "";
   const rsp_body = response.body;
   // loon-change: Soul pre-parse supported-route guard v1
-// loon-change: Soul cached route dispatch v1
+  // loon-change: Soul cached route dispatch v1
   let route = 0;
   if (req_url.includes("/post/homepage/guide/card")) route = 1;
   else if (req_url.includes("/furion/position/content")) route = 2;
@@ -77,7 +77,7 @@
             title === "梦想海岛王" || title === "幻想星球" ||
             title === "爆弹喵" || title === "星球实验室" ||
             title === "兴趣群组" || title === "群聊派对";
-        ;
+        };
 
         const compactSoulGameCards = function compactSoulGameCards(items, normalizeCoreCardStyle, compactNestedSecondCards) {
           const length = items.length;
@@ -105,7 +105,7 @@
             modified = true;
           }
           return modified;
-        ;
+        };
       const data = mod_rsp.data;
       if (data.gameInfo && Array.isArray(data.gameInfo.gameCards)) {
         modified = compactSoulGameCards(data.gameInfo.gameCards) || modified;
