@@ -18,6 +18,36 @@ hostname = creditcard.bankcomm.cn, creditcard.bankcomm.com, creditcardapp.bankco
 
 class LocalOverrideTests(unittest.TestCase):
 
+    def test_jd_product_detail_recommendation_api_is_not_rejected(self):
+        from apply_local_overrides import (
+            JD_UNSAFE_UNIFORM_RECOMMEND_RULE,
+            JD_SAFE_UNIFORM_RECOMMEND_RULE,
+            allow_jd_product_detail_recommendation_api,
+        )
+
+        fixture = ["[Rewrite]", JD_UNSAFE_UNIFORM_RECOMMEND_RULE, "[Script]"]
+        result, changed = allow_jd_product_detail_recommendation_api(fixture)
+        self.assertEqual(changed, 1)
+        self.assertIn(JD_SAFE_UNIFORM_RECOMMEND_RULE, result)
+        self.assertNotIn(JD_UNSAFE_UNIFORM_RECOMMEND_RULE, result)
+        self.assertEqual(allow_jd_product_detail_recommendation_api(result), (result, 0))
+
+    def test_jd_product_detail_recommendation_override_fails_closed_on_drift(self):
+        from apply_local_overrides import (
+            JD_UNSAFE_UNIFORM_RECOMMEND_RULE,
+            allow_jd_product_detail_recommendation_api,
+        )
+
+        with self.assertRaisesRegex(ValueError, "uniformRecommend7 block changed"):
+            allow_jd_product_detail_recommendation_api([
+                "[Rewrite]", JD_UNSAFE_UNIFORM_RECOMMEND_RULE.replace("reject-200", "reject")
+            ])
+        with self.assertRaisesRegex(ValueError, "duplicated or mixed"):
+            allow_jd_product_detail_recommendation_api([
+                "[Rewrite]", JD_UNSAFE_UNIFORM_RECOMMEND_RULE,
+                JD_UNSAFE_UNIFORM_RECOMMEND_RULE,
+            ])
+
     def test_pupu_cleanup_removes_only_confirmed_duplicate_handlers_in_fixture(self):
         from apply_local_overrides import remove_redundant_pupu_response_scripts
 
