@@ -128,9 +128,14 @@ def integrate(plugin_text, source_text, script_url, upstream_commit):
             header[index] = line.rstrip() + "+xingjiu29-Fliggy"
 
     output = list(header)
+    while output and not output[-1].strip():
+        output.pop()
     for name in order:
+        rows = sections[name]
+        while rows and not rows[-1].strip():
+            rows.pop()
         output.extend(["", "[" + name + "]"])
-        output.extend(sections[name])
+        output.extend(rows)
     result = "\n".join(output).rstrip() + "\n"
 
     lowered = result.lower()
