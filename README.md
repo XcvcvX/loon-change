@@ -16,6 +16,13 @@
 
 > **只装一个 allAdRewrite.plugin 就够了。** 综合规则以 R-Store base 为唯一规则源；保留的独立 App 插件按优先级补充各自专属功能。
 
+## 独立试用插件（尚未并入综合插件）
+
+- [京东纯净（Loon 独立试用版）](JDPure-Loon-Test.plugin)：基于 Hey-sayiwanna JDPure 上游脚本的 Loon Script v2 包装，试用期间独立启用，不会自动并入 `allAdRewrite.plugin`。
+- [Loon 适配说明与京东脚本冲突矩阵](docs/jdpure-loon-test.md)：说明上游固定版本、功能范围、与现有京东脚本的优先级关系及试用步骤。
+
+**试用时请将独立插件放在 `allAdRewrite.plugin` 之前。** 用户反馈正常后，再单独审查并决定是否并入综合插件。
+
 ## 优先级（核心规则）
 
 以 R-Store 转换产物为 base，独立 App 插件优先级更高。高德地图设为 `priority=-1`（最高），其次为 Romeo 映射的原 zmjde App 槽 `0`、QuanX 单文件 App `1`、Romeo（原 AOOMEE 来源槽）`2`；两个历史合并槽共用同一个 Romeo commit 与映射清单，优先级只为兼容既有规则行为而保留；通用源按既有顺序。zirawell AlipayAdBlock 为 `8`（最低，仅补充高优先级来源未覆盖的精确 Loon v2 Rewrite）。AlipayAdBlock 中的 HelloBike 规则、旧式通配图片 mock 行、重复 Eleme 脚本、Rule 与 MITM 不重复导入；既有 base 规则和 MITM 范围保持优先。
