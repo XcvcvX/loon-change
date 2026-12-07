@@ -819,7 +819,6 @@
         "if (!coreCardsStylesNormalized && mod_rsp && mod_rsp.data && Array.isArray(mod_rsp.data.coreCards))",
         "if (modified)",
         "// loon-change: Soul pre-parse supported-route guard v1",
-        "if (!isSupportedRoute)",
         "// loon-change: Soul cached route dispatch v1",
         "if (route === 0)",
         "const shouldDeleteData = route >= 1 && route <= 8;",
