@@ -66,8 +66,9 @@ class JDPureLoonTrialPluginTests(unittest.TestCase):
 
     def test_large_uniform_recommend_feeds_are_excluded_and_timeout_matches_upstream(self):
         scripts = section(self.plugin, "Script")
-        self.assertIn("uniformRecommend(?:6)?", scripts)
+        self.assertIn("uniformRecommend(?:6|7)?", scripts)
         self.assertNotIn("uniformRecommend\\w*", scripts)
+        self.assertIn("uniformRecommend7", scripts)
         self.assertNotIn("uniformRecommend9", scripts)
         self.assertNotIn("uniformRecommend93", scripts)
         self.assertEqual(scripts.count("timeout=8"), 2)
