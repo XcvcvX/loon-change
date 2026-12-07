@@ -2250,7 +2250,7 @@ def consolidate_jingdong_scripts(lines):
     combined_count = scoped.count(JD_LOCAL_COMBINED_TRIGGER)
     known_triggers = {JD_RSTORE_LEGACY_TRIGGER, *JD_FMZ_LEGACY_TRIGGERS,
                       JD_CANONICAL_TRIGGER, JD_OPTIONAL_WELCOME_TRIGGER,
-                      JD_LOCAL_COMBINED_TRIGGER}
+                      JD_LOCAL_COMBINED_TRIGGER, *JDPURE_INTEGRATED_TRIGGERS}
     unknown_triggers = [
         line for line in scoped
         if "api.m.jd.com/client.action?functionId=" in line.replace(chr(92) * 2, "")
@@ -2394,6 +2394,9 @@ def integrate_jdpure_jingdong(lines):
     inserted_arguments = inserted_rewrite = inserted_scripts = inserted_hosts = False
     for line in lines:
         if line.startswith("[") and line.endswith("]"):
+            if section == "Rewrite" and not inserted_rewrite:
+                output.append(JDPURE_HEADER_REWRITE)
+                inserted_rewrite = True
             section = line[1:-1]
             output.append(line)
             if section == "Argument":
@@ -2424,6 +2427,9 @@ def integrate_jdpure_jingdong(lines):
 
         output.append(line)
 
+    if section == "Rewrite" and not inserted_rewrite:
+        output.append(JDPURE_HEADER_REWRITE)
+        inserted_rewrite = True
     if not all((inserted_arguments, inserted_rewrite, inserted_scripts, inserted_hosts)):
         raise ValueError("JDPure integration could not update every required plugin section")
     return output, 1
