@@ -1,0 +1,78 @@
+"""Focused regression tests for the JDPure-to-allAdRewrite integration."""
+
+import unittest
+from pathlib import Path
+
+from apply_local_overrides import (
+    JDPURE_ARGUMENTS,
+    JDPURE_CORE_TRIGGER,
+    JDPURE_H5_TRIGGER,
+    JDPURE_HEADER_REWRITE,
+    JDPURE_INTEGRATED_TRIGGERS,
+    JDPURE_MITM_HOSTS,
+    JDPURE_SETTINGS_TRIGGER,
+    JD_LOCAL_COMBINED_TRIGGER,
+    JD_READ_CUSTOM_TRIGGER,
+    integrate_jdpure_jingdong,
+)
+
+
+class JDPureIntegrationTests(unittest.TestCase):
+    def _legacy_fixture(self):
+        return (
+            "[Argument]\nfixture_switch = switch,true,false,tag=fixture\n"
+            "[Rewrite]\n"
+            "[Script]\n" + JD_LOCAL_COMBINED_TRIGGER + "\n"
+            "[MITM]\nhostname = api.m.jd.com\n"
+        )
+
+    def test_converts_legacy_jd_response_handler_without_overlap(self):
+        result, changed = integrate_jdpure_jingdong(self._legacy_fixture().splitlines())
+        rendered = "\n".join(result)
+        self.assertEqual(changed, 1)
+        self.assertNotIn(JD_LOCAL_COMBINED_TRIGGER, rendered)
+        for trigger in JDPURE_INTEGRATED_TRIGGERS:
+            self.assertEqual(rendered.count(trigger), 1)
+        self.assertIn(JDPURE_HEADER_REWRITE, rendered)
+        for argument in JDPURE_ARGUMENTS:
+            self.assertIn(argument, rendered)
+        for host in JDPURE_MITM_HOSTS:
+            self.assertIn(host, rendered)
+
+    def test_checked_in_allad_snapshot_is_already_integrated(self):
+        plugin = Path(__file__).resolve().parents[1] / "allAdRewrite.plugin"
+        result, changed = integrate_jdpure_jingdong(
+            plugin.read_text(encoding="utf-8").splitlines()
+        )
+        self.assertEqual(changed, 0)
+        self.assertEqual("\n".join(result), plugin.read_text(encoding="utf-8").rstrip("\n"))
+        self.assertIn(JDPURE_CORE_TRIGGER, result)
+        self.assertIn(JDPURE_H5_TRIGGER, result)
+        self.assertIn(JDPURE_SETTINGS_TRIGGER, result)
+        self.assertIn(JD_READ_CUSTOM_TRIGGER, result)
+
+    def test_product_detail_recommendations_are_kept_but_large_feeds_are_excluded(self):
+        self.assertIn("uniformRecommend(?:6|7)?", JDPURE_CORE_TRIGGER)
+        self.assertNotIn("uniformRecommend9", JDPURE_CORE_TRIGGER)
+        self.assertNotIn("uniformRecommend93", JDPURE_CORE_TRIGGER)
+
+    def test_partial_integrated_inventory_fails_closed(self):
+        fixture = (
+            "[Argument]\n"
+            + "\n".join(JDPURE_ARGUMENTS) + "\n"
+            "[Rewrite]\n" + JDPURE_HEADER_REWRITE + "\n"
+            "[Script]\n"
+            + "\n".join([
+                JDPURE_CORE_TRIGGER,
+                JDPURE_SETTINGS_TRIGGER,
+                JD_READ_CUSTOM_TRIGGER,
+            ]) + "\n"
+            "[MITM]\nhostname = api.m.jd.com, "
+            + ", ".join(JDPURE_MITM_HOSTS) + "\n"
+        )
+        with self.assertRaisesRegex(ValueError, "partial or duplicated"):
+            integrate_jdpure_jingdong(fixture.splitlines())
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1698,6 +1698,8 @@ class JingdongScriptConsolidationTests(unittest.TestCase):
         self.rstore = JD_RSTORE_LEGACY_TRIGGER
         self.fmz = JD_FMZ_LEGACY_TRIGGER
         self.base = """#!name=jd-test
+[Argument]
+fixture_switch = switch,true,false,tag=fixture
 [Rewrite]
 ^https?:\\/\\/example\\.com reject
 [Script]
@@ -1706,29 +1708,29 @@ class JingdongScriptConsolidationTests(unittest.TestCase):
 hostname = creditcard.bankcomm.cn, creditcard.bankcomm.com, creditcardapp.bankcomm.cn, creditcardapp.bankcomm.com
 """
 
-    def test_consolidates_duplicate_jd_work_and_preserves_optional_switch(self):
-        from apply_local_overrides import JD_CANONICAL_TRIGGER, JD_OPTIONAL_WELCOME_TRIGGER
+    def test_consolidates_jd_work_and_routes_overlaps_to_jdpure(self):
+        from apply_local_overrides import JDPURE_CORE_TRIGGER, JD_READ_CUSTOM_TRIGGER
         result = apply(self.base)
         self.assertNotIn(self.rstore, result)
         self.assertNotIn(self.fmz, result)
-        self.assertEqual(result.count(JD_CANONICAL_TRIGGER), 1)
-        self.assertEqual(result.count(JD_OPTIONAL_WELCOME_TRIGGER), 1)
+        self.assertIn(JDPURE_CORE_TRIGGER, result)
+        self.assertIn(JD_READ_CUSTOM_TRIGGER, result)
+        self.assertNotIn("JD-CONSOLIDATED-WELCOME", result)
         self.assertIn("scripts/jingdong/jd.js", result)
         self.assertNotIn("jd-welcome.js", result)
-        self.assertIn("{${jkds_enable}}", result)
+        self.assertIn("JDPure 京东响应清理", result)
         self.assertEqual(apply(result), result)
 
-    def test_accepts_current_jingdong_switch_interpolation_and_preserves_it(self):
+    def test_accepts_current_jingdong_switch_interpolation_and_integrates_jdpure(self):
         from apply_local_overrides import (
-            JD_CANONICAL_TRIGGER, JD_FMZ_LEGACY_TRIGGER_CURRENT,
-            JD_OPTIONAL_WELCOME_TRIGGER,
+            JDPURE_CORE_TRIGGER, JD_READ_CUSTOM_TRIGGER,
+            JD_FMZ_LEGACY_TRIGGER_CURRENT,
         )
         fixture = self.base.replace(self.fmz, JD_FMZ_LEGACY_TRIGGER_CURRENT)
         result = apply(fixture)
         self.assertNotIn(JD_FMZ_LEGACY_TRIGGER_CURRENT, result)
-        self.assertIn(JD_CANONICAL_TRIGGER, result)
-        self.assertIn(JD_OPTIONAL_WELCOME_TRIGGER, result)
-        self.assertIn("{${jkds_enable}}", JD_OPTIONAL_WELCOME_TRIGGER)
+        self.assertIn(JDPURE_CORE_TRIGGER, result)
+        self.assertIn(JD_READ_CUSTOM_TRIGGER, result)
         self.assertEqual(apply(result), result)
 
     def test_preserves_partial_retired_inventory_but_fails_on_trigger_drift(self):
@@ -1748,12 +1750,25 @@ hostname = creditcard.bankcomm.cn, creditcard.bankcomm.com, creditcardapp.bankco
         with self.assertRaisesRegex(ValueError, "Jingdong script trigger inventory is mixed"):
             apply(mixed)
 
-    def test_accepts_already_local_combined_jd_trigger_without_duplicate_cleanup(self):
-        from apply_local_overrides import JD_LOCAL_COMBINED_TRIGGER, consolidate_jingdong_scripts
-        fixture = "[Rewrite]\n[Script]\n" + JD_LOCAL_COMBINED_TRIGGER + "\n[MITM]\nhostname = api.m.jd.com\n"
+    def test_accepts_already_local_combined_jd_trigger_and_integrates_it(self):
+        from apply_local_overrides import (
+            JD_LOCAL_COMBINED_TRIGGER, JDPURE_CORE_TRIGGER,
+            JDPURE_HEADER_REWRITE, JD_READ_CUSTOM_TRIGGER,
+            JDPURE_ARGUMENTS, JDPURE_MITM_HOSTS, consolidate_jingdong_scripts,
+        )
+        fixture = "[Argument]\nfixture_switch = switch,true,false,tag=fixture\n[Rewrite]\n[Script]\n" + JD_LOCAL_COMBINED_TRIGGER + "\n[MITM]\nhostname = api.m.jd.com\n"
         lines = fixture.splitlines()
         self.assertEqual(consolidate_jingdong_scripts(lines), (lines, 0))
-        self.assertEqual(apply(fixture).count(JD_LOCAL_COMBINED_TRIGGER), 1)
+        result = apply(fixture)
+        self.assertNotIn(JD_LOCAL_COMBINED_TRIGGER, result)
+        self.assertIn(JDPURE_CORE_TRIGGER, result)
+        self.assertIn(JD_READ_CUSTOM_TRIGGER, result)
+        self.assertIn(JDPURE_HEADER_REWRITE, result)
+        for argument in JDPURE_ARGUMENTS:
+            self.assertIn(argument, result)
+        for host in JDPURE_MITM_HOSTS:
+            self.assertIn(host, result)
+        self.assertEqual(apply(result), result)
 
     def test_local_jd_scripts_preserve_endpoint_coverage_and_safe_parse(self):
         from pathlib import Path
@@ -6236,3 +6251,57 @@ class PeiyinxiuNoopResponseTriggerTests(unittest.TestCase):
         self.assertEqual(len(lines), 1)
         self.assertIn("/Api/Film/GetConfigValue", lines[0].replace("\\\\", "").replace("\\", ""))
         self.assertEqual(apply(result), result)
+
+
+
+class JDPureAllAdIntegrationTests(unittest.TestCase):
+    def test_integrated_jdpure_contract_is_complete_and_narrow(self):
+        from apply_local_overrides import (
+            JDPURE_CORE_TRIGGER, JDPURE_H5_TRIGGER, JDPURE_SETTINGS_TRIGGER,
+            JD_READ_CUSTOM_TRIGGER, JDPURE_HEADER_REWRITE, JDPURE_ARGUMENTS,
+            JDPURE_MITM_HOSTS, integrate_jdpure_jingdong,
+            JD_LOCAL_COMBINED_TRIGGER,
+        )
+        fixture = (
+            "[Argument]\nfixture_switch = switch,true,false,tag=fixture\n"
+            "[Rewrite]\n"
+            "[Script]\n" + JD_LOCAL_COMBINED_TRIGGER + "\n"
+            "[MITM]\nhostname = api.m.jd.com\n"
+        )
+        result, changed = integrate_jdpure_jingdong(fixture.splitlines())
+        text = "\n".join(result)
+        self.assertEqual(changed, 1)
+        for trigger in (JDPURE_CORE_TRIGGER, JDPURE_H5_TRIGGER, JDPURE_SETTINGS_TRIGGER, JD_READ_CUSTOM_TRIGGER):
+            self.assertEqual(text.count(trigger), 1)
+        self.assertIn(JDPURE_HEADER_REWRITE, text)
+        for argument in JDPURE_ARGUMENTS:
+            self.assertIn(argument, text)
+        for host in JDPURE_MITM_HOSTS:
+            self.assertIn(host, text)
+        self.assertIn("uniformRecommend(?:6|7)?", JDPURE_CORE_TRIGGER)
+        self.assertNotIn("uniformRecommend9", JDPURE_CORE_TRIGGER)
+        self.assertNotIn("uniformRecommend93", JDPURE_CORE_TRIGGER)
+
+    def test_integrated_jdpure_inventory_fails_closed_if_partially_removed(self):
+        from apply_local_overrides import (
+            JDPURE_H5_TRIGGER, JD_LOCAL_COMBINED_TRIGGER,
+            integrate_jdpure_jingdong,
+        )
+        import apply_local_overrides as overrides
+        fixture = (
+            "[Argument]\n"
+            "jd_top_keep_tejia = select,1,0,type=number,tag=京东首页顶栏保留特价\n"
+            "jd_top_keep_new = select,0,1,type=number,tag=京东首页顶栏保留新品\n"
+            "jd_keep_wallet = select,0,1,type=number,tag=京东我的页保留钱包\n"
+            "[Rewrite]\n"
+            + overrides.JDPURE_HEADER_REWRITE + "\n"
+            "[Script]\n"
+            + "\n".join([
+                overrides.JDPURE_CORE_TRIGGER,
+                overrides.JDPURE_SETTINGS_TRIGGER,
+                overrides.JD_READ_CUSTOM_TRIGGER,
+            ]) + "\n"
+            "[MITM]\nhostname = api.m.jd.com, beta-api.m.jd.com, api-ai.jd.com, color.jddj.com, pro.m.jd.com, h5static.m.jd.com\n"
+        )
+        with self.assertRaisesRegex(ValueError, "partial or duplicated"):
+            integrate_jdpure_jingdong(fixture.splitlines())

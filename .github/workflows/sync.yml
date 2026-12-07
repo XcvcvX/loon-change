@@ -420,6 +420,8 @@ jobs:
           python3 tools/optimize_pinduoduo.py --plugin /tmp/loon-build/allAdRewrite.plugin
           python3 tools/optimize_cross_app_triggers.py --plugin /tmp/loon-build/allAdRewrite.plugin
           python3 tools/optimize_jd.py --plugin /tmp/loon-build/allAdRewrite.plugin
+          # JD route generation can restore its aggregate trigger; reapply the reviewed JDPure ownership split after it.
+          python3 tools/apply_local_overrides.py --plugin /tmp/loon-build/allAdRewrite.plugin
           python3 tools/optimize_cnftp.py --plugin /tmp/loon-build/allAdRewrite.plugin
           python3 tools/optimize_xiaohongshu.py --plugin /tmp/loon-build/allAdRewrite.plugin
           python3 tools/optimize_xiaohongshu_rstore.py --plugin /tmp/loon-build/allAdRewrite.plugin
@@ -459,6 +461,7 @@ jobs:
       - name: 验证新构建产物的本地覆盖幂等性
         run: |
           python3 - <<'PY'
+          import difflib
           from pathlib import Path
           from apply_local_overrides import apply
 
@@ -466,7 +469,15 @@ jobs:
           original = plugin.read_text(encoding="utf-8")
           reapplied = apply(original)
           if reapplied != original:
-              raise SystemExit("本地 App 覆盖对最终构建产物不是幂等的")
+              diff = list(difflib.unified_diff(
+                  original.splitlines(),
+                  reapplied.splitlines(),
+                  fromfile="built-plugin",
+                  tofile="reapplied-plugin",
+                  lineterm="",
+              ))
+              print("\\n".join(diff[:160]))
+              raise SystemExit("本地 App 覆盖对最终构建产物不是幂等的；以上为首批差异")
           print("Fresh build local overrides are idempotent")
           PY
 

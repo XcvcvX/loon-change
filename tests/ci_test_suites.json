@@ -55,7 +55,7 @@
         "tests.test_xmly_performance",
         "tests.test_dushu365_performance",
         "tests.test_meituan_performance",
-        "tests.test_jdpure_loon_plugin",
+        "tests.test_jdpure_integration",
         "tests.test_ci_test_runner"
       ]
     },
@@ -111,7 +111,7 @@
         "tests.test_xmly_performance",
         "tests.test_dushu365_performance",
         "tests.test_meituan_performance",
-        "tests.test_jdpure_loon_plugin",
+        "tests.test_jdpure_integration",
         "tests.test_ci_test_runner"
       ]
     },
