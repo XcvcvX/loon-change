@@ -351,6 +351,8 @@ def scope_planet_config_helpers(source: str) -> str:
             raise ValueError("Soul planet-config helpers are not inside their consuming route")
         if source.count("function isSoulGameTitleToRemove(title)") != 1 or source.count("function compactSoulGameCards(items, normalizeCoreCardStyle, compactNestedSecondCards)") != 1:
             raise ValueError("Soul planet-config helper declaration duplicated")
+        if "const isSoulGameTitleToRemove = function isSoulGameTitleToRemove(title)" not in source or "const compactSoulGameCards = function compactSoulGameCards(items, normalizeCoreCardStyle, compactNestedSecondCards)" not in source:
+            raise ValueError("Soul planet-config helpers must use branch-local bindings")
         return source
 
     title_start = source.find("function isSoulGameTitleToRemove(title) {")
@@ -359,9 +361,9 @@ def scope_planet_config_helpers(source: str) -> str:
     compact_start = source.find("\nfunction compactSoulGameCards(", iife_end)
     if title_start < 0 or iife_start < 0 or iife_end < 0 or compact_start < 0:
         raise ValueError("Soul global helper relocation anchors drift")
-    title_function = source[title_start:iife_start].strip()
-    compact_function = source[compact_start + 1:].strip()
-    if not compact_function.startswith("function compactSoulGameCards(items, normalizeCoreCardStyle, compactNestedSecondCards) {"):
+    title_function = "const isSoulGameTitleToRemove = " + source[title_start:iife_start].strip() + ";"
+    compact_function = "const compactSoulGameCards = " + source[compact_start + 1:].strip() + ";"
+    if not compact_function.startswith("const compactSoulGameCards = function compactSoulGameCards(items, normalizeCoreCardStyle, compactNestedSecondCards) {"):
         raise ValueError("Soul global compactor signature drift")
     if source[iife_end + len("\n})();"):compact_start].strip():
         raise ValueError("Unexpected source between Soul handler and global compactor")
