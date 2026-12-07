@@ -51,6 +51,32 @@ class JDPureIntegrationTests(unittest.TestCase):
         self.assertIn(JDPURE_SETTINGS_TRIGGER, result)
         self.assertIn(JD_READ_CUSTOM_TRIGGER, result)
 
+    def test_jdpure_matchers_use_single_regex_escapes(self):
+        for trigger in JDPURE_INTEGRATED_TRIGGERS:
+            self.assertNotIn(r"\\/", trigger)
+            self.assertNotIn(r"\\.", trigger)
+        self.assertIn(r"\/", JDPURE_CORE_TRIGGER)
+        self.assertIn(r"api\.m\.jd\.com", JDPURE_CORE_TRIGGER)
+        self.assertNotIn(r"\\/", JDPURE_HEADER_REWRITE)
+        self.assertNotIn(r"\\.", JDPURE_HEADER_REWRITE)
+
+    def test_migrates_pr732_double_escaped_triggers_idempotently(self):
+        integrated, _ = integrate_jdpure_jingdong(self._legacy_fixture().splitlines())
+        legacy = []
+        for line in integrated:
+            if any(marker in line for marker in (
+                "JDPure 京东响应清理", "JDPure 京东 H5 清理",
+                "JDPure 京东本地设置页", "JD-READ-CUSTOM",
+            )) or ("request.header.del" in line and "j-e-c" in line):
+                line = line.replace("\\", "\\\\")
+            legacy.append(line)
+        migrated, changed = integrate_jdpure_jingdong(legacy)
+        self.assertEqual(changed, 1)
+        self.assertEqual(migrated, integrated)
+        reapplied, changed_again = integrate_jdpure_jingdong(migrated)
+        self.assertEqual(changed_again, 0)
+        self.assertEqual(reapplied, migrated)
+
     def test_product_detail_recommendations_are_kept_but_large_feeds_are_excluded(self):
         self.assertIn("uniformRecommend(?:6|7)?", JDPURE_CORE_TRIGGER)
         self.assertNotIn("uniformRecommend9", JDPURE_CORE_TRIGGER)
