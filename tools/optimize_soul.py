@@ -286,7 +286,7 @@ SOUL_SUPPORTED_ROUTES = (
 
 def optimize_cached_route_dispatch(source: str) -> str:
     if ROUTE_DISPATCH_MARKER in source:
-        if source.count(ROUTE_DISPATCH_MARKER) != 1 or "const isSupportedRoute =" in source:
+        if source.count(ROUTE_DISPATCH_MARKER) != 1 or ROUTE_GUARD_MARKER not in source or "const isSupportedRoute =" in source:
             raise ValueError("Soul cached route marker/inventory drift")
         if sum(source.count('req_url.includes("%s")' % path) for path in SOUL_SUPPORTED_ROUTES) != len(SOUL_SUPPORTED_ROUTES):
             raise ValueError("Soul cached route path inventory drift")
@@ -309,7 +309,7 @@ def optimize_cached_route_dispatch(source: str) -> str:
     old = source[start:end + 1]
     if any(old.count('req_url.includes("%s")' % path) != 1 for path in SOUL_SUPPORTED_ROUTES):
         raise ValueError("Soul supported-route inventory changed")
-    block = ROUTE_DISPATCH_MARKER + "\n  let route = 0;\n"
+    block = ROUTE_GUARD_MARKER + "\n" + ROUTE_DISPATCH_MARKER + "\n  let route = 0;\n"
     for index, path in enumerate(SOUL_SUPPORTED_ROUTES, 1):
         block += ("  if" if index == 1 else "  else if") + ' (req_url.includes("%s")) route = %d;\n' % (path, index)
     source = source[:start] + block.rstrip("\n") + source[end + 1:]
