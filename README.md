@@ -68,12 +68,12 @@
 
 | 区块 | 条目数 |
 |---|---:|
-| [Argument] | 18 |
+| [Argument] | 21 |
 | [Rule] | 719 |
-| [Rewrite] | 2299 |
-| [Script] | 322 |
-| [MITM] hostname 条目 | 1206 |
-| 唯一远程脚本 URL | 135 |
+| [Rewrite] | 2300 |
+| [Script] | 325 |
+| [MITM] hostname 条目 | 1211 |
+| 唯一远程脚本 URL | 136 |
 <!-- AUTO_PLUGIN_STATS:END -->
 
 ## 自动更新
