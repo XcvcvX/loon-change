@@ -47,6 +47,31 @@ class CiTestSuiteManifestTests(unittest.TestCase):
             "dedicated Script v2 workflow must trigger when its regression module changes",
         )
 
+    def test_pr_only_modules_are_covered_by_sync_specialized_suites(self):
+        manifest = load_manifest()
+        suites = manifest["suites"]
+        pr_modules = set(suites["pr-unit"]["modules"])
+        sync_modules = set(suites["sync-unit"]["modules"])
+        pr_only_modules = pr_modules - sync_modules
+
+        sync_workflow_path = ROOT / ".github" / "workflows" / "sync.yml"
+        self.assertTrue(sync_workflow_path.is_file(), "production sync workflow is missing")
+        sync_workflow = sync_workflow_path.read_text(encoding="utf-8")
+        self.assertIn("python3 tools/run_ci_tests.py sync-unit", sync_workflow)
+
+        for module in sorted(pr_only_modules):
+            specialized_owners = [
+                suite_name
+                for suite_name, config in suites.items()
+                if suite_name not in {"pr-unit", "sync-unit"}
+                and module in config["modules"]
+                and f"python3 tools/run_ci_tests.py {suite_name}" in sync_workflow
+            ]
+            self.assertTrue(
+                specialized_owners,
+                f"{module} is PR-tested but has no specialized suite invoked by production sync",
+            )
+
     def test_tools_directory_index_covers_every_python_tool(self):
         tools_root = ROOT / "tools"
         discovered = {
