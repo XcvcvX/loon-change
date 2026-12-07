@@ -608,7 +608,7 @@ def optimize_single_pass_route_dispatch(source: str) -> str:
     source = replace_once(source, dispatch_anchor, dispatch_replacement, "route switch start")
     for index, path in enumerate(ROUTE_PATHS[1:], 2):
         old = f'}} else if (url.includes("{path}")) {{'
-        new = f'}}\n    break;\n  }}\n  case {index}: {{'
+        new = f'\n    break;\n  }}\n  case {index}: {{'
         source = replace_once(source, old, new, f"route switch case {index}")
 
     end_anchor = '\n}\n\n$done(modified ? {body: JSON.stringify(obj)} : {});'
