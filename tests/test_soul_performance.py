@@ -4,7 +4,7 @@ import subprocess
 import unittest
 from pathlib import Path
 
-from optimize_soul import EXPECTED_TRIGGERS, LOCAL, MARKER, REMOTE, optimize_source, rewrite_plugin
+from optimize_soul import EXPECTED_TRIGGERS, LOCAL, MARKER, REMOTE, ROUTE_DISPATCH_MARKER, PLANET_HELPER_SCOPE_MARKER, optimize_source, rewrite_plugin, optimize_cached_route_dispatch
 from apply_local_overrides import remove_identical_script_response_duplicates
 
 ROOT = Path(__file__).resolve().parent
@@ -33,6 +33,25 @@ class SoulOptimizerTests(unittest.TestCase):
         self.assertIn("if (modified)", source)
         self.assertIn("Soul pre-parse supported-route guard v1", source)
         self.assertIn("if (!isSupportedRoute)", source)
+        self.assertIn(ROUTE_DISPATCH_MARKER, source)
+        self.assertEqual(source.count("req_url.includes("), 12)
+        self.assertNotIn("const isSupportedRoute =", source)
+        self.assertIn(PLANET_HELPER_SCOPE_MARKER, source)
+        branch = source.index("if (route === 10 && mod_rsp && mod_rsp.data) {")
+        marker = source.index(PLANET_HELPER_SCOPE_MARKER, branch)
+        title_helper = source.index("function isSoulGameTitleToRemove(title)", branch)
+        compact_helper = source.index("function compactSoulGameCards(items, normalizeCoreCardStyle, compactNestedSecondCards)", branch)
+        data = source.index("const data = mod_rsp.data;", branch)
+        self.assertLess(branch, marker)
+        self.assertLess(marker, title_helper)
+        self.assertLess(title_helper, compact_helper)
+        self.assertLess(compact_helper, data)
+
+    def test_cached_route_dispatch_fails_closed_when_route_checks_drift(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        damaged = source.replace('route === 9 &&', 'req_url.includes("/chat/limitInfo") &&', 1)
+        with self.assertRaisesRegex(ValueError, "repeated URL route scan remains"):
+            optimize_cached_route_dispatch(damaged)
 
     def test_nine_triggers_migrate_and_fail_closed(self):
         fixture = "[Script]\n" + "\n".join(
@@ -89,7 +108,8 @@ if (doneCount !== 1) throw new Error("expected one $done call, got " + doneCount
 const output = doneValue && typeof doneValue.body === "string" ? parse(doneValue.body) : null;
 process.stdout.write(stringify({
   done: doneValue, output, parseCount: c.parseCount,
-  stringifyCount: c.stringifyCount, doneCount
+  stringifyCount: c.stringifyCount, doneCount,
+  globalHelperFunctions: typeof isSoulGameTitleToRemove !== "undefined" || typeof compactSoulGameCards !== "undefined"
 }));
 """
         result = subprocess.run(
@@ -97,7 +117,9 @@ process.stdout.write(stringify({
             input=json.dumps({"url": url, "body": body}, ensure_ascii=False),
             capture_output=True, text=True, check=True, timeout=10,
         )
-        return json.loads(result.stdout)
+        result = json.loads(result.stdout)
+        self.assertFalse(result["globalHelperFunctions"])
+        return result
 
     def test_unrelated_routes_skip_json_parse_and_serialization(self):
         result = self.run_script(
