@@ -819,7 +819,12 @@
         "if (!coreCardsStylesNormalized && mod_rsp && mod_rsp.data && Array.isArray(mod_rsp.data.coreCards))",
         "if (modified)",
         "// loon-change: Soul pre-parse supported-route guard v1",
-        "if (!isSupportedRoute)"
+        "if (!isSupportedRoute)",
+        "// loon-change: Soul cached route dispatch v1",
+        "if (route === 0)",
+        "const shouldDeleteData = route >= 1 && route <= 8;",
+        "if (route === 10 && mod_rsp && mod_rsp.data) {",
+        "// loon-change: Soul planet-config helper lazy scope v1"
       ],
       "forbidden": [
         "function compactInPlace(",
@@ -827,7 +832,11 @@
         "GAME_TITLES_TO_REMOVE.indexOf(",
         "for (let i = 0; i < data.coreCards.length; i++)",
         ".filter(",
-        ".map("
+        ".map(",
+        "const isSupportedRoute =",
+        "const shouldDeleteData =\n      req_url.includes(",
+        "const shouldModifyLimitInfo =\n      req_url.includes(",
+        "if (req_url.includes(\"/v6/planet/config\") &&"
       ]
     },
     {
