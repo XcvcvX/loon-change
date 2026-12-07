@@ -14,6 +14,27 @@ HOME_SECTIONS_MARKER = "// loon-change: RRTV homepage callback-free section comp
 AD_LIST_IN_PLACE_MARKER = "// loon-change: RRTV ad-list in-place clearing v1"
 EARLY_ROUTE_MARKER = "// loon-change: RRTV pre-runtime supported-route guard v1"
 PLAYBACK_ROUTE_MARKER = "// loon-change: RRTV playback rewrite helper route-local init v1"
+ROUTE_DISPATCH_MARKER = "// loon-change: RRTV single-pass route dispatch v2"
+ROUTE_PATHS = (
+    (1, "/v3plus/index/channel?pageNum=1&position=CHANNEL_INDEX"),
+    (2, "/app/config/h5NativeBar"),
+    (3, "/v3plus/index/channel?pageNum=1&position=CHANNEL_MY"),
+    (4, "/ad/getAll"),
+    (5, "/drama/detail?"),
+    (6, "/watch/v4"),
+    (7, "/user/personal"),
+    (8, "/level/info"),
+)
+ROUTE_NAMES = (
+    "rrtv_tab_home",
+    "rrtv_tab_cfg",
+    "rrtv_tab_my",
+    "rrtv_ad_getall",
+    "rrtv_drama_detail",
+    "rrtv_watch_v4",
+    "rrtv_user_info",
+    "rrtv_level",
+)
 
 RUNTIME = '''function createLoonRuntime(name) {
   return {
@@ -34,7 +55,7 @@ RUNTIME = '''function createLoonRuntime(name) {
 }'''
 
 ROUTE_LOCAL_HELPERS = r'''let compactRrtvHomeSections;
-if (requestUrl.includes(rrtv_tab_home)) {
+if (route === 1) {
   // loon-change: RRTV homepage callback-free section compaction v1
   compactRrtvHomeSections = function compactRrtvHomeSections(sections) {
     let write = 0;
@@ -54,7 +75,7 @@ if (requestUrl.includes(rrtv_tab_home)) {
 }
 
 let rewritePlaybackFlags;
-if (requestUrl.includes(rrtv_drama_detail) || requestUrl.includes(rrtv_watch_v4)) {
+if (route === 5 || route === 6) {
   // loon-change: RRTV playback rewrite helper route-local init v1
   const playbackFlags = /currentQuality":"\w+|canPlay":false|canShowVip":true|externalAds":true/g;
   rewritePlaybackFlags = function rewritePlaybackFlags(body) {
@@ -86,18 +107,23 @@ def optimize_source(source: str, commit: str = "unknown") -> str:
             raise ValueError("RRTV lightweight runtime helper count drift")
         if source.count(EARLY_ROUTE_MARKER) != 1:
             raise ValueError("RRTV pre-runtime route guard marker count drift")
-        if source.count("const isSupportedRoute =") != 1 or source.count("if (!isSupportedRoute)") != 1:
-            raise ValueError("RRTV pre-runtime route guard structure drift")
-        if source.index(EARLY_ROUTE_MARKER) > source.index("const magicJS = createLoonRuntime(scriptName);"):
-            raise ValueError("RRTV pre-runtime route guard must precede runtime allocation")
-        if source.count("// loon-change: RRTV cached substring route dispatch v1") != 1 or ".test(magicJS.request.url)" in source:
-            raise ValueError("RRTV cached substring route dispatch is missing")
-        for route_name in ("rrtv_tab_home", "rrtv_tab_my", "rrtv_tab_cfg", "rrtv_drama_detail", "rrtv_user_info", "rrtv_level", "rrtv_ad_getall", "rrtv_watch_v4"):
-            expected_uses = 2 if route_name in ("rrtv_tab_home", "rrtv_drama_detail", "rrtv_watch_v4") else 1
-            if source.count("requestUrl.includes(" + route_name + ")") != expected_uses:
-                raise ValueError("RRTV route matcher/helper-scope count drift: " + route_name)
-        home_scope = "if (requestUrl.includes(rrtv_tab_home)) {"
-        playback_scope = "if (requestUrl.includes(rrtv_drama_detail) || requestUrl.includes(rrtv_watch_v4)) {"
+        if source.count(ROUTE_DISPATCH_MARKER) != 1 or "let route = 0;" not in source:
+            raise ValueError("RRTV single-pass route dispatcher marker/initialization drift")
+        if "const isSupportedRoute =" in source or "if (!isSupportedRoute)" in source:
+            raise ValueError("RRTV duplicate supported-route boolean guard remains")
+        if source.count("if (route === 0)") != 1 or source.index(EARLY_ROUTE_MARKER) > source.index("const magicJS = createLoonRuntime(scriptName);"):
+            raise ValueError("RRTV pre-runtime route exit must precede runtime allocation")
+        if source.count("requestUrl.includes(") != len(ROUTE_PATHS) or "requestUrl.includes(rrtv_" in source:
+            raise ValueError("RRTV URL matcher must exist only in the eight-path classifier")
+        for route_id, path in ROUTE_PATHS:
+            if source.count('requestUrl.includes("%s")' % path) != 1:
+                raise ValueError("RRTV cached route path inventory drift: " + path)
+            if source.count("      case %d:" % route_id) != 1:
+                raise ValueError("RRTV numeric switch branch inventory drift: %d" % route_id)
+        if "switch (route) {" not in source or "switch (true) {" in source:
+            raise ValueError("RRTV response switch must use the cached route id")
+        home_scope = "if (route === 1) {"
+        playback_scope = "if (route === 5 || route === 6) {"
         if (source.count(HOME_SECTIONS_MARKER) != 1
                 or source.count("function compactRrtvHomeSections(sections)") != 1
                 or source.count(home_scope) != 1
@@ -151,16 +177,16 @@ def optimize_source(source: str, commit: str = "unknown") -> str:
     )
     early_guard = """// loon-change: RRTV pre-runtime supported-route guard v1
 const requestUrl = typeof $request !== "undefined" && $request ? ($request.url || "") : "";
-const isSupportedRoute =
-  requestUrl.includes("/v3plus/index/channel?pageNum=1&position=CHANNEL_INDEX") ||
-  requestUrl.includes("/v3plus/index/channel?pageNum=1&position=CHANNEL_MY") ||
-  requestUrl.includes("/app/config/h5NativeBar") ||
-  requestUrl.includes("/drama/detail?") ||
-  requestUrl.includes("/user/personal") ||
-  requestUrl.includes("/level/info") ||
-  requestUrl.includes("/ad/getAll") ||
-  requestUrl.includes("/watch/v4");
-if (!isSupportedRoute) {
+let route = 0;
+if (requestUrl.includes("/v3plus/index/channel?pageNum=1&position=CHANNEL_INDEX")) route = 1;
+else if (requestUrl.includes("/app/config/h5NativeBar")) route = 2;
+else if (requestUrl.includes("/v3plus/index/channel?pageNum=1&position=CHANNEL_MY")) route = 3;
+else if (requestUrl.includes("/ad/getAll")) route = 4;
+else if (requestUrl.includes("/drama/detail?")) route = 5;
+else if (requestUrl.includes("/watch/v4")) route = 6;
+else if (requestUrl.includes("/user/personal")) route = 7;
+else if (requestUrl.includes("/level/info")) route = 8;
+if (route === 0) {
   $done({});
 } else {
 const magicJS = createLoonRuntime(scriptName);"""
@@ -209,23 +235,16 @@ const magicJS = createLoonRuntime(scriptName);"""
     route_end = source.find(";", route_end_start) + 1 if route_end_start >= 0 else -1
     if route_start < 0 or route_end_start < 0 or route_end <= route_end_start:
         raise ValueError("RRTV upstream route declaration inventory changed")
-    route_block = """// loon-change: RRTV cached substring route dispatch v1
-const rrtv_tab_home = "/v3plus/index/channel?pageNum=1&position=CHANNEL_INDEX";
-const rrtv_tab_my = "/v3plus/index/channel?pageNum=1&position=CHANNEL_MY";
-const rrtv_tab_cfg = "/app/config/h5NativeBar";
-const rrtv_drama_detail = "/drama/detail?";
-const rrtv_user_info = "/user/personal";
-const rrtv_level = "/level/info";
-const rrtv_ad_getall = "/ad/getAll";
-const rrtv_watch_v4 = "/watch/v4";"""
+    route_block = ROUTE_DISPATCH_MARKER
     source = source[:route_start] + route_block + source[route_end:]
     route_block_end = source.index(route_block) + len(route_block)
     source = source[:route_block_end] + "\n\n" + ROUTE_LOCAL_HELPERS + source[route_block_end:]
-    for route_name in ("rrtv_tab_home", "rrtv_tab_my", "rrtv_tab_cfg", "rrtv_drama_detail", "rrtv_user_info", "rrtv_level", "rrtv_ad_getall", "rrtv_watch_v4"):
+    for route_id, route_name in enumerate(ROUTE_NAMES, 1):
         old_match = route_name + ".test(magicJS.request.url)"
         if source.count(old_match) != 1:
             raise ValueError("RRTV upstream route matcher changed: " + route_name)
-        source = source.replace(old_match, "requestUrl.includes(" + route_name + ")")
+        source = source.replace(old_match, str(route_id))
+    source = replace_once(source, "switch (true) {", "switch (route) {", "cached route switch")
     source = MARKER + commit + "\n" + source
     if not source.rstrip().endswith("}"):
         raise ValueError("RRTV generated response handler has an unexpected ending")
@@ -241,8 +260,8 @@ const rrtv_watch_v4 = "/watch/v4";"""
         raise ValueError("RRTV ad-list in-place clearing missing")
     if "if (!$response || !$response.body)" not in source:
         raise ValueError("RRTV empty-body guard missing")
-    if source.count(EARLY_ROUTE_MARKER) != 1 or source.count("if (!isSupportedRoute)") != 1:
-        raise ValueError("RRTV pre-runtime route guard missing")
+    if source.count(EARLY_ROUTE_MARKER) != 1 or source.count(ROUTE_DISPATCH_MARKER) != 1 or source.count("if (route === 0)") != 1:
+        raise ValueError("RRTV single-pass pre-runtime route dispatcher missing")
     return source
 
 

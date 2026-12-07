@@ -4,7 +4,7 @@ import subprocess
 import unittest
 from pathlib import Path
 
-from optimize_rrtv import EXPECTED_TRIGGERS, LOCAL, MARKER, REMOTE, HOME_SECTIONS_MARKER, AD_LIST_IN_PLACE_MARKER, PLAYBACK_ROUTE_MARKER, optimize_source, rewrite_plugin
+from optimize_rrtv import EXPECTED_TRIGGERS, LOCAL, MARKER, REMOTE, HOME_SECTIONS_MARKER, AD_LIST_IN_PLACE_MARKER, PLAYBACK_ROUTE_MARKER, ROUTE_DISPATCH_MARKER, ROUTE_PATHS, optimize_source, rewrite_plugin
 
 ROOT = Path(__file__).resolve().parent
 SOURCE = ROOT / "scripts" / "rrtv" / "rrtv.js"
@@ -20,24 +20,24 @@ class RRTVOptimizerTests(unittest.TestCase):
         self.assertNotIn("$persistentStore", source)
         self.assertNotIn("$httpClient", source)
         self.assertIn("function createLoonRuntime(name)", source)
-        self.assertIn("// loon-change: RRTV cached substring route dispatch v1", source)
+        self.assertIn(ROUTE_DISPATCH_MARKER, source)
         self.assertIn('const requestUrl = typeof $request !== "undefined" && $request ? ($request.url || "") : "";', source)
         self.assertIn("// loon-change: RRTV pre-runtime supported-route guard v1", source)
-        self.assertLess(source.index("if (!isSupportedRoute)"), source.index("const magicJS = createLoonRuntime(scriptName);"))
-        for route in (
-            "/v3plus/index/channel?pageNum=1&position=CHANNEL_INDEX",
-            "/v3plus/index/channel?pageNum=1&position=CHANNEL_MY",
-            "/app/config/h5NativeBar", "/drama/detail?", "/user/personal",
-            "/level/info", "/ad/getAll", "/watch/v4",
-        ):
-            self.assertIn('requestUrl.includes("' + route + '")', source)
+        self.assertLess(source.index("if (route === 0)"), source.index("const magicJS = createLoonRuntime(scriptName);"))
+        self.assertEqual(source.count("requestUrl.includes("), len(ROUTE_PATHS))
+        self.assertNotIn("const isSupportedRoute =", source)
+        self.assertNotIn("requestUrl.includes(rrtv_", source)
+        self.assertIn("switch (route) {", source)
+        self.assertNotIn("switch (true) {", source)
+        for route_id, route in ROUTE_PATHS:
+            self.assertEqual(source.count('requestUrl.includes("' + route + '")'), 1)
+            self.assertEqual(source.count("      case %d:" % route_id), 1)
         self.assertNotIn(".test(magicJS.request.url)", source)
-        self.assertEqual(source.count("requestUrl.includes(rrtv_"), 11)
         self.assertIn(HOME_SECTIONS_MARKER, source)
         self.assertIn("function compactRrtvHomeSections(sections)", source)
-        home_scope = "if (requestUrl.includes(rrtv_tab_home)) {"
-        playback_scope = "if (requestUrl.includes(rrtv_drama_detail) || requestUrl.includes(rrtv_watch_v4)) {"
-        self.assertLess(source.index("const rrtv_watch_v4"), source.index(home_scope))
+        home_scope = "if (route === 1) {"
+        playback_scope = "if (route === 5 || route === 6) {"
+        self.assertLess(source.index(ROUTE_DISPATCH_MARKER), source.index(home_scope))
         self.assertLess(source.index(home_scope), source.index(HOME_SECTIONS_MARKER))
         self.assertLess(source.index(HOME_SECTIONS_MARKER), source.index("compactRrtvHomeSections(obj.data.sections)"))
         self.assertIn(PLAYBACK_ROUTE_MARKER, source)
@@ -77,27 +77,29 @@ source = source.replace("// loon-change: RRTV playback rewrite helper route-loca
 const input = JSON.parse(fs.readFileSync(0, "utf8"));
 const parse = JSON.parse.bind(JSON), stringify = JSON.stringify.bind(JSON);
 const replace = String.prototype.replace;
+const includes = String.prototype.includes;
 let doneValue, doneCount = 0;
 const c = {
   $request: {url: input.url},
   $response: {body: input.body === null ? "" : input.body},
   $done(v) {doneValue = v === undefined ? null : v; doneCount++;},
-  parseCount: 0, stringifyCount: 0, replaceCount: 0,
-  parse, stringify, replace,
+  parseCount: 0, stringifyCount: 0, replaceCount: 0, routeIncludesCount: 0,
+  parse, stringify, replace, includes,
   console: {log() {}, warn() {}, error() {}}
 };
 vm.createContext(c);
 vm.runInContext(
   "JSON.parse=function(v){parseCount++;return parse(v)};" +
   "JSON.stringify=function(v){stringifyCount++;return stringify(v)};" +
-  "String.prototype.replace=function(...a){replaceCount++;return replace.apply(this,a)};",
+  "String.prototype.replace=function(...a){replaceCount++;return replace.apply(this,a)};" +
+  "String.prototype.includes=function(...a){if(String(this)===$request.url)routeIncludesCount++;return includes.apply(this,a)};",
   c
 );
 vm.runInContext(source, c, {timeout:5000});
 if (doneCount !== 1) throw new Error("expected one $done, got " + doneCount);
 const output = doneValue && typeof doneValue.body === "string" ? parse(doneValue.body) : null;
 process.stdout.write(stringify({
-  done:doneValue,output,parseCount:c.parseCount,stringifyCount:c.stringifyCount,replaceCount:c.replaceCount,
+  done:doneValue,output,parseCount:c.parseCount,stringifyCount:c.stringifyCount,replaceCount:c.replaceCount,routeIncludesCount:c.routeIncludesCount,
   homeHelperInitCount:c.__rrtvHomeHelperInitCount||0,
   playbackHelperInitCount:c.__rrtvPlaybackHelperInitCount||0
 }));
@@ -108,6 +110,44 @@ process.stdout.write(stringify({
             capture_output=True, text=True, check=True, timeout=10,
         )
         return json.loads(result.stdout)
+
+    def test_single_pass_route_dispatch_stops_at_first_exact_route_match(self):
+        urls = (
+            "https://api.rr.tv/v3plus/index/channel?pageNum=1&position=CHANNEL_INDEX",
+            "https://api.rr.tv/app/config/h5NativeBar",
+            "https://api.rr.tv/v3plus/index/channel?pageNum=1&position=CHANNEL_MY",
+            "https://api.rr.tv/ad/getAll",
+            "https://api.rr.tv/drama/detail?id=1",
+            "https://api.rr.tv/watch/v4?id=1",
+            "https://api.rr.tv/user/personal",
+            "https://api.rr.tv/level/info",
+        )
+        bodies = (
+            json.dumps({"data":{"sections":[]}}),
+            json.dumps({"data":{"homeBarPage":[]}}),
+            json.dumps({"data":{"sections":[]}}),
+            json.dumps({"data":{"adList":[]}}),
+            '{"currentQuality":"AI_OD","canPlay":true,"canShowVip":false,"externalAds":false}',
+            '{"currentQuality":"AI_OD","canPlay":true,"canShowVip":false,"externalAds":false}',
+            json.dumps({"data":{"user":{}}}),
+            json.dumps({"data":{"level":"0","valid":False}}),
+        )
+        for route_id, (url, body) in enumerate(zip(urls, bodies), 1):
+            with self.subTest(route_id=route_id):
+                result = self.run_script(url, body)
+                self.assertEqual(result["routeIncludesCount"], route_id)
+        unmatched = self.run_script("https://api.rr.tv/unmatched", '{"ok":true}')
+        self.assertEqual(unmatched["routeIncludesCount"], len(ROUTE_PATHS))
+
+    def test_route_inventory_drift_fails_closed(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        damaged = source.replace(
+            'requestUrl.includes("/level/info")',
+            'requestUrl.includes("/unsupported/path")',
+            1,
+        )
+        with self.assertRaisesRegex(ValueError, "RRTV cached route path inventory drift"):
+            optimize_source(damaged)
 
     def test_route_specific_helpers_initialize_only_for_consuming_routes(self):
         home_url = "https://api.rr.tv/v3plus/index/channel?pageNum=1&position=CHANNEL_INDEX"
