@@ -2302,6 +2302,133 @@ def consolidate_jingdong_scripts(lines):
     return output, 1
 
 
+
+# JDPure: move the validated standalone JD cleaner into allAdRewrite. The
+# upstream JS is referenced at an immutable commit and is not mirrored here.
+JDPURE_UPSTREAM_SCRIPT = "https://raw.githubusercontent.com/Hey-sayiwanna/Surge-Modules/1a56c85e6fc86a675a7a81361c3498eb2d2c9a71/JDPure.v17.js"
+JDPURE_ARGUMENTS = (
+    "jd_top_keep_tejia = select,1,0,type=number,tag=京东首页顶栏保留特价",
+    "jd_top_keep_new = select,0,1,type=number,tag=京东首页顶栏保留新品",
+    "jd_keep_wallet = select,0,1,type=number,tag=京东我的页保留钱包",
+)
+JDPURE_ARGUMENT_STRING = "顶栏保留特价=${jd_top_keep_tejia}&顶栏保留新品=${jd_top_keep_new}&我的保留钱包=${jd_keep_wallet}"
+JDPURE_CORE_TRIGGER = (
+    r'response if ${url} ~= /^https?:\\/\\/(?:(?:beta-)?api\\.m\\.jd\\.com|api-ai\\.jd\\.com|color\\.jddj\\.com)\\/(?:client\\.action|api)?\\?(?:[^#]*&)?functionId=(?:basicConfig|start|welcomeHome|personinfoBusiness|myOrderInfo|deliverLayer|orderTrackBusiness|getTabHomeInfo|queryFloorDataForColor|hours_home|hours_feeds_\\d+|hours_feeds_page|wmHome|dp\\w*|dianping\\w*|uniformRecommend(?:6|7)?|payFinish\\w*|getPayFinish\\w*|queryMessages\\w*|accountButtonV714|msgConfig|cart|qryAppBabelFloors|queryUpgradeMultiTab|myjdSetBusiness|jdDiscoveryFloorWithList|videoHb_newCustomerHbLayer|hotSearchTerms|wareBusiness|queryWechatDomainActivity_jsf)(?:&|$)/i && ${response.status} == 200 then script("' + JDPURE_UPSTREAM_SCRIPT + r'", "' + JDPURE_ARGUMENT_STRING + r'") with requires_body=true, timeout=8, tag="JDPure 京东响应清理"'
+)
+JDPURE_H5_TRIGGER = (
+    r'response if ${url} ~= /^https?:\\/\\/(?:pro|h5static)\\.m\\.jd\\.com\\/mall\\/active\\/(?:3qiRpDyYgnnYFbuzuTatBgbKdtFr|3ejBfFZtaQMQ4RYpBxHekmm9vyrs)\\//i && ${response.status} == 200 then script("' + JDPURE_UPSTREAM_SCRIPT + r'", "' + JDPURE_ARGUMENT_STRING + r'") with requires_body=true, timeout=8, tag="JDPure 京东 H5 清理"'
+)
+JDPURE_SETTINGS_TRIGGER = (
+    r'request if ${url} ~= /^https?:\\/\\/pro\\.m\\.jd\\.com\\/jdpure\\//i then script("' + JDPURE_UPSTREAM_SCRIPT + r'", "' + JDPURE_ARGUMENT_STRING + r'") with requires_body=true, timeout=10, tag="JDPure 京东本地设置页"'
+)
+JD_READ_CUSTOM_TRIGGER = (
+    r"http-response ^https?:\\/\\/api\\.m\\.jd\\.com\\/client\\.action\\?functionId=readCustomSurfaceList script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/jingdong/jd.js,tag=JD-READ-CUSTOM,requires-body=true"
+)
+JDPURE_HEADER_REWRITE = (
+    r'request if ${url} ~= /^https?:\\/\\/(?:(?:beta-)?api\\.m\\.jd\\.com|api-ai\\.jd\\.com|color\\.jddj\\.com)\\//i then request.header.del(["j-e-c", "j-e-h", "available-dictionary"])'
+)
+JDPURE_MITM_HOSTS = (
+    "beta-api.m.jd.com", "api-ai.jd.com", "color.jddj.com",
+    "pro.m.jd.com", "h5static.m.jd.com",
+)
+JDPURE_INTEGRATED_TRIGGERS = (
+    JDPURE_CORE_TRIGGER, JDPURE_H5_TRIGGER, JDPURE_SETTINGS_TRIGGER,
+    JD_READ_CUSTOM_TRIGGER,
+)
+
+
+def integrate_jdpure_jingdong(lines):
+    """Integrate JDPure into allAd and leave the unique legacy JD route intact."""
+    sections = {}
+    section = ""
+    for line in lines:
+        if line.startswith("[") and line.endswith("]"):
+            section = line[1:-1]
+        elif section:
+            sections.setdefault(section, []).append(line.strip())
+
+    script_lines = sections.get("Script", [])
+    integrated_counts = {item: script_lines.count(item) for item in JDPURE_INTEGRATED_TRIGGERS}
+    if any(integrated_counts.values()):
+        if all(count == 1 for count in integrated_counts.values()):
+            if any(item in script_lines for item in (JD_LOCAL_COMBINED_TRIGGER, JD_CANONICAL_TRIGGER, JD_OPTIONAL_WELCOME_TRIGGER)):
+                raise ValueError("JDPure integration has both old and new Jingdong triggers")
+            if (JDPURE_HEADER_REWRITE not in sections.get("Rewrite", [])
+                    or not all(item in sections.get("Argument", []) for item in JDPURE_ARGUMENTS)
+                    or not set(JDPURE_MITM_HOSTS).issubset({
+                        host.strip() for line in sections.get("MITM", [])
+                        if line.lower().startswith("hostname") and "=" in line
+                        for host in line.split("=", 1)[1].split(",")
+                    })):
+                raise ValueError("JDPure integration is partial; refusing to silently repair generated output")
+            return list(lines), 0
+        raise ValueError("JDPure integration trigger inventory is partial or duplicated")
+
+    combined_count = script_lines.count(JD_LOCAL_COMBINED_TRIGGER)
+    canonical_count = script_lines.count(JD_CANONICAL_TRIGGER)
+    optional_count = script_lines.count(JD_OPTIONAL_WELCOME_TRIGGER)
+    if combined_count == 1 and not canonical_count and not optional_count:
+        old_triggers = {JD_LOCAL_COMBINED_TRIGGER}
+    elif not combined_count and canonical_count == 1 and optional_count == 1:
+        old_triggers = {JD_CANONICAL_TRIGGER, JD_OPTIONAL_WELCOME_TRIGGER}
+    elif not (combined_count or canonical_count or optional_count):
+        return list(lines), 0
+    else:
+        raise ValueError("Jingdong trigger inventory is mixed or duplicated before JDPure integration")
+
+    known = old_triggers | set(JDPURE_INTEGRATED_TRIGGERS)
+    unknown = [
+        line for line in script_lines
+        if "api.m.jd.com/client.action?functionId=" in line.replace("\\\\", "")
+        and ("tag=JD" in line or "jingdong.js" in line or "/jd.js" in line)
+        and line not in known
+    ]
+    if unknown:
+        raise ValueError("Unknown Jingdong response trigger conflicts with JDPure integration: " + unknown[0])
+
+    if not sections.get("Argument") or not sections.get("MITM"):
+        raise ValueError("JDPure integration requires existing [Argument] and [MITM] sections")
+
+    output = []
+    section = ""
+    inserted_arguments = inserted_rewrite = inserted_scripts = inserted_hosts = False
+    for line in lines:
+        if line.startswith("[") and line.endswith("]"):
+            section = line[1:-1]
+            output.append(line)
+            if section == "Argument":
+                existing = {item.strip().split("=", 1)[0] for item in sections.get("Argument", []) if "=" in item}
+                if any(item.split("=", 1)[0] in existing for item in JDPURE_ARGUMENTS):
+                    raise ValueError("JDPure argument names already exist without complete integration")
+                output.extend(JDPURE_ARGUMENTS)
+                inserted_arguments = True
+            continue
+
+        if section == "Rewrite" and not inserted_rewrite:
+            output.append(JDPURE_HEADER_REWRITE)
+            inserted_rewrite = True
+
+        if section == "Script" and line.strip() in old_triggers:
+            if not inserted_scripts:
+                output.extend(JDPURE_INTEGRATED_TRIGGERS)
+                inserted_scripts = True
+            continue
+
+        if section == "MITM" and line.strip().lower().startswith("hostname") and "=" in line:
+            key, value = line.split("=", 1)
+            hosts = [host.strip() for host in value.split(",") if host.strip()]
+            hosts.extend(host for host in JDPURE_MITM_HOSTS if host not in hosts)
+            output.append(key + "= " + ", ".join(hosts))
+            inserted_hosts = True
+            continue
+
+        output.append(line)
+
+    if not all((inserted_arguments, inserted_rewrite, inserted_scripts, inserted_hosts)):
+        raise ValueError("JDPure integration could not update every required plugin section")
+    return output, 1
+
+
 # Meituan: merge the reviewed R-Store and aoomee trigger inventory into one
 # exact host/path union and one local handler; do not broaden any endpoint.
 MEITUAN_LEGACY_TRIGGERS = (
@@ -7099,6 +7226,7 @@ def apply(text: str) -> str:
     lines, _ = consolidate_goofish_script_triggers(lines)
     lines, _ = optimize_goofish_home_sections_filter(lines)
     lines, _ = consolidate_jingdong_scripts(lines)
+    lines, _ = integrate_jdpure_jingdong(lines)
     lines, _ = consolidate_meituan_scripts(lines)
     lines, _ = remove_duplicate_tuhu_scripts(lines)
     lines, _ = remove_duplicate_cnftp_scripts(lines)
