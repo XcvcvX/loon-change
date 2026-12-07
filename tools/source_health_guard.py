@@ -5,7 +5,7 @@ import argparse
 import json
 from pathlib import Path
 
-REQUIRED_SOURCES = ("Amap", "aoomee", "zmjde", "GuaZiVideoAds", "AlipayAdBlock")
+REQUIRED_SOURCES = ("Amap", "aoomee", "zmjde", "GuaZiVideoAds", "AlipayAdBlock", "Fliggy")
 SECTIONS = ("rewrite", "script", "rule")
 EXPECTED_SOURCE_MIGRATIONS = {
     "aoomee": {

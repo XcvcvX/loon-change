@@ -13,6 +13,7 @@ def sources():
         "zmjde": {"bytes": 1000, "rule_lines": 100, "commit": "e" * 40},
         "GuaZiVideoAds": {"bytes": 1000, "entries": 10},
         "AlipayAdBlock": {"bytes": 3652, "entries": 30, "upstream_commit": "f" * 40},
+        "Fliggy": {"bytes": 7134, "entries": 29, "upstream_commit": "b" * 40},
     }
 
 

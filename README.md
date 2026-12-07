@@ -9,6 +9,7 @@
 - [RuCu6 高德地图插件](https://rucu6.pages.dev/Plugins/amap.lpx)（通过 Romeo GitHub 镜像同步；JS/JQ 依赖缓存到 `sources/amap/`，合并后使用仓库内资源地址）；
 - [ddgksf2013 墨鱼手记瓜子影视规则](https://github.com/ifflagged/Romeo/blob/main/Modules/QuantumultX/ddgksf2013/Official/GuaZiVideoAds.conf)（与高德共用固定 Romeo commit；保留原有 QuanX → Loon 转换与规则优先级）；
 - `fmz200/wool_scripts` 仅作为 CNFTP、小红书本地响应脚本的上游输入，不再导入其 blockAds 综合规则插件；
+- [xingjiu29/Fliggy](https://github.com/xingjiu29/Fliggy) 飞猪去广告插件（固定上游 commit；替换 base 中旧飞猪规则；响应脚本镜像到本仓库，单插件运行）。
 - [zirawell 支付宝小程序去广告合集](https://github.com/ifflagged/Romeo/tree/main/Modules/Loon/zirawell/Beta)（与其他 Romeo 来源共用固定 commit；只补充未覆盖的精确 Loon v2 Rewrite 规则）；
 - [Kelee 微信公众号、微信小程序与微店去广告](https://github.com/ifflagged/Romeo/tree/main/Modules/Loon/Kelee)（三个插件纳入 Romeo 固定版本 App 槽；14 个响应脚本依赖逐一校验并固定到同一 commit，随综合插件合并）；
 - [ddgksf2013 金十数据去广告](https://github.com/ifflagged/Romeo/blob/main/Modules/Loon/ddgksf2013/Beta/JinShiDataAds.lpx)（固定 Romeo commit 同步，无额外脚本依赖；与 base 已有的金十广告拦截规则按 base 优先去重）。
@@ -38,6 +39,7 @@
 | tests/test_merge_plugins.py | 合并器集成测试：重复区块、reject 动作、TLD hostname、高德最高优先级与互补动作 |
 | sources/amap/ | 高德上游插件、JS 与 3 份 JQ 依赖的可追溯缓存 |
 | sources/alipayAdBlock/ | zirawell AlipayAdBlock 上游 Loon 插件缓存（固定 Romeo commit） |
+| sources/fliggy/ | 飞猪上游 Loon 插件与固定 commit 元数据缓存 |
 | sources/romeo_legacy/ | Romeo 无完整等价版本的 7 个 AOOMEE 专项插件快照 |
 | scripts/romeo_legacy/ | 随插件快照保存的两份远程脚本，避免继续依赖 AOOMEE Raw |
 | 运行时外部依赖 | 拼多多脚本内部引用的 Kelee CDN 页面资源，单独登记并在同步时校验 |
@@ -77,6 +79,9 @@
 <!-- AUTO_PLUGIN_STATS:END -->
 
 ## 自动更新
+
+飞猪当前固定使用 `xingjiu29/Fliggy@b070bea699bd9e95ee8f6c23fa56fbfc1830a396`；其响应脚本已镜像到 `scripts/fliggy/Fliggy.js`。每天构建会重复应用这个固定快照，但不会擅自跟随飞猪上游 `main` 漂移；升级时需重新固定并审查上游 commit。
+
 
 GitHub Actions 每天北京时间 09:07 / 21:23 执行：转换 R-Store → 拉取独立 App 来源 → 合并去重 → 静态校验 → 更新本节统计 → 有变化才提交。
 
