@@ -123,9 +123,10 @@ VERIFIED_LOCAL_REWRITE_COVERAGE = {
 }
 
 
-def reconcile(before, after_spotify, final, provenance_path):
+def reconcile(before, after_spotify, final, provenance_path, after_fliggy=None):
     base = plugin_rows(before)
     spotify = plugin_rows(after_spotify)
+    fliggy = plugin_rows(after_fliggy) if after_fliggy else spotify
     output = plugin_rows(final)
     report = json.loads(Path(provenance_path).read_text(encoding="utf-8"))
 
@@ -133,8 +134,12 @@ def reconcile(before, after_spotify, final, provenance_path):
         section: collections.Counter(spotify[section]) - collections.Counter(base[section])
         for section in SECTIONS
     }
+    fliggy_added = {
+        section: collections.Counter(fliggy[section]) - collections.Counter(spotify[section])
+        for section in SECTIONS
+    }
     final_added = {
-        section: collections.Counter(output[section]) - collections.Counter(spotify[section])
+        section: collections.Counter(output[section]) - collections.Counter(fliggy[section])
         for section in SECTIONS
     }
 
@@ -146,17 +151,20 @@ def reconcile(before, after_spotify, final, provenance_path):
         for line in output[section]:
             row = _take(existing, line)
             if row is None:
-                stage = "spotify_integration" if spotify_added[section][line] > 0 else "local_overrides"
-                if stage == "spotify_integration":
+                if spotify_added[section][line] > 0:
+                    stage, source, source_file = "spotify_integration", "Spotify", "sources/spotify/Spotify.lpx"
                     spotify_added[section][line] -= 1
+                elif fliggy_added[section][line] > 0:
+                    stage, source, source_file = "fliggy_integration", "Fliggy", "sources/fliggy/Fliggy.plugin"
+                    fliggy_added[section][line] -= 1
                 else:
+                    stage, source, source_file = "local_overrides", "local_overrides", "apply_local_overrides.py"
                     final_added[section][line] -= 1
-                source = "Spotify" if stage == "spotify_integration" else "local_overrides"
                 row = {
                     "output_line": line,
                     "sources": [{
                         "source": source,
-                        "source_file": "sources/spotify/Spotify.lpx" if source == "Spotify" else "apply_local_overrides.py",
+                        "source_file": source_file,
                         "transform_stage": stage,
                     }],
                     "provenance_kind": "post_merge_transform",
@@ -174,17 +182,20 @@ def reconcile(before, after_spotify, final, provenance_path):
     for line in output["Rule"]:
         event = _take(existing_events, line)
         if event is None:
-            stage = "spotify_integration" if spotify_added["Rule"][line] > 0 else "local_overrides"
-            if stage == "spotify_integration":
+            if spotify_added["Rule"][line] > 0:
+                stage, source, source_file = "spotify_integration", "Spotify", "sources/spotify/Spotify.lpx"
                 spotify_added["Rule"][line] -= 1
+            elif fliggy_added["Rule"][line] > 0:
+                stage, source, source_file = "fliggy_integration", "Fliggy", "sources/fliggy/Fliggy.plugin"
+                fliggy_added["Rule"][line] -= 1
             else:
+                stage, source, source_file = "local_overrides", "local_overrides", "apply_local_overrides.py"
                 final_added["Rule"][line] -= 1
-            source = "Spotify" if stage == "spotify_integration" else "local_overrides"
             event = {
                 "status": "included",
                 "output_line": line,
                 "source": source,
-                "source_file": "sources/spotify/Spotify.lpx" if source == "Spotify" else "apply_local_overrides.py",
+                "source_file": source_file,
                 "transform_stage": stage,
             }
         retained_events.append(event)
@@ -225,7 +236,7 @@ def reconcile(before, after_spotify, final, provenance_path):
     })
     report["post_transform_reconciliation"] = {
         "final_plugin": str(final),
-        "stages": ["merge", "spotify_integration", "local_overrides"],
+        "stages": ["merge", "spotify_integration", "fliggy_integration", "local_overrides"],
         "removed_stale_entries": True,
         "unmatched_final_entries": 0,
         "note": "Entries introduced after merge are attributed to the transformation stage, not falsely assigned to an upstream feed.",
@@ -241,10 +252,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--before", required=True, help="plugin immediately after merge")
     parser.add_argument("--after-spotify", required=True, help="plugin after Spotify integration")
+    parser.add_argument("--after-fliggy", default=None, help="plugin after Fliggy integration")
     parser.add_argument("--final", required=True, help="final plugin after local overrides")
     parser.add_argument("--provenance", required=True, help="merge-time provenance JSON to reconcile")
     args = parser.parse_args()
-    report = reconcile(args.before, args.after_spotify, args.final, args.provenance)
+    report = reconcile(args.before, args.after_spotify, args.final, args.provenance, args.after_fliggy)
     coverage_rows = sum(len(report.get(key, [])) for key in ("rewrite", "script"))
     coverage_rows += sum(x.get("status") == "included" for x in report.get("rule_events", []))
     print("[provenance-final] final entries=%d, rewrite=%d, script=%d, rule=%d" % (
