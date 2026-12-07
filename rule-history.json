@@ -25,40 +25,6 @@
         "low": 0,
         "medium": 0
       },
-      "run_id": "47066746796",
-      "source_changes": {},
-      "upstream_revisions": {
-        "AlipayAdBlock": "6724831ed5dbd4d7251a8b1aa0d5cef86b48d4cd",
-        "Amap": "6724831ed5dbd4d7251a8b1aa0d5cef86b48d4cd",
-        "GuaZiVideoAds": "6724831ed5dbd4d7251a8b1aa0d5cef86b48d4cd",
-        "aoomee": "6724831ed5dbd4d7251a8b1aa0d5cef86b48d4cd",
-        "source_migrations": "",
-        "zmjde": "6724831ed5dbd4d7251a8b1aa0d5cef86b48d4cd"
-      }
-    },
-    {
-      "change_counts": {
-        "rewrite": {
-          "action_changed": 0,
-          "added": 0,
-          "removed": 0
-        },
-        "rule": {
-          "action_changed": 0,
-          "added": 0,
-          "removed": 0
-        },
-        "script": {
-          "action_changed": 0,
-          "added": 0,
-          "removed": 0
-        }
-      },
-      "risk_counts": {
-        "high": 0,
-        "low": 0,
-        "medium": 0
-      },
       "run_id": "47072102142",
       "source_changes": {},
       "upstream_revisions": {
@@ -1179,6 +1145,41 @@
           "removed": 1
         }
       },
+      "upstream_revisions": {
+        "AlipayAdBlock": "407e3f3c4c0fe93d932145a3230c131a510d4ab3",
+        "Amap": "407e3f3c4c0fe93d932145a3230c131a510d4ab3",
+        "Fliggy": "b070bea699bd9e95ee8f6c23fa56fbfc1830a396",
+        "GuaZiVideoAds": "407e3f3c4c0fe93d932145a3230c131a510d4ab3",
+        "aoomee": "407e3f3c4c0fe93d932145a3230c131a510d4ab3",
+        "source_migrations": "",
+        "zmjde": "407e3f3c4c0fe93d932145a3230c131a510d4ab3"
+      }
+    },
+    {
+      "change_counts": {
+        "rewrite": {
+          "action_changed": 0,
+          "added": 0,
+          "removed": 0
+        },
+        "rule": {
+          "action_changed": 0,
+          "added": 0,
+          "removed": 0
+        },
+        "script": {
+          "action_changed": 0,
+          "added": 0,
+          "removed": 0
+        }
+      },
+      "risk_counts": {
+        "high": 0,
+        "low": 0,
+        "medium": 0
+      },
+      "run_id": "47778177588",
+      "source_changes": {},
       "upstream_revisions": {
         "AlipayAdBlock": "407e3f3c4c0fe93d932145a3230c131a510d4ab3",
         "Amap": "407e3f3c4c0fe93d932145a3230c131a510d4ab3",
