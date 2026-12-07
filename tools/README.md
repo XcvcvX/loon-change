@@ -11,6 +11,7 @@
 | `merge_plugins.py` | 合并 base、独立 App 和本地来源，输出插件及来源追溯数据 |
 | `stage_romeo_plugins.py` | 按固定 Romeo commit 暂存插件和依赖 |
 | `integrate_spotify.py` | 集成 Spotify 插件及脚本依赖 |
+| `integrate_fliggy.py` | 替换旧飞猪规则并集成固定版本飞猪插件 |
 | `apply_local_overrides.py` | 应用仓库维护的插件本地覆盖 |
 | `apply_amap_local_overrides.py` | 对高德上游插件应用本地覆盖 |
 | `fix_script_configs.py` | 修正生成插件中的 Script 配置 |
