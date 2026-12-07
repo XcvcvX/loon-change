@@ -51,6 +51,13 @@ class JDPureIntegrationTests(unittest.TestCase):
         self.assertIn(JDPURE_SETTINGS_TRIGGER, result)
         self.assertIn(JD_READ_CUSTOM_TRIGGER, result)
 
+    def test_jdpure_matchers_use_single_regex_escapes(self):
+        for trigger in JDPURE_INTEGRATED_TRIGGERS:
+            self.assertNotIn(r"\\/", trigger)
+            self.assertNotIn(r"\\.", trigger)
+        self.assertIn(r"https?:\\/\\/", JDPURE_CORE_TRIGGER)
+        self.assertIn(r"api\\.m\\.jd\\.com", JDPURE_CORE_TRIGGER)
+
     def test_product_detail_recommendations_are_kept_but_large_feeds_are_excluded(self):
         self.assertIn("uniformRecommend(?:6|7)?", JDPURE_CORE_TRIGGER)
         self.assertNotIn("uniformRecommend9", JDPURE_CORE_TRIGGER)
