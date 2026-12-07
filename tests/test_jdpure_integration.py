@@ -68,7 +68,7 @@ class JDPureIntegrationTests(unittest.TestCase):
                 "JDPure 京东响应清理", "JDPure 京东 H5 清理",
                 "JDPure 京东本地设置页", "JD-READ-CUSTOM",
             )) or ("request.header.del" in line and "j-e-c" in line):
-                line = line.replace("\\\\", "\\\\\\\\")
+                line = line.replace("\\", "\\\\")
             legacy.append(line)
         migrated, changed = integrate_jdpure_jingdong(legacy)
         self.assertEqual(changed, 1)
