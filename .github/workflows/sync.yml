@@ -338,6 +338,28 @@ jobs:
               "upstream_path": "Modules/Loon/zirawell/Beta/alipayAdBlock.lpx",
           })
           report["AlipayAdBlock"] = alipay_source
+
+          fliggy_meta = json.loads(Path("sources/fliggy/upstream.json").read_text(encoding="utf-8"))
+          fliggy_plugin = Path("sources/fliggy/Fliggy.plugin").read_bytes()
+          fliggy_script = Path("scripts/fliggy/Fliggy.js").read_bytes()
+          fliggy_text = fliggy_plugin.decode("utf-8")
+          fliggy_section = None
+          fliggy_entries = 0
+          for line in fliggy_text.splitlines():
+              if line.startswith("[") and line.endswith("]"):
+                  fliggy_section = line[1:-1].lower()
+              elif fliggy_section in {"rule", "rewrite", "script"} and line.strip() and not line.lstrip().startswith("#"):
+                  fliggy_entries += 1
+          report["Fliggy"] = {
+              "bytes": len(fliggy_plugin) + len(fliggy_script),
+              "entries": fliggy_entries,
+              "upstream_repository": "https://github.com/xingjiu29/Fliggy",
+              "upstream_commit": fliggy_meta["upstream_commit"],
+              "upstream_plugin_path": fliggy_meta["upstream_plugin_path"],
+              "upstream_script_path": fliggy_meta["upstream_script_path"],
+              "source_mode": fliggy_meta["source_mode"],
+              "runtime_script_path": fliggy_meta["runtime_script_path"],
+          }
           report["retired_rule_sources"] = ["block", "thelong", "myblockads"]
           report["source_migrations"] = {
               "aoomee": {
@@ -410,6 +432,12 @@ jobs:
           python3 tools/integrate_spotify.py --plugin /tmp/loon-build/allAdRewrite.plugin --source-plugin sources/spotify/Spotify.lpx --scripts-source /tmp/spotify-scripts --scripts-dest scripts/spotify --upstream-commit "$SPOTIFY_SHA" --metadata sources/spotify/upstream.json
           cp /tmp/loon-build/allAdRewrite.plugin /tmp/loon-build/allAdRewrite.after-spotify.plugin
 
+      - name: 替换旧飞猪规则并整合固定上游插件
+        run: |
+          python3 tools/integrate_fliggy.py --plugin /tmp/loon-build/allAdRewrite.plugin --source-plugin sources/fliggy/Fliggy.plugin --script-url https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/fliggy/Fliggy.js --upstream-commit b070bea699bd9e95ee8f6c23fa56fbfc1830a396
+          node --check scripts/fliggy/Fliggy.js
+          cp /tmp/loon-build/allAdRewrite.plugin /tmp/loon-build/allAdRewrite.after-fliggy.plugin
+
       - name: 应用本地 App 规则覆盖（防止上游合并时丢失）
         run: |
           python3 tools/optimize_cntv.py --plugin /tmp/loon-build/allAdRewrite.plugin
@@ -456,7 +484,7 @@ jobs:
           print("Pinned %d Romeo runtime URLs to %s" % (before, commit))
           PY
           python3 tools/check_script_v2.py /tmp/loon-build/allAdRewrite.plugin
-          python3 tools/finalize_provenance.py --before /tmp/loon-build/allAdRewrite.after-merge.plugin --after-spotify /tmp/loon-build/allAdRewrite.after-spotify.plugin --final /tmp/loon-build/allAdRewrite.plugin --provenance /tmp/loon-build/rule-provenance.json
+          python3 tools/finalize_provenance.py --before /tmp/loon-build/allAdRewrite.after-merge.plugin --after-spotify /tmp/loon-build/allAdRewrite.after-spotify.plugin --after-fliggy /tmp/loon-build/allAdRewrite.after-fliggy.plugin --final /tmp/loon-build/allAdRewrite.plugin --provenance /tmp/loon-build/rule-provenance.json
 
       - name: 验证新构建产物的本地覆盖幂等性
         run: |
