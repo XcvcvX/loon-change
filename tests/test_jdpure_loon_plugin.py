@@ -131,10 +131,11 @@ class JDPureLoonTrialPluginTests(unittest.TestCase):
         self.assertIn("Response Script", self.doc)
         self.assertNotIn("JDPure-Loon-Test.plugin", self.all_ad)
 
-    def test_allad_request_rejections_are_disclosed(self):
-        for route in ("searchBoxWord", "uniformRecommend7", "lite_advertising"):
+    def test_allad_keeps_product_detail_api_and_retains_ad_endpoint_blocks(self):
+        for route in ("searchBoxWord", "lite_advertising"):
             self.assertIn(f"`{route}`", self.doc)
-        self.assertIn("请求阶段拒绝", self.doc)
+        self.assertIn("已在本地覆盖流水线中移除", self.doc)
+        self.assertIn("`uniformRecommend7`", self.doc)
 
 
 if __name__ == "__main__":
