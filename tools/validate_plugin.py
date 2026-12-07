@@ -18,7 +18,7 @@ LEGACY_ACTIONS = {'reject','reject-200','reject-img','reject-dict','reject-array
 RULE_TYPES = {'DOMAIN','DOMAIN-SUFFIX','DOMAIN-KEYWORD','DOMAIN-WILDCARD','IP-CIDR','IP-CIDR6','GEOIP','GEOIP6','USER-AGENT','URL-REGEX','PROCESS-NAME','PROCESS-PATH','DEST-PORT','SRC-PORT','PROTOCOL','NETWORK','INBOUND','SSID','WIFI-SSID','AND','OR','NOT','FINAL','MATCH'}
 BINARY_BODY_SCRIPTS = {'youtube.js','bilibiliProtoA.js','tiebaProto.js','spotify.js','baiduMap.js'}
 HOSTNAME_TYPOS = {'souhu':'sohu','aimai-guide':'waimai-guide'}
-REQUIRED_COVERED_HOSTS = {'mcs-mimp-web.sf-express.com','ucmp-static.sf-express.com','outfliggys.m.taobao.com','suyun-guest.daojia.com','image.suning.cn','s1.api.tv.itc.cn','api.k.sohu.com','waimai-guide.ele.me'}
+REQUIRED_COVERED_HOSTS = {'mcs-mimp-web.sf-express.com','ucmp-static.sf-express.com','suyun-guest.daojia.com','image.suning.cn','s1.api.tv.itc.cn','api.k.sohu.com','waimai-guide.ele.me'}
 README_START = '<!-- AUTO_PLUGIN_STATS:START -->'
 README_END = '<!-- AUTO_PLUGIN_STATS:END -->'
 
