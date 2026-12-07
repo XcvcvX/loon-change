@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "upstream_repository": "xingjiu29/Fliggy",
+  "upstream_commit": "b070bea699bd9e95ee8f6c23fa56fbfc1830a396",
+  "upstream_plugin_path": "Fliggy.plugin",
+  "upstream_script_path": "Fliggy.js",
+  "source_mode": "pinned commit; runtime script mirrored into loon-change",
+  "runtime_script_path": "scripts/fliggy/Fliggy.js"
+}
