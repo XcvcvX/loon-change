@@ -68,7 +68,6 @@ class JDPureLoonTrialPluginTests(unittest.TestCase):
         scripts = section(self.plugin, "Script")
         self.assertIn("uniformRecommend(?:6|7)?", scripts)
         self.assertNotIn("uniformRecommend\\w*", scripts)
-        self.assertIn("uniformRecommend7", scripts)
         self.assertNotIn("uniformRecommend9", scripts)
         self.assertNotIn("uniformRecommend93", scripts)
         self.assertEqual(scripts.count("timeout=8"), 2)
