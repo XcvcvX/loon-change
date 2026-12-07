@@ -2253,7 +2253,7 @@ def consolidate_jingdong_scripts(lines):
                       JD_LOCAL_COMBINED_TRIGGER, *JDPURE_INTEGRATED_TRIGGERS}
     unknown_triggers = [
         line for line in scoped
-        if "api.m.jd.com/client.action?functionId=" in line.replace(chr(92) * 2, "")
+        if "api.m.jd.com/client.action?functionId=" in line.replace(chr(92), "")
         and ("tag=JD" in line or "jingdong.js" in line or "/jd.js" in line)
         and line not in known_triggers
     ]
@@ -2379,7 +2379,7 @@ def integrate_jdpure_jingdong(lines):
     known = old_triggers | set(JDPURE_INTEGRATED_TRIGGERS)
     unknown = [
         line for line in script_lines
-        if "api.m.jd.com/client.action?functionId=" in line.replace(chr(92) * 2, "")
+        if "api.m.jd.com/client.action?functionId=" in line.replace(chr(92), "")
         and ("tag=JD" in line or "jingdong.js" in line or "/jd.js" in line)
         and line not in known
     ]
