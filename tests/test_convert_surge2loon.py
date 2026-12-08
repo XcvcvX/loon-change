@@ -90,7 +90,7 @@ AND,((DOMAIN-SUFFIX,ele.me,extended-matching),(PROTOCOL,QUIC)),REJECT-NO-DROP
 [Map Local]
 ^https://api.example.com/config data-type=text data="{}" status-code=200
 [Script]
-core = type=http-response,pattern=^https://api.example.com/,requires-body=1,max-size=2097152,timeout=8,engine=jsc,script-path=https://example.com/core.js,script-update-interval=86400
+core = http-response, ^https://api.example.com/, requires-body=1, max-size=2097152, timeout=8, engine=jsc, script-path=https://example.com/core.js, script-update-interval=86400
 [MITM]
 hostname = %APPEND% api.example.com
 """
