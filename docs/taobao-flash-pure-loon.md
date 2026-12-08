@@ -23,9 +23,9 @@
 
 ## 使用
 
-添加 `plugins/TaobaoFlashPure.plugin` 的 Raw URL 作为 Loon 插件订阅。当前 PR 合并前 Raw URL 的 main 分支文件尚未发布；合并后使用：
+添加 `plugins/TaobaoFlashPure.plugin` 的 Raw URL 作为 Loon 插件订阅。当前可先使用 PR 分支 Raw URL 测试；确认后合并时再把插件中的脚本引用切换到 main：
 
-`https://raw.githubusercontent.com/XcvcvX/loon-change/main/plugins/TaobaoFlashPure.plugin`
+`https://raw.githubusercontent.com/XcvcvX/loon-change/feat/taobao-flash-pure-loon/plugins/TaobaoFlashPure.plugin`
 
 ## 测试注意
 
