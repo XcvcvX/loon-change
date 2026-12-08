@@ -95,7 +95,10 @@ core = http-response, ^https://api.example.com/, requires-body=1, max-size=20971
 hostname = %APPEND% api.example.com
 """
         out, report = cv.convert(source)
+        self.assertIn("response if " + "${url}", out)
         self.assertIn("requires_body=true", out)
+        self.assertNotIn("UNCONVERTED Surge Script line", out)
+        self.assertTrue(any(w["kind"] == "script_option" and "max-size" in w["message"] for w in report["warnings"]))
         self.assertIn("hostname = api.example.com", out)
         self.assertNotIn("%APPEND%", out)
         self.assertFalse(report["safe_to_import"])
