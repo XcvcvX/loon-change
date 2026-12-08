@@ -67,4 +67,43 @@ class SurgeToLoonTests(unittest.TestCase):
         self.assertIn("enable", messages)
         self.assertIn("requires-body", messages)
 
+    def test_surge_numeric_boolean_script_options(self):
+        line = "core = http-response, ^https://api.example.com/, script-path=https://example.com/core.js, requires-body=1, binary-body-mode=0, timeout=8"
+        out, warning = cv.convert_script(line)
+        self.assertIn("requires_body=true", out)
+        self.assertNotIn("binary_body_mode", out)
+        self.assertIsNone(warning)
+
+    def test_mitm_append_directive_is_not_emitted_as_hostname(self):
+        out, report = cv.convert("[MITM]\nhostname = %APPEND% api.example.com, img.example.com\n")
+        self.assertIn("hostname = api.example.com, img.example.com", out)
+        self.assertNotIn("%APPEND%", out)
+        self.assertTrue(report["safe_to_import"])
+
+    def test_taobao_flash_v20_source_patterns_fail_closed(self):
+        source = """[Rule]
+AND,((DOMAIN-SUFFIX,ele.me,extended-matching),(PROTOCOL,QUIC)),REJECT-NO-DROP
+[Header Rewrite]
+^https://api.example.com/ header-del if-none-match
+[URL Rewrite]
+^https://img.example.com/ad - reject
+[Map Local]
+^https://api.example.com/config data-type=text data="{}" status-code=200
+[Script]
+core = http-response, ^https://api.example.com/, requires-body=1, max-size=2097152, timeout=8, engine=jsc, script-path=https://example.com/core.js, script-update-interval=86400
+[MITM]
+hostname = %APPEND% api.example.com
+"""
+        out, report = cv.convert(source)
+        self.assertIn("response if " + "${url}", out)
+        self.assertIn("requires_body=true", out)
+        self.assertNotIn("UNCONVERTED Surge Script line", out)
+        self.assertTrue(any(w["kind"] == "script_option" and "max-size" in w["message"] for w in report["warnings"]))
+        self.assertIn("hostname = api.example.com", out)
+        self.assertNotIn("%APPEND%", out)
+        self.assertFalse(report["safe_to_import"])
+        self.assertTrue(any(w["kind"] == "unverified_passthrough" for w in report["warnings"]))
+        self.assertTrue(any(w["kind"] == "unsupported_section" and w["section"] == "map local" for w in report["warnings"]))
+        self.assertTrue(any(w["kind"] == "script_option" and "max-size" in w["message"] for w in report["warnings"]))
+
 if __name__ == "__main__": unittest.main()
