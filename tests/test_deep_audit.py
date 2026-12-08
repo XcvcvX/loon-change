@@ -51,6 +51,20 @@ request if ${url} ~= /^https:\\/\\/api\\.example\\.com\\/ad/ then reject-dict
         self.assertEqual({item['action'] for item in candidate['rules']},
                          {'reject(404)', 'reject(200, " ")'})
 
+    def test_legacy_rewrite_accepts_standalone_dash_before_action(self):
+        line = r'^https:\/\/oss\.umetrip\.com\/fs\/advert\/ - reject-img'
+        parsed = parse_rewrite_details(line)
+        self.assertEqual(parsed, (
+            'legacy', r'^https:\/\/oss\.umetrip\.com\/fs\/advert\/', '',
+            'reject-img'
+        ))
+        fixture = '[Rewrite]\n' + line + '\n'
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'legacy-dash.plugin'
+            path.write_text(fixture, encoding='utf-8')
+            report = audit_deep(path)
+        self.assertEqual(report['summary']['rewrite_unparsed'], 0)
+
     def test_legacy_rewrite_preserves_full_action_arguments_for_duplicate_analysis(self):
         fixture = '''[Rewrite]
 ^https:\\/\\/api\\.example\\.com\\/feed response-body-json-jq '.data |= map(select(.type == "card"))'
@@ -199,6 +213,13 @@ response if ${url} ~= /api.example.com/ then response.json.jq("del(.data.ad)")
                          ['response_mock'])
         self.assertEqual(classify_rewrite_action('redirect(302, "https://x")')['families'],
                          ['redirect'])
+        for action in (
+            'request.header.add("X-Test", "1")',
+            'request.header.set("X-Test", "1")',
+            'request.header.del(["Cookie", "Referer"])',
+            'request.header.replace("User-Agent", /old/, "new")',
+        ):
+            self.assertEqual(classify_rewrite_action(action)['families'], ['header_rewrite'])
 
         fixture = '''[Rewrite]
 request if ${url} ~= /^https:\\/\\/api\\.example\\.com\\/ad/ then reject(404)
@@ -360,6 +381,36 @@ hostname = *.example.com, api.example.com, unused.test
                          'missing.test')
         self.assertEqual(report['mitm_negative_excluded_rewrite_script_coverage'][0]['host'],
                          'excluded.test')
+
+    def test_mitm_coverage_supports_embedded_hostname_wildcards(self):
+        from deep_audit import audit_mitm_script_coverage, audit_mitm_necessity
+        rewrite = [
+            (10, r'request if ${url} ~= /^https:\/\/m5\.amap\.com\/ad/ then reject(404)'),
+            (11, r'request if ${url} ~= /^https:\/\/m5-zb\.amap\.com\/ad/ then reject(404)'),
+            (12, r'request if ${url} ~= /^https:\/\/api\.futunn\.com\/ad/ then reject(404)'),
+            (13, r'request if ${url} ~= /^https:\/\/dualstack-logs\.amap\.com\/ad/ then reject(404)'),
+            (14, r'request if ${url} ~= /^https:\/\/img17\.360buyimg\.com\/ad/ then reject(404)'),
+            (15, r'request if ${url} ~= /^https:\/\/c\.tieba\.baidu\.com\/ad/ then reject(404)'),
+            (16, r'request if ${url} ~= /^https:\/\/blocked2\.example\.test\/ad/ then reject(404)'),
+        ]
+        mitm = [(30, 'hostname = m*.amap.com, api*.futunn.com, dualstack*.amap.com, '
+                     'img*.360buyimg.com, *tieba*.baidu.com, unused*.example.test, '
+                     '-blocked*.example.test')]
+        coverage = audit_mitm_script_coverage(rewrite, [], mitm)
+        summary = coverage['mitm_script_coverage_summary']
+        self.assertEqual(summary['covered_references'], 6)
+        self.assertEqual(summary['missing_mitm_references'], 0)
+        self.assertEqual(summary['negative_excluded_references'], 1)
+        self.assertEqual(coverage['mitm_unreferenced_positive_candidates'],
+                         ['unused*.example.test'])
+        necessity = audit_mitm_necessity(mitm, coverage, rewrite, [])
+        by_host = {item['host']: item for item in necessity['mitm_necessity_classifications']}
+        self.assertEqual(by_host['m*.amap.com']['classification'],
+                         'referenced_by_literal_trigger')
+        self.assertEqual(by_host['api*.futunn.com']['classification'],
+                         'referenced_by_literal_trigger')
+        self.assertEqual(by_host['unused*.example.test']['classification'],
+                         'no_literal_reference_candidate')
 
     def test_mitm_coverage_distinguishes_shared_pinning_skips_from_real_gaps(self):
         from deep_audit import audit_mitm_script_coverage, audit_mitm_necessity

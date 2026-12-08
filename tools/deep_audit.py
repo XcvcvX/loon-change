@@ -2,6 +2,7 @@
 # -*- coding: utf-8 -*-
 """Read-only deep audit for Loon Rewrite, MITM and Script risk candidates."""
 import argparse
+import fnmatch
 import json
 import re
 from collections import Counter, defaultdict
@@ -26,6 +27,11 @@ def rows(items):
             if line.strip() and not line.lstrip().startswith('#')]
 
 
+def is_hostname_wildcard(host):
+    """Whether a Loon MITM hostname contains a supported * or ? wildcard."""
+    return '*' in host or '?' in host
+
+
 def parse_rewrite_details(line):
     """Parse a Rewrite while preserving regex flags as part of matcher semantics."""
     # Modern conditional Rewrite: the regex body may contain unescaped URL slashes.
@@ -47,8 +53,8 @@ def parse_rewrite_details(line):
                 matcher = line[start:start + closing.start()]
                 return modern.group(1).lower(), matcher, closing.group(1).lower(), action.group(1).strip()
 
-    # Legacy form has no regex delimiter flags.
-    legacy = re.match(r'^(\S+)\s+([A-Za-z0-9_-]+)(?:\s+(.*))?$', line)
+    # Legacy form also accepts the standalone dash separator used by plugin sources.
+    legacy = re.match(r'^(\S+)\s+(?:-\s+)?([A-Za-z0-9_-]+)(?:\s+(.*))?$', line)
     actions = {
         'reject','reject-200','reject-img','reject-dict','reject-array','reject-video',
         '302','307','header-add','header-del','header-replace','header-replace-regex',
@@ -217,6 +223,8 @@ ACTION_FAMILIES = {
     },
     'request_body_rewrite': {'request-body-replace-regex'},
     'header_rewrite': {
+        'request.header.add', 'request.header.set', 'request.header.del',
+        'request.header.replace',
         'header-add', 'header-del', 'header-replace', 'header-replace-regex',
         'response.header.add', 'response.header.del', 'response.header.replace',
         'response-header-add', 'response-header-del', 'response-header-replace',
@@ -555,13 +563,15 @@ def extract_literal_matcher_host(matcher):
     return None, 'regex_host_authority'
 
 def host_matches_mitm(host, positive_hosts, negative_hosts, dynamic_suffix=False):
-    """Return coverage state using exact entries and *.suffix entries."""
+    """Match exact and wildcard MITM hostnames using Loon's * and ? syntax."""
     host = host.lower().rstrip('.')
+
     def matches(entry):
         entry = entry.lower().rstrip('.')
-        if entry.startswith('*.'):
-            suffix = entry[2:]
-            return (host == suffix or host.endswith('.' + suffix)) if dynamic_suffix else host.endswith('.' + suffix)
+        if is_hostname_wildcard(entry):
+            if fnmatch.fnmatchcase(host, entry):
+                return True
+            return dynamic_suffix and entry.startswith('*.') and host == entry[2:]
         return False if dynamic_suffix else host == entry
     excluded = sorted(x for x in negative_hosts if matches(x))
     covered_by = sorted(x for x in positive_hosts if matches(x))
@@ -665,9 +675,14 @@ def audit_mitm_script_coverage(rewrite_rows, script_rows, mitm_rows):
     referenced_hosts = {x['host'] for x in references}
     unreferenced = []
     for entry in sorted(positive):
-        suffix = entry[2:] if entry.startswith('*.') else entry
-        if not any(h == suffix or h.endswith('.' + suffix) or suffix.endswith('.' + h)
-                   for h in referenced_hosts):
+        if is_hostname_wildcard(entry):
+            referenced = any(fnmatch.fnmatchcase(host, entry) for host in referenced_hosts)
+        else:
+            referenced = any(
+                host == entry or host.endswith('.' + entry) or entry.endswith('.' + host)
+                for host in referenced_hosts
+            )
+        if not referenced:
             unreferenced.append(entry)
 
     return {
@@ -754,12 +769,13 @@ def audit_mitm_necessity(mitm_rows, coverage_report, rewrite_rows, script_rows):
             for ref in ambiguous:
                 context = re.sub(r'\\+([.])', r'\1',
                                  (ref.get('matcher', '') + ' ' + ref.get('entry', '')).lower())
-                if host in context or (host.startswith('*.') and host[2:] in context):
+                wildcard_anchor = re.split(r'[*?]+', host)[-1] if is_hostname_wildcard(host) else ''
+                if host in context or (wildcard_anchor and wildcard_anchor in context):
                     related_ambiguous.append(ref)
             if mentioned:
                 item['classification'] = 'possible_indirect_or_embedded_reference'
                 item['evidence'] = '在规则文本中出现，但未能证明是业务触发器主机（可能是脚本/CDN/响应地址）'
-            elif related_ambiguous or (host.startswith('*.') and generic_script):
+            elif related_ambiguous or (is_hostname_wildcard(host) and generic_script):
                 item['classification'] = 'insufficient_dynamic_or_generic_evidence'
                 item['evidence'] = '通配域或相关动态/通用触发器可能存在静态分析无法解析的引用'
             else:
@@ -962,21 +978,22 @@ def audit_deep(path):
                     negative.append({'host': host[1:], 'line': n})
                 elif host:
                     positive.add(host)
-    wild = sorted(x for x in positive if x.startswith('*.'))
-    exact = sorted(x for x in positive if not x.startswith('*.'))
-    overlaps = sorted(h for h in exact if any(h.endswith('.' + w[2:]) for w in wild))
-    apex_missing = sorted(w[2:] for w in wild if w[2:] not in exact)
+    wild = sorted(x for x in positive if is_hostname_wildcard(x))
+    exact = sorted(x for x in positive if not is_hostname_wildcard(x))
+    overlaps = sorted(h for h in exact if any(fnmatch.fnmatchcase(h, w) for w in wild))
+    apex_missing = sorted(w[2:] for w in wild
+                          if w.startswith('*.') and w[2:] not in exact)
 
     guard_text = '\n'.join(x for _, x in rewrite + script).replace(r'\.', '.')
     literal_hosts = set(re.findall(
         r'(?<![A-Za-z0-9_-])(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,}(?![A-Za-z0-9_-])',
         guard_text, re.I
     ))
-    unreferenced = sorted(h for h in positive if not any(
-        ref == (h[2:] if h.startswith('*.') else h)
-        or ref.endswith('.' + (h[2:] if h.startswith('*.') else h))
-        or (h[2:] if h.startswith('*.') else h).endswith('.' + ref)
-        for ref in literal_hosts
+    unreferenced = sorted(h for h in positive if not (
+        any(fnmatch.fnmatchcase(ref.lower(), h) for ref in literal_hosts)
+        if is_hostname_wildcard(h) else
+        any(ref == h or ref.endswith('.' + h) or h.endswith('.' + ref)
+            for ref in literal_hosts)
     ))
 
     url_counts, trigger_types = Counter(), Counter()
