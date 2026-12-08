@@ -17,12 +17,11 @@
 
 > **只装一个 allAdRewrite.plugin 就够了。** 综合规则以 R-Store base 为唯一规则源；保留的独立 App 插件按优先级补充各自专属功能。
 
-## 独立试用插件（尚未并入综合插件）
+## 已整合的专项规则
 
-- [京东纯净（Loon 独立试用版）](JDPure-Loon-Test.plugin)：基于 Hey-sayiwanna JDPure 上游脚本的 Loon Script v2 包装，试用期间独立启用，不会自动并入 `allAdRewrite.plugin`。
-- [Loon 适配说明与京东脚本冲突矩阵](docs/jdpure-loon-test.md)：说明上游固定版本、功能范围、与现有京东脚本的优先级关系及试用步骤。
+- [京东纯净规则说明](docs/jdpure-loon.md)：JDPure 已整合进 `allAdRewrite.plugin`，沿用固定上游 commit；京东主 API、H5 活动页、本地设置页，以及与本地 `jd.js` 的脚本归属均有说明。
 
-**试用时请将独立插件放在 `allAdRewrite.plugin` 之前。** 用户反馈正常后，再单独审查并决定是否并入综合插件。
+**京东纯净功能随综合插件一起启用。不要再单独启用旧的独立试用插件，以免重复处理京东响应。**
 
 ## 优先级（核心规则）
 
