@@ -75,7 +75,7 @@ class SurgeToLoonTests(unittest.TestCase):
         self.assertIsNone(warning)
 
     def test_mitm_append_directive_is_not_emitted_as_hostname(self):
-        out, report = cv.convert("[MITM]\\nhostname = %APPEND% api.example.com, img.example.com\\n")
+        out, report = cv.convert("[MITM]\nhostname = %APPEND% api.example.com, img.example.com\n")
         self.assertIn("hostname = api.example.com, img.example.com", out)
         self.assertNotIn("%APPEND%", out)
         self.assertTrue(report["safe_to_import"])
