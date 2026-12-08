@@ -26,9 +26,13 @@ QUERY_ENDPOINT_LEGACY_RULES = tuple(
     + r"/i then reject_dict(200)"
     for path in QUERY_ENDPOINT_PATHS
 )
+QUERY_ENDPOINT_PATH_GROUPS = (
+    r"\/search_hotquery",
+    r"\/api\/(?:zaire_biz\/chat\/resource\/get_list_data|alexa\/goods\/back_up|caterham\/v3\/query\/(?:new_chat_group|personal|my_order_group|likes))",
+)
 QUERY_ENDPOINT_RULE = (
     r"request if ${url} ~= /^https:\/\/api\.pinduoduo\.com(?:"
-    + "|".join(path.replace("/", r"\/") for path in QUERY_ENDPOINT_PATHS)
+    + "|".join(QUERY_ENDPOINT_PATH_GROUPS)
     + r")/i then reject_dict(200)"
 )
 MRK_MATCHER_MARKER = "# loon-change: Pinduoduo mrk matcher consolidation v1"

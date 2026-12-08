@@ -2850,7 +2850,7 @@ response if ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/growth\/nagato\/app\
 request if ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/cappuccino\/splash/i then reject_dict(200)
 # loon-change: Pinduoduo redundant query matcher consolidation v1
 # loon-change: Pinduoduo query endpoint matcher alternation consolidation v1
-request if ${url} ~= /^https:\/\/api\.pinduoduo\.com(?:\/search_hotquery|\/api\/zaire_biz\/chat\/resource\/get_list_data|\/api\/caterham\/v3\/query\/new_chat_group|\/api\/alexa\/goods\/back_up|\/api\/caterham\/v3\/query\/personal|\/api\/caterham\/v3\/query\/my_order_group|\/api\/caterham\/v3\/query\/likes)/i then reject_dict(200)
+request if ${url} ~= /^https:\/\/api\.pinduoduo\.com(?:\/search_hotquery|\/api\/(?:zaire_biz\/chat\/resource\/get_list_data|alexa\/goods\/back_up|caterham\/v3\/query\/(?:new_chat_group|personal|my_order_group|likes)))/i then reject_dict(200)
 request if ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/social\/mall\/follow\/hot\/recommend/i then reject_dict(200)
 request if ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/leporis\/notification\/clear_tab_red_dot/i then reject_dict(200)
 request if ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/aquarius\/hungary\/global\/homepage\?/i then reject_dict(200)
