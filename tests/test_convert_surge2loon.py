@@ -1,0 +1,46 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+import sys, tempfile, unittest
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+import convert_surge2loon as cv
+
+class SurgeToLoonTests(unittest.TestCase):
+    def test_body_script_maps_to_response_v2_and_keeps_body_flag(self):
+        src = "[Script]\nclean = http-response, ^https://api\\.example\\.com/v1, script-path=https://example.com/a.js, timeout=8, requires-body=true\n[MITM]\nhostname = api.example.com\n"
+        out, report = cv.convert(src)
+        self.assertIn("response if " + "$" + "{url}", out)
+        self.assertIn("requires_body=true", out)
+        self.assertIn('tag="clean"', out)
+        self.assertEqual(report["warning_count"], 0)
+    def test_request_script_does_not_wait_for_body(self):
+        out, report = cv.convert("[Script]\nh = http-request, ^https://api.example.com/, script-path=https://example.com/h.js\n")
+        self.assertIn("request if " + "$" + "{url}", out)
+        self.assertNotIn("requires_body=true", out)
+        self.assertFalse(report["warnings"])
+    def test_unsupported_parameters_are_reported(self):
+        _, report = cv.convert("[Script]\nx = http-response, ^https://x/, script-path=https://x/a.js, max-size=1024\n")
+        self.assertIn("max-size", report["warnings"][0]["message"])
+    def test_cron_script_is_not_silently_dropped(self):
+        out, report = cv.convert("[Script]\nx = cron, * * * * *, script-path=https://x/a.js\n")
+        self.assertIn("UNCONVERTED Surge Script line", out)
+        self.assertEqual(report["warnings"][0]["kind"], "unsupported_script")
+    def test_tinygif_and_duplicate_mitm(self):
+        out, report = cv.convert("[URL Rewrite]\n^https://img.example.com/a reject-tinygif\n[MITM]\nhostname = img.example.com, api.example.com\nhostname = api.example.com\n")
+        self.assertIn("reject-img", out)
+        self.assertIn("hostname = img.example.com, api.example.com", out)
+        self.assertEqual(report["counts"]["mitm_duplicates_removed"], 1)
+    def test_unknown_sections_are_reported(self):
+        _, report = cv.convert("[General]\nbypass-system = true\n")
+        self.assertFalse(report["safe_to_import"])
+        self.assertEqual(report["warning_count"], 1)
+    def test_csv_parser_keeps_quoted_commas(self):
+        self.assertEqual(cv.split_fields('http-response, ^https://x/, script-path=https://x/a.js, argument="a,b"')[-1], 'argument="a,b"')
+    def test_strict_cli_fails_when_unmapped(self):
+        with tempfile.TemporaryDirectory() as d:
+            src, dst = Path(d)/"in.sgmodule", Path(d)/"out.plugin"
+            src.write_text("[Script]\nx = cron, * * * * *, script-path=https://x/a.js\n", encoding="utf-8")
+            self.assertEqual(cv.main(["-i", str(src), "-o", str(dst), "--strict"]), 1)
+            self.assertTrue(dst.exists())
+
+if __name__ == "__main__": unittest.main()
