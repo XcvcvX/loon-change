@@ -1177,7 +1177,7 @@ def optimize_source(source, commit="unknown"):
         if "__loonSource32" not in source or not any(signature in source for signature in ("compactWeiboInPlace(items, mode)", "compactWeiboInPlace(items, mode, knownLength")):
             raise ValueError("marked Weibo script is incomplete")
         optimized = optimize_comment_status_page_info_cache(optimize_vote_info_nested_reference_cache(optimize_shared_feed_cleanup_cache(optimize_is_ad_property_cache(optimize_profile_timeline_property_cache(optimize_search_timeline_category_cache(optimize_search_timeline_nested_reference_cache(optimize_flowlist_asyn_nested_reference_cache(optimize_hot_timeline_data_cache(optimize_following_timeline_data_cache(optimize_comment_array_reference_cache(optimize_profile_timeline_data_cache(optimize_comment_decoration_single_read(optimize_remove_avatar_property_cache(optimize_comment_user_reference_cache(optimize_comment_data_reference_cache(optimize_root_comment_user_cache(optimize_topic_group_nested_data_cache(optimize_topic_group_in_place(optimize_page_filter_cached_itemid(optimize_scalar_membership(add_lazy_serialization_guard(source)))))))))))))))))) ))))
-        return optimize_shared_cleanup_helpers_json_scope(optimize_route_scoped_compaction_helper(optimize_preload_lazy_serialization(optimize_preload_array_reference_cache(optimize_topic_feed_item_cache(optimize_searchall_card_mblog_cache(optimize_hot_loop_substring_checks(optimize_preparse_route_guard(optimize_status_extend_menu_compaction(optimize_cardlist_mblog_reference_cache(optimize_page_route_array_reference_cache(optimize_cardlist_array_reference_length_cache(optimize_callback_free_compaction(optimize_profile_statuses_tab_array_cache(optimize_profile_me_array_cache(optimize_reply_comment_noop_compaction(optimize_comment_array_length_cache(optimize_checkin_lazy_serialization(optimize_sdkad_lazy_serialization(optimized)))))))))))))))))))
+        return optimize_shared_cleanup_helpers_json_scope(optimize_route_scoped_compaction_helper(optimize_preload_lazy_serialization(optimize_preload_array_reference_cache(optimize_topic_feed_item_cache(optimize_searchall_group_mblog_cache(optimize_searchall_card_mblog_cache(optimize_hot_loop_substring_checks(optimize_preparse_route_guard(optimize_status_extend_menu_compaction(optimize_cardlist_mblog_reference_cache(optimize_page_route_array_reference_cache(optimize_cardlist_array_reference_length_cache(optimize_callback_free_compaction(optimize_profile_statuses_tab_array_cache(optimize_profile_me_array_cache(optimize_reply_comment_noop_compaction(optimize_comment_array_length_cache(optimize_checkin_lazy_serialization(optimize_sdkad_lazy_serialization(optimized)))))))))))))))))))
     source = source.replace("const url = $request.url;", "const url = $request.url;\n" + GUARD_DECLARATION + "\n\n" + HELPER, 1)
     if source.count(HELPER) != 1:
         raise ValueError("Weibo helper insertion failed")
@@ -1190,7 +1190,7 @@ def optimize_source(source, commit="unknown"):
     if sorted(remaining) != ["newActions", "newII"]:
         raise ValueError("unexpected remaining Weibo temporary arrays: " + repr(remaining))
     optimized = optimize_comment_status_page_info_cache(optimize_vote_info_nested_reference_cache(optimize_shared_feed_cleanup_cache(optimize_is_ad_property_cache(optimize_profile_timeline_property_cache(optimize_search_timeline_category_cache(optimize_search_timeline_nested_reference_cache(optimize_flowlist_asyn_nested_reference_cache(optimize_hot_timeline_data_cache(optimize_following_timeline_data_cache(optimize_comment_array_reference_cache(optimize_profile_timeline_data_cache(optimize_comment_decoration_single_read(optimize_remove_avatar_property_cache(optimize_comment_user_reference_cache(optimize_comment_data_reference_cache(optimize_root_comment_user_cache(optimize_topic_group_nested_data_cache(optimize_topic_group_in_place(optimize_page_filter_cached_itemid(optimize_scalar_membership(add_lazy_serialization_guard(MARKER + commit + "\n" + source)))))))))))))))))) ))))
-    return optimize_shared_cleanup_helpers_json_scope(optimize_route_scoped_compaction_helper(optimize_preload_lazy_serialization(optimize_preload_array_reference_cache(optimize_topic_feed_item_cache(optimize_searchall_card_mblog_cache(optimize_hot_loop_substring_checks(optimize_preparse_route_guard(optimize_status_extend_menu_compaction(optimize_cardlist_mblog_reference_cache(optimize_page_route_array_reference_cache(optimize_cardlist_array_reference_length_cache(optimize_callback_free_compaction(optimize_profile_statuses_tab_array_cache(optimize_profile_me_array_cache(optimize_reply_comment_noop_compaction(optimize_comment_array_length_cache(optimize_checkin_lazy_serialization(optimize_sdkad_lazy_serialization(optimized)))))))))))))))))))
+    return optimize_shared_cleanup_helpers_json_scope(optimize_route_scoped_compaction_helper(optimize_preload_lazy_serialization(optimize_preload_array_reference_cache(optimize_topic_feed_item_cache(optimize_searchall_group_mblog_cache(optimize_searchall_card_mblog_cache(optimize_hot_loop_substring_checks(optimize_preparse_route_guard(optimize_status_extend_menu_compaction(optimize_cardlist_mblog_reference_cache(optimize_page_route_array_reference_cache(optimize_cardlist_array_reference_length_cache(optimize_callback_free_compaction(optimize_profile_statuses_tab_array_cache(optimize_profile_me_array_cache(optimize_reply_comment_noop_compaction(optimize_comment_array_length_cache(optimize_checkin_lazy_serialization(optimize_sdkad_lazy_serialization(optimized)))))))))))))))))))
 
 SCALAR_MEMBERSHIP_MARKER = "// loon-change: Weibo hot-loop scalar membership v1"
 SCALAR_MEMBERSHIP_REWRITES = [
@@ -3186,6 +3186,107 @@ def optimize_searchall_card_mblog_cache(source):
     source = source[:right] + "    " + SEARCHALL_CARD_MBLOG_CACHE_MARKER + "\n" + source[right:]
     return source
 
+
+
+
+SEARCHALL_GROUP_MBLOG_CACHE_MARKER = "// loon-change: Weibo searchall grouped-card mblog single-read cache v1"
+SEARCHALL_GROUP_MBLOG_CACHE_OLD = """            if (group?.mblog) {
+              // 有mblog字段的过滤广告
+              if (!isAd(group?.mblog)) {
+                // 头像挂件,关注按钮
+                removeAvatar(group?.mblog);
+                if (group?.mblog?.title_source) {
+                  delete group.mblog.title_source;
+                }
+                if (group?.mblog?.source_tag_struct) {
+                  delete group.mblog.source_tag_struct;
+                }
+                if (group?.mblog?.extend_info) {
+                  delete group.mblog.extend_info;
+                }
+                // 商品橱窗
+                if (group?.mblog?.common_struct) {
+                  delete group.mblog.common_struct;
+                }
+                // 投票窗口
+                removeVoteInfo(group?.mblog);
+                // 新版热推
+                if (group?.mblog?.is_ad === 1) {
+                  continue;
+                }
+                __loonSource7[__loonWrite7++] = group;
+              }
+            } else {"""
+SEARCHALL_GROUP_MBLOG_CACHE_NEW = """            // loon-change: Weibo searchall grouped-card mblog single-read cache v1
+            const searchGroupMblog = group?.mblog;
+            if (searchGroupMblog) {
+              // 有mblog字段的过滤广告
+              if (!isAd(searchGroupMblog)) {
+                // 头像挂件,关注按钮
+                removeAvatar(searchGroupMblog);
+                if (searchGroupMblog?.title_source) {
+                  delete searchGroupMblog.title_source;
+                }
+                if (searchGroupMblog?.source_tag_struct) {
+                  delete searchGroupMblog.source_tag_struct;
+                }
+                if (searchGroupMblog?.extend_info) {
+                  delete searchGroupMblog.extend_info;
+                }
+                // 商品橱窗
+                if (searchGroupMblog?.common_struct) {
+                  delete searchGroupMblog.common_struct;
+                }
+                // 投票窗口
+                removeVoteInfo(searchGroupMblog);
+                // 新版热推
+                if (searchGroupMblog?.is_ad === 1) {
+                  continue;
+                }
+                __loonSource7[__loonWrite7++] = group;
+              }
+            } else {"""
+
+
+def optimize_searchall_group_mblog_cache(source):
+    """Read each /2/searchall grouped card's mblog reference only once."""
+    route = '  } else if (url.includes("/2/searchall")) {'
+    next_route = '  } else if (url.includes("/2/statuses/container_timeline_hot")'
+    if source.count(route) != 1 or source.count(next_route) != 1:
+        raise ValueError("Weibo searchall grouped-card route boundary drift")
+    left = source.index(route)
+    right = source.index(next_route, left + len(route))
+    block = source[left:right]
+    if SEARCHALL_GROUP_MBLOG_CACHE_MARKER in block:
+        if (block.count(SEARCHALL_GROUP_MBLOG_CACHE_MARKER) != 1
+                or block.count(SEARCHALL_GROUP_MBLOG_CACHE_NEW) != 1
+                or SEARCHALL_GROUP_MBLOG_CACHE_OLD in block):
+            raise ValueError("Weibo searchall grouped-card mblog cache marker/structure drift")
+        if any(token in block for token in (
+            "group?.mblog",
+            "group.mblog.",
+            "isAd(group?.mblog)",
+            "removeAvatar(group?.mblog)",
+            "removeVoteInfo(group?.mblog)",
+        )):
+            raise ValueError("Weibo searchall grouped-card repeated mblog reads remain")
+        return source
+    if block.count(SEARCHALL_GROUP_MBLOG_CACHE_OLD) != 1:
+        raise ValueError("Weibo searchall grouped-card mblog anchor drift")
+    block = block.replace(SEARCHALL_GROUP_MBLOG_CACHE_OLD, SEARCHALL_GROUP_MBLOG_CACHE_NEW, 1)
+    if (block.count(SEARCHALL_GROUP_MBLOG_CACHE_MARKER) != 1
+            or block.count(SEARCHALL_GROUP_MBLOG_CACHE_NEW) != 1
+            or SEARCHALL_GROUP_MBLOG_CACHE_OLD in block):
+        raise ValueError("Weibo searchall grouped-card mblog cache postcondition failed")
+    if any(token in block for token in (
+        "group?.mblog",
+        "group.mblog.",
+        "isAd(group?.mblog)",
+        "removeAvatar(group?.mblog)",
+        "removeVoteInfo(group?.mblog)",
+    )):
+        raise ValueError("Weibo searchall grouped-card repeated mblog reads remain")
+    return source[:left] + block + source[right:]
 
 
 TOPIC_FEED_ITEM_CACHE_MARKER = "// loon-change: Weibo topic-feed item category/data/card-type single-read cache v1"
