@@ -7182,63 +7182,6 @@ def remove_leisu_shared_meituan_cdn_host_rule(lines):
     return [line for line in lines if line.strip() != LEISU_SHARED_MEITUAN_CDN_HOST_RULE], 1
 
 
-PDD_REDUNDANT_QUERY_ENDPOINT_GROUP_RULE = r'request if ${url} ~= /^https:\/\/api\.pinduoduo\.com(?:\/search_hotquery|\/api\/zaire_biz\/chat\/resource\/get_list_data|\/api\/caterham\/v3\/query\/new_chat_group|\/api\/alexa\/goods\/back_up|\/api\/caterham\/v3\/query\/personal|\/api\/caterham\/v3\/query\/my_order_group|\/api\/caterham\/v3\/query\/likes)/i then reject_dict(200)'
-PDD_QUERY_ENDPOINT_RULES_PRESERVED = (
-    r'^https?:\/\/api\.pinduoduo\.com\/search_hotquery reject-dict',
-    r'^https?:\/\/api\.pinduoduo\.com\/api\/zaire_biz\/chat\/resource\/get_list_data reject-dict',
-    r'request if ${url} ~= /^https?:\/\/api\.pinduoduo\.com\/api\/alexa\/goods\/back_up/ then reject(404)',
-    r'^https?:\/\/api\.pinduoduo\.com\/api\/caterham\/v\d\/query\/new_chat_group reject-dict',
-    r'^https?:\/\/api\.pinduoduo\.com\/api\/caterham\/v\d\/query\/personal reject-dict',
-    r'^https?:\/\/api\.pinduoduo\.com\/api\/caterham\/v\d\/query\/my_order_group reject-dict',
-    r'^https?:\/\/api\.pinduoduo\.com\/api\/caterham\/v\d\/query\/likes reject-dict',
-)
-
-
-def remove_redundant_pdd_query_endpoint_group(lines):
-    """Remove the later PDD alternation already fully covered by seven earlier rules.
-
-    The seven original route handlers are kept verbatim, including the distinct
-    404 response for /api/alexa/goods/back_up. If any source handler drifts or
-    disappears while the merged group remains, fail closed instead of silently
-    changing endpoint coverage or response semantics.
-    """
-    def normalized(value):
-        return re.sub(r"\\+/", "/", value.strip())
-
-    output, section = [], ""
-    group_count = 0
-    present = set()
-    for line in lines:
-        if line.startswith("[") and line.endswith("]"):
-            section = line[1:-1]
-            output.append(line)
-            continue
-        if section != "Rewrite":
-            output.append(line)
-            continue
-        value = normalized(line)
-        if value == normalized(PDD_REDUNDANT_QUERY_ENDPOINT_GROUP_RULE):
-            group_count += 1
-            continue
-        if value in {normalized(item) for item in PDD_QUERY_ENDPOINT_RULES_PRESERVED}:
-            present.add(value)
-        output.append(line)
-
-    if group_count > 1:
-        raise ValueError("duplicate Pinduoduo query endpoint consolidation rule")
-    if group_count == 0:
-        return list(lines), 0
-
-    required = {normalized(item) for item in PDD_QUERY_ENDPOINT_RULES_PRESERVED}
-    missing = required - present
-    if missing:
-        raise ValueError(
-            "Pinduoduo query endpoint source inventory changed; refusing redundant-rule removal: "
-            + ", ".join(sorted(missing))
-        )
-    return output, 1
-
-
 WECHAT_RELATEDSEARCH_BROAD_RULE = (
     r'^https?:\/\/mp\.weixin\.qq\.com\/mp\/'
     r'(?:ad_|advertisement|getappmsgad|cps_product_info|masonryfeed|relatedarticle|'
@@ -7348,7 +7291,8 @@ def apply(text: str) -> str:
     lines, _ = remove_douyin_hongguo_unsafe_rules(lines)
     lines, _ = remove_kugou_jin10_redundant_rewrites(lines)
     lines, _ = remove_pdd_order_endpoint_blocks(lines)
-    lines, _ = remove_redundant_pdd_query_endpoint_group(lines)
+    # Preserve the matcher emitted by optimize_pinduoduo. This override is
+    # intentionally applied both before and after that optimizer in production.
     lines, _ = remove_redundant_wechat_relatedsearch_rule(lines)
 
     # Preserve a legacy-listed MITM host whenever a non-HelloBike Rewrite or
