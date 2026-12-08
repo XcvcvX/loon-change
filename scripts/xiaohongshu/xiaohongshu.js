@@ -1,4 +1,4 @@
-// loon-change: Xiaohongshu response hot-path optimization v1; upstream fmz200/wool_scripts@67e4ead7fba4ef0b1be9ba4bc9339f065a56da3f
+// loon-change: Xiaohongshu response hot-path optimization v1; upstream fmz200/wool_scripts@b417dc6335d6c98cbd06c1fd6ee72df6b7a6bb51
 /**
  * @author fmz200
  * @function 小红书去广告、净化、解除下载限制、画质增强等
