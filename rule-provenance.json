@@ -36587,6 +36587,17 @@
       "trace_status": "mapped"
     },
     {
+      "output_line": "request if ${url} ~= /^https:\\/\\/api\\.pinduoduo\\.com(?:\\/search_hotquery|\\/api\\/zaire_biz\\/chat\\/resource\\/get_list_data|\\/api\\/caterham\\/v3\\/query\\/new_chat_group|\\/api\\/alexa\\/goods\\/back_up|\\/api\\/caterham\\/v3\\/query\\/personal|\\/api\\/caterham\\/v3\\/query\\/my_order_group|\\/api\\/caterham\\/v3\\/query\\/likes)/i then reject_dict(200)",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
       "canonical_key": "('guarded', '^https://api\\\\.pinduoduo\\\\.com/api/social/mall/follow/hot/recommend', ('REJECT', 'reject_dict', 'reject_dict(200)'))",
       "output_entry_index": 2129,
       "output_line": "request if ${url} ~= /^https:\\/\\/api\\.pinduoduo\\.com\\/api\\/social\\/mall\\/follow\\/hot\\/recommend/i then reject_dict(200)",
@@ -53421,7 +53432,7 @@
       "included": 0
     },
     "post_transform_reconciled": true,
-    "rewrite_output_entries": 2314,
+    "rewrite_output_entries": 2315,
     "rule_covered_or_duplicate_events": 121,
     "rule_included_events": 723,
     "rule_output_entries": 723,
