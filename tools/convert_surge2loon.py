@@ -70,8 +70,12 @@ def convert_script(line):
             result+=f', timeout={opts["timeout"]}'
     if opts.get("requires-body",opts.get("requires_body","false")).lower()=="true": result+=", requires_body=true"
     if opts.get("binary-body-mode",opts.get("binary_body_mode","false")).lower()=="true": result+=", binary_body_mode=true"
-    if "argument" in opts: result+=', argument="'+opts["argument"].replace('"','\\"')+'"'
-    if "enable" in opts: result+=", enable="+opts["enable"]
+    if "argument" in opts:
+        argument=opts["argument"].replace("\\","\\\\").replace('"','\\"').replace("\n","\\n").replace("\r","\\r")
+        result+=', argument="' + argument + '"'
+    if "enable" in opts:
+        if opts["enable"].lower() in {"true","false"}: result+=", enable="+opts["enable"].lower()
+        else: unsupported.append(f'enable={opts["enable"]}（必须为 true/false）')
     return result,"；".join(unsupported) if unsupported else None
 
 def parse(source):
