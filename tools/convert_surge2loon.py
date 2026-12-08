@@ -71,14 +71,16 @@ def convert_script(line):
     for source_key,target_key in (("requires-body","requires_body"),("requires_body","requires_body"),("binary-body-mode","binary_body_mode"),("binary_body_mode","binary_body_mode")):
         if source_key not in opts: continue
         value=opts[source_key].lower()
-        if value=="true": result+=", "+target_key+"=true"
-        elif value!="false": unsupported.append(f"{source_key}={opts[source_key]}（必须为 true/false）")
+        if value in {"true","1"}: result+=", "+target_key+"=true"
+        elif value not in {"false","0"}: unsupported.append(f"{source_key}={opts[source_key]}（必须为 true/false/1/0）")
     if "argument" in opts:
         argument=opts["argument"].replace("\\","\\\\").replace('"','\\"').replace("\n","\\n").replace("\r","\\r")
         result+=', argument="' + argument + '"'
     if "enable" in opts:
-        if opts["enable"].lower() in {"true","false"}: result+=", enable="+opts["enable"].lower()
-        else: unsupported.append(f'enable={opts["enable"]}（必须为 true/false）')
+        enable_value=opts["enable"].lower()
+        if enable_value in {"true","1"}: result+=", enable=true"
+        elif enable_value in {"false","0"}: result+=", enable=false"
+        else: unsupported.append(f'enable={opts["enable"]}（必须为 true/false/1/0）')
     return result,"；".join(unsupported) if unsupported else None
 
 def parse(source):
@@ -138,7 +140,10 @@ def convert(source,strip_comments=False):
         if s.startswith("#"):
             if not strip_comments: out.append(raw)
             continue
-        if re.match(r"(?i)^hostname\s*=",s): hosts.extend(x.strip() for x in s.split("=",1)[1].split(",") if x.strip())
+        if re.match(r"(?i)^hostname\\s*=",s):
+            host_value=s.split("=",1)[1].strip()
+            host_value=re.sub(r"(?i)^%(?:APPEND|INSERT)%\\s*","",host_value)
+            hosts.extend(x.strip() for x in host_value.split(",") if x.strip())
         else:
             out.append(raw); warnings.append({"line":n,"kind":"mitm_directive","message":"非 hostname MITM 指令原样保留，请核对 Loon 支持情况","source":s})
     deduped=list(dict.fromkeys(hosts))
