@@ -8,6 +8,7 @@
 |---|---|
 | `convert_qx2loon.py` | 将 Quantumult X 规则转换为 Loon 插件格式 |
 | `convert_filter_qx2loon.py` | 转换过滤器格式 |
+| `convert_surge2loon.py` | 保守转换 Surge 模块为 Loon 插件，并生成未映射项报告 |
 | `merge_plugins.py` | 合并 base、独立 App 和本地来源，输出插件及来源追溯数据 |
 | `stage_romeo_plugins.py` | 按固定 Romeo commit 暂存插件和依赖 |
 | `integrate_spotify.py` | 集成 Spotify 插件及脚本依赖 |
