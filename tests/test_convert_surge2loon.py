@@ -67,6 +67,19 @@ class SurgeToLoonTests(unittest.TestCase):
         self.assertIn("enable", messages)
         self.assertIn("requires-body", messages)
 
+    def test_duplicate_script_path_fails_closed(self):
+        source = "[Script]\\nx = http-response, ^https://x/, script-path=https://one.example/a.js, script-path-url=https://two.example/b.js\\n"
+        out, report = cv.convert(source)
+        self.assertIn("UNCONVERTED Surge Script line", out)
+        self.assertFalse(report["safe_to_import"])
+        self.assertTrue(any(w["kind"] == "unsupported_script" and "重复 Script 参数" in w["message"] for w in report["warnings"]))
+
+    def test_duplicate_boolean_alias_fails_closed(self):
+        line = "x = http-response, ^https://x/, script-path=https://x/a.js, requires-body=1, requires_body=0"
+        out, warning = cv.convert_script(line)
+        self.assertIsNone(out)
+        self.assertIn("重复 Script 参数", warning)
+
     def test_surge_numeric_boolean_script_options(self):
         line = "core = http-response, ^https://api.example.com/, script-path=https://example.com/core.js, requires-body=1, binary-body-mode=0, timeout=8"
         out, warning = cv.convert_script(line)
