@@ -41,7 +41,23 @@ def regex_literal(pattern):
         else: out.append(pattern[i]); i+=1
     return "/"+ "".join(out)+"/"
 
+def has_unclosed_quote(value):
+    quote=None; escaped=False
+    for ch in value:
+        if escaped:
+            escaped=False
+            continue
+        if ch=="\\":
+            escaped=True
+            continue
+        if quote:
+            if ch==quote: quote=None
+        elif ch in ("\\'", '\\"'):
+            quote=ch
+    return quote is not None
+
 def convert_script(line):
+    if has_unclosed_quote(line): return None,"引号未闭合，停止转换"
     if "=" not in line: return None,"缺少 name = 声明"
     name,rhs=line.split("=",1); name=name.strip(); fields=split_fields(rhs)
     if len(fields)<2: return None,"Script 声明至少需要 type 和 pattern"
@@ -99,9 +115,12 @@ def parse(source):
 
 def convert(source,strip_comments=False):
     sections,preamble=parse(source); meta={}; warnings=[]; counts=Counter()
-    for raw in preamble:
+    for n,raw in enumerate(preamble,1):
         m=META.match(raw)
-        if m and m.group(1).lower() in META_KEYS: meta.setdefault(m.group(1).lower(),m.group(2))
+        if m and m.group(1).lower() in META_KEYS:
+            meta.setdefault(m.group(1).lower(),m.group(2))
+        elif raw.strip() and not raw.lstrip().startswith("#"):
+            warnings.append({"line":n,"kind":"unparsed_preamble","message":"区块外存在无法识别的内容，未自动迁移","source":raw.strip()})
     out=[f"#!{k} = {meta[k]}" for k in META_KEYS if k in meta] or ["#!name = Converted Surge Module"]
     out+=["","[Rule]"]
     for n,raw in sections.get("rule",[]):
