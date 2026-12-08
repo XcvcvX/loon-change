@@ -52,7 +52,7 @@ def has_unclosed_quote(value):
             continue
         if quote:
             if ch==quote: quote=None
-        elif ch in ("\\'", '\\"'):
+        elif ch in ("'", '"'):
             quote=ch
     return quote is not None
 
