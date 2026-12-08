@@ -68,7 +68,7 @@ class SurgeToLoonTests(unittest.TestCase):
         self.assertIn("requires-body", messages)
 
     def test_duplicate_script_path_fails_closed(self):
-        source = "[Script]\\nx = http-response, ^https://x/, script-path=https://one.example/a.js, script-path-url=https://two.example/b.js\\n"
+        source = "[Script]\nx = http-response, ^https://x/, script-path=https://one.example/a.js, script-path-url=https://two.example/b.js\n"
         out, report = cv.convert(source)
         self.assertIn("UNCONVERTED Surge Script line", out)
         self.assertFalse(report["safe_to_import"])
