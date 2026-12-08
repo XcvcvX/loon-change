@@ -63,7 +63,11 @@ def convert_script(line):
     tag=opts.get("tag",name).replace("\\","\\\\").replace('"','\\"')
     url=url.replace("\\","\\\\").replace('"','\\"')
     result=f'{PHASE[kind]} if ${{url}} ~= {regex_literal(pattern)} then script("{url}") with tag="{tag}"'
-    if "timeout" in opts: result+=f', timeout={opts["timeout"]}'
+    if "timeout" in opts:
+        if not re.fullmatch(r"\\d+(?:\\.\\d+)?", opts["timeout"]) or float(opts["timeout"]) <= 0:
+            unsupported.append(f'timeout={opts["timeout"]}（必须为正数）')
+        else:
+            result+=f', timeout={opts["timeout"]}'
     if opts.get("requires-body",opts.get("requires_body","false")).lower()=="true": result+=", requires_body=true"
     if opts.get("binary-body-mode",opts.get("binary_body_mode","false")).lower()=="true": result+=", binary_body_mode=true"
     if "argument" in opts: result+=', argument="'+opts["argument"].replace('"','\\"')+'"'
@@ -88,7 +92,12 @@ def convert(source,strip_comments=False):
     out+=["","[Rule]"]
     for n,raw in sections.get("rule",[]):
         s=raw.strip()
-        if s and not(strip_comments and s.startswith("#")): out.append(raw); counts["rule"]+=1
+        if s.startswith("#"):
+            if not strip_comments: out.append(raw)
+            continue
+        if s:
+            out.append(raw); counts["rule"]+=1
+            warnings.append({"line":n,"kind":"unverified_passthrough","section":"Rule","message":"Rule 行原样保留，尚未验证该 Surge 规则类型、参数及策略在 Loon 中等价","source":s})
     out+=["","[Rewrite]"]
     for section in ("url rewrite","header rewrite","body rewrite"):
         for n,raw in sections.get(section,[]):
@@ -122,7 +131,7 @@ def convert(source,strip_comments=False):
         if section in KNOWN: continue
         for n,raw in rows:
             s=raw.strip()
-            if not s or (strip_comments and s.startswith("#")): continue
+            if not s or s.startswith("#"): continue
             msg="该区块不属于已实现的 Loon 等价区块，未自动迁移" if section in IGNORED else "未知 Surge 区块，未自动迁移"
             warnings.append({"line":n,"kind":"unsupported_section","section":section,"message":msg,"source":s})
     report={"schema_version":1,"converter":"loon-change-surge2loon","counts":dict(counts),"warnings":warnings,"warning_count":len(warnings),"safe_to_import":not warnings,"notes":["无警告不代表真实设备运行时完全等价。","未支持区块/脚本类型/参数会进入报告，不会静默丢弃。","Rule 与传统 Rewrite 保留原始语义形态，仍须在目标 Loon 版本验证。"]}
