@@ -62,7 +62,7 @@ def convert_script(line):
     if not url or not re.match(r"^https?://",url,re.I): return None,"缺少有效 HTTP(S) script-path"
     tag=opts.get("tag",name).replace("\\","\\\\").replace('"','\\"')
     url=url.replace("\\","\\\\").replace('"','\\"')
-    result=f'{PHASE[kind]} if ' + '$' + '{url} ~= {regex_literal(pattern)} then script("{url}") with tag="{tag}"'
+    result=f'{PHASE[kind]} if ${{url}} ~= {regex_literal(pattern)} then script("{url}") with tag="{tag}"'
     if "timeout" in opts: result+=f', timeout={opts["timeout"]}'
     if opts.get("requires-body",opts.get("requires_body","false")).lower()=="true": result+=", requires_body=true"
     if opts.get("binary-body-mode",opts.get("binary_body_mode","false")).lower()=="true": result+=", binary_body_mode=true"
