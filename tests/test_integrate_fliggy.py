@@ -81,9 +81,10 @@ hostname = example.com, outfliggys.m.taobao.com
 
     def test_integrated_source_has_no_fully_shadowed_tfsug_home_topbanner_rule(self):
         output = integrate(self.base, SOURCE, SCRIPT_URL, UPSTREAM_COMMIT)
-        self.assertNotIn("mtop\\\\.trip\\\\.tfsug\\\\.home\\\\.topbanner", output)
-        self.assertIn("mtop\\\\.trip\\\\.tfsug\\\\.home", output)
-        self.assertIn("mtop\\\\.trip\\\\.tfsug\\\\.sug\\\\.list", output)
+        normalized = output.replace("\\", "")
+        self.assertNotIn("mtop.trip.tfsug.home.topbanner", normalized)
+        self.assertIn("mtop.trip.tfsug.home", normalized)
+        self.assertIn("mtop.trip.tfsug.sug.list", normalized)
 
     def test_rejects_unpinned_or_invalid_source(self):
         with self.assertRaises(ValueError):
