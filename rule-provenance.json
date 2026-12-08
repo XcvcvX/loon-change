@@ -31724,27 +31724,6 @@
       "trace_status": "mapped"
     },
     {
-      "canonical_key": "('guarded', '^https://mp\\\\.weixin\\\\.qq\\\\.com/mp/relatedsearchword', ('REJECT', 'reject_dict', 'reject_dict(200)'))",
-      "output_entry_index": 1883,
-      "output_line": "request if ${url} ~= /^https:\\/\\/mp\\.weixin\\.qq\\.com\\/mp\\/relatedsearchword/i then reject_dict(200)",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "request if ${url} ~= /^https:\\/\\/mp\\.weixin\\.qq\\.com\\/mp\\/relatedsearchword/i then reject_dict(200)",
-          "input_section": "Rewrite",
-          "priority": 2,
-          "source": "aoomee",
-          "source_entry_index": 19,
-          "source_file": "plugins/Weixin_Official_Accounts_remove_ads.lpx",
-          "source_line_number": 19,
-          "source_original_section": "Rewrite",
-          "source_raw_line": "request if ${url} ~= /^https:\\/\\/mp\\.weixin\\.qq\\.com\\/mp\\/relatedsearchword/i then reject_dict(200)"
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
       "canonical_key": "('guarded', '^https://webapi\\\\.qmai\\\\.cn/web/catering/advertising/', ('REJECT', 'reject_dict', 'reject_dict(200)'))",
       "output_entry_index": 1884,
       "output_line": "request if ${url} ~= /^https:\\/\\/webapi\\.qmai\\.cn\\/web\\/catering\\/advertising\\//i then reject_dict(200)",
@@ -36608,17 +36587,6 @@
       "trace_status": "mapped"
     },
     {
-      "output_line": "request if ${url} ~= /^https:\\/\\/api\\.pinduoduo\\.com(?:\\/search_hotquery|\\/api\\/zaire_biz\\/chat\\/resource\\/get_list_data|\\/api\\/caterham\\/v3\\/query\\/new_chat_group|\\/api\\/alexa\\/goods\\/back_up|\\/api\\/caterham\\/v3\\/query\\/personal|\\/api\\/caterham\\/v3\\/query\\/my_order_group|\\/api\\/caterham\\/v3\\/query\\/likes)/i then reject_dict(200)",
-      "provenance_kind": "post_merge_transform",
-      "sources": [
-        {
-          "source": "local_overrides",
-          "source_file": "apply_local_overrides.py",
-          "transform_stage": "local_overrides"
-        }
-      ]
-    },
-    {
       "canonical_key": "('guarded', '^https://api\\\\.pinduoduo\\\\.com/api/social/mall/follow/hot/recommend', ('REJECT', 'reject_dict', 'reject_dict(200)'))",
       "output_entry_index": 2129,
       "output_line": "request if ${url} ~= /^https:\\/\\/api\\.pinduoduo\\.com\\/api\\/social\\/mall\\/follow\\/hot\\/recommend/i then reject_dict(200)",
@@ -40611,17 +40579,6 @@
     },
     {
       "output_line": "request if ${url} ~= /mtop\\.fliggy\\.recommend\\.common\\.guess\\.tab\\.feeds/ then reject_dict(200)",
-      "provenance_kind": "post_merge_transform",
-      "sources": [
-        {
-          "source": "Fliggy",
-          "source_file": "sources/fliggy/Fliggy.plugin",
-          "transform_stage": "fliggy_integration"
-        }
-      ]
-    },
-    {
-      "output_line": "request if ${url} ~= /mtop\\.trip\\.tfsug\\.home\\.topbanner/ then reject_dict(200)",
       "provenance_kind": "post_merge_transform",
       "sources": [
         {
@@ -53464,7 +53421,7 @@
       "included": 0
     },
     "post_transform_reconciled": true,
-    "rewrite_output_entries": 2317,
+    "rewrite_output_entries": 2314,
     "rule_covered_or_duplicate_events": 121,
     "rule_included_events": 723,
     "rule_output_entries": 723,
