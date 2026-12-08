@@ -74,7 +74,7 @@ DOMAIN-SUFFIX,alipayobjects.com,DIRECT
 ^https?:\/\/cube\.elemecdn\.com\/\w\/\w{2}\/\w+mp4\.mp4\? reject
 
 # 本地 Mock：0ms 短路开屏、天降红包、冷启动弹窗预取、二楼活动、底栏动效与购物车推荐
-^https?:\/\/fuss10\.elemecdn\.com\/.+?\.mp4(?:\?|$) mock-response-body data-type=mp4 data="" status-code=200
+request if ${url} ~= /^https?:\/\/fuss10\.elemecdn\.com\/.+?\.mp4(?:\?|$)/ then reject_video(200)
 ^https?:\/\/poplayer\.template\.alibaba\.com\/\w+\.json(?:\?|$) mock-response-body data-type=json data="{}" status-code=200
 ^https?:\/\/(?:[\w-]+\.)?ele\.me\/gw\/mtop\.alsc\.eleme\.bootup\.screen\.data\.get\/ mock-response-body data-type=json data="{\"data\":{\"code\":0,\"data\":{\"fields\":{\"cacheStrategy\":1,\"items\":[],\"ext\":{},\"content\":{\"compareThresholdValue\":0}},\"items\":[]},\"message\":\"SUCCESS\"},\"ret\":[\"SUCCESS::调用成功\"],\"v\":\"1.0\"}" status-code=200
 ^https?:\/\/(?:[\w-]+\.)?ele\.me\/gw\/mtop\.alsc\.eleme\.trigger\.respond(?:\.v\d+)?\/ mock-response-body data-type=json data="{\"data\":{\"code\":\"500\",\"errorName\":\"TRIGGER_DECISION_EMPTY\",\"isSuccess\":false,\"msg\":\"触点供给决策空\"},\"ret\":[\"SUCCESS::调用成功\"],\"v\":\"1.0\"}" status-code=200
@@ -90,7 +90,7 @@ DOMAIN-SUFFIX,alipayobjects.com,DIRECT
 # 本地设置页：Request Script 直接返回 HTML/JSON 响应；设置存储使用 Loon $persistentStore
 http-request ^https?:\/\/shopping\.ele\.me\/tbpure\/ script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/feat/taobao-flash-pure-loon/scripts/taobao_flash_pure/taobao_flash_pure.js,requires-body=true,timeout=8,tag=TaobaoFlashPure-Settings
 # 核心接口净化：保留 homepagev1 与 homepagev1.static 双通道
-http-response ^https?:\/\/(?:alsc-config\.ele\.me\/api\/config\/app\/route|ele-jarvis\.oss-cn-shanghai\.aliyuncs\.com\/jarvis-config\/client\/eleme\/expired-exp-config\.json|(?:[\w-]+\.)?ele\.me\/gw\/mtop\.(?:alsc\.(?:eleme\.(?:(?:collection\.)?homepagev\d+(?:\.static)?)|personal\.queryminecenter|homepage\.kingkong\.querykingkongs|waimai\.(?:victoria|jarvis)\.abtest\.app\.query|trade\.query\.bag|upp\.tbet\.send|notify\.(?:querymisthomecenterbyuserid|msgcenter(?:first|second)pageinfo))|hasee\.pizzaservice\.getresourcesdata|ele\.rights\.(?:page|component)\.recall|trade\.query\.bag))(?:\/|\?|$) script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/taobao_flash_pure/taobao_flash_pure.js,requires-body=true,timeout=8,tag=TaobaoFlashPure-Core
+http-response ^https?:\/\/(?:alsc-config\.ele\.me\/api\/config\/app\/route|ele-jarvis\.oss-cn-shanghai\.aliyuncs\.com\/jarvis-config\/client\/eleme\/expired-exp-config\.json|(?:[\w-]+\.)?ele\.me\/gw\/mtop\.(?:alsc\.(?:eleme\.(?:(?:collection\.)?homepagev\d+(?:\.static)?)|personal\.queryminecenter|homepage\.kingkong\.querykingkongs|waimai\.(?:victoria|jarvis)\.abtest\.app\.query|trade\.query\.bag|upp\.tbet\.send|notify\.(?:querymisthomecenterbyuserid|msgcenter(?:first|second)pageinfo))|hasee\.pizzaservice\.getresourcesdata|ele\.rights\.(?:page|component)\.recall|trade\.query\.bag))(?:\/|\?|$) script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/feat/taobao-flash-pure-loon/scripts/taobao_flash_pure/taobao_flash_pure.js,requires-body=true,timeout=8,tag=TaobaoFlashPure-Core
 
 [MITM]
 hostname = waimai-guide.ele.me, mtop.ele.me, shopping.ele.me, alsc-buy2.ele.me, trade.ele.me, rsc-api.ele.me, alsc-config.ele.me, ele-jarvis.oss-cn-shanghai.aliyuncs.com, cube.elemecdn.com, fuss10.elemecdn.com, nr-op.elemecdn.com, elemecdn.com, acs.m.taobao.com, guide-acs.m.taobao.com, poplayer.template.alibaba.com
