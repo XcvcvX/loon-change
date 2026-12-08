@@ -3266,7 +3266,8 @@ def optimize_searchall_group_mblog_cache(source):
                 or SEARCHALL_GROUP_MBLOG_CACHE_OLD in block):
             raise ValueError("Weibo searchall grouped-card mblog cache marker/structure drift")
         if any(token in block for token in (
-            "group?.mblog",
+            "if (group?.mblog) {",
+            "group?.mblog?.",
             "group.mblog.",
             "isAd(group?.mblog)",
             "removeAvatar(group?.mblog)",
@@ -3282,7 +3283,8 @@ def optimize_searchall_group_mblog_cache(source):
             or SEARCHALL_GROUP_MBLOG_CACHE_OLD in block):
         raise ValueError("Weibo searchall grouped-card mblog cache postcondition failed")
     if any(token in block for token in (
-        "group?.mblog",
+        "if (group?.mblog) {",
+            "group?.mblog?.",
         "group.mblog.",
         "isAd(group?.mblog)",
         "removeAvatar(group?.mblog)",
