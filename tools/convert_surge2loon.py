@@ -68,8 +68,11 @@ def convert_script(line):
             unsupported.append(f'timeout={opts["timeout"]}（必须为正数）')
         else:
             result+=f', timeout={opts["timeout"]}'
-    if opts.get("requires-body",opts.get("requires_body","false")).lower()=="true": result+=", requires_body=true"
-    if opts.get("binary-body-mode",opts.get("binary_body_mode","false")).lower()=="true": result+=", binary_body_mode=true"
+    for source_key,target_key in (("requires-body","requires_body"),("requires_body","requires_body"),("binary-body-mode","binary_body_mode"),("binary_body_mode","binary_body_mode")):
+        if source_key not in opts: continue
+        value=opts[source_key].lower()
+        if value=="true": result+=", "+target_key+"=true"
+        elif value!="false": unsupported.append(f"{source_key}={opts[source_key]}（必须为 true/false）")
     if "argument" in opts:
         argument=opts["argument"].replace("\\","\\\\").replace('"','\\"').replace("\n","\\n").replace("\r","\\r")
         result+=', argument="' + argument + '"'
