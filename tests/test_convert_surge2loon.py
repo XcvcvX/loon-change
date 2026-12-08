@@ -67,6 +67,16 @@ class SurgeToLoonTests(unittest.TestCase):
         self.assertIn("enable", messages)
         self.assertIn("requires-body", messages)
 
+    def test_unclosed_quote_fails_closed(self):
+        out, report = cv.convert('[Script]\nx = http-response, ^https://x/, script-path="https://x/a.js\n')
+        self.assertIn("UNCONVERTED Surge Script line", out)
+        self.assertFalse(report["safe_to_import"])
+        self.assertTrue(any("引号未闭合" in w["message"] for w in report["warnings"]))
+
+    def test_unrecognized_preamble_is_reported(self):
+        out, report = cv.convert("not-a-metadata-directive\n[MITM]\nhostname = api.example.com\n")
+        self.assertFalse(report["safe_to_import"])
+        self.assertTrue(any(w["kind"] == "unparsed_preamble" for w in report["warnings"]))
     def test_duplicate_script_path_fails_closed(self):
         source = "[Script]\nx = http-response, ^https://x/, script-path=https://one.example/a.js, script-path-url=https://two.example/b.js\n"
         out, report = cv.convert(source)
