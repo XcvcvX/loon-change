@@ -769,7 +769,8 @@ def audit_mitm_necessity(mitm_rows, coverage_report, rewrite_rows, script_rows):
             for ref in ambiguous:
                 context = re.sub(r'\\+([.])', r'\1',
                                  (ref.get('matcher', '') + ' ' + ref.get('entry', '')).lower())
-                if host in context or (host.startswith('*.') and host[2:] in context):
+                wildcard_anchor = re.split(r'[*?]+', host)[-1] if is_hostname_wildcard(host) else ''
+                if host in context or (wildcard_anchor and wildcard_anchor in context):
                     related_ambiguous.append(ref)
             if mentioned:
                 item['classification'] = 'possible_indirect_or_embedded_reference'
