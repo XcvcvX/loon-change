@@ -19,7 +19,7 @@
 
 ## 真实模块验证：淘宝闪购 v20（2026-12-08）
 
-验证样本来自上游 `Hey-sayiwanna/Surge-Modules` 的 `TaobaoFlash/TaobaoFlashPure.sgmodule`（blob SHA `2f2489064190e4e5f557bbb4ef732e9701a8e0eb`）。上游同时维护 `TaobaoFlash/TaobaoFlashPure.plugin`，可作为人工转换结果对照；本仓库不复制上游模块或脚本文件。
+验证样本来自上游 `Hey-sayiwanna/Surge-Modules` 的 `TaobaoFlash/TaobaoFlashPure.sgmodule`（blob SHA `2f2489064190e4e5f557bbb4ef732e9701a8e0eb`）。上游同时维护 `TaobaoFlash/TaobaoFlashPure.plugin`，仅作为语法与功能拆分的参考，不作为性能基准或推荐实现；本仓库不复制上游模块或脚本文件。
 
 样本结构统计：
 - Rule：46 条有效规则，3 条注释。
@@ -36,4 +36,8 @@
 
 本次新增回归覆盖 Surge 数字布尔值、MITM `%APPEND%`、以及淘宝闪购 v20 具有代表性的 Rule / Rewrite / Map Local / Script 混合结构。此验证不代表在 Loon 设备上完成运行时测试。
 
-与上游 Loon 插件的差异结论：上游已将部分 Map Local 空对象 / tiny-gif 响应映射为 `reject-dict` / `reject-img`，并把需要特定 JSON 响应体的本地应答交给共享请求脚本处理。通用转换器尚未实现这种依赖脚本行为的 Map Local 迁移，当前应保持 fail-closed，不应将生成文件直接用于日常配置。
+与上游 Loon 插件的差异及性能风险：上游 Loon 插件把原始 2 条 Script 声明拆成 10 条 http-request 触发器和 1 条 http-response 触发器，共 11 个脚本触发入口（共享同一个 JS URL）。每个匹配请求都会触发脚本入口；这与源模块的 2 条脚本声明并非同等运行成本。响应阶段脚本还包含响应体字符串扫描、特定路由 JSON.parse、结构定位与改写等逻辑。是否产生明显卡顿需要目标设备的请求频次与耗时数据确认，但不能仅凭“共享一个脚本文件”就认为成本等于 1 次，也不能将该 Loon 插件视为性能优化基准。
+
+上游 Issues 也出现过 Loon 插件页面加载慢、参数开关失效 / 保存失败等反馈（[Issue #2](https://github.com/Hey-sayiwanna/Surge-Modules/issues/2)），以及 PDD 刷新后规则失效、与其他插件组合后页面加载异常等报告（[Issue #3](https://github.com/Hey-sayiwanna/Surge-Modules/issues/3)、[Issue #4](https://github.com/Hey-sayiwanna/Surge-Modules/issues/4)）。这些是风险信号，不等于已证明本插件卡顿的具体根因。用户在 iPhone / Loon 上实测该 Loon 版本明显卡顿、而 Script-Hub 转换版仅 2 条脚本且体验更好；该实测反馈应优先纳入后续验证，不以作者维护的 Loon 版反向定义转换目标。
+
+通用转换器尚未实现依赖脚本行为的 Map Local 迁移，当前应保持 fail-closed；不应将生成文件直接用于日常配置。
