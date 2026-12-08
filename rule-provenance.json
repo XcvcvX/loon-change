@@ -36587,7 +36587,7 @@
       "trace_status": "mapped"
     },
     {
-      "output_line": "request if ${url} ~= /^https:\\/\\/api\\.pinduoduo\\.com(?:\\/search_hotquery|\\/api\\/zaire_biz\\/chat\\/resource\\/get_list_data|\\/api\\/caterham\\/v3\\/query\\/new_chat_group|\\/api\\/alexa\\/goods\\/back_up|\\/api\\/caterham\\/v3\\/query\\/personal|\\/api\\/caterham\\/v3\\/query\\/my_order_group|\\/api\\/caterham\\/v3\\/query\\/likes)/i then reject_dict(200)",
+      "output_line": "request if ${url} ~= /^https:\\/\\/api\\.pinduoduo\\.com(?:\\/search_hotquery|\\/api\\/(?:zaire_biz\\/chat\\/resource\\/get_list_data|alexa\\/goods\\/back_up|caterham\\/v3\\/query\\/(?:new_chat_group|personal|my_order_group|likes)))/i then reject_dict(200)",
       "provenance_kind": "post_merge_transform",
       "sources": [
         {
