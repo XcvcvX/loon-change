@@ -64,7 +64,7 @@ def convert_script(line):
     url=url.replace("\\","\\\\").replace('"','\\"')
     result=f'{PHASE[kind]} if ${{url}} ~= {regex_literal(pattern)} then script("{url}") with tag="{tag}"'
     if "timeout" in opts:
-        if not re.fullmatch(r"\\d+(?:\\.\\d+)?", opts["timeout"]) or float(opts["timeout"]) <= 0:
+        if not re.fullmatch(r"\d+(?:\.\d+)?", opts["timeout"]) or float(opts["timeout"]) <= 0:
             unsupported.append(f'timeout={opts["timeout"]}（必须为正数）')
         else:
             result+=f', timeout={opts["timeout"]}'
