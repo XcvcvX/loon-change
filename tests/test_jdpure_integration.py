@@ -100,5 +100,14 @@ class JDPureIntegrationTests(unittest.TestCase):
             integrate_jdpure_jingdong(fixture.splitlines())
 
 
+    def test_readme_points_to_the_integrated_jdpure_guide(self):
+        root = Path(__file__).resolve().parents[1]
+        readme = (root / "README.md").read_text(encoding="utf-8")
+        self.assertIn("[京东纯净规则说明](docs/jdpure-loon.md)", readme)
+        self.assertIn("JDPure 已整合进 `allAdRewrite.plugin`", readme)
+        self.assertNotIn("(JDPure-Loon-Test.plugin)", readme)
+        self.assertNotIn("(docs/jdpure-loon-test.md)", readme)
+
+
 if __name__ == "__main__":
     unittest.main()
