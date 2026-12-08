@@ -4985,39 +4985,19 @@ class XiaohongshuV4AndCommentMigrationTests(unittest.TestCase):
 
 
 class RewriteOverlapCleanupTests(unittest.TestCase):
-    def test_removes_only_redundant_pdd_query_group_and_preserves_original_statuses(self):
-        from apply_local_overrides import (
-            PDD_QUERY_ENDPOINT_RULES_PRESERVED,
-            PDD_REDUNDANT_QUERY_ENDPOINT_GROUP_RULE,
-            remove_redundant_pdd_query_endpoint_group,
-        )
-        fixture = ["[Rewrite]", *PDD_QUERY_ENDPOINT_RULES_PRESERVED,
-                   PDD_REDUNDANT_QUERY_ENDPOINT_GROUP_RULE, "[Script]"]
-        result, removed = remove_redundant_pdd_query_endpoint_group(fixture)
-        self.assertEqual(removed, 1)
-        self.assertNotIn(PDD_REDUNDANT_QUERY_ENDPOINT_GROUP_RULE, result)
-        for rule in PDD_QUERY_ENDPOINT_RULES_PRESERVED:
-            self.assertIn(rule, result)
-        self.assertIn("reject(404)", "\n".join(result))
-        again, second_removed = remove_redundant_pdd_query_endpoint_group(result)
-        self.assertEqual((again, second_removed), (result, 0))
+    def test_pdd_query_matcher_survives_the_second_local_override_pass(self):
+        from pathlib import Path
+        from apply_local_overrides import apply
+        from optimize_pinduoduo import QUERY_ENDPOINT_MARKER, QUERY_ENDPOINT_RULE, optimize_plugin
 
-    def test_pdd_query_group_cleanup_fails_closed_on_missing_sources_or_duplicates(self):
-        from apply_local_overrides import (
-            PDD_QUERY_ENDPOINT_RULES_PRESERVED,
-            PDD_REDUNDANT_QUERY_ENDPOINT_GROUP_RULE,
-            remove_redundant_pdd_query_endpoint_group,
-        )
-        fixture = ["[Rewrite]", *PDD_QUERY_ENDPOINT_RULES_PRESERVED,
-                   PDD_REDUNDANT_QUERY_ENDPOINT_GROUP_RULE, "[MITM]"]
-        with self.assertRaisesRegex(ValueError, "source inventory changed"):
-            remove_redundant_pdd_query_endpoint_group(
-                [line for line in fixture if line != PDD_QUERY_ENDPOINT_RULES_PRESERVED[2]]
-            )
-        with self.assertRaisesRegex(ValueError, "duplicate Pinduoduo"):
-            remove_redundant_pdd_query_endpoint_group(
-                fixture[:-1] + [PDD_REDUNDANT_QUERY_ENDPOINT_GROUP_RULE, "[MITM]"]
-            )
+        plugin = Path(__file__).with_name("allAdRewrite.plugin").read_text(encoding="utf-8")
+        first_pass = apply(plugin)
+        optimized = optimize_plugin(first_pass)
+        final = apply(optimized)
+
+        self.assertIn(QUERY_ENDPOINT_MARKER, final)
+        self.assertIn(QUERY_ENDPOINT_RULE, final)
+        self.assertEqual(apply(final), final)
 
     def test_removes_wechat_relatedsearch_duplicate_only_when_broad_rule_survives(self):
         from apply_local_overrides import (
@@ -5040,14 +5020,14 @@ class RewriteOverlapCleanupTests(unittest.TestCase):
     def test_checked_in_plugin_applies_rewrite_overlap_cleanup_idempotently(self):
         from pathlib import Path
         from apply_local_overrides import (
-            PDD_REDUNDANT_QUERY_ENDPOINT_GROUP_RULE,
             WECHAT_RELATEDSEARCH_NARROW_RULE,
             WECHAT_RELATEDSEARCH_BROAD_RULE,
             apply,
         )
+        from optimize_pinduoduo import QUERY_ENDPOINT_RULE
         plugin = Path(__file__).with_name("allAdRewrite.plugin").read_text(encoding="utf-8")
         result = apply(plugin)
-        self.assertNotIn(PDD_REDUNDANT_QUERY_ENDPOINT_GROUP_RULE, result)
+        self.assertIn(QUERY_ENDPOINT_RULE, result)
         self.assertNotIn(WECHAT_RELATEDSEARCH_NARROW_RULE, result)
         self.assertIn(WECHAT_RELATEDSEARCH_BROAD_RULE, result)
         self.assertEqual(apply(result), result)
