@@ -96,24 +96,31 @@ def convert(source,strip_comments=False):
     out+=["","[Rule]"]
     for n,raw in sections.get("rule",[]):
         s=raw.strip()
+        if not s: continue
         if s.startswith("#"):
             if not strip_comments: out.append(raw)
             continue
-        if s:
-            out.append(raw); counts["rule"]+=1
-            warnings.append({"line":n,"kind":"unverified_passthrough","section":"Rule","message":"Rule 行原样保留，尚未验证该 Surge 规则类型、参数及策略在 Loon 中等价","source":s})
+        out.append(raw); counts["rule"]+=1
+        warnings.append({"line":n,"kind":"unverified_passthrough","section":"Rule","message":"Rule 行原样保留，尚未验证该 Surge 规则类型、参数及策略在 Loon 中等价","source":s})
     out+=["","[Rewrite]"]
     for section in ("url rewrite","header rewrite","body rewrite"):
         for n,raw in sections.get(section,[]):
             s=raw.strip()
-            if not s or (strip_comments and s.startswith("#")): continue
-            converted=re.sub(r"(?i)\breject-tinygif\b","reject-img",raw)
+            if not s: continue
+            if s.startswith("#"):
+                if not strip_comments: out.append(raw)
+                continue
+            converted=re.sub(r"(?i)\\breject-tinygif\\b","reject-img",raw)
             out.append(converted); counts[section.replace(" ","_")]+=1
             if converted!=raw: counts["action_normalization"]+=1
+            warnings.append({"line":n,"kind":"unverified_passthrough","section":section,"message":"Rewrite 行仅做有限文本规范化，尚未验证该动作及其参数在 Loon 中等价","source":s})
     out+=["","[Script]"]
     for n,raw in sections.get("script",[]):
         s=raw.strip()
-        if not s or (strip_comments and s.startswith("#")): continue
+        if not s: continue
+        if s.startswith("#"):
+            if not strip_comments: out.append(raw)
+            continue
         converted,warning=convert_script(s)
         if converted:
             out.append(converted); counts["script_v2"]+=1
@@ -124,8 +131,11 @@ def convert(source,strip_comments=False):
     out+=["","[MITM]"]; hosts=[]
     for n,raw in sections.get("mitm",[]):
         s=raw.strip()
-        if not s or (strip_comments and s.startswith("#")): continue
-        if re.match(r"(?i)^hostname\s*=",s): hosts.extend(x.strip() for x in s.split("=",1)[1].split(",") if x.strip())
+        if not s: continue
+        if s.startswith("#"):
+            if not strip_comments: out.append(raw)
+            continue
+        if re.match(r"(?i)^hostname\\s*=",s): hosts.extend(x.strip() for x in s.split("=",1)[1].split(",") if x.strip())
         else:
             out.append(raw); warnings.append({"line":n,"kind":"mitm_directive","message":"非 hostname MITM 指令原样保留，请核对 Loon 支持情况","source":s})
     deduped=list(dict.fromkeys(hosts))
@@ -138,8 +148,8 @@ def convert(source,strip_comments=False):
             if not s or s.startswith("#"): continue
             msg="该区块不属于已实现的 Loon 等价区块，未自动迁移" if section in IGNORED else "未知 Surge 区块，未自动迁移"
             warnings.append({"line":n,"kind":"unsupported_section","section":section,"message":msg,"source":s})
-    report={"schema_version":1,"converter":"loon-change-surge2loon","counts":dict(counts),"warnings":warnings,"warning_count":len(warnings),"safe_to_import":not warnings,"notes":["无警告不代表真实设备运行时完全等价。","未支持区块/脚本类型/参数会进入报告，不会静默丢弃。","Rule 与传统 Rewrite 保留原始语义形态，仍须在目标 Loon 版本验证。"]}
-    return "\n".join(out).rstrip()+"\n",report
+    report={"schema_version":1,"converter":"loon-change-surge2loon","counts":dict(counts),"warnings":warnings,"warning_count":len(warnings),"safe_to_import":not warnings,"notes":["无警告不代表真实设备运行时完全等价。","Rule 与传统 Rewrite 目前采用保守原样保留策略，因此会标记为未经验证，不能视为可直接导入。","未支持区块/脚本类型/参数会进入报告，不会静默丢弃。"]}
+    return "\\n".join(out).rstrip()+"\\n",report
 
 def main(argv=None):
     p=argparse.ArgumentParser(description=__doc__); p.add_argument("-i","--input",required=True); p.add_argument("-o","--output",required=True)
