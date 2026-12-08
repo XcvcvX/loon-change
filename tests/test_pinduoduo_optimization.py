@@ -81,6 +81,7 @@ class PinduoduoOrderOptimizationTests(unittest.TestCase):
 
     def test_combined_query_matcher_is_equivalent_to_seven_legacy_rules(self):
         combined = QUERY_ENDPOINT_RULE.split("~= /", 1)[1].split("/i then", 1)[0]
+        self.assertLessEqual(len(combined), 240)
         old_patterns = [
             re.compile(rule.split("~= /", 1)[1].split("/i then", 1)[0], re.I)
             for rule in QUERY_ENDPOINT_LEGACY_RULES
