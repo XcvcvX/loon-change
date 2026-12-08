@@ -45,7 +45,7 @@ class SurgeToLoonTests(unittest.TestCase):
 
 
     def test_unverified_rule_and_rewrite_passthrough_never_claim_safe(self):
-        source = "[Rule]\\nDOMAIN-SUFFIX,example.com,DIRECT\\n[URL Rewrite]\\n^https://example.com/ad reject\\n"
+        source = "[Rule]\nDOMAIN-SUFFIX,example.com,DIRECT\n[URL Rewrite]\n^https://example.com/ad reject\n"
         out, report = cv.convert(source)
         self.assertIn("DOMAIN-SUFFIX,example.com,DIRECT", out)
         self.assertEqual(report["warning_count"], 2)
@@ -53,13 +53,13 @@ class SurgeToLoonTests(unittest.TestCase):
         self.assertFalse(report["safe_to_import"])
 
     def test_mitm_comments_are_preserved_without_false_warnings(self):
-        out, report = cv.convert("[MITM]\\n# keep this note\\nhostname = api.example.com\\n")
+        out, report = cv.convert("[MITM]\n# keep this note\nhostname = api.example.com\n")
         self.assertIn("# keep this note", out)
         self.assertEqual(report["warning_count"], 0)
         self.assertTrue(report["safe_to_import"])
 
     def test_invalid_script_options_are_reported_not_emitted(self):
-        out, report = cv.convert("[Script]\\nx = http-response, ^https://x/, script-path=https://x/a.js, timeout=8 then reject, enable=maybe, requires-body=yes\\n")
+        out, report = cv.convert("[Script]\nx = http-response, ^https://x/, script-path=https://x/a.js, timeout=8 then reject, enable=maybe, requires-body=yes\n")
         self.assertNotIn("timeout=8 then reject", out)
         self.assertNotIn("enable=maybe", out)
         messages = " ".join(w["message"] for w in report["warnings"])
