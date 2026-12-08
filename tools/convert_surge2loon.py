@@ -49,11 +49,16 @@ def convert_script(line):
     if kind not in PHASE: return None,f"暂不自动转换 Script 类型 {kind!r}"
     pattern=unquote(fields[1])
     if not pattern: return None,"Script URL pattern 为空"
-    opts={}; unsupported=[]
+    opts={}; unsupported=[]; seen_keys=set()
+    aliases={"script-path-url":"script-path","requires_body":"requires-body","binary_body_mode":"binary-body-mode"}
     for field in fields[2:]:
         if not field: continue
         if "=" not in field: unsupported.append(field); continue
         key,value=field.split("=",1); key=key.strip().lower(); value=unquote(value)
+        canonical_key=aliases.get(key,key)
+        if canonical_key in seen_keys:
+            return None,f"重复 Script 参数 {canonical_key!r}，为避免静默覆盖而停止转换"
+        seen_keys.add(canonical_key)
         if key in {"script-path","script-path-url"}: opts["script"]=value
         elif key in {"timeout","requires-body","requires_body","binary-body-mode","binary_body_mode","tag","argument","enable"}: opts[key]=value
         elif key in {"max-size","engine","ability","script-update-interval","wake-system"}: unsupported.append(f"{key}={value}（无可靠等价字段）")
