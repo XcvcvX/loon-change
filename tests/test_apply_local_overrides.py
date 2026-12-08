@@ -159,8 +159,9 @@ class LocalOverrideTests(unittest.TestCase):
         plugin = Path(__file__).with_name('allAdRewrite.plugin').read_text(encoding='utf-8')
         result = apply(plugin)
         self.assertNotIn(broad, result)
-        self.assertIn('img1\\\\.360buyimg', result)
-        self.assertIn('app-gateway\\\\.leisuapi', result)
+        normalized = result.replace(chr(92), '')
+        self.assertIn('img1.360buyimg.com', normalized)
+        self.assertIn('app-gateway.leisuapi.com', normalized)
 
     def test_scopes_taobao_ossgw_block_to_ad_creatives_only(self):
         from apply_local_overrides import (
