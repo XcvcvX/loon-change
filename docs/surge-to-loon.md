@@ -10,6 +10,7 @@
 - [Rule]：当前原样保留，不猜测策略或逻辑表达式的等价关系；每条都会标记为未经验证并使 `safe_to_import=false`。
 - [URL Rewrite]、[Header Rewrite]、[Body Rewrite]：合并到 Loon [Rewrite]，仅将 reject-tinygif 规范化为 reject-img；其余每条都标记为未经验证并使 `safe_to_import=false`。
 - [Script]：目前只自动转换 http-request / http-response。按类型生成 Script v2 request if / response if，保留 URL pattern、脚本 URL、tag、timeout、requires_body、binary_body_mode、argument 与 enable。
+- Script 参数引号未闭合时停止转换；第一个区块前出现非注释、非元数据内容时会写入报告，避免静默丢失。
 - 同一条 Script 声明中若重复出现同一参数（包括连字符 / 下划线别名或 script-path 别名），整条脚本会停止自动转换并报告，不采用“最后一个值覆盖前一个值”的不确定行为。
 - max-size、engine、ability、script-update-interval、wake-system 等不保证存在 Loon 等价字段；报告警告，不伪造映射。
 - [MITM]：汇总 hostname 并去除完全相同的重复项；注释正常保留，其他 MITM 指令原样保留并警告。
