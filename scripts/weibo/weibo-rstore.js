@@ -1204,28 +1204,30 @@ if (url.includes("/interface/sdk/sdkad.php")) {
               // 推荐品牌广告图
               continue;
             } else {
-              if (group?.mblog) {
+              // loon-change: Weibo searchall grouped-card mblog single-read cache v1
+              const searchGroupMblog = group?.mblog;
+              if (searchGroupMblog) {
                 // 有mblog字段的过滤广告
-                if (!isAd(group?.mblog)) {
+                if (!isAd(searchGroupMblog)) {
                   // 头像挂件,关注按钮
-                  removeAvatar(group?.mblog);
-                  if (group?.mblog?.title_source) {
-                    delete group.mblog.title_source;
+                  removeAvatar(searchGroupMblog);
+                  if (searchGroupMblog?.title_source) {
+                    delete searchGroupMblog.title_source;
                   }
-                  if (group?.mblog?.source_tag_struct) {
-                    delete group.mblog.source_tag_struct;
+                  if (searchGroupMblog?.source_tag_struct) {
+                    delete searchGroupMblog.source_tag_struct;
                   }
-                  if (group?.mblog?.extend_info) {
-                    delete group.mblog.extend_info;
+                  if (searchGroupMblog?.extend_info) {
+                    delete searchGroupMblog.extend_info;
                   }
                   // 商品橱窗
-                  if (group?.mblog?.common_struct) {
-                    delete group.mblog.common_struct;
+                  if (searchGroupMblog?.common_struct) {
+                    delete searchGroupMblog.common_struct;
                   }
                   // 投票窗口
-                  removeVoteInfo(group?.mblog);
+                  removeVoteInfo(searchGroupMblog);
                   // 新版热推
-                  if (group?.mblog?.is_ad === 1) {
+                  if (searchGroupMblog?.is_ad === 1) {
                     continue;
                   }
                   __loonSource7[__loonWrite7++] = group;

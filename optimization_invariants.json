@@ -440,7 +440,12 @@
         "function isAd(data) {",
         "function removeAvatar(data, user = data?.user) {",
         "function removeFeedAd(item) {",
-        "function removeVoteInfo(item, cachedPageInfo, hasCachedPageInfo) {"
+        "function removeVoteInfo(item, cachedPageInfo, hasCachedPageInfo) {",
+        "// loon-change: Weibo searchall grouped-card mblog single-read cache v1",
+        "const searchGroupMblog = group?.mblog;",
+        "if (!isAd(searchGroupMblog))",
+        "removeAvatar(searchGroupMblog);",
+        "removeVoteInfo(searchGroupMblog);"
       ],
       "forbidden": [
         "[120, 145, 192]?.includes(cardType)",
@@ -513,7 +518,16 @@
         "\nfunction isAd(data) {",
         "\nfunction removeAvatar(data, user = data?.user) {",
         "\nfunction removeFeedAd(item) {",
-        "\nfunction removeVoteInfo(item, cachedPageInfo, hasCachedPageInfo) {"
+        "\nfunction removeVoteInfo(item, cachedPageInfo, hasCachedPageInfo) {",
+        "if (group?.mblog)",
+        "isAd(group?.mblog)",
+        "removeAvatar(group?.mblog)",
+        "removeVoteInfo(group?.mblog)",
+        "group?.mblog?.title_source",
+        "group?.mblog?.source_tag_struct",
+        "group?.mblog?.extend_info",
+        "group?.mblog?.common_struct",
+        "group?.mblog?.is_ad"
       ]
     },
     {

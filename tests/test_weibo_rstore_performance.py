@@ -5,6 +5,8 @@ import subprocess
 import unittest
 from pathlib import Path
 
+from optimize_weibo_rstore import SEARCHALL_GROUP_MBLOG_CACHE_MARKER, SEARCHALL_GROUP_MBLOG_CACHE_OLD, SEARCHALL_GROUP_MBLOG_CACHE_NEW, optimize_searchall_group_mblog_cache
+
 from optimize_weibo_rstore import WEIBO_ROUTE_SCOPED_COMPACTION_MARKER, optimize_route_scoped_compaction_helper, LOCAL, REMOTE, MARKER, LAZY_MARKER, GUARD_DECLARATION, HELPER, LEGACY_HELPER, optimize_source, HOT_LOOP_SUBSTRING_MARKER, optimize_hot_loop_substring_checks, rewrite_plugin, optimize_page_filter_cached_itemid, TOPIC_GROUP_MARKER, optimize_topic_group_in_place, COMMENT_DATA_CACHE_MARKER, COMMENT_DATA_CACHE_OLD, COMMENT_DATA_CACHE_NEW, optimize_comment_data_reference_cache, REMOVE_AVATAR_USER_CACHE_MARKER, COMMENT_USER_CACHE_MARKER, COMMENT_USER_CACHE_OLD, COMMENT_USER_CACHE_NEW, optimize_comment_user_reference_cache, TOPIC_GROUP_NESTED_DATA_MARKER, optimize_topic_group_nested_data_cache, ROOT_COMMENT_USER_CACHE_MARKER, optimize_root_comment_user_cache, REMOVE_AVATAR_PROPERTY_CACHE_MARKER, REMOVE_AVATAR_HELPER_NEW, optimize_remove_avatar_property_cache, COMMENT_DECORATION_SINGLE_READ_MARKER, ROOT_COMMENT_DECORATION_SINGLE_READ_MARKER, REPLY_DECORATION_SINGLE_READ_MARKER, ROOT_COMMENT_BUBBLE_SINGLE_READ_MARKER, optimize_comment_decoration_single_read, COMMENT_ARRAY_REFERENCE_CACHE_MARKER, optimize_comment_array_reference_cache, FOLLOWING_TIMELINE_DATA_CACHE_MARKER, optimize_following_timeline_data_cache, HOT_TIMELINE_DATA_CACHE_MARKER, optimize_hot_timeline_data_cache, FLOWLIST_ASYN_REFERENCE_CACHE_MARKER, optimize_flowlist_asyn_nested_reference_cache, SEARCH_TIMELINE_REFERENCE_CACHE_MARKER, optimize_search_timeline_nested_reference_cache, SEARCH_TIMELINE_CATEGORY_CACHE_MARKER, optimize_search_timeline_category_cache, PROFILE_TIMELINE_PROPERTY_CACHE_MARKER, optimize_profile_timeline_property_cache, IS_AD_PROPERTY_CACHE_MARKER, optimize_is_ad_property_cache, REMOVE_FEED_AD_CACHE_MARKER, optimize_shared_feed_cleanup_cache, VOTE_INFO_NESTED_REFERENCE_CACHE_MARKER, optimize_vote_info_nested_reference_cache, CARDLIST_ARRAY_CACHE_MARKER, optimize_cardlist_array_reference_length_cache, CARDLIST_MBLOG_REFERENCE_CACHE_MARKER, optimize_cardlist_mblog_reference_cache, PAGE_ROUTE_ARRAY_CACHE_MARKER, optimize_page_route_array_reference_cache, STATUS_EXTEND_MENU_COMPACTION_MARKER, optimize_status_extend_menu_compaction, SEARCHALL_CARD_MBLOG_CACHE_MARKER, optimize_searchall_card_mblog_cache, TOPIC_FEED_ITEM_CACHE_MARKER, optimize_topic_feed_item_cache, CHECKIN_LAZY_MARKER, optimize_checkin_lazy_serialization
 
 ROOT = Path(__file__).resolve().parent
@@ -3054,6 +3056,108 @@ process.stdout.write(nativeStringify({counts,output,doneResult}));
         self.assertNotIn("vote_info", mblog["page_info"]["media_info"])
         self.assertNotIn("vote_info", mblog["page_info"]["cards"][0]["media_info"])
         self.assertEqual(mblog["page_info"]["cards"][1]["media_info"]["title"], "keep")
+
+class WeiboSearchallGroupMblogCacheTests(unittest.TestCase):
+    def test_optimizer_is_idempotent_migrates_legacy_and_fails_closed(self):
+        source = SCRIPT.read_text(encoding="utf-8")
+        self.assertIn(SEARCHALL_GROUP_MBLOG_CACHE_MARKER, source)
+        self.assertEqual(optimize_searchall_group_mblog_cache(source), source)
+        self.assertEqual(source.count("const searchGroupMblog = group?.mblog;"), 1)
+        self.assertIn("if (!isAd(searchGroupMblog))", source)
+        self.assertIn("removeAvatar(searchGroupMblog);", source)
+        self.assertIn("removeVoteInfo(searchGroupMblog);", source)
+        self.assertNotIn("isAd(group?.mblog)", source)
+        self.assertNotIn("removeAvatar(group?.mblog)", source)
+        self.assertNotIn("removeVoteInfo(group?.mblog)", source)
+
+        legacy = source.replace(SEARCHALL_GROUP_MBLOG_CACHE_NEW, SEARCHALL_GROUP_MBLOG_CACHE_OLD, 1)
+        self.assertNotIn(SEARCHALL_GROUP_MBLOG_CACHE_MARKER, legacy)
+        self.assertEqual(optimize_searchall_group_mblog_cache(legacy), source)
+
+        damaged = source.replace(
+            "const searchGroupMblog = group?.mblog;",
+            "const searchGroupMblog = null;",
+            1,
+        )
+        with self.assertRaisesRegex(ValueError, "marker/structure drift"):
+            optimize_searchall_group_mblog_cache(damaged)
+
+    @unittest.skipUnless(NODE, "Node.js is required for Weibo grouped-card mblog getter-count tests")
+    def test_searchall_reads_group_mblog_once_and_preserves_cleanup(self):
+        runner = r"""
+const fs=require("fs"),vm=require("vm"),source=fs.readFileSync(process.argv[1],"utf8");
+const payload=JSON.parse(fs.readFileSync(0,"utf8"));
+const nativeParse=JSON.parse.bind(JSON),nativeStringify=JSON.stringify.bind(JSON);
+let tracking=false,doneResult;
+const mblogReads=[];
+const trackedJSON={
+  parse(raw){
+    const parsed=nativeParse(raw);
+    const groups=parsed.cards[0].card_group;
+    parsed.cards[0].card_group=groups.map((group,index)=>{
+      mblogReads[index]=0;
+      return new Proxy(group,{
+        get(target,key,receiver){
+          if(tracking&&key==="mblog")mblogReads[index]++;
+          return Reflect.get(target,key,receiver);
+        }
+      });
+    });
+    tracking=true;
+    return parsed;
+  },
+  stringify(value){tracking=false;return nativeStringify(value);}
+};
+const context={
+  JSON:trackedJSON,
+  $request:{url:"https://api.weibo.cn/2/searchall?fixture=group-mblog-cache"},
+  $response:{body:nativeStringify(payload.body)},
+  $done(value){doneResult=value;},
+  console:{log(){},warn(){},error(){}}
+};
+vm.runInNewContext(source,context,{timeout:5000});
+const output=doneResult&&doneResult.body?nativeParse(doneResult.body):payload.body;
+process.stdout.write(nativeStringify({mblogReads,output,doneResult}));
+"""
+        body = {"cards": [{
+            "card_type": 9,
+            "card_group": [
+                {
+                    "card_type": 1,
+                    "mblog": {
+                        "mblogtypename": "普通微博",
+                        "title_source": "remove",
+                        "source_tag_struct": {"id": 1},
+                        "extend_info": {"id": 2},
+                        "common_struct": {"id": 3},
+                        "page_info": {"media_info": {"vote_info": {"id": "vote"}}},
+                        "is_ad": 0,
+                    },
+                },
+                {
+                    "card_type": 1,
+                    "mblog": {"mblogtypename": "广告", "title_source": "ad"},
+                },
+                {"card_type": 1, "mblog": None, "extra": "keep"},
+            ],
+        }]}
+        completed = subprocess.run(
+            [NODE, "-e", runner, str(SCRIPT)],
+            input=json.dumps({"body": body}),
+            capture_output=True, text=True, check=False, timeout=10,
+        )
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        result = json.loads(completed.stdout)
+        self.assertEqual(result["mblogReads"], [1, 1, 1])
+        groups = result["output"]["cards"][0]["card_group"]
+        self.assertEqual(len(groups), 2)
+        cleaned = groups[0]["mblog"]
+        for key in ("title_source", "source_tag_struct", "extend_info", "common_struct"):
+            self.assertNotIn(key, cleaned)
+        self.assertNotIn("vote_info", cleaned["page_info"]["media_info"])
+        self.assertEqual(groups[1]["mblog"], None)
+        self.assertEqual(groups[1]["extra"], "keep")
+
 
 class WeiboSearchTimelineCategoryCacheTests(unittest.TestCase):
     def test_optimizer_is_idempotent_and_fails_closed(self):
