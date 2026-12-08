@@ -3247,8 +3247,8 @@ SEARCHALL_GROUP_MBLOG_CACHE_NEW = """            // loon-change: Weibo searchall
               }
             } else {"""
 
-SEARCHALL_GROUP_MBLOG_CACHE_OLD = "\\n".join("  " + line for line in SEARCHALL_GROUP_MBLOG_CACHE_OLD.split("\\n"))
-SEARCHALL_GROUP_MBLOG_CACHE_NEW = "\\n".join("  " + line for line in SEARCHALL_GROUP_MBLOG_CACHE_NEW.split("\\n"))
+SEARCHALL_GROUP_MBLOG_CACHE_OLD = "\n".join("  " + line for line in SEARCHALL_GROUP_MBLOG_CACHE_OLD.split("\n"))
+SEARCHALL_GROUP_MBLOG_CACHE_NEW = "\n".join("  " + line for line in SEARCHALL_GROUP_MBLOG_CACHE_NEW.split("\n"))
 
 
 def optimize_searchall_group_mblog_cache(source):
