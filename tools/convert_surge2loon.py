@@ -140,9 +140,9 @@ def convert(source,strip_comments=False):
         if s.startswith("#"):
             if not strip_comments: out.append(raw)
             continue
-        if re.match(r"(?i)^hostname\\s*=",s):
+        if re.match(r"(?i)^hostname\s*=",s):
             host_value=s.split("=",1)[1].strip()
-            host_value=re.sub(r"(?i)^%(?:APPEND|INSERT)%\\s*","",host_value)
+            host_value=re.sub(r"(?i)^%(?:APPEND|INSERT)%\s*","",host_value)
             hosts.extend(x.strip() for x in host_value.split(",") if x.strip())
         else:
             out.append(raw); warnings.append({"line":n,"kind":"mitm_directive","message":"非 hostname MITM 指令原样保留，请核对 Loon 支持情况","source":s})
