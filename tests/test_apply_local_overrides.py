@@ -128,6 +128,41 @@ class LocalOverrideTests(unittest.TestCase):
 
 
 
+    def test_removes_leisu_shared_meituan_cdn_host_wide_reject_only(self):
+        from pathlib import Path
+        from apply_local_overrides import (
+            LEISU_SHARED_MEITUAN_CDN_HOST_RULE,
+            remove_leisu_shared_meituan_cdn_host_rule,
+            apply,
+        )
+        broad = LEISU_SHARED_MEITUAN_CDN_HOST_RULE
+        retained_rules = [
+            r'^https?:\\/\\/(s3plus|flowplus)\\.meituan\\.net\\/v\\d\\/\\w+\\/linglong\\/.+\\.(?:gif|jpg|mp4) reject-img',
+            r'request if ${url} ~= /^https?:\\/\\/s3plus\\.meituan\\.net\\/v\\d\\/mss_\\w+\\/waimai-alita\\/\\w+\\.zip$/ then reject(404)',
+            r'request if ${url} ~= /^https?:\\/\\/s3plus\\.meituan\\.net\\/v\\d\\/mss_\\w+\\/brandcpt/ then reject(404)',
+            r'^https?:\\/\\/s3plus\\.meituan\\.net\\/v\\d\\/mss_\\w+\\/goku\\/(?:lottie|lucency) reject-img',
+            r'request if ${url} ~= /^https?:\\/\\/s3plus\\.meituan\\.net\\/ocean-blk-index\\/index\\/blk_conf/ then reject(404)',
+            r'request if ${url} ~= /^https?:\\/\\/img1\\.360buyimg\\.com\\/pop\\/jfs\\/t1/i then reject_dict(200)',
+            r'request if ${url} ~= /^https?:\\/\\/app-gateway\\.leisuapi\\.com\\/v1\\/app\\/mobile\\/ads/i then reject_dict(200)',
+        ]
+        fixture = ['[Rewrite]', broad, *retained_rules, '[Script]', '[MITM]']
+        cleaned, removed = remove_leisu_shared_meituan_cdn_host_rule(fixture)
+        self.assertEqual(removed, 1)
+        self.assertNotIn(broad, cleaned)
+        for rule in retained_rules:
+            self.assertIn(rule, cleaned)
+        self.assertEqual(remove_leisu_shared_meituan_cdn_host_rule(cleaned), (cleaned, 0))
+        with self.assertRaisesRegex(ValueError, 'duplicate Leisu shared Meituan CDN rule'):
+            remove_leisu_shared_meituan_cdn_host_rule(['[Rewrite]', broad, broad])
+
+        # The production transformation must apply the same cleanup to the aggregated snapshot.
+        plugin = Path(__file__).with_name('allAdRewrite.plugin').read_text(encoding='utf-8')
+        result = apply(plugin)
+        self.assertNotIn(broad, result)
+        normalized = result.replace(chr(92), '')
+        self.assertIn('img1.360buyimg.com', normalized)
+        self.assertIn('app-gateway.leisuapi.com', normalized)
+
     def test_scopes_taobao_ossgw_block_to_ad_creatives_only(self):
         from apply_local_overrides import (
             TAOBAO_OSS_BROAD_DOMAIN_RULE,

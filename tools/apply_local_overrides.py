@@ -7166,6 +7166,21 @@ def remove_noop_peiyinxiu_response_triggers(lines):
     return result, removed
 
 
+LEISU_SHARED_MEITUAN_CDN_HOST_RULE = r'request if ${url} ~= /^https:\/\/s3plus\.meituan\.net\//i then reject_dict(200)'
+
+def remove_leisu_shared_meituan_cdn_host_rule(lines):
+    """Drop Leisu's app-scoped host-wide rule when rules are aggregated globally.
+
+    s3plus.meituan.net is a shared CDN. Keep its path-scoped ad filters and the
+    other Leisu endpoints; remove only the rule that rejects every CDN request.
+    """
+    count = sum(line.strip() == LEISU_SHARED_MEITUAN_CDN_HOST_RULE for line in lines)
+    if count > 1:
+        raise ValueError("duplicate Leisu shared Meituan CDN rule; refusing ambiguous cleanup")
+    if count == 0:
+        return list(lines), 0
+    return [line for line in lines if line.strip() != LEISU_SHARED_MEITUAN_CDN_HOST_RULE], 1
+
 def apply(text: str) -> str:
     if "[Script]" not in text or "[MITM]" not in text or "[Rewrite]" not in text:
         raise ValueError("plugin missing [Rewrite], [Script] or [MITM] section")
@@ -7333,6 +7348,7 @@ def apply(text: str) -> str:
         rewrite_lines, _ = remove_shadowed_peopleapp_rules(rewrite_lines)
         rewrite_lines, _ = remove_shadowed_terminal_block_rules(rewrite_lines)
         rewrite_lines, _ = remove_reviewed_rewrite_overlap_rules(rewrite_lines)
+        rewrite_lines, _ = remove_leisu_shared_meituan_cdn_host_rule(rewrite_lines)
         rewrite_lines, _ = remove_redundant_taobao_rewrite_rules(rewrite_lines)
         rewrite_lines, _ = remove_redundant_xianyu_rewrite_rules(rewrite_lines)
         rewrite_lines, _ = remove_lkcoffee_member_exchange_success_overrides(rewrite_lines)
