@@ -71,6 +71,31 @@ def is_legacy_fliggy(section, line):
                 or "tag=fliggy" in lower)
     return False
 
+
+SHADOWED_TFSUG_HOME_TOPBANNER_RULE = (
+    r"request if ${url} ~= /mtop\.trip\.tfsug\.home\.topbanner/ then reject_dict(200)"
+)
+TFSUG_HOME_CATCHALL_RULE = (
+    r"request if ${url} ~= /mtop\.trip\.tfsug\.home/ then reject_dict(200)"
+)
+
+
+def remove_shadowed_fliggy_rewrite_rules(lines):
+    """Remove one identical-action matcher fully subsumed by the TFSUG home matcher."""
+    def normalized(value):
+        return re.sub(r"\\+/", "/", value.strip())
+
+    narrow = normalized(SHADOWED_TFSUG_HOME_TOPBANNER_RULE)
+    broad = normalized(TFSUG_HOME_CATCHALL_RULE)
+    narrow_count = sum(normalized(line) == narrow for line in lines)
+    broad_count = sum(normalized(line) == broad for line in lines)
+    if narrow_count > 1 or broad_count > 1:
+        raise ValueError("duplicate Fliggy TFSUG home rewrite inventory")
+    if narrow_count == 0 or broad_count == 0:
+        return list(lines), 0
+    return [line for line in lines if normalized(line) != narrow], 1
+
+
 def integrate(plugin_text, source_text, script_url, upstream_commit):
     if not re.match(r"^https://raw\.githubusercontent\.com/[^/]+/[^/]+/[^/]+/scripts/fliggy/Fliggy\.js$", script_url):
         raise ValueError("script URL must be the repository's local Fliggy.js asset")
@@ -78,6 +103,7 @@ def integrate(plugin_text, source_text, script_url, upstream_commit):
         raise ValueError("upstream_commit must be a 40-character Git SHA")
 
     additions = source_sections(source_text)
+    additions["Rewrite"], _ = remove_shadowed_fliggy_rewrite_rules(additions["Rewrite"])
     header, order, sections = parse_sections(plugin_text)
     for required in SECTIONS:
         if required not in sections:
