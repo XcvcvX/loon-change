@@ -1,6 +1,6 @@
 # 阶段 11 历史审计索引
 
-本目录归档 110 份专项审计记录。历史报告仅供追溯；当前行为以主分支脚本、生成器与自动化测试为准。
+本目录归档 111 份专项审计记录。历史报告仅供追溯；当前行为以主分支脚本、生成器与自动化测试为准。
 
 - [Phase 11 · Batch 1 · xiaohongshu feed nested loop cache](phase11-batch1-xiaohongshu-feed-nested-loop-cache.md)
 - [Phase 11 · Batch 2 · youku profile comment array compaction](phase11-batch2-youku-profile-comment-array-compaction.md)
@@ -117,3 +117,5 @@
 - [Phase 11 · Batch 106 · RRTV single-pass route dispatch](phase11-batch106-rrtv-single-pass-route-dispatch.md): classify the eight supported response routes once, then reuse the cached numeric route for helper initialization and response handling.
 
 - [Phase 11 · Batch 107 · Bilibili single-pass route dispatch](phase11-batch107-bilibili-single-pass-route-dispatch.md): cache one of the ten supported response routes before parsing, then branch by route ID to avoid repeating the same URL scans after parsing.
+
+- [Phase 11 · Batch 108 · Weibo searchall grouped-card mblog single-read cache](phase11-batch108-weibo-searchall-grouped-card-mblog-single-read-cache.md): cache each grouped card's `mblog` reference once and reuse it through ad checks and cleanup, cutting repeated nested property reads without changing filters.
