@@ -57,6 +57,35 @@ hostname = example.com, outfliggys.m.taobao.com
         self.assertNotIn("xingjiu29/Fliggy/refs/heads/main/Fliggy.js", output)
         self.assertEqual(output.count(SCRIPT_URL), 1)
 
+
+    def test_removes_fully_shadowed_tfsug_home_topbanner_rule(self):
+        from integrate_fliggy import (
+            SHADOWED_TFSUG_HOME_TOPBANNER_RULE,
+            TFSUG_HOME_CATCHALL_RULE,
+            remove_shadowed_fliggy_rewrite_rules,
+        )
+        other = r"request if ${url} ~= /mtop\.trip\.hotel\.recommend/ then reject_dict(200)"
+        fixture = [SHADOWED_TFSUG_HOME_TOPBANNER_RULE, TFSUG_HOME_CATCHALL_RULE, other]
+        result, removed = remove_shadowed_fliggy_rewrite_rules(fixture)
+        self.assertEqual(removed, 1)
+        self.assertNotIn(SHADOWED_TFSUG_HOME_TOPBANNER_RULE, result)
+        self.assertIn(TFSUG_HOME_CATCHALL_RULE, result)
+        self.assertIn(other, result)
+        self.assertEqual(remove_shadowed_fliggy_rewrite_rules(result), (result, 0))
+
+        preserved, count = remove_shadowed_fliggy_rewrite_rules(
+            [SHADOWED_TFSUG_HOME_TOPBANNER_RULE, other]
+        )
+        self.assertEqual(count, 0)
+        self.assertIn(SHADOWED_TFSUG_HOME_TOPBANNER_RULE, preserved)
+
+    def test_integrated_source_has_no_fully_shadowed_tfsug_home_topbanner_rule(self):
+        output = integrate(self.base, SOURCE, SCRIPT_URL, UPSTREAM_COMMIT)
+        normalized = output.replace("\\", "")
+        self.assertNotIn("mtop.trip.tfsug.home.topbanner", normalized)
+        self.assertIn("mtop.trip.tfsug.home", normalized)
+        self.assertIn("mtop.trip.tfsug.sug.list", normalized)
+
     def test_rejects_unpinned_or_invalid_source(self):
         with self.assertRaises(ValueError):
             integrate(self.base, SOURCE, "https://raw.githubusercontent.com/xingjiu29/Fliggy/main/Fliggy.js", UPSTREAM_COMMIT)
