@@ -57,7 +57,8 @@
         "tests.test_dushu365_performance",
         "tests.test_meituan_performance",
         "tests.test_jdpure_integration",
-        "tests.test_ci_test_runner"
+        "tests.test_ci_test_runner",
+        "tests.test_taobao_flash_pure"
       ]
     },
     "sync-unit": {
@@ -114,7 +115,8 @@
         "tests.test_dushu365_performance",
         "tests.test_meituan_performance",
         "tests.test_jdpure_integration",
-        "tests.test_ci_test_runner"
+        "tests.test_ci_test_runner",
+        "tests.test_taobao_flash_pure"
       ]
     },
     "amap-upstream-smoke": {
