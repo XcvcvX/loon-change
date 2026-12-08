@@ -3,7 +3,7 @@
 #!author=Hey-sayiwanna（Loon 移植）
 #!homepage=https://github.com/XcvcvX/loon-change
 #!date=2026-12-08
-#!loon_version=3.5.1
+#!loon_version=3.5.1(978)
 
 [Rule]
 # QUIC 阻断；仅限定闪购相关业务域名
@@ -88,7 +88,7 @@ DOMAIN-SUFFIX,alipayobjects.com,DIRECT
 
 [Script]
 # 本地设置页：Request Script 直接返回 HTML/JSON 响应；设置存储使用 Loon $persistentStore
-http-request ^https?:\/\/shopping\.ele\.me\/tbpure\/ script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/taobao_flash_pure/taobao_flash_pure.js,requires-body=true,timeout=8,tag=TaobaoFlashPure-Settings
+http-request ^https?:\/\/shopping\.ele\.me\/tbpure\/ script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/feat/taobao-flash-pure-loon/scripts/taobao_flash_pure/taobao_flash_pure.js,requires-body=true,timeout=8,tag=TaobaoFlashPure-Settings
 # 核心接口净化：保留 homepagev1 与 homepagev1.static 双通道
 http-response ^https?:\/\/(?:alsc-config\.ele\.me\/api\/config\/app\/route|ele-jarvis\.oss-cn-shanghai\.aliyuncs\.com\/jarvis-config\/client\/eleme\/expired-exp-config\.json|(?:[\w-]+\.)?ele\.me\/gw\/mtop\.(?:alsc\.(?:eleme\.(?:(?:collection\.)?homepagev\d+(?:\.static)?)|personal\.queryminecenter|homepage\.kingkong\.querykingkongs|waimai\.(?:victoria|jarvis)\.abtest\.app\.query|trade\.query\.bag|upp\.tbet\.send|notify\.(?:querymisthomecenterbyuserid|msgcenter(?:first|second)pageinfo))|hasee\.pizzaservice\.getresourcesdata|ele\.rights\.(?:page|component)\.recall|trade\.query\.bag))(?:\/|\?|$) script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/taobao_flash_pure/taobao_flash_pure.js,requires-body=true,timeout=8,tag=TaobaoFlashPure-Core
 
