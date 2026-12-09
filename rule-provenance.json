@@ -53539,7 +53539,7 @@
       "upstream_repository": "https://github.com/ifflagged/Romeo"
     },
     "Fliggy": {
-      "bytes": 7465,
+      "bytes": 8019,
       "entries": 29,
       "runtime_script_path": "scripts/fliggy/Fliggy.js",
       "source_mode": "pinned commit; runtime script mirrored into loon-change",
