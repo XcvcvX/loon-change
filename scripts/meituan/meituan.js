@@ -8,6 +8,8 @@
 
   // Hot-path array cleanup uses index loops: no callback or replacement-array allocation.
 
+  // This URL/header-only branch is routed by a header-stage Script trigger.
+  // Keep it separate from API routes that parse the response Body.
   if (imageUrlRegex.test(url)) {
     // loon-change: Meituan lazy helper extractAfterAt v1
     const extractAfterAt = function extractAfterAt(value) {
