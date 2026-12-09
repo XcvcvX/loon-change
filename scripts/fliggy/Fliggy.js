@@ -76,22 +76,25 @@ function pruneDsl(j) {
       if (hasBlockWord(data.dataSourceResult[k])) delete data.dataSourceResult[k];
     });
   }
-  return j;
+  return removed.length > 0;
 }
 function removeByTitle(root, target) {
+  var changed = false;
   (function walk(o) {
     if (!o || typeof o !== "object") return;
     if (Array.isArray(o)) {
       for (var i = o.length - 1; i >= 0; i--) {
         var el = o[i];
-        if (el && typeof el === "object" && el.title === target) o.splice(i, 1);
-        else walk(el);
+        if (el && typeof el === "object" && el.title === target) {
+          o.splice(i, 1);
+          changed = true;
+        } else walk(el);
       }
       return;
     }
     Object.keys(o).forEach(function (k) { walk(o[k]); });
   })(root);
-  return root;
+  return changed;
 }
 function bodyToString(bodyRaw) {
   if (bodyRaw === null || bodyRaw === undefined) return "";
@@ -119,20 +122,35 @@ try {
   $done({});
   throw new Error("parse");
 }
+var modified = false;
 if (/availablesplashstrategies/.test(url)) {
   j.data = { ctx: { strategyMessages: [] } };
   j.ret = ["SUCCESS::调用成功"];
+  modified = true;
 }
 if (/mtop\.trip\.badge\.query/.test(url)) {
-  if (j.data && j.data.badgeDTOList) j.data.badgeDTOList = [];
+  if (j.data && j.data.badgeDTOList
+      && (!Array.isArray(j.data.badgeDTOList) || j.data.badgeDTOList.length > 0)) {
+    j.data.badgeDTOList = [];
+    modified = true;
+  }
 }
 if (/mtop\.trip\.search\.hotword\.rax/.test(url)) {
-  j.data = [];
+  if (!Array.isArray(j.data) || j.data.length > 0) {
+    j.data = [];
+    modified = true;
+  }
 }
 if (/thirdscreen\.get/.test(url) && j.data) {
-  removeByTitle(j.data, "看了又看");
+  if (removeByTitle(j.data, "看了又看")) modified = true;
 }
 if (/ssif\.pattern\.home|guide\.pattern\.route/.test(url) && j.data) {
-  pruneDsl(j);
+  if (pruneDsl(j)) modified = true;
 }
-$done({ body: b64enc(utf8enc(JSON.stringify(j))) });
+// Avoid serializing, UTF-8 encoding and Base64 re-encoding unchanged responses.
+// The original response is preserved when no target field was modified.
+if (modified) {
+  $done({ body: b64enc(utf8enc(JSON.stringify(j))) });
+} else {
+  $done({});
+}
