@@ -6370,13 +6370,13 @@ class JDPureAllAdIntegrationTests(unittest.TestCase):
         self.assertNotIn("uniformRecommend93", JDPURE_CORE_TRIGGER)
         # Only POST /save reads the Request Body. The broad page handler follows it
         # and remains header-stage for settings, reset, and other local-page routes.
-        self.assertIn(r"\\/jdpure\\/save", JDPURE_SETTINGS_TRIGGER)
+        self.assertIn(r"\/jdpure\/save", JDPURE_SETTINGS_TRIGGER)
         self.assertIn('${request.method} == "POST"', JDPURE_SETTINGS_TRIGGER)
         self.assertIn("requires_body=true", JDPURE_SETTINGS_TRIGGER)
-        self.assertIn(r"https?:\\/\\/", JDPURE_SETTINGS_TRIGGER)
-        self.assertIn(r"\\/jdpure\\/save", JDPURE_SETTINGS_TRIGGER)
+        self.assertIn(r"https?:\/\/", JDPURE_SETTINGS_TRIGGER)
+        self.assertIn(r"\/jdpure\/save", JDPURE_SETTINGS_TRIGGER)
         self.assertNotIn("requires_body", JDPURE_SETTINGS_HEADER_TRIGGER)
-        self.assertIn(r"\\/jdpure\\//", JDPURE_SETTINGS_HEADER_TRIGGER)
+        self.assertIn(r"\/jdpure\//", JDPURE_SETTINGS_HEADER_TRIGGER)
         self.assertLess(text.index(JDPURE_SETTINGS_TRIGGER), text.index(JDPURE_SETTINGS_HEADER_TRIGGER))
 
     def test_migrates_legacy_broad_body_trigger_to_ordered_header_and_body_routes(self):
