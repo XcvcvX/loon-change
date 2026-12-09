@@ -13,7 +13,8 @@ class RuntimePerformanceAuditTests(unittest.TestCase):
                 "http-response ^https://api.example.com/a script-path=https://raw.githubusercontent.com/org/repo/main/a.js,requires-body=true\n"
                 "http-response ^https://api.example.com/b script-path=https://raw.githubusercontent.com/org/repo/main/a.js,requires-body=true\n"
                 "response if ${url} ~= /^https://api.example.com/d then script(\"https://raw.githubusercontent.com/org/repo/main/c.js\") with requires_body=true\n"
-                "http-request ^https://api.example.com/c script-path=https://cdn.example.com/b.js\n",
+                "http-request ^https://api.example.com/c script-path=https://cdn.example.com/b.js,requires-body=true\n"
+                "request if ${url} ~= /^https://api.example.com/e then script(\"https://raw.githubusercontent.com/org/repo/main/a.js\") with requires_body=true\n",
                 encoding="utf-8",
             )
             (root / "sample.js").write_text(
@@ -21,6 +22,12 @@ class RuntimePerformanceAuditTests(unittest.TestCase):
             )
             report = audit_plugin(plugin, root)
             summary = report["summary"]
+            self.assertEqual(summary["request_script_triggers"], 2)
+            self.assertEqual(summary["http_request_script_triggers"], 1)
+            self.assertEqual(summary["inline_request_script_triggers"], 1)
+            self.assertEqual(summary["request_script_requires_body_true"], 2)
+            self.assertEqual(summary["http_request_requires_body_true"], 1)
+            self.assertEqual(summary["inline_request_requires_body_true"], 1)
             self.assertEqual(summary["response_script_triggers"], 3)
             self.assertEqual(summary["http_response_script_triggers"], 2)
             self.assertEqual(summary["inline_response_script_triggers"], 1)
@@ -32,7 +39,9 @@ class RuntimePerformanceAuditTests(unittest.TestCase):
             self.assertEqual(summary["non_github_remote_urls"], 1)
             self.assertEqual(summary["local_js_json_parse_calls"], 2)
             self.assertEqual(summary["repeated_json_parse_expressions"], 1)
-            self.assertIn("Response-script candidates (not per-response execution counts)", render_markdown(report))
+            markdown = render_markdown(report)
+            self.assertIn("Request-script candidates (not per-request execution counts)", markdown)
+            self.assertIn("Response-script candidates (not per-response execution counts)", markdown)
 
     def test_duplicate_trigger_group_is_reported_not_removed(self):
         with tempfile.TemporaryDirectory() as directory:

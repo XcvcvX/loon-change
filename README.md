@@ -77,6 +77,54 @@
 | 唯一远程脚本 URL | 136 |
 <!-- AUTO_PLUGIN_STATS:END -->
 
+
+## 长期项目方向与运行时性能优化原则
+
+本项目的主要发行形态是**一个完整的 `allAdRewrite.plugin` 综合插件**。默认不把用户安装方式拆成大量独立 App 插件，也不以插件文件数量作为性能目标。用户使用的 App 会随时间增加或减少；项目应通过统一上游同步、统一构建、语义去重和回归验证，持续保持广泛覆盖，而不要求用户维护几十个订阅。
+
+### 产品与构建原则
+
+1. **单一综合插件优先。** `allAdRewrite.plugin` 是默认且主要的发行产物。除非有明确、可验证的收益，不再把“拆分独立 App 插件”作为性能优化方向。
+2. **覆盖范围优先，重复实现为零。** 可以持续纳入新的 App 和上游规则，但必须通过统一构建合并；同一语义的规则、脚本触发器和 MITM 主机应在构建阶段识别重复，保留正确优先级和来源追溯。
+3. **R-Store base 作为综合规则基础。** 其他 App 专项规则只补充 base 未覆盖或确有不同功能的能力，不重新叠加多个大型通用综合源，避免规则、Rewrite 和 MITM 数量成倍膨胀。
+4. **不以配置条目数代替真实性能。** 插件文件大小、插件数量、规则行数和脚本配置数量都不能单独证明设备 CPU、内存、电量或发热变化。需要同时分析匹配范围、执行阶段、请求频率、Body 处理、数据结构操作和真实设备表现。
+5. **不为压低统计数字而牺牲功能。** 不盲目删除 App 覆盖、改写动作、`requires_body` 或 MITM hostname。每项精简都必须有代码、上游来源或实际匹配证据，并经过功能回归测试。
+6. **自动适应 App 增减。** 用户无需手动维护 App 插件清单。新 App 通过上游来源映射和专项审查并入综合构建；移除 App 能力时同步清理已确认孤立的规则、脚本和 MITM 项。
+
+### 运行时优化优先级
+
+- **P0：Request / Response Script 与 Body 成本。** 逐条核对 `requires_body=true` 是否真的访问相应的 `$request.body` 或 `$response.body`；对本地脚本直接检查源码，对外部脚本追溯上游源码。只在能够证明脚本不需要完整 Body、且 Loon 规则语义允许时才取消等待。区分 Request 和 Response；不要把配置条目数量误当成实际执行次数。
+- **P0：Script 第一命中、重复和遮蔽。** Loon 的 HTTP Request Script 和 Response Script 各自在一次请求/响应中最多选择一条，按最终配置顺序选择第一条完整命中的规则。审计必须检查跨来源冲突、宽泛规则遮蔽和失效触发器；合并时保留原有优先级与覆盖行为。
+- **P1：MITM hostname 必要性。** 为 hostname 建立与 HTTPS Rewrite / Script 的用途关联；清理只在来源已移除、已无任何有效引用且可证明不再需要时进行。不能仅按数量压缩，也不能把路径级规则随意扩大成整域 MITM。
+- **P1：Rewrite 匹配与动作成本。** 优先处理完全重复、确定被遮蔽的触发器、过宽正则以及不必要的 JSON / Body 改写。保留动作次序、优先级、互补动作和业务行为；不同动作不能仅因 matcher 相同就一概去重。
+- **P2：Rule 与外围资源。** 优先精简高复杂度的 URL-REGEX、USER-AGENT、重复分流和无效远程依赖。普通 DOMAIN / DOMAIN-SUFFIX 规则不作为首要优化对象，除非发现确切冗余或错误。
+
+### Loon 执行语义与测量边界
+
+- HTTP Request Script 和 Response Script 分别独立选择，每个请求阶段最多一条、响应阶段最多一条；Cron、Network Changed 和 Generic 不适用 HTTP 第一命中规则。
+- `requires_body=true` 表示等待相应完整 Request / Response Body；省略或设为 false 时可以在 Header 阶段执行。它不意味着所有流量都会读取 Body，只有匹配到相应 Script 的请求才相关。
+- 单条 Rewrite 内用 `|` 连接的多个 Action 按从左到右执行。不同 Rewrite 规则之间的继续执行、短路和覆盖顺序，不在本项目静态优化中擅自推断；matcher 相同但 Action 不同的规则不自动合并或删除。
+- MITM hostname 数量是解密覆盖范围的配置指标，不是独立的内存或 CPU 测量值。
+- 静态审计只能提供结构性证据。没有 iPhone / Loon 实测数据时，不宣称具体节省了多少 MB、CPU 百分比、电量或温度。
+
+### 当前基线与今天的审计起点
+
+基线取自 `main` 在 2026-12-09 生成的 `allAdRewrite.plugin`（commit `07e6dfaaa520c88867e8fcc69a6db94630d6f1c4`）：723 条 Rule、2315 条 Rewrite、324 条 Script、1210 个 MITM hostname、136 个唯一远程脚本 URL。对 Script 的实际配置逐项统计，302 条设置了 `requires_body=true`，其中 294 条为 Response Script、8 条为 Request Script。这些数字是配置数量，不是设备上的实际执行次数。
+
+首轮源码核对发现：其中 123 条 Body-enabled 配置引用仓库内 24 个 JavaScript 文件；这 24 个文件均存在 Request / Response Body 读取代码。其余 179 条配置引用 102 个唯一外部脚本 URL；逐一检查当前可获取的 102 份脚本源码后，均发现 Request / Response Body 读取或将 Body 传入处理器的包装层。以上仅证明这些脚本包含 Body 处理路径，不代表每条 URL matcher 在所有分支上都必然需要完整 Body；下一步仍需做触发器到具体处理分支的逐条映射。当前没有任何一项能仅凭静态检查安全地批量改为 `requires_body=false`，因此本批不修改生产 Body 标记。
+
+
+
+
+**第二批 P0 运行时收敛（2026-12-09）：** 8 个 Request Script Body 触发器逐个追踪到源码后，7 个上游脚本明确读取 `$request.body` 或 `request.bodyBytes`，保留不动；唯一发现 Body 等待范围明显宽于实际 Body 访问分支的是 JDPure 京东本地设置页。JDPure v17 只在 `POST /jdpure/save` 分支读取并解析 Request Body；`/jdpure/settings`、`/jdpure/reset` 与其他页面分支不读取请求体。现已将其拆为有序的精准 POST /save Body 触发器，以及覆盖其他 `/jdpure/` 路径的 Header 阶段触发器。生成器会自动迁移旧配置，保留相同上游脚本、参数、设置页与保存/重置行为，并通过顺序与幂等回归测试。该优化不减少整个插件中的 `requires_body=true` 配置总数（精准保存触发器仍然需要 Body），而是缩小真正需要等待 Request Body 的 URL / Method 范围；预计生成 Script 项从 324 增至 325，其他 Rule、Rewrite 与 MITM 不变。此为结构性执行范围优化，不代表已测得设备 CPU、内存或电量百分比改善。
+
+首轮只读深度结构审计（来自 2026-12-09 最近一次成功生产构建的审计 artifact）进一步发现：324 条 Script 配置引用 136 个唯一脚本 URL，精确重复触发器为 0，同一响应 matcher 指向不同脚本的候选为 0；19 个脚本 URL 被 5 条以上触发器复用，这通常体现多接口复用同一处理器，不等于重复执行。2315 条 Rewrite 中未解析项、宽泛 matcher 候选、精确重复 matcher / Action 组均为 0；379 条仅属于域名路径/子域通配范围的复核候选，不应直接视为错误。抽样器检出 3 组疑似同 URL 重叠，但对应动作不同；另有 46 条复杂正则无法安全抽样，均需单独复核，不能自动删除。
+
+MITM 引用分析未发现 Rewrite / Script 明确要求 HTTPS 解密却缺失 MITM hostname 的项目；同时识别出 120 个没有可确认字面引用的正向 hostname 候选，以及 397 个因动态正则、通配或主机表达式而无法可靠判定的引用。它们是人工/日志核验候选，不是可以直接删除的 120 条冗余主机。该审计确认“MITM 精简有空间”，但现有静态证据不足以自动删改。
+
+后续每轮优化都应记录：基线 commit、触发器 / matcher、关联脚本源码、预期执行阶段、是否读取 Body、修改前后差异、功能回归测试和静态审计结果。性能收益分为“结构上减少了什么”和“设备实测变化”两类，二者不得混写。
+
+
 ## 自动更新
 
 飞猪当前固定使用 `xingjiu29/Fliggy@b070bea699bd9e95ee8f6c23fa56fbfc1830a396`；其响应脚本已镜像到 `scripts/fliggy/Fliggy.js`。每天构建会重复应用这个固定快照，但不会擅自跟随飞猪上游 `main` 漂移；升级时需重新固定并审查上游 commit。

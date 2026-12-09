@@ -11,6 +11,7 @@ from apply_local_overrides import (
     JDPURE_INTEGRATED_TRIGGERS,
     JDPURE_MITM_HOSTS,
     JDPURE_SETTINGS_TRIGGER,
+    JDPURE_SETTINGS_HEADER_TRIGGER,
     JD_LOCAL_COMBINED_TRIGGER,
     JD_READ_CUSTOM_TRIGGER,
     integrate_jdpure_jingdong,
@@ -39,17 +40,21 @@ class JDPureIntegrationTests(unittest.TestCase):
         for host in JDPURE_MITM_HOSTS:
             self.assertIn(host, rendered)
 
-    def test_checked_in_allad_snapshot_is_already_integrated(self):
+    def test_checked_in_allad_snapshot_migrates_settings_to_header_and_body_routes(self):
         plugin = Path(__file__).resolve().parents[1] / "allAdRewrite.plugin"
-        result, changed = integrate_jdpure_jingdong(
-            plugin.read_text(encoding="utf-8").splitlines()
-        )
-        self.assertEqual(changed, 0)
-        self.assertEqual("\n".join(result), plugin.read_text(encoding="utf-8").rstrip("\n"))
+        original = plugin.read_text(encoding="utf-8").splitlines()
+        result, changed = integrate_jdpure_jingdong(original)
+        self.assertEqual(changed, 1)
         self.assertIn(JDPURE_CORE_TRIGGER, result)
         self.assertIn(JDPURE_H5_TRIGGER, result)
         self.assertIn(JDPURE_SETTINGS_TRIGGER, result)
+        self.assertIn(JDPURE_SETTINGS_HEADER_TRIGGER, result)
+        self.assertLess(result.index(JDPURE_SETTINGS_TRIGGER),
+                        result.index(JDPURE_SETTINGS_HEADER_TRIGGER))
         self.assertIn(JD_READ_CUSTOM_TRIGGER, result)
+        second, changed_again = integrate_jdpure_jingdong(result)
+        self.assertEqual(changed_again, 0)
+        self.assertEqual(second, result)
 
     def test_jdpure_matchers_use_single_regex_escapes(self):
         for trigger in JDPURE_INTEGRATED_TRIGGERS:
