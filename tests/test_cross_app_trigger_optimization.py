@@ -91,7 +91,7 @@ class CrossAppTriggerTests(unittest.TestCase):
         self.assert_meituan_split_handlers(result)
 
     def test_meituan_upstream_removed_legacy_triggers_keeps_two_canonical_handlers(self):
-        source = "\\n".join(
+        source = "\n".join(
             line for line in fixture().splitlines()
             if SCRIPT not in line
         ) + "\\n"
@@ -105,7 +105,7 @@ class CrossAppTriggerTests(unittest.TestCase):
         lines = fixture().splitlines()
         legacy = [line for line in lines if SCRIPT in line]
         self.assertEqual(len(legacy), 8)
-        source = "\\n".join(line for line in lines if line != legacy[0]) + "\\n"
+        source = "\n".join(line for line in lines if line != legacy[0]) + "\n"
         with self.assertRaisesRegex(ValueError, "either 8 legacy Meituan triggers or none"):
             optimize(source)
 
@@ -120,7 +120,7 @@ class CrossAppTriggerTests(unittest.TestCase):
             optimize(source)
 
     def test_meituan_partial_canonical_set_fails_closed(self):
-        source = fixture().replace(MEITUAN_IMAGE_TRIGGER + "\\n", "")
+        source = fixture().replace(MEITUAN_IMAGE_TRIGGER + "\n", "")
         with self.assertRaisesRegex(ValueError, "canonical split Meituan"):
             optimize(source)
 
