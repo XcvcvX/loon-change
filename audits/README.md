@@ -4,6 +4,8 @@
 
 ## 阶段归档
 
+- [第十二阶段（进行中）](phase12/README.md)：单一综合插件策略、运行时 Body / Script / MITM / Rewrite 成本审计与性能门禁。
+
 - [第九阶段（4 份报告）](phase9/README.md)
 - [第十阶段（74 份报告）](phase10/README.md)
 - [第十一阶段（111 份报告）](phase11/README.md)
