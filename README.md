@@ -118,6 +118,9 @@
 
 **第二批 P0 运行时收敛（2026-12-09）：** 8 个 Request Script Body 触发器逐个追踪到源码后，7 个上游脚本明确读取 `$request.body` 或 `request.bodyBytes`，保留不动；唯一发现 Body 等待范围明显宽于实际 Body 访问分支的是 JDPure 京东本地设置页。JDPure v17 只在 `POST /jdpure/save` 分支读取并解析 Request Body；`/jdpure/settings`、`/jdpure/reset` 与其他页面分支不读取请求体。现已将其拆为有序的精准 POST /save Body 触发器，以及覆盖其他 `/jdpure/` 路径的 Header 阶段触发器。生成器会自动迁移旧配置，保留相同上游脚本、参数、设置页与保存/重置行为，并通过顺序与幂等回归测试。该优化不减少整个插件中的 `requires_body=true` 配置总数（精准保存触发器仍然需要 Body），而是缩小真正需要等待 Request Body 的 URL / Method 范围；预计生成 Script 项从 324 增至 325，其他 Rule、Rewrite 与 MITM 不变。此为结构性执行范围优化，不代表已测得设备 CPU、内存或电量百分比改善。
 
+
+**第三批 P0 响应体等待范围收敛（2026-12-09）：** 美团原综合 Response Script matcher 把 `p*.meituan.net/linglong/` 图片 CDN 与小程序/API JSON 清理接口合并在一条 `requires-body=true` 规则中。但 `scripts/meituan/meituan.js` 的图片分支仅读取请求 URL 与请求头，按图片尺寸/追踪头规则直接返回 204 或不改写，并在进入 JSON 处理前退出；只有后续 API 分支才读取 `$response.body` 并解析 JSON。现已将图片 CDN 独立为无 `requires-body` 的 Header 阶段触发器，所有 API JSON 接口留在 Body 阶段。自动覆盖生成器和后置跨 App 合并器均已升级为识别并验证这两条互斥触发器，拒绝缺失、重复或阶段标记错误的半套配置。该优化不减少全局 `requires_body=true` 数量（API 仍然需要 Body），预计 Script 从 325 增至 326；Rule 723、Rewrite 2315、MITM hostname 1210 保持不变。它缩小的是 Meituan 图片 CDN 的 Body 等待范围，而非去掉图片拦截或 API 清理功能；没有声称未经 iPhone 实测的 CPU、电量或温度改善。
+
 首轮只读深度结构审计（来自 2026-12-09 最近一次成功生产构建的审计 artifact）进一步发现：324 条 Script 配置引用 136 个唯一脚本 URL，精确重复触发器为 0，同一响应 matcher 指向不同脚本的候选为 0；19 个脚本 URL 被 5 条以上触发器复用，这通常体现多接口复用同一处理器，不等于重复执行。2315 条 Rewrite 中未解析项、宽泛 matcher 候选、精确重复 matcher / Action 组均为 0；379 条仅属于域名路径/子域通配范围的复核候选，不应直接视为错误。抽样器检出 3 组疑似同 URL 重叠，但对应动作不同；另有 46 条复杂正则无法安全抽样，均需单独复核，不能自动删除。
 
 MITM 引用分析未发现 Rewrite / Script 明确要求 HTTPS 解密却缺失 MITM hostname 的项目；同时识别出 120 个没有可确认字面引用的正向 hostname 候选，以及 397 个因动态正则、通配或主机表达式而无法可靠判定的引用。它们是人工/日志核验候选，不是可以直接删除的 120 条冗余主机。该审计确认“MITM 精简有空间”，但现有静态证据不足以自动删改。
