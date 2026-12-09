@@ -30,7 +30,9 @@ Loon Script v2 independently selects at most one Request Script per request and 
 
 A source-to-trigger mapping identified 123 body-enabled trigger entries that reference 24 JavaScript files maintained in this repository. All 24 files were checked for body accessors; each contains request or response body access code. This group is **not** a candidate for blanket `requires_body=false` conversion.
 
-The remaining 179 body-enabled trigger entries point to scripts outside the repository's local JavaScript set. Their source behavior has not yet been verified in this batch. They remain unchanged until their exact upstream content or pinned dependency is inspected.
+The remaining 179 body-enabled trigger entries point to 102 unique external script URLs. All 102 source files were fetched and inspected in this batch. Each contains a request/response body accessor or a compatibility wrapper that passes a body-bearing request/response object into its handler. One YouTube response script does not directly reference `$response.body`, but its Loon invocation wraps the response and its handlers read `responseBefore.body` / `body`; it is therefore not a no-body candidate.
+
+This source-level finding does **not** prove that every individual URL matcher needs the full body on every route: some files dispatch multiple endpoints through different branches, and some share common handlers. Trigger-to-handler branch mapping remains the next step. No external or local Body flag was changed in this batch.
 
 ## Changes made in this batch
 
@@ -41,7 +43,7 @@ The remaining 179 body-enabled trigger entries point to scripts outside the repo
 
 ## Next audit steps
 
-- Inspect the 179 externally sourced Body-enabled triggers against the exact script version or pinned upstream commit; classify body access as required, not required, uncertain, or runtime-path-dependent.
+- Map each of the 302 Body-enabled triggers to its exact handler / route branch in the 24 local and 102 unique external source files; classify the body dependency as required, not required, uncertain, or runtime-path-dependent.
 - Review Request / Response trigger order and first-match shadowing across merged sources; only remove a trigger where the selected behavior is provably redundant.
 - Build a reliable HTTPS Rewrite / Script-to-MITM hostname reference map; report orphan candidates without deleting them automatically.
 - Continue exact matcher + action analysis for Rewrite; never de-duplicate different actions solely because their matcher is equal.
