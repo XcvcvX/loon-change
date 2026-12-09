@@ -50121,7 +50121,18 @@
       ]
     },
     {
-      "output_line": "request if ${url} ~= /^https?:\\/\\/pro\\.m\\.jd\\.com\\/jdpure\\//i then script(\"https://raw.githubusercontent.com/Hey-sayiwanna/Surge-Modules/1a56c85e6fc86a675a7a81361c3498eb2d2c9a71/JDPure.v17.js\", \"顶栏保留特价=${jd_top_keep_tejia}&顶栏保留新品=${jd_top_keep_new}&我的保留钱包=${jd_keep_wallet}\") with requires_body=true, timeout=10, tag=\"JDPure 京东本地设置页\"",
+      "output_line": "request if ${url} ~= /^https?:\\/\\/pro\\.m\\.jd\\.com\\/jdpure\\/save/i && ${request.method} == \"POST\" then script(\"https://raw.githubusercontent.com/Hey-sayiwanna/Surge-Modules/1a56c85e6fc86a675a7a81361c3498eb2d2c9a71/JDPure.v17.js\", \"顶栏保留特价=${jd_top_keep_tejia}&顶栏保留新品=${jd_top_keep_new}&我的保留钱包=${jd_keep_wallet}\") with requires_body=true, timeout=10, tag=\"JDPure 京东本地设置页保存\"",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "request if ${url} ~= /^https?:\\/\\/pro\\.m\\.jd\\.com\\/jdpure\\//i then script(\"https://raw.githubusercontent.com/Hey-sayiwanna/Surge-Modules/1a56c85e6fc86a675a7a81361c3498eb2d2c9a71/JDPure.v17.js\", \"顶栏保留特价=${jd_top_keep_tejia}&顶栏保留新品=${jd_top_keep_new}&我的保留钱包=${jd_keep_wallet}\") with timeout=10, tag=\"JDPure 京东本地设置页\"",
       "provenance_kind": "post_merge_transform",
       "sources": [
         {
@@ -53439,7 +53450,7 @@
     "rule_safety_excluded_events": 3,
     "rule_scope_adjustments": 0,
     "rule_source_events": 847,
-    "script_output_entries": 324
+    "script_output_entries": 325
   },
   "upstream_revisions": {
     "AlipayAdBlock": {
