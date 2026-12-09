@@ -103,7 +103,7 @@
 
 - HTTP Request Script 和 Response Script 分别独立选择，每个请求阶段最多一条、响应阶段最多一条；Cron、Network Changed 和 Generic 不适用 HTTP 第一命中规则。
 - `requires_body=true` 表示等待相应完整 Request / Response Body；省略或设为 false 时可以在 Header 阶段执行。它不意味着所有流量都会读取 Body，只有匹配到相应 Script 的请求才相关。
-- 多条 Rewrite 命中时会按 Loon 规则顺序处理；不能假设把规则拆到多个插件就会自动消除重复处理。
+- 单条 Rewrite 内用 `|` 连接的多个 Action 按从左到右执行。不同 Rewrite 规则之间的继续执行、短路和覆盖顺序，不在本项目静态优化中擅自推断；matcher 相同但 Action 不同的规则不自动合并或删除。
 - MITM hostname 数量是解密覆盖范围的配置指标，不是独立的内存或 CPU 测量值。
 - 静态审计只能提供结构性证据。没有 iPhone / Loon 实测数据时，不宣称具体节省了多少 MB、CPU 百分比、电量或温度。
 
