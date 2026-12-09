@@ -6383,7 +6383,7 @@ class JDPureAllAdIntegrationTests(unittest.TestCase):
         import apply_local_overrides as overrides
 
         legacy_settings = (
-            r'request if ${url} ~= /^https?:\\/\\/pro\\.m\\.jd\\.com\\/jdpure\\//i then script("'
+            r'request if ${url} ~= /^https?:\/\/pro\.m\.jd\.com\/jdpure\//i then script("'
             + overrides.JDPURE_UPSTREAM_SCRIPT
             + r'", "' + overrides.JDPURE_ARGUMENT_STRING
             + r'") with requires_body=true, timeout=10, tag="JDPure 京东本地设置页"'
