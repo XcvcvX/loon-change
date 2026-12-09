@@ -1995,6 +1995,8 @@ hostname = creditcard.bankcomm.cn, creditcard.bankcomm.com, creditcardapp.bankco
         self.assertNotIn("requires-body", MEITUAN_IMAGE_TRIGGER)
         self.assertNotIn("requires_body", MEITUAN_IMAGE_TRIGGER)
         self.assertIn("requires-body=true", MEITUAN_CANONICAL_TRIGGER)
+        self.assertIn("tag=MEITUAN-IMAGE", MEITUAN_IMAGE_TRIGGER)
+        self.assertIn("tag=MEITUAN-API", MEITUAN_CANONICAL_TRIGGER)
         self.assertLess(result.index(MEITUAN_IMAGE_TRIGGER), result.index(MEITUAN_CANONICAL_TRIGGER))
         self.assertIn("scripts/meituan/meituan.js", result)
 
