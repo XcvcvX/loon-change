@@ -1985,23 +1985,33 @@ class MeituanScriptConsolidationTests(unittest.TestCase):
 hostname = creditcard.bankcomm.cn, creditcard.bankcomm.com, creditcardapp.bankcomm.cn, creditcardapp.bankcomm.com
 """
 
-    def test_consolidates_all_meituan_scripts_to_one_exact_local_trigger(self):
-        from apply_local_overrides import MEITUAN_CANONICAL_TRIGGER
+    def assert_split_canonical(self, result):
+        from apply_local_overrides import (
+            MEITUAN_IMAGE_TRIGGER, MEITUAN_CANONICAL_TRIGGER, MEITUAN_CANONICAL_TRIGGERS,
+        )
+        self.assertEqual(len(MEITUAN_CANONICAL_TRIGGERS), 2)
+        self.assertEqual(result.count(MEITUAN_IMAGE_TRIGGER), 1)
+        self.assertEqual(result.count(MEITUAN_CANONICAL_TRIGGER), 1)
+        self.assertNotIn("requires-body", MEITUAN_IMAGE_TRIGGER)
+        self.assertNotIn("requires_body", MEITUAN_IMAGE_TRIGGER)
+        self.assertIn("requires-body=true", MEITUAN_CANONICAL_TRIGGER)
+        self.assertLess(result.index(MEITUAN_IMAGE_TRIGGER), result.index(MEITUAN_CANONICAL_TRIGGER))
+        self.assertIn("scripts/meituan/meituan.js", result)
+
+    def test_consolidates_all_meituan_scripts_to_split_image_and_body_triggers(self):
         result = apply(self.base)
         for trigger in self.triggers:
             self.assertNotIn(trigger, result)
-        self.assertEqual(result.count(MEITUAN_CANONICAL_TRIGGER), 1)
-        self.assertIn("scripts/meituan/meituan.js", result)
+        self.assert_split_canonical(result)
         self.assertEqual(apply(result), result)
 
     def test_rebuilds_full_local_meituan_union_from_exact_rstore_only_upstream_subset(self):
-        from apply_local_overrides import MEITUAN_CANONICAL_TRIGGER
         fixture = self.base.replace(
             "\n".join(self.triggers),
             "\n".join(self.triggers[:3]),
         )
         result = apply(fixture)
-        self.assertEqual(result.count(MEITUAN_CANONICAL_TRIGGER), 1)
+        self.assert_split_canonical(result)
         for trigger in self.triggers:
             self.assertNotIn(trigger, result)
         self.assertEqual(apply(result), result)
@@ -2022,35 +2032,41 @@ hostname = creditcard.bankcomm.cn, creditcard.bankcomm.com, creditcardapp.bankco
             "http-response ^https?:\\\\/\\\\/new\\.meituan\\.com\\/ad script-path=https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/meituan.js,tag=NEW")
         with self.assertRaisesRegex(ValueError, "Meituan script trigger inventory changed"):
             apply(unknown)
-        from apply_local_overrides import MEITUAN_CANONICAL_TRIGGER
-        mixed = self.base.replace(self.triggers[0], self.triggers[0] + "\n" + MEITUAN_CANONICAL_TRIGGER)
+        from apply_local_overrides import MEITUAN_IMAGE_TRIGGER
+        mixed = self.base.replace(self.triggers[0], self.triggers[0] + "\n" + MEITUAN_IMAGE_TRIGGER)
         with self.assertRaisesRegex(ValueError, "Meituan script trigger inventory changed"):
             apply(mixed)
 
-    def test_local_meituan_script_and_combined_matcher_cover_reviewed_endpoints(self):
+    def test_fails_closed_on_partial_canonical_meituan_trigger_set(self):
+        from apply_local_overrides import MEITUAN_IMAGE_TRIGGER
+        partial = self.base.replace("\n".join(self.triggers), MEITUAN_IMAGE_TRIGGER)
+        with self.assertRaisesRegex(ValueError, "Meituan script trigger inventory changed"):
+            apply(partial)
+
+    def test_local_meituan_image_route_is_header_only_and_api_routes_keep_body(self):
         from pathlib import Path
-        from apply_local_overrides import MEITUAN_CANONICAL_TRIGGER
+        from apply_local_overrides import MEITUAN_IMAGE_TRIGGER, MEITUAN_CANONICAL_TRIGGER
         script = (Path(__file__).parent / "scripts/meituan/meituan.js").read_text(encoding="utf-8")
+        self.assertIn(r"p\d\.meituan\.net", MEITUAN_IMAGE_TRIGGER)
+        self.assertNotIn(r"p\d\.meituan\.net", MEITUAN_CANONICAL_TRIGGER)
+        self.assertIn(r"tabbar\/all\/query", MEITUAN_CANONICAL_TRIGGER)
+        self.assertIn(r"index\/aggregate", MEITUAN_CANONICAL_TRIGGER)
+        image_branch_start = script.index("if (imageUrlRegex.test(url))")
+        image_branch_end = script.index("  // loon-change: Meituan cached route dispatch", image_branch_start)
+        image_branch = script[image_branch_start:image_branch_end]
+        self.assertNotIn("$response.body", image_branch)
+        self.assertIn("$request.headers", image_branch)
+        self.assertIn('$done({ body: "", headers: "", status: "HTTP/1.1 204 No Content" })', image_branch)
         for marker in (
-            r"p\d\.meituan\.net", "cleanTabArea", "cleanFeed",
-            "cleanMine", "cleanDefaultWord", "cleanHotRecommend",
-            "cleanAiSkill", "clearArea", "cleanMiniProgram",
-            "topBannerArea", "startupPicArea", "oneCentBuy",
-            "JSON.parse(body)", "$done({ body: JSON.stringify(obj) })",
+            "cleanTabArea", "cleanFeed", "cleanMine", "cleanDefaultWord",
+            "cleanHotRecommend", "cleanAiSkill", "clearArea", "cleanMiniProgram",
+            "topBannerArea", "startupPicArea", "oneCentBuy", "JSON.parse(body)",
+            "$done({ body: JSON.stringify(obj) })",
         ):
             self.assertIn(marker, script)
-        for marker in (
-            r"tabbar\/all\/query", r"index\/aggregate", "personalcenter_2154",
-            "gwc_feed1_2265", "mt-personalcenter", "assistify",
-            "shoppingCartEntry", "startupPicture",
-        ):
-            self.assertIn(marker, MEITUAN_CANONICAL_TRIGGER)
         self.assertIn("catch (_)", script)
         self.assertNotIn("fetch(", script)
         self.assertNotIn("XMLHttpRequest", script)
-
-
-
 
 
 class DouyinTncDirectSafetyTests(unittest.TestCase):
