@@ -16,19 +16,32 @@ def _meituan_legacy(line):
     return MEITUAN_SCRIPT in line and MEITUAN_TAG in line and line.lstrip().startswith(("response if ", "http-response "))
 
 def consolidate_meituan(text):
+    from apply_local_overrides import MEITUAN_IMAGE_TRIGGER, MEITUAN_CANONICAL_TRIGGER
+
     lines = text.splitlines()
     legacy = [line for line in lines if _meituan_legacy(line)]
-    canonical = [line for line in lines if "scripts/meituan/meituan.js" in line and "MEITUAN-CONSOLIDATED" in line]
-    if len(canonical) != 1:
-        raise ValueError("canonical consolidated Meituan handler missing or duplicated")
+    canonical_image = [
+        line for line in lines
+        if "scripts/meituan/meituan.js" in line and "tag=MEITUAN-IMAGE" in line
+    ]
+    canonical_api = [
+        line for line in lines
+        if "scripts/meituan/meituan.js" in line and "tag=MEITUAN-API" in line
+    ]
+    if (len(canonical_image) != 1 or canonical_image[0].strip() != MEITUAN_IMAGE_TRIGGER
+            or "requires-body" in canonical_image[0] or "requires_body" in canonical_image[0]
+            or len(canonical_api) != 1 or canonical_api[0].strip() != MEITUAN_CANONICAL_TRIGGER
+            or "requires-body=true" not in canonical_api[0]):
+        raise ValueError("canonical split Meituan image/API handlers missing, duplicated or mis-staged")
+
     if MEITUAN_MARKER in text:
         if text.count(MEITUAN_MARKER) != 1 or legacy:
             raise ValueError("Meituan consolidation marker/inventory drift")
         return text
 
     # Romeo removed the former eight per-endpoint triggers upstream. Accept
-    # that state only when the single local consolidated handler is present.
-    # Any partial inventory remains a hard failure to catch upstream drift.
+    # that state only when both local handlers exist: image cleanup is
+    # header-stage, while the API handler remains Body-enabled.
     if len(legacy) not in (0, 8):
         raise ValueError("expected either 8 legacy Meituan triggers or none after upstream removal; refusing cleanup (found %d)" % len(legacy))
 
@@ -40,14 +53,13 @@ def consolidate_meituan(text):
                 output.append(MEITUAN_MARKER)
                 inserted = True
             continue
-        if not legacy and not inserted and line == canonical[0]:
+        if not legacy and not inserted and line.strip() == canonical_image[0].strip():
             output.append(MEITUAN_MARKER)
             inserted = True
         output.append(line)
     if not inserted:
         raise ValueError("unable to anchor Meituan consolidation marker")
     return "\n".join(output) + ("\n" if text.endswith("\n") else "")
-
 def consolidate_pinduoduo_mrk(text):
     lines = text.splitlines()
     old = [

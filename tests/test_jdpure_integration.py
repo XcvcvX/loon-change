@@ -40,11 +40,12 @@ class JDPureIntegrationTests(unittest.TestCase):
         for host in JDPURE_MITM_HOSTS:
             self.assertIn(host, rendered)
 
-    def test_checked_in_allad_snapshot_migrates_settings_to_header_and_body_routes(self):
+    def test_checked_in_allad_snapshot_is_already_migrated_to_header_and_body_routes(self):
         plugin = Path(__file__).resolve().parents[1] / "allAdRewrite.plugin"
         original = plugin.read_text(encoding="utf-8").splitlines()
         result, changed = integrate_jdpure_jingdong(original)
-        self.assertEqual(changed, 1)
+        self.assertEqual(changed, 0)
+        self.assertEqual(result, original)
         self.assertIn(JDPURE_CORE_TRIGGER, result)
         self.assertIn(JDPURE_H5_TRIGGER, result)
         self.assertIn(JDPURE_SETTINGS_TRIGGER, result)

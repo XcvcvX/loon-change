@@ -2503,7 +2503,9 @@ MEITUAN_LEGACY_TRIGGERS = (
     "http-response ^https?:\\/\\/mop\\.meituan\\.com\\/mop\\/entry\\/shoppingCartEntry script-path=https://raw.githubusercontent.com/aoomee/Loon-Adblock-Plugins/main/scripts/meituan-clean.js,requires-body=true,tag=美团购物车横幅",
     "http-response ^https?:\\/\\/mop\\.meituan\\.com\\/api\\/entryModule\\/startupPicture script-path=https://raw.githubusercontent.com/aoomee/Loon-Adblock-Plugins/main/scripts/meituan-clean.js,requires-body=true,tag=美团开屏广告",
 )
-MEITUAN_CANONICAL_TRIGGER = "http-response ^https?:\\/\\/(?:p\\d\\.meituan\\.net\\/linglong\\/|web\\.meituan\\.com\\/api\\/miniprogram\\/(?:tabbar\\/all\\/query|index\\/aggregate)|apimobile\\.meituan\\.com\\/(?:aggroup\\/indexTab|group\\/v1\\/deal\\/searchpage\\/(?:defaultword|hotword\\/city\\/divide\\/hotrecommend\\/))|feedguess\\.meituan\\.com\\/lycoris\\/scene\\/(?:gwc_feed1_2265|personalcenter_2154)(?:\\?|$)|mt-personalcenter\\.meituan\\.com\\/usercenter\\/display|assistify\\.meituan\\.com\\/assistant\\/getAppClientHornConfig|mop\\.meituan\\.com\\/(?:mop\\/entry\\/shoppingCartEntry|api\\/entryModule\\/startupPicture)) script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/meituan/meituan.js,tag=MEITUAN-CONSOLIDATED,requires-body=true"
+MEITUAN_IMAGE_TRIGGER = "http-response ^https?:\\/\\/p\\d\\.meituan\\.net\\/linglong\\/ script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/meituan/meituan.js,tag=MEITUAN-IMAGE"
+MEITUAN_CANONICAL_TRIGGER = "http-response ^https?:\\/\\/(?:web\\.meituan\\.com\\/api\\/miniprogram\\/(?:tabbar\\/all\\/query|index\\/aggregate)|apimobile\\.meituan\\.com\\/(?:aggroup\\/indexTab|group\\/v1\\/deal\\/searchpage\\/(?:defaultword|hotword\\/city\\/divide\\/hotrecommend\\/))|feedguess\\.meituan\\.com\\/lycoris\\/scene\\/(?:gwc_feed1_2265|personalcenter_2154)(?:\\?|$)|mt-personalcenter\\.meituan\\.com\\/usercenter\\/display|assistify\\.meituan\\.com\\/assistant\\/getAppClientHornConfig|mop\\.meituan\\.com\\/(?:mop\\/entry\\/shoppingCartEntry|api\\/entryModule\\/startupPicture)) script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/meituan/meituan.js,tag=MEITUAN-API,requires-body=true"
+MEITUAN_CANONICAL_TRIGGERS = (MEITUAN_IMAGE_TRIGGER, MEITUAN_CANONICAL_TRIGGER)
 MEITUAN_LEGACY_SCRIPT_MARKERS = (
     "Res/Scripts/AntiAd/meituan.js",
     "Res/Scripts/AntiAd/meituanwm.js",
@@ -2675,7 +2677,7 @@ def consolidate_soul_scripts(lines):
 
 
 def consolidate_meituan_scripts(lines):
-    """Collapse the exact 11 reviewed Meituan triggers into one local matcher."""
+    """Split Meituan's image-only route from Body-dependent API routes."""
     section = ""
     scoped = []
     for line in lines:
@@ -2685,7 +2687,8 @@ def consolidate_meituan_scripts(lines):
             scoped.append(line.strip())
 
     counts = [scoped.count(trigger) for trigger in MEITUAN_LEGACY_TRIGGERS]
-    canonical_count = scoped.count(MEITUAN_CANONICAL_TRIGGER)
+    canonical_counts = [scoped.count(trigger) for trigger in MEITUAN_CANONICAL_TRIGGERS]
+    canonical_count = sum(canonical_counts)
     known = set(MEITUAN_LEGACY_TRIGGERS)
     unknown_legacy = [
         line for line in scoped
@@ -2695,14 +2698,14 @@ def consolidate_meituan_scripts(lines):
 
     if not any(counts) and not canonical_count and not unknown_legacy:
         return list(lines), 0
-    if canonical_count == 1 and not any(counts) and not unknown_legacy:
+    if canonical_counts == [1, 1] and not any(counts) and not unknown_legacy:
         return list(lines), 0
 
     # The current upstream has removed the eight aoomee Meituan app triggers,
     # while retaining the three exact R-Store image/mini-program triggers.
-    # The checked-in local handler still implements the reviewed union of all
-    # eleven endpoints, so rebuild that single local matcher only for this
-    # exact, known R-Store-only inventory. Any other partial set still fails closed.
+    # Rebuild the reviewed union only for this exact, known R-Store-only inventory.
+    # The p*.meituan.net image route is header-only; every API route still requires
+    # the response Body. Any partial/mixed canonical inventory fails closed.
     rstore_only_inventory = counts == [1, 1, 1] + [0] * (len(MEITUAN_LEGACY_TRIGGERS) - 3)
     if canonical_count or unknown_legacy or (
         not rstore_only_inventory and any(count != 1 for count in counts)
@@ -2711,7 +2714,7 @@ def consolidate_meituan_scripts(lines):
         duplicate = [trigger for trigger, count in zip(MEITUAN_LEGACY_TRIGGERS, counts) if count > 1]
         raise ValueError(
             "Meituan script trigger inventory changed; refusing partial or mixed consolidation; "
-            + f"counts={counts}, canonical={canonical_count}, unknown={unknown_legacy}, "
+            + f"counts={counts}, canonical={canonical_counts}, unknown={unknown_legacy}, "
             + f"missing={missing}, duplicate={duplicate}"
         )
 
@@ -2725,14 +2728,13 @@ def consolidate_meituan_scripts(lines):
             continue
         if section == "Script" and line.strip() in known:
             if not inserted:
-                output.append(MEITUAN_CANONICAL_TRIGGER)
+                output.extend(MEITUAN_CANONICAL_TRIGGERS)
                 inserted = True
             continue
         output.append(line)
     if not inserted:
         raise ValueError("Meituan canonical trigger insertion failed")
-    return output, sum(counts) - 1
-
+    return output, sum(counts) - len(MEITUAN_CANONICAL_TRIGGERS)
 
 
 SOUL_LEGACY_TRIGGERS = frozenset((
