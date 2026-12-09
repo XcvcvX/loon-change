@@ -116,7 +116,7 @@ def audit_plugin(plugin_path, repo_root="."):
     plugin_path, root = Path(plugin_path), Path(repo_root)
     sections = parse_sections(plugin_path.read_text(encoding="utf-8-sig"))
     script_rows = [(n, line) for n, line in sections.get("script", []) if line and not line.startswith("#")]
-    trigger_types, response_body = Counter(), []
+    trigger_types, request_body, response_body = Counter(), [], []
     trigger_groups, url_usage = defaultdict(list), defaultdict(list)
     response_pattern_groups = defaultdict(list)
     script_url_count = 0
@@ -132,7 +132,13 @@ def audit_plugin(plugin_path, repo_root="."):
         url_usage[url].append({"line": line_no, "trigger": kind})
         if url_pattern:
             trigger_groups[(kind, url_pattern, url)].append(line_no)
-        if kind in {"http-response", "response"}:
+        if kind in {"http-request", "request"}:
+            request_body.append({
+                "line": line_no, "trigger_kind": kind, "url_pattern": url_pattern,
+                "script_url": url,
+                "requires_body": bool(re.search(r"\brequires[-_]body\s*=\s*true\b", line, re.I)),
+            })
+        elif kind in {"http-response", "response"}:
             item = {
                 "line": line_no, "trigger_kind": kind, "url_pattern": url_pattern,
                 "script_url": url,
@@ -212,6 +218,12 @@ def audit_plugin(plugin_path, repo_root="."):
                              "bytes": len(source.encode("utf-8"))})
     summary = {
         "script_entries": len(script_rows),
+        "request_script_triggers": len(request_body),
+        "http_request_script_triggers": sum(x["trigger_kind"] == "http-request" for x in request_body),
+        "inline_request_script_triggers": sum(x["trigger_kind"] == "request" for x in request_body),
+        "request_script_requires_body_true": sum(x["requires_body"] for x in request_body),
+        "http_request_requires_body_true": sum(x["requires_body"] and x["trigger_kind"] == "http-request" for x in request_body),
+        "inline_request_requires_body_true": sum(x["requires_body"] and x["trigger_kind"] == "request" for x in request_body),
         "script_trigger_types": dict(sorted(trigger_types.items())),
         "response_script_triggers": len(response_body),
         "http_response_script_triggers": sum(x["trigger_kind"] == "http-response" for x in response_body),
@@ -236,6 +248,7 @@ def audit_plugin(plugin_path, repo_root="."):
     }
     return {
         "plugin": str(plugin_path), "summary": summary,
+        "request_body_script_triggers": request_body,
         "response_body_script_triggers": response_body, "duplicate_script_triggers": duplicates,
         "duplicate_response_patterns_across_scripts": cross_script_overlaps,
         "high_fanout_script_urls": high_fanout, "mutable_branch_remote_urls": mutable,
@@ -243,7 +256,7 @@ def audit_plugin(plugin_path, repo_root="."):
         "local_js_json_parse": js_parse,
         "notes": [
             "只读静态审计，不自动删除脚本、requires-body 或远程依赖。",
-            "Loon Script v2 对每个响应最多选择一条 Response Script；响应脚本条目与 requires-body 数量是候选配置数，不是每个响应累计执行次数。",
+            "Loon Script v2 对每个请求最多选择一条 Request Script、每个响应最多选择一条 Response Script；两类脚本与 requires-body 数量是候选配置数，不是每次请求/响应累计执行次数。",
             "高复用脚本 URL 的触发次数是配置引用数，不代表实际请求频率或每次响应的脚本执行次数。",
             "相同响应 URL pattern 被不同脚本处理会列为选择重叠候选；Loon 按最终配置顺序选择一条，不应误判为同一响应会被多脚本重复处理。",
             "JSON.parse 重复表达式按 JavaScript 花括号作用域分组；不同 if/函数块中的同名变量不会被视为同一数据重复解析。",
@@ -255,6 +268,10 @@ def render_markdown(report):
     lines = ["# Loon runtime performance audit", "", "## Summary", "",
              "| Metric | Count |", "|---|---:|"]
     lines.extend(f"| {key} | {value} |" for key, value in report["summary"].items())
+    lines += ["", "## Request-script candidates (not per-request execution counts)", "",
+              "| Line | Trigger | URL pattern | Script | requires-body=true |", "|---:|---|---|---|---|"]
+    for item in report["request_body_script_triggers"]:
+        lines.append(f"| {item['line']} | {item['trigger_kind']} | {item['url_pattern']} | {item['script_url']} | {item['requires_body']} |")
     lines += ["", "## Response-script candidates (not per-response execution counts)", "",
               "| Line | Trigger | URL pattern | Script | requires-body=true |", "|---:|---|---|---|---|"]
     for item in report["response_body_script_triggers"]:
