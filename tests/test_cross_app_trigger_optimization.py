@@ -141,9 +141,9 @@ class CrossAppTriggerTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "either 8 legacy Meituan triggers or none"):
             optimize(source)
 
-    def test_missing_canonical_meituan_handler_fails_closed(self):
-        source = fixture().replace("MEITUAN-CONSOLIDATED", "OTHER")
-        with self.assertRaisesRegex(ValueError, "canonical consolidated"):
+    def test_missing_canonical_meituan_api_handler_fails_closed(self):
+        source = fixture().replace("tag=MEITUAN-API", "tag=MEITUAN-OTHER")
+        with self.assertRaisesRegex(ValueError, "canonical split Meituan"):
             optimize(source)
 
 
