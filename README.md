@@ -111,7 +111,7 @@
 
 基线取自 `main` 在 2026-12-09 生成的 `allAdRewrite.plugin`（commit `07e6dfaaa520c88867e8fcc69a6db94630d6f1c4`）：723 条 Rule、2315 条 Rewrite、324 条 Script、1210 个 MITM hostname、136 个唯一远程脚本 URL。对 Script 的实际配置逐项统计，302 条设置了 `requires_body=true`，其中 294 条为 Response Script、8 条为 Request Script。这些数字是配置数量，不是设备上的实际执行次数。
 
-首轮本地源码核对发现：其中 123 条 Body-enabled 配置引用仓库内 24 个 JavaScript 文件；这些脚本均存在对应的 Request / Response Body 读取代码，不能仅为减少统计数而直接关闭 Body。其余 179 条 Body-enabled 配置引用外部脚本，需要继续核对固定来源或当前上游源码，核实之前不做自动修改。
+首轮源码核对发现：其中 123 条 Body-enabled 配置引用仓库内 24 个 JavaScript 文件；这 24 个文件均存在 Request / Response Body 读取代码。其余 179 条配置引用 102 个唯一外部脚本 URL；逐一检查当前可获取的 102 份脚本源码后，均发现 Request / Response Body 读取或将 Body 传入处理器的包装层。以上仅证明这些脚本包含 Body 处理路径，不代表每条 URL matcher 在所有分支上都必然需要完整 Body；下一步仍需做触发器到具体处理分支的逐条映射。当前没有任何一项能仅凭静态检查安全地批量改为 `requires_body=false`，因此本批不修改生产 Body 标记。
 
 后续每轮优化都应记录：基线 commit、触发器 / matcher、关联脚本源码、预期执行阶段、是否读取 Body、修改前后差异、功能回归测试和静态审计结果。性能收益分为“结构上减少了什么”和“设备实测变化”两类，二者不得混写。
 
