@@ -81,6 +81,8 @@ Source: successful production synchronization artifact from 2026-12-09 (workflow
 
 This first structural audit does not support wholesale deletion of Script, Rewrite or MITM configuration. Existing build-time semantic deduplication is already removing exact duplicates effectively. The next safe targets are route-to-handler Body dependency mapping, the 3 different-action Rewrite overlap cases, and evidence collection for MITM ambiguity / no-literal-reference candidates. All production actions and hostnames remain unchanged in Batch 1.
 
+Batch 2 subsequently narrowed the JDPure local settings Request Script so that only the POST `/jdpure/save` branch remains Body-enabled; other local settings-page routes now have a header-stage trigger. See [Phase 12 Batch 2](phase12-batch2-jdpure-request-body.md) for source evidence and validation.
+
 ## Evidence limits
 
 This batch establishes configuration counts and source-code access patterns. It does not establish per-app request frequency, device CPU time, peak memory, battery impact, thermal impact, or a numerical performance improvement. Such claims require controlled Loon-on-iPhone measurements.
