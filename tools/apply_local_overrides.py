@@ -2319,10 +2319,10 @@ JDPURE_H5_TRIGGER = (
     r'response if ${url} ~= /^https?:\/\/(?:pro|h5static)\.m\.jd\.com\/mall\/active\/(?:3qiRpDyYgnnYFbuzuTatBgbKdtFr|3ejBfFZtaQMQ4RYpBxHekmm9vyrs)\//i && ${response.status} == 200 then script("' + JDPURE_UPSTREAM_SCRIPT + r'", "' + JDPURE_ARGUMENT_STRING + r'") with requires_body=true, timeout=8, tag="JDPure 京东 H5 清理"'
 )
 JDPURE_SETTINGS_TRIGGER = (
-    r'request if ${url} ~= /^https?:\\/\\/pro\\.m\\.jd\\.com\\/jdpure\\/save/i && ${request.method} == "POST" then script("' + JDPURE_UPSTREAM_SCRIPT + r'", "' + JDPURE_ARGUMENT_STRING + r'") with requires_body=true, timeout=10, tag="JDPure 京东本地设置页保存"'
+    r'request if ${url} ~= /^https?:\/\/pro\.m\.jd\.com\/jdpure\/save/i && ${request.method} == "POST" then script("' + JDPURE_UPSTREAM_SCRIPT + r'", "' + JDPURE_ARGUMENT_STRING + r'") with requires_body=true, timeout=10, tag="JDPure 京东本地设置页保存"'
 )
 JDPURE_SETTINGS_HEADER_TRIGGER = (
-    r'request if ${url} ~= /^https?:\\/\\/pro\\.m\\.jd\\.com\\/jdpure\\//i then script("' + JDPURE_UPSTREAM_SCRIPT + r'", "' + JDPURE_ARGUMENT_STRING + r'") with timeout=10, tag="JDPure 京东本地设置页"'
+    r'request if ${url} ~= /^https?:\/\/pro\.m\.jd\.com\/jdpure\//i then script("' + JDPURE_UPSTREAM_SCRIPT + r'", "' + JDPURE_ARGUMENT_STRING + r'") with timeout=10, tag="JDPure 京东本地设置页"'
 )
 JD_READ_CUSTOM_TRIGGER = (
     r"http-response ^https?:\/\/api\.m\.jd\.com\/client\.action\?functionId=readCustomSurfaceList script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/jingdong/jd.js,tag=JD-READ-CUSTOM,requires-body=true"
