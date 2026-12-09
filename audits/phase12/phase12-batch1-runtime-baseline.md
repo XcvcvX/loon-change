@@ -48,6 +48,39 @@ This source-level finding does **not** prove that every individual URL matcher n
 - Build a reliable HTTPS Rewrite / Script-to-MITM hostname reference map; report orphan candidates without deleting them automatically.
 - Continue exact matcher + action analysis for Rewrite; never de-duplicate different actions solely because their matcher is equal.
 
+## Deep read-only structural audit
+
+Source: successful production synchronization artifact from 2026-12-09 (workflow run `48193865576`), containing `deep-audit-sync.json` and `runtime-performance-sync.json`. These are static matcher and source-structure findings, not device performance measurements.
+
+### Script
+
+- 324 Script entries reference 136 unique script URLs; 50 URLs are reused by multiple trigger entries.
+- Exact duplicate Script trigger groups: 0.
+- Same Response URL matcher routed to different script URLs: 0.
+- High-fanout script URLs (5+ configured triggers): 19. This generally indicates one handler serving multiple endpoints and is not itself proof of redundant work.
+- Missing local script assets: 0.
+- Mutable branch URLs: 111. This is an upstream reproducibility / change-control concern, not evidence of runtime CPU or memory cost.
+
+### Rewrite
+
+- 2,315 parsed entries; unparsed entries: 0.
+- Broad matcher candidates: 0.
+- Exact duplicate matcher groups and exact duplicate action groups: 0.
+- 379 scope-review candidates consist of 218 path-wildcard, 124 subdomain-wildcard, 36 fixed-suffix and 1 IPv4-pattern matcher. They are not automatically invalid or overly broad.
+- The bounded overlap sampler found 3 likely URL-overlap groups, but each involves different reject actions. It also skipped 46 complex patterns that cannot be safely sampled by the restricted analyzer. Neither set is safe for automatic deletion.
+- 202 action-semantic review candidates are diagnostic classifications (JSON/body/header/mock operations), not confirmed defects.
+
+### MITM
+
+- 1,209 positive hostname entries and one negative exclusion.
+- Missing MITM coverage for explicit HTTPS Rewrite / Script host references: 0.
+- 120 positive hostname candidates have no confirmed literal reference in the static scan. Another 397 rewrite/script references are ambiguous due to dynamic host expressions, wildcard forms or regex authorities.
+- These findings establish a review queue, not confirmed dead entries. A host without a literal match can still be required by dynamic or embedded runtime behavior. Do not remove any of these hostnames without source or Loon-log evidence.
+
+### Interpretation
+
+This first structural audit does not support wholesale deletion of Script, Rewrite or MITM configuration. Existing build-time semantic deduplication is already removing exact duplicates effectively. The next safe targets are route-to-handler Body dependency mapping, the 3 different-action Rewrite overlap cases, and evidence collection for MITM ambiguity / no-literal-reference candidates. All production actions and hostnames remain unchanged in Batch 1.
+
 ## Evidence limits
 
 This batch establishes configuration counts and source-code access patterns. It does not establish per-app request frequency, device CPU time, peak memory, battery impact, thermal impact, or a numerical performance improvement. Such claims require controlled Loon-on-iPhone measurements.
