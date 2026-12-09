@@ -6344,7 +6344,8 @@ class JDPureAllAdIntegrationTests(unittest.TestCase):
     def test_integrated_jdpure_contract_is_complete_and_narrow(self):
         from apply_local_overrides import (
             JDPURE_CORE_TRIGGER, JDPURE_H5_TRIGGER, JDPURE_SETTINGS_TRIGGER,
-            JD_READ_CUSTOM_TRIGGER, JDPURE_HEADER_REWRITE, JDPURE_ARGUMENTS,
+            JDPURE_SETTINGS_HEADER_TRIGGER, JD_READ_CUSTOM_TRIGGER,
+            JDPURE_HEADER_REWRITE, JDPURE_ARGUMENTS,
             JDPURE_MITM_HOSTS, integrate_jdpure_jingdong,
             JD_LOCAL_COMBINED_TRIGGER,
         )
@@ -6357,7 +6358,7 @@ class JDPureAllAdIntegrationTests(unittest.TestCase):
         result, changed = integrate_jdpure_jingdong(fixture.splitlines())
         text = "\n".join(result)
         self.assertEqual(changed, 1)
-        for trigger in (JDPURE_CORE_TRIGGER, JDPURE_H5_TRIGGER, JDPURE_SETTINGS_TRIGGER, JD_READ_CUSTOM_TRIGGER):
+        for trigger in (JDPURE_CORE_TRIGGER, JDPURE_H5_TRIGGER, JDPURE_SETTINGS_TRIGGER, JDPURE_SETTINGS_HEADER_TRIGGER, JD_READ_CUSTOM_TRIGGER):
             self.assertEqual(text.count(trigger), 1)
         self.assertIn(JDPURE_HEADER_REWRITE, text)
         for argument in JDPURE_ARGUMENTS:
@@ -6367,6 +6368,45 @@ class JDPureAllAdIntegrationTests(unittest.TestCase):
         self.assertIn("uniformRecommend(?:6|7)?", JDPURE_CORE_TRIGGER)
         self.assertNotIn("uniformRecommend9", JDPURE_CORE_TRIGGER)
         self.assertNotIn("uniformRecommend93", JDPURE_CORE_TRIGGER)
+        # Only POST /save reads the Request Body. The broad page handler follows it
+        # and remains header-stage for settings, reset, and other local-page routes.
+        self.assertIn(r"\\/jdpure\\/save", JDPURE_SETTINGS_TRIGGER)
+        self.assertIn('${request.method} == "POST"', JDPURE_SETTINGS_TRIGGER)
+        self.assertIn("requires_body=true", JDPURE_SETTINGS_TRIGGER)
+        self.assertNotIn("requires_body", JDPURE_SETTINGS_HEADER_TRIGGER)
+        self.assertIn(r"\\/jdpure\\//", JDPURE_SETTINGS_HEADER_TRIGGER)
+        self.assertLess(text.index(JDPURE_SETTINGS_TRIGGER), text.index(JDPURE_SETTINGS_HEADER_TRIGGER))
+
+    def test_migrates_legacy_broad_body_trigger_to_ordered_header_and_body_routes(self):
+        import apply_local_overrides as overrides
+
+        legacy_settings = (
+            r'request if ${url} ~= /^https?:\\/\\/pro\\.m\\.jd\\.com\\/jdpure\\//i then script("'
+            + overrides.JDPURE_UPSTREAM_SCRIPT
+            + r'", "' + overrides.JDPURE_ARGUMENT_STRING
+            + r'") with requires_body=true, timeout=10, tag="JDPure 京东本地设置页"'
+        )
+        fixture = (
+            "[Argument]\n" + "\n".join(overrides.JDPURE_ARGUMENTS) + "\n"
+            "[Rewrite]\n" + overrides.JDPURE_HEADER_REWRITE + "\n"
+            "[Script]\n" + "\n".join([
+                overrides.JDPURE_CORE_TRIGGER,
+                overrides.JDPURE_H5_TRIGGER,
+                legacy_settings,
+                overrides.JD_READ_CUSTOM_TRIGGER,
+            ]) + "\n"
+            "[MITM]\nhostname = api.m.jd.com, beta-api.m.jd.com, api-ai.jd.com, color.jddj.com, pro.m.jd.com, h5static.m.jd.com\n"
+        )
+        result, changed = overrides.integrate_jdpure_jingdong(fixture.splitlines())
+        rendered = "\n".join(result)
+        self.assertEqual(changed, 1)
+        self.assertEqual(rendered.count(overrides.JDPURE_SETTINGS_TRIGGER), 1)
+        self.assertEqual(rendered.count(overrides.JDPURE_SETTINGS_HEADER_TRIGGER), 1)
+        self.assertLess(rendered.index(overrides.JDPURE_SETTINGS_TRIGGER),
+                        rendered.index(overrides.JDPURE_SETTINGS_HEADER_TRIGGER))
+        second, changed_again = overrides.integrate_jdpure_jingdong(result)
+        self.assertEqual(second, result)
+        self.assertEqual(changed_again, 0)
 
     def test_integrated_jdpure_inventory_fails_closed_if_partially_removed(self):
         from apply_local_overrides import (
