@@ -72,7 +72,7 @@
 | [Argument] | 21 |
 | [Rule] | 723 |
 | [Rewrite] | 2315 |
-| [Script] | 325 |
+| [Script] | 326 |
 | [MITM] hostname 条目 | 1210 |
 | 唯一远程脚本 URL | 136 |
 <!-- AUTO_PLUGIN_STATS:END -->
