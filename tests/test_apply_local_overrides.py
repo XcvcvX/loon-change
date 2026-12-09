@@ -6373,6 +6373,8 @@ class JDPureAllAdIntegrationTests(unittest.TestCase):
         self.assertIn(r"\\/jdpure\\/save", JDPURE_SETTINGS_TRIGGER)
         self.assertIn('${request.method} == "POST"', JDPURE_SETTINGS_TRIGGER)
         self.assertIn("requires_body=true", JDPURE_SETTINGS_TRIGGER)
+        self.assertIn(r"https?:\\/\\/", JDPURE_SETTINGS_TRIGGER)
+        self.assertIn(r"\\/jdpure\\/save", JDPURE_SETTINGS_TRIGGER)
         self.assertNotIn("requires_body", JDPURE_SETTINGS_HEADER_TRIGGER)
         self.assertIn(r"\\/jdpure\\//", JDPURE_SETTINGS_HEADER_TRIGGER)
         self.assertLess(text.index(JDPURE_SETTINGS_TRIGGER), text.index(JDPURE_SETTINGS_HEADER_TRIGGER))
