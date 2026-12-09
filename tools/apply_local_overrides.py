@@ -2319,7 +2319,10 @@ JDPURE_H5_TRIGGER = (
     r'response if ${url} ~= /^https?:\/\/(?:pro|h5static)\.m\.jd\.com\/mall\/active\/(?:3qiRpDyYgnnYFbuzuTatBgbKdtFr|3ejBfFZtaQMQ4RYpBxHekmm9vyrs)\//i && ${response.status} == 200 then script("' + JDPURE_UPSTREAM_SCRIPT + r'", "' + JDPURE_ARGUMENT_STRING + r'") with requires_body=true, timeout=8, tag="JDPure 京东 H5 清理"'
 )
 JDPURE_SETTINGS_TRIGGER = (
-    r'request if ${url} ~= /^https?:\/\/pro\.m\.jd\.com\/jdpure\//i then script("' + JDPURE_UPSTREAM_SCRIPT + r'", "' + JDPURE_ARGUMENT_STRING + r'") with requires_body=true, timeout=10, tag="JDPure 京东本地设置页"'
+    r'request if ${url} ~= /^https?:\\/\\/pro\\.m\\.jd\\.com\\/jdpure\\/save/i && ${request.method} == "POST" then script("' + JDPURE_UPSTREAM_SCRIPT + r'", "' + JDPURE_ARGUMENT_STRING + r'") with requires_body=true, timeout=10, tag="JDPure 京东本地设置页保存"'
+)
+JDPURE_SETTINGS_HEADER_TRIGGER = (
+    r'request if ${url} ~= /^https?:\\/\\/pro\\.m\\.jd\\.com\\/jdpure\\//i then script("' + JDPURE_UPSTREAM_SCRIPT + r'", "' + JDPURE_ARGUMENT_STRING + r'") with timeout=10, tag="JDPure 京东本地设置页"'
 )
 JD_READ_CUSTOM_TRIGGER = (
     r"http-response ^https?:\/\/api\.m\.jd\.com\/client\.action\?functionId=readCustomSurfaceList script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/jingdong/jd.js,tag=JD-READ-CUSTOM,requires-body=true"
@@ -2332,7 +2335,8 @@ JDPURE_MITM_HOSTS = (
     "pro.m.jd.com", "h5static.m.jd.com",
 )
 JDPURE_INTEGRATED_TRIGGERS = (
-    JDPURE_CORE_TRIGGER, JDPURE_H5_TRIGGER, JDPURE_SETTINGS_TRIGGER,
+    JDPURE_CORE_TRIGGER, JDPURE_H5_TRIGGER,
+    JDPURE_SETTINGS_TRIGGER, JDPURE_SETTINGS_HEADER_TRIGGER,
     JD_READ_CUSTOM_TRIGGER,
 )
 
@@ -2348,14 +2352,15 @@ def integrate_jdpure_jingdong(lines):
             sections.setdefault(section, []).append(line.strip())
 
     # PR #732 emitted double-escaped URL regexes in the generated plugin.
-    # Normalize only the four owned JD triggers and matching header rewrite.
+    # Normalize owned JD triggers (including split Body/Header settings routes) and matching header rewrite.
     normalized = []
     section = ""
     changed_legacy = False
     legacy_markers = {
         'tag="JDPure 京东响应清理"': JDPURE_CORE_TRIGGER,
         'tag="JDPure 京东 H5 清理"': JDPURE_H5_TRIGGER,
-        'tag="JDPure 京东本地设置页"': JDPURE_SETTINGS_TRIGGER,
+        'tag="JDPure 京东本地设置页保存"': JDPURE_SETTINGS_TRIGGER,
+        'tag="JDPure 京东本地设置页"': JDPURE_SETTINGS_HEADER_TRIGGER,
         "tag=JD-READ-CUSTOM": JD_READ_CUSTOM_TRIGGER,
     }
     for line in lines:
@@ -2364,6 +2369,15 @@ def integrate_jdpure_jingdong(lines):
         candidate = line.strip()
         corrected = None
         if section == "Script":
+            # Migrate the previous broad Body-enabled settings trigger into two
+            # ordered routes: POST /save waits for Request Body, while other
+            # /jdpure/ requests can be handled at the Header stage.
+            if ('tag="JDPure 京东本地设置页"' in candidate
+                    and 'requires_body=true' in candidate
+                    and candidate != JDPURE_SETTINGS_HEADER_TRIGGER):
+                normalized.extend((JDPURE_SETTINGS_TRIGGER, JDPURE_SETTINGS_HEADER_TRIGGER))
+                changed_legacy = True
+                continue
             for marker, expected in legacy_markers.items():
                 if marker in candidate and candidate != expected:
                     corrected = expected
