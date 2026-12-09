@@ -67,7 +67,7 @@ Source: successful production synchronization artifact from 2026-12-09 (workflow
 - Broad matcher candidates: 0.
 - Exact duplicate matcher groups and exact duplicate action groups: 0.
 - 379 scope-review candidates consist of 218 path-wildcard, 124 subdomain-wildcard, 36 fixed-suffix and 1 IPv4-pattern matcher. They are not automatically invalid or overly broad.
-- The bounded overlap sampler found 3 likely URL-overlap groups, but each involves different reject actions. It also skipped 46 complex patterns that cannot be safely sampled by the restricted analyzer. Neither set is safe for automatic deletion.
+- The bounded overlap sampler found 3 likely URL-overlap groups, but each involves different reject actions. It also skipped 46 complex patterns that cannot be safely sampled by the restricted analyzer. Neither set is safe for automatic deletion. The current official Rewrite v2 page documents left-to-right execution of multiple Actions within a single Rewrite line, but does not explicitly establish cross-rule continue / short-circuit behavior. This audit therefore does not assume that all overlapping Rewrite lines execute or that only the first one executes; the actual rule-level behavior must be verified before any overlap is changed.
 - 202 action-semantic review candidates are diagnostic classifications (JSON/body/header/mock operations), not confirmed defects.
 
 ### MITM
