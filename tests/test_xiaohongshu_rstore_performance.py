@@ -116,6 +116,8 @@ class RStoreXiaohongshuOptimizerTests(unittest.TestCase):
         from optimize_xiaohongshu_rstore import IMAGE_FEED_MARKER, IMAGE_ARRAY_LENGTH_MARKER
         source = SCRIPT.read_text(encoding="utf-8")
         legacy = source.replace("  " + IMAGE_ARRAY_CLASSIFICATION_MARKER + "\n", "", 1)
+        legacy = legacy.replace("// loon-change: Xiaohongshu all-route response lazy serialization v1\n", "", 1)
+        legacy = legacy.replace("function imageEnhance(images, livePhotoCache, responseMutation) {", "function imageEnhance(images, livePhotoCache) {", 1)
         legacy = legacy.replace(
             "  const imagesIsArray = Array.isArray(images);\n"
             "  const stack = [{value: images, index: 0, keys: null, length: imagesIsArray ? images.length : 0, root: true, isArray: imagesIsArray}];",
@@ -131,7 +133,7 @@ class RStoreXiaohongshuOptimizerTests(unittest.TestCase):
         self.assertEqual(legacy.count(old_push), 2)
         legacy = legacy.replace(old_push, new_push)
         upgraded = optimize_imagefeed_single_traversal(legacy)
-        helper_start = upgraded.index("function imageEnhance(images, livePhotoCache, responseMutation) {")
+        helper_start = upgraded.index("function imageEnhance(images, livePhotoCache) {")
         helper_end = upgraded.index("function replaceUrlContent(", helper_start)
         helper = upgraded[helper_start:helper_end]
         self.assertIn(IMAGE_FEED_MARKER, upgraded)
