@@ -10,6 +10,7 @@ PROFILE_REGEX_MARKER = "// loon-change: Bilibili profile URI regex cache v1"
 ROUTE_GUARD_MARKER = "// loon-change: Bilibili pre-parse supported-route guard v1"
 ROUTE_DISPATCH_MARKER = "// loon-change: Bilibili single-pass route dispatch v1"
 SPLASH_NOOP_WRITES_MARKER = "// loon-change: Bilibili splash fixed-field no-op property write elision v1"
+PROFILE_VIP_NOOP_WRITES_MARKER = "// loon-change: Bilibili profile VIP scalar no-op property writes v1"
 ROUTE_PATHS = (
     "/x/resource/show/tab/",
     "/account/mine?",
@@ -105,6 +106,105 @@ def optimize_splash_fixed_field_noop_writes(source: str) -> str:
     return replace_once(source, old, new, "splash fixed-field no-op property writes")
 
 
+def optimize_profile_vip_noop_writes(source: str) -> str:
+    """Skip same-value scalar writes in the profile and myinfo VIP branches."""
+    required = (
+        PROFILE_VIP_NOOP_WRITES_MARKER,
+        "function setTrackedValue(target, key, value)",
+        'setTrackedValue(obj.data, "vip_type", 2);',
+        'setTrackedValue(obj.data.vip, "type", 2);',
+        'setTrackedValue(obj.data.vip, "status", 1);',
+        'setTrackedValue(obj.data.vip, "due_date", 3818419199);',
+        'setTrackedValue(obj.data.vip, "nickname_color", "#FB7299");',
+        'setTrackedValue(obj.data.vip, "role", 3);',
+        "obj.data.vip.label = {",
+    )
+    forbidden = (
+        "obj.data.vip_type = 2;",
+        "obj.data.vip.type = 2;",
+        "obj.data.vip.status = 1;",
+        "obj.data.vip.due_date = 3818419199;",
+        'obj.data.vip.nickname_color = "#FB7299";',
+        "obj.data.vip.role = 3;",
+    )
+    if PROFILE_VIP_NOOP_WRITES_MARKER in source:
+        if (source.count(PROFILE_VIP_NOOP_WRITES_MARKER) != 1
+                or any(token not in source for token in required)
+                or any(token in source for token in forbidden)
+                or source.count('setTrackedValue(obj.data.vip, "type", 2);') != 2
+                or source.count('setTrackedValue(obj.data.vip, "status", 1);') != 2
+                or source.count('setTrackedValue(obj.data.vip, "due_date", 3818419199);') != 2
+                or source.count('setTrackedValue(obj.data.vip, "role", 3);') != 2):
+            raise ValueError("Bilibili profile VIP no-op write marker/structure drift")
+        return source
+
+    helper = (
+        "  " + PROFILE_VIP_NOOP_WRITES_MARKER + "\n"
+        "  function setTrackedValue(target, key, value) {\n"
+        "    if (target[key] !== value) {\n"
+        "      target[key] = value;\n"
+        "      modified = true;\n"
+        "    }\n"
+        "  }\n\n"
+    )
+    source = replace_once(source, "  function deleteTracked(target, key) {",
+                          helper + "  function deleteTracked(target, key) {",
+                          "profile VIP tracked scalar helper")
+    profile_old = """    if (obj?.data?.vip?.status === 0) {
+      modified = true;
+      obj.data.vip_type = 2;
+      obj.data.vip.type = 2;
+      obj.data.vip.status = 1;
+      obj.data.vip.due_date = 3818419199; // Unix 时间戳 2090-12-31 23:59:59
+      obj.data.vip.label = {
+        path: "",
+        text: "年度大会员",
+        label_theme: "annual_vip",
+        text_color: "#FFFFFF",
+        bg_style: 1,
+        bg_color: "#FB7299",
+        border_color: "",
+        image: "https://i0.hdslb.com/bfs/vip/8d4f8bfc713826a5412a0a27eaaac4d6b9ede1d9.png"
+      };
+      obj.data.vip.nickname_color = "#FB7299";
+      obj.data.vip.role = 3;
+    }"""
+    profile_new = """    if (obj?.data?.vip?.status === 0) {
+      setTrackedValue(obj.data, "vip_type", 2);
+      setTrackedValue(obj.data.vip, "type", 2);
+      setTrackedValue(obj.data.vip, "status", 1);
+      setTrackedValue(obj.data.vip, "due_date", 3818419199); // Unix 时间戳 2090-12-31 23:59:59
+      obj.data.vip.label = {
+        path: "",
+        text: "年度大会员",
+        label_theme: "annual_vip",
+        text_color: "#FFFFFF",
+        bg_style: 1,
+        bg_color: "#FB7299",
+        border_color: "",
+        image: "https://i0.hdslb.com/bfs/vip/8d4f8bfc713826a5412a0a27eaaac4d6b9ede1d9.png"
+      };
+      modified = true;
+      setTrackedValue(obj.data.vip, "nickname_color", "#FB7299");
+      setTrackedValue(obj.data.vip, "role", 3);
+    }"""
+    source = replace_once(source, profile_old, profile_new, "profile VIP scalar writes")
+    myinfo_old = """    if (obj?.data?.vip?.status === 0) {
+      modified = true;
+      obj.data.vip.type = 2;
+      obj.data.vip.status = 1;
+      obj.data.vip.due_date = 3818419199; // Unix 时间戳 2090-12-31 23:59:59
+      obj.data.vip.role = 3;
+    }"""
+    myinfo_new = """    if (obj?.data?.vip?.status === 0) {
+      setTrackedValue(obj.data.vip, "type", 2);
+      setTrackedValue(obj.data.vip, "status", 1);
+      setTrackedValue(obj.data.vip, "due_date", 3818419199); // Unix 时间戳 2090-12-31 23:59:59
+      setTrackedValue(obj.data.vip, "role", 3);
+    }"""
+    return replace_once(source, myinfo_old, myinfo_new, "myinfo VIP scalar writes")
+
+
 def validate(source: str) -> str:
     required = (
         MARKER,
@@ -128,6 +228,14 @@ def validate(source: str) -> str:
         "if (i.enable_pre_download !== false) {",
         "if (i.begin_time !== 3818332800) {",
         "if (i.end_time !== 3818419199) {",
+        PROFILE_VIP_NOOP_WRITES_MARKER,
+        "function setTrackedValue(target, key, value)",
+        'setTrackedValue(obj.data, "vip_type", 2);',
+        'setTrackedValue(obj.data.vip, "type", 2);',
+        'setTrackedValue(obj.data.vip, "status", 1);',
+        'setTrackedValue(obj.data.vip, "due_date", 3818419199);',
+        'setTrackedValue(obj.data.vip, "nickname_color", "#FB7299");',
+        'setTrackedValue(obj.data.vip, "role", 3);',
         PROFILE_COMPACTION_MARKER,
         "const originalSectionLength = sections?.length || 0;",
         "const originalItemsLength = items?.length || 0;",
@@ -141,6 +249,11 @@ def validate(source: str) -> str:
     )
     if any(token not in source for token in required):
         raise ValueError("Bilibili callback-free compaction is incomplete")
+    if (source.count('setTrackedValue(obj.data.vip, "type", 2);') != 2
+            or source.count('setTrackedValue(obj.data.vip, "status", 1);') != 2
+            or source.count('setTrackedValue(obj.data.vip, "due_date", 3818419199);') != 2
+            or source.count('setTrackedValue(obj.data.vip, "role", 3);') != 2):
+        raise ValueError("Bilibili profile VIP routes are not fully guarded")
     if ROUTE_DISPATCH_MARKER in source:
         route_required = (
             "let route = 0;",
@@ -166,6 +279,9 @@ def validate(source: str) -> str:
         'i?.style?.startsWith("banner")', 'i?.style?.startsWith("function")',
         "i?.module_id === 241",
         "if (i.duration !== 0 || i.enable_pre_download !== false ||",
+        "obj.data.vip_type = 2;", "obj.data.vip.type = 2;",
+        "obj.data.vip.status = 1;", "obj.data.vip.due_date = 3818419199;",
+        'obj.data.vip.nickname_color = "#FB7299";', "obj.data.vip.role = 3;",
     ):
         if forbidden in source:
             raise ValueError(f"Bilibili callback/iterator path remains: {forbidden}")
@@ -683,9 +799,11 @@ def optimize_single_pass_route_dispatch(source: str) -> str:
 
 def optimize_source(source: str) -> str:
     if ROUTE_DISPATCH_MARKER in source:
+        source = optimize_profile_vip_noop_writes(source)
         source = optimize_splash_fixed_field_noop_writes(source)
         return validate_single_pass_route_dispatch(validate(source))
     if MARKER in source:
+        source = optimize_profile_vip_noop_writes(source)
         source = optimize_splash_fixed_field_noop_writes(source)
         prepared = optimize_preparse_route_guard(validate(
             optimize_pgc_module_cache(
@@ -751,9 +869,11 @@ def optimize_source(source: str) -> str:
     pgc = replace_once(pgc, "    });\n  }\n", "    }\n  }\n", "PGC module loop close")
     source = source[:pgc_start] + pgc + source[pgc_end:]
     prepared = optimize_preparse_route_guard(validate(
-        optimize_splash_fixed_field_noop_writes(
-            optimize_story_feed_single_length(
-                optimize_profile_compaction(optimize_profile_uri_regexes(source))
+        optimize_profile_vip_noop_writes(
+            optimize_splash_fixed_field_noop_writes(
+                optimize_story_feed_single_length(
+                    optimize_profile_compaction(optimize_profile_uri_regexes(source))
+                )
             )
         )
     ))

@@ -181,6 +181,14 @@ if (route === 0 || !$response.body) {
     return items;
   }
 
+  // loon-change: Bilibili profile VIP scalar no-op property writes v1
+  function setTrackedValue(target, key, value) {
+    if (target[key] !== value) {
+      target[key] = value;
+      modified = true;
+    }
+  }
+
   function deleteTracked(target, key) {
     if (Object.prototype.hasOwnProperty.call(target, key)) {
       delete target[key];
@@ -286,11 +294,10 @@ switch (route) {
   // 非会员开启本地会员标识
   if (obj?.data?.vip) {
     if (obj?.data?.vip?.status === 0) {
-      modified = true;
-      obj.data.vip_type = 2;
-      obj.data.vip.type = 2;
-      obj.data.vip.status = 1;
-      obj.data.vip.due_date = 3818419199; // Unix 时间戳 2090-12-31 23:59:59
+      setTrackedValue(obj.data, "vip_type", 2);
+      setTrackedValue(obj.data.vip, "type", 2);
+      setTrackedValue(obj.data.vip, "status", 1);
+      setTrackedValue(obj.data.vip, "due_date", 3818419199); // Unix 时间戳 2090-12-31 23:59:59
       obj.data.vip.label = {
         path: "",
         text: "年度大会员",
@@ -301,8 +308,9 @@ switch (route) {
         border_color: "",
         image: "https://i0.hdslb.com/bfs/vip/8d4f8bfc713826a5412a0a27eaaac4d6b9ede1d9.png"
       };
-      obj.data.vip.nickname_color = "#FB7299";
-      obj.data.vip.role = 3;
+      modified = true;
+      setTrackedValue(obj.data.vip, "nickname_color", "#FB7299");
+      setTrackedValue(obj.data.vip, "role", 3);
     }
   }
 
@@ -326,11 +334,10 @@ switch (route) {
   // 非会员开启会员专属清晰度
   if (obj?.data?.vip) {
     if (obj?.data?.vip?.status === 0) {
-      modified = true;
-      obj.data.vip.type = 2;
-      obj.data.vip.status = 1;
-      obj.data.vip.due_date = 3818419199; // Unix 时间戳 2090-12-31 23:59:59
-      obj.data.vip.role = 3;
+      setTrackedValue(obj.data.vip, "type", 2);
+      setTrackedValue(obj.data.vip, "status", 1);
+      setTrackedValue(obj.data.vip, "due_date", 3818419199); // Unix 时间戳 2090-12-31 23:59:59
+      setTrackedValue(obj.data.vip, "role", 3);
     }
   }
 
