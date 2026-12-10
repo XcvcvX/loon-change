@@ -83,6 +83,33 @@ if (route === 5 || route === 6) {
   };
 }
 
+let sameRrtvJsonValue;
+if (route === 2 || route === 3 || route === 7 || route === 8) {
+  // loon-change: RRTV unchanged static response field guard v1
+  sameRrtvJsonValue = function sameRrtvJsonValue(left, right, depth) {
+    if (left === right) return true;
+    if (depth > 32 || left === null || right === null || typeof left !== "object" || typeof right !== "object") return false;
+    const leftIsArray = Array.isArray(left);
+    if (leftIsArray !== Array.isArray(right)) return false;
+    if (leftIsArray) {
+      if (left.length !== right.length) return false;
+      for (let index = 0; index < left.length; index++) {
+        if (!sameRrtvJsonValue(left[index], right[index], (depth || 0) + 1)) return false;
+      }
+      return true;
+    }
+    const leftKeys = Object.keys(left);
+    const rightKeys = Object.keys(right);
+    if (leftKeys.length !== rightKeys.length) return false;
+    for (let index = 0; index < leftKeys.length; index++) {
+      const key = leftKeys[index];
+      if (!Object.prototype.hasOwnProperty.call(right, key) ||
+          !sameRrtvJsonValue(left[key], right[key], (depth || 0) + 1)) return false;
+    }
+    return true;
+  };
+}
+
 (() => {
   let body = null;
   if (magicJS.isResponse) {
@@ -102,7 +129,7 @@ if (route === 5 || route === 6) {
       case 2:
         try {
           let obj = JSON.parse(magicJS.response.body);
-          obj['data']['homeBarPage'] = [{
+          const nextHomeBarPage = [{
             "darkSelPag": "http://img.rr.tv/barSelpag/20210310/o_1615343956536.pag",
             "selPag": "http://img.rr.tv/barSelpag/20210310/o_1615343961034.pag",
             "pageType": 0,
@@ -151,7 +178,10 @@ if (route === 5 || route === 6) {
             "nativeAlias": "my",
             "darkSelImg": "http://img.rr.tv/img/img/20211013/o_f98a74489e3d4dc9bf8651eea65b949e.png"
           }];
-          body = JSON.stringify(obj);
+          if (!sameRrtvJsonValue(obj.data.homeBarPage, nextHomeBarPage)) {
+            obj.data.homeBarPage = nextHomeBarPage;
+            body = JSON.stringify(obj);
+          }
         } catch (err) {
           magicJS.logError(`广场去广告出现异常：${err}`);
         }
@@ -160,7 +190,7 @@ if (route === 5 || route === 6) {
       case 3:
         try {
           let obj = JSON.parse(magicJS.response.body);
-          obj['data']['sections'] = [{
+          const nextMySections = [{
             "id": 2541,
             "sectionType": "MAGIC_CUBE",
             "displayTitle": "1",
@@ -199,7 +229,10 @@ if (route === 5 || route === 6) {
             "name": "其他",
             "targetId": "rrspjump://empty"
           }];
-          body = JSON.stringify(obj);
+          if (!sameRrtvJsonValue(obj.data.sections, nextMySections)) {
+            obj.data.sections = nextMySections;
+            body = JSON.stringify(obj);
+          }
         } catch (err) {
           magicJS.logError(`商城去广告出现异常：${err}`);
         }
@@ -240,13 +273,19 @@ if (route === 5 || route === 6) {
       case 7:
         try {
           let obj = JSON.parse(magicJS.response.body);
-          obj.data.user.medalList = [{
+          const user = obj.data.user;
+          let responseChanged = false;
+          const nextMedalList = [{
             "name": "大魔王",
             "endTime": "2099-02-22 02:44:53",
             "imgUrl": "http://img.rr.tv/cover/20200424/o_1587720799676.png",
             "id": 1
           }];
-          obj.data.user.privilegeList = [{
+          if (!sameRrtvJsonValue(user.medalList, nextMedalList)) {
+            user.medalList = nextMedalList;
+            responseChanged = true;
+          }
+          const nextPrivilegeList = [{
             "id": null,
             "createTimeStr": "",
             "createTime": null,
@@ -367,15 +406,27 @@ if (route === 5 || route === 6) {
             "icon": "kanjuwuguanggao",
             "endTime": 9999987654321
           }];
-          obj.data.user.vipMedal = {
+          if (!sameRrtvJsonValue(user.privilegeList, nextPrivilegeList)) {
+            user.privilegeList = nextPrivilegeList;
+            responseChanged = true;
+          }
+          const nextVipMedal = {
             "name": "大魔王",
             "endTime": "2099-02-22 02:44:53",
             "imgUrl": "http://img.rr.tv/cover/20200424/o_1587720799676.png",
             "id": 1,
             "isExpired": false
           };
-          obj.data.user.vipInfo = {"level": "1", "expiredTime": 4000000000000, "valid": true};
-          body = JSON.stringify(obj);
+          if (!sameRrtvJsonValue(user.vipMedal, nextVipMedal)) {
+            user.vipMedal = nextVipMedal;
+            responseChanged = true;
+          }
+          const nextVipInfo = {"level": "1", "expiredTime": 4000000000000, "valid": true};
+          if (!sameRrtvJsonValue(user.vipInfo, nextVipInfo)) {
+            user.vipInfo = nextVipInfo;
+            responseChanged = true;
+          }
+          if (responseChanged) body = JSON.stringify(obj);
         } catch (err) {
           magicJS.logError(`pro去广告出现异常：${err}`);
         }
@@ -383,12 +434,15 @@ if (route === 5 || route === 6) {
       case 8:
         try {
           let obj = JSON.parse(magicJS.response.body);
-          obj.data = {
+          const nextLevelInfo = {
             "level": "1",
             "expiredTime": 4000000000000,
             "valid": true
           };
-          body = JSON.stringify(obj);
+          if (!sameRrtvJsonValue(obj.data, nextLevelInfo)) {
+            obj.data = nextLevelInfo;
+            body = JSON.stringify(obj);
+          }
         } catch (err) {
           magicJS.logError(`rrtv_level出现异常：${err}`);
         }
