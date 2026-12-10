@@ -86,7 +86,6 @@ if (!shouldProcess) {
 } else {
 let obj = JSON.parse($response.body);
 
-
 if (isZhihuAnswersV2 || isZhihuArticlesV2) {
   // 2024-04-29 新版知乎 回答列表下的相关提问
   if (obj?.third_business?.related_queries?.queries?.length > 0) {
