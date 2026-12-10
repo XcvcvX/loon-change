@@ -699,14 +699,17 @@ REMOVE_FEED_AD_NEW = '''function removeFeedAd(item) {
   }
   // 商品橱窗
   if (item?.common_struct) {
+    modified = true;
     delete item.common_struct;
   }
   // 移除信息流中的热评
   if (item?.comment_summary) {
+    modified = true;
     delete item.comment_summary;
   }
   // 商品橱窗
   if (item?.semantic_brand_params) {
+    modified = true;
     delete item.semantic_brand_params;
   }
 }'''
@@ -1214,45 +1217,14 @@ def optimize_detail_routes_lazy_serialization(source):
             if block.count(marker) != 1 or block.count("    modified = false;") != 1:
                 raise ValueError("Weibo %s lazy-serialization reset drift" % label)
         for field in ("common_struct", "comment_summary", "semantic_brand_params"):
-            expected = (
-                "    if (item?.%s) {\n"
-                "      modified = true;\n"
-                "      delete item.%s;\n"
-                "    }" % (field, field)
-            )
-            if source.count(expected) != 1:
-                raise ValueError("Weibo feed cleanup modification tracking drift: " + field)
-        required = (
-            "if (obj?.reward_info) {\n      modified = true;\n      delete obj.reward_info;\n    }",
-            "obj.statuses = [];\n      modified = true;",
-            "obj.tab_list = [];\n      modified = true;",
-            "if (obj?.button_configs) {\n      modified = true;\n      delete obj.button_configs;\n    }",
-        )
-        if any(source.count(token) != 1 for token in required):
-            raise ValueError("Weibo detail-route mutation tracking drift")
-        return source
-
-    for start, end, _, label in routes:
-        left = source.index(start)
-        right = source.index(end, left + len(start))
-        if "    modified = false;" in source[left:right]:
-            raise ValueError("Weibo %s lazy-serialization partial state detected" % label)
-
-    for field in ("common_struct", "comment_summary", "semantic_brand_params"):
-        old = (
-            "    if (item?.%s) {\n"
-            "      delete item.%s;\n"
+        expected = (
+            "    if (item?.%s) {\\n"
+            "      modified = true;\\n"
+            "      delete item.%s;\\n"
             "    }" % (field, field)
         )
-        new = (
-            "    if (item?.%s) {\n"
-            "      modified = true;\n"
-            "      delete item.%s;\n"
-            "    }" % (field, field)
-        )
-        if source.count(old) != 1:
-            raise ValueError("Weibo feed cleanup anchor drift: " + field)
-        source = source.replace(old, new, 1)
+        if source.count(expected) != 1:
+            raise ValueError("Weibo feed cleanup modification tracking anchor drift: " + field)
 
     old_reward = "if (obj?.reward_info) {\n      delete obj.reward_info;\n    }"
     new_reward = "if (obj?.reward_info) {\n      modified = true;\n      delete obj.reward_info;\n    }"
