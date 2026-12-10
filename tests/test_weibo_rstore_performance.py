@@ -2926,7 +2926,8 @@ process.stdout.write(nativeStringify({
         self.assertEqual(result["unmatched"]["stringifyCount"], 0)
         self.assertEqual(result["unmatched"]["doneResult"], {})
         self.assertEqual(result["matched"]["parseCount"], 1)
-        self.assertEqual(result["matched"]["stringifyCount"], 1)
+        self.assertEqual(result["matched"]["stringifyCount"], 0)
+        self.assertEqual(result["matched"]["doneResult"], {})
 
 
     @unittest.skipUnless(NODE, "Node.js is required for Weibo route-regex parity tests")
