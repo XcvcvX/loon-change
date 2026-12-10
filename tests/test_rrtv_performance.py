@@ -4,7 +4,7 @@ import subprocess
 import unittest
 from pathlib import Path
 
-from optimize_rrtv import EXPECTED_TRIGGERS, LOCAL, MARKER, REMOTE, HOME_SECTIONS_MARKER, AD_LIST_IN_PLACE_MARKER, PLAYBACK_ROUTE_MARKER, ROUTE_DISPATCH_MARKER, ROUTE_PATHS, optimize_source, rewrite_plugin
+from optimize_rrtv import EXPECTED_TRIGGERS, LOCAL, MARKER, REMOTE, HOME_SECTIONS_MARKER, AD_LIST_IN_PLACE_MARKER, PLAYBACK_ROUTE_MARKER, ROUTE_DISPATCH_MARKER, NOOP_ASSIGNMENTS_MARKER, ROUTE_PATHS, optimize_source, rewrite_plugin
 
 ROOT = Path(__file__).resolve().parent
 SOURCE = ROOT / "scripts" / "rrtv" / "rrtv.js"
@@ -47,6 +47,9 @@ class RRTVOptimizerTests(unittest.TestCase):
         self.assertNotIn("function compactInPlace(items, keep)", source)
         self.assertNotIn("compactInPlace(obj.data.sections", source)
         self.assertIn(AD_LIST_IN_PLACE_MARKER, source)
+        self.assertIn(NOOP_ASSIGNMENTS_MARKER, source)
+        self.assertEqual(source.count("if (!sameRrtvJsonValue("), 8)
+        self.assertEqual(source.count("if (responseChanged) body = JSON.stringify(obj);"), 1)
         self.assertIn("const adListLength = adList.length;", source)
         self.assertIn("if (Array.isArray(adList)) adList.length = 0;", source)
         self.assertLess(len(source), 18000)
@@ -361,6 +364,47 @@ process.stdout.write(nativeStringify({
         self.assertEqual([x["name"] for x in cfg["output"]["data"]["homeBarPage"]], ["首页","快看","VIP","我的"])
         level = self.run_script("https://api.rr.tv/level/info", json.dumps({"data":{"level":"0","valid":False}}))
         self.assertEqual(level["output"]["data"], {"level":"1","expiredTime":4000000000000,"valid":True})
+
+
+    def test_static_routes_skip_serialization_when_fixed_fields_are_unchanged(self):
+        def reverse_keys(value):
+            if isinstance(value, dict):
+                return {key: reverse_keys(value[key]) for key in reversed(list(value))}
+            if isinstance(value, list):
+                return [reverse_keys(item) for item in value]
+            return value
+
+        cases = (
+            ("https://api.rr.tv/app/config/h5NativeBar", {"data": {"homeBarPage": []}}, "homeBarPage"),
+            ("https://api.rr.tv/v3plus/index/channel?pageNum=1&position=CHANNEL_MY", {"data": {"sections": []}}, "sections"),
+            ("https://api.rr.tv/user/personal", {"data": {"user": {}}}, "user"),
+            ("https://api.rr.tv/level/info", {"data": {"level": "0", "valid": False}}, "level"),
+        )
+        for url, payload, route_name in cases:
+            with self.subTest(route=route_name):
+                first = self.run_script(url, json.dumps(payload))
+                self.assertIsNotNone(first["done"])
+                self.assertEqual(first["stringifyCount"], 1)
+
+                reordered = reverse_keys(first["output"])
+                clean = self.run_script(url, json.dumps(reordered, ensure_ascii=False))
+                self.assertIsNone(clean["done"])
+                self.assertEqual(clean["parseCount"], 1)
+                self.assertEqual(clean["stringifyCount"], 0)
+
+                changed = json.loads(json.dumps(first["output"], ensure_ascii=False))
+                if route_name == "homeBarPage":
+                    changed["data"]["homeBarPage"][0]["name"] = "wrong"
+                elif route_name == "sections":
+                    changed["data"]["sections"][0]["name"] = "wrong"
+                elif route_name == "user":
+                    changed["data"]["user"]["vipInfo"]["level"] = "0"
+                else:
+                    changed["data"]["level"] = "0"
+                dirty = self.run_script(url, json.dumps(changed, ensure_ascii=False))
+                self.assertIsNotNone(dirty["done"])
+                self.assertEqual(dirty["stringifyCount"], 1)
+                self.assertEqual(dirty["output"], first["output"])
 
     def test_user_personal_and_unmatched_routes_keep_prior_behavior(self):
         user = self.run_script("https://api.rr.tv/user/personal", json.dumps({"data":{"user":{}}}))
