@@ -89,10 +89,9 @@ if (route === 5 || route === 6) {
     return rewritten === body ? null : rewritten;
   };
 
-let sameRrtvJsonValue;
 if (route === 2 || route === 3 || route === 7 || route === 8) {
   // loon-change: RRTV unchanged static response field guard v1
-  sameRrtvJsonValue = function sameRrtvJsonValue(left, right, depth) {
+  magicJS.sameRrtvJsonValue = function sameRrtvJsonValue(left, right, depth) {
     if (left === right) return true;
     if (depth > 32 || left === null || right === null || typeof left !== "object" || typeof right !== "object") return false;
     const leftIsArray = Array.isArray(left);
@@ -100,7 +99,7 @@ if (route === 2 || route === 3 || route === 7 || route === 8) {
     if (leftIsArray) {
       if (left.length !== right.length) return false;
       for (let index = 0; index < left.length; index++) {
-        if (!sameRrtvJsonValue(left[index], right[index], (depth || 0) + 1)) return false;
+        if (!magicJS.sameRrtvJsonValue(left[index], right[index], (depth || 0) + 1)) return false;
       }
       return true;
     }
@@ -131,7 +130,7 @@ def optimize_static_route_assignments(source: str) -> str:
     """Skip whole-response serialization when fixed RRTV fields are already normalized."""
     if source.count(NOOP_ASSIGNMENTS_MARKER) != 1:
         raise ValueError("RRTV unchanged-field helper marker missing or duplicated")
-    existing_guards = source.count("if (!sameRrtvJsonValue(")
+    existing_guards = source.count("if (!magicJS.sameRrtvJsonValue(")
     if existing_guards == 8 and source.count("if (responseChanged) body = JSON.stringify(obj);") == 1:
         return source
     if existing_guards != 1:
@@ -164,7 +163,7 @@ def optimize_static_route_assignments(source: str) -> str:
         expression = block[at + len(assignment):serial]
         replacement = (
             "const " + variable + " = " + expression + ";\n"
-            "          if (!sameRrtvJsonValue(" + target + ", " + variable + ")) {\n"
+            "          if (!magicJS.sameRrtvJsonValue(" + target + ", " + variable + ")) {\n"
             "            " + target + " = " + variable + ";\n"
             "            body = JSON.stringify(obj);\n"
             "          }"
@@ -201,7 +200,7 @@ def optimize_static_route_assignments(source: str) -> str:
         expression = block[at + len(assignment):terminator]
         replacement = (
             "const " + variable + " = " + expression + ";\n"
-            "          if (!sameRrtvJsonValue(user." + field + ", " + variable + ")) {\n"
+            "          if (!magicJS.sameRrtvJsonValue(user." + field + ", " + variable + ")) {\n"
             "            user." + field + " = " + variable + ";\n"
             "            responseChanged = true;\n"
             "          }"
@@ -280,7 +279,7 @@ def optimize_source(source: str, commit: str = "unknown") -> str:
             raise ValueError("RRTV repeated playback regex chain remains")
         if (source.count(NOOP_ASSIGNMENTS_MARKER) != 1
                 or source.count("function sameRrtvJsonValue(left, right, depth)") != 1
-                or source.count("if (!sameRrtvJsonValue(") != 8
+                or source.count("if (!magicJS.sameRrtvJsonValue(") != 8
                 or source.count("if (responseChanged) body = JSON.stringify(obj);") != 1):
             raise ValueError("RRTV unchanged static response fields must use guarded serialization")
         if not source.rstrip().endswith("}"):
@@ -388,7 +387,7 @@ const magicJS = createLoonRuntime(scriptName);"""
         raise ValueError("RRTV ad-list in-place clearing missing")
     if (source.count(NOOP_ASSIGNMENTS_MARKER) != 1
             or source.count("function sameRrtvJsonValue(left, right, depth)") != 1
-            or source.count("if (!sameRrtvJsonValue(") != 8
+            or source.count("if (!magicJS.sameRrtvJsonValue(") != 8
             or source.count("if (responseChanged) body = JSON.stringify(obj);") != 1):
         raise ValueError("RRTV unchanged static response field optimization incomplete")
     if "if (!$response || !$response.body)" not in source:
