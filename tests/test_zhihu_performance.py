@@ -1,6 +1,6 @@
 import json, shutil, subprocess, unittest
 from pathlib import Path
-from optimize_zhihu import LOCAL, REMOTE, MARKER, PRE_PARSE_GUARD_MARKER, NOOP_LENGTH_WRITE_MARKER, add_preparse_route_guard, optimize_zhihu_route_dispatch_cache, optimize_compaction_noop_length_write, optimize_source, rewrite_plugin
+from optimize_zhihu import LOCAL, REMOTE, MARKER, PRE_PARSE_GUARD_MARKER, NOOP_LENGTH_WRITE_MARKER, LAZY_SERIALIZATION_MARKER, add_preparse_route_guard, optimize_zhihu_route_dispatch_cache, optimize_compaction_noop_length_write, optimize_lazy_noop_response_serialization, optimize_source, rewrite_plugin
 
 ROOT=Path(__file__).resolve().parent
 NODE=shutil.which("node")
@@ -9,6 +9,9 @@ class ZhihuOptimizerTests(unittest.TestCase):
     def test_source_snapshot_and_all_filters_are_compacted_in_place(self):
         src=(ROOT/"scripts/zhihu/zhihu.js").read_text(encoding="utf-8")
         self.assertIn(MARKER,src)
+        self.assertLess(src.index("let modified = false;"), src.index("function compactInPlace("))
+        self.assertIn(LAZY_SERIALIZATION_MARKER,src)
+        self.assertIn('if (modified) $done({body: JSON.stringify(obj)});', src)
         self.assertEqual(optimize_source(src),src)
         self.assertEqual(src.count("compactInPlace(")-1,11)
         self.assertNotIn(".filter(",src)
@@ -159,7 +162,8 @@ const fs = require("fs"), vm = require("vm");
 const source = fs.readFileSync("scripts/zhihu/zhihu.js", "utf8");
 const NativeJSON = JSON;
 function run(items) {
-  let lengthWrites = 0, indexWrites = 0, done;
+  let lengthWrites = 0, indexWrites = 0, stringifyCount = 0, done;
+  const originalBody = NativeJSON.stringify({ selected_sections: items });
   const trackedJSON = {
     parse(text) {
       const value = NativeJSON.parse(text);
@@ -172,26 +176,28 @@ function run(items) {
       });
       return value;
     },
-    stringify(value) { return NativeJSON.stringify(value); }
+    stringify(value) { stringifyCount++; return NativeJSON.stringify(value); }
   };
   const context = {
     JSON: trackedJSON,
     $request: { url: "https://api.zhihu.com/feed/render/tab/config?fixture=1" },
-    $response: { body: NativeJSON.stringify({ selected_sections: items }) },
+    $response: { body: originalBody },
     $done(value) { done = value; },
     console: { log() {}, warn() {}, error() {} }
   };
   vm.runInNewContext(source, context, { timeout: 5000 });
-  if (!done || typeof done.body !== "string") throw new Error("Zhihu response was not serialized");
-  return { output: NativeJSON.parse(done.body), lengthWrites, indexWrites };
+  if (!done) throw new Error("Zhihu response did not call $done");
+  const hasBody = typeof done.body === "string";
+  const output = hasBody ? NativeJSON.parse(done.body) : NativeJSON.parse(originalBody);
+  return { output, lengthWrites, indexWrites, stringifyCount, hasBody };
 }
 const clean = run([{tab_type:"recommend"}, {tab_type:"following"}]);
-if (clean.lengthWrites !== 0 || clean.indexWrites !== 0) {
+if (clean.lengthWrites !== 0 || clean.indexWrites !== 0 || clean.stringifyCount !== 0 || clean.hasBody) {
   throw new Error("unchanged array performed writes: " + JSON.stringify(clean));
 }
 if (clean.output.selected_sections.length !== 2) throw new Error("clean array output changed");
 const filtered = run([{tab_type:"activity"}, {tab_type:"recommend"}]);
-if (filtered.lengthWrites !== 1 || filtered.indexWrites !== 1) {
+if (filtered.lengthWrites !== 1 || filtered.indexWrites !== 1 || filtered.stringifyCount !== 1 || !filtered.hasBody) {
   throw new Error("filtered array write counts mismatch: " + JSON.stringify(filtered));
 }
 if (filtered.output.selected_sections.length !== 1 ||
@@ -208,5 +214,145 @@ if (filtered.output.selected_sections.length !== 1 ||
             timeout=10,
         )
         self.assertEqual(run.stdout, "")
+
+
+
+
+class ZhihuLazySerializationRuntimeTests(unittest.TestCase):
+    @unittest.skipUnless(NODE, "Node.js required for Zhihu lazy-serialization runtime tests")
+    def test_all_supported_route_families_skip_noop_serialization_and_dirty_routes_serialize_once(self):
+        thread_sync = {
+            "LocalDNSSetHostWhiteList": [],
+            "isOpenLocalDNS": "0",
+            "ZHBackUpIP_Switch_Open": "0",
+            "dns_ip_detector_operation_lock": "1",
+            "ZHHTTPSessionManager_setupZHHTTPHeaderField": "1",
+        }
+        clean_config_value = {"start_time": "3818332800", "end_time": "3818419199"}
+        clean_app_config = {
+            "config": {
+                "homepage_feed_tab": {
+                    "tab_infos": [{
+                        "tab_type": "activity_tab",
+                        "start_time": "3818332800",
+                        "end_time": "3818419199",
+                    }]
+                },
+                "zombie_conf": {"zombieEnable": False},
+                "gray_modeenable": False,
+                "gray_mode": {"start_time": "3818332800", "end_time": "3818419199"},
+                "zhcnh_thread_sync": thread_sync,
+                "zvideo_max_number": 1,
+                "is_show_followguide_alert": False,
+            }
+        }
+        clean_cases = [
+            ("https://api.zhihu.com/answers/v2/123", {"third_business": {"related_queries": {"queries": []}}}),
+            ("https://api.zhihu.com/articles/v2/123", {"third_business": {"related_queries": {"queries": []}}}),
+            ("https://api.zhihu.com/api/cloud/config/all", {"data": {"configs": [
+                {"configKey": "feed_gray_theme", "configValue": clean_config_value, "status": False},
+                {"configKey": "feed_top_res", "configValue": clean_config_value, "status": False},
+            ]}}),
+            ("https://api.zhihu.com/api/v4/answers/123", {"ok": True}),
+            ("https://api.zhihu.com/api/v4/articles/123", {"ok": True}),
+            ("https://appcloud2.zhihu.com/v3/config", clean_app_config),
+            ("https://api.zhihu.com/bazaar/vip_tab/header", {"ok": True}),
+            ("https://api.zhihu.com/commercial_api/app_float_layer", {"feed_egg": True}),
+            ("https://api.zhihu.com/feed/render/tab/config", {"selected_sections": [{"tab_type": "recommend"}]}),
+            ("https://api.zhihu.com/moments_v3", {"data": [{"title": "普通动态"}]}),
+            ("https://api.zhihu.com/next-bff", {"data": [{"origin_data": {"type": "post", "resource_type": "post"}}]}),
+            ("https://api.zhihu.com/next-data", {"data": {"data": [{"type": "answer", "data": {"answer_type": "NORMAL"}}]}}),
+            ("https://api.zhihu.com/next-render", {"data": [{"type": "normal_card"}]}),
+            ("https://api.zhihu.com/questions/123", {"data": [{"target": {"answer_type": "normal"}}]}),
+            ("https://api.zhihu.com/root/tab", {"tab_list": [{"tab_name": "推荐"}]}),
+            ("https://api.zhihu.com/topstory/hot-lists/everyone-seeing", {"data": {"data": [{"target": {"metrics_area": {"text": "普通内容"}}}]}}),
+            ("https://api.zhihu.com/topstory/hot-lists/total", {"data": [{"id": 1}]}),
+            ("https://api.zhihu.com/topstory/recommend", {"data": [{"type": "normal_card", "offset": 1}]}),
+        ]
+        dirty_cases = [
+            ("https://api.zhihu.com/answers/v2/123", {"third_business": {"related_queries": {"queries": [1]}}}),
+            ("https://api.zhihu.com/api/cloud/config/all", {"data": {"configs": [
+                {"configKey": "feed_gray_theme", "configValue": {"start_time": "0", "end_time": "1"}, "status": True}
+            ]}}),
+            ("https://api.zhihu.com/api/v4/articles/123", {"paging": {"next": "page-2"}}),
+            ("https://appcloud2.zhihu.com/v3/config", {"config": {"zombie_conf": {"zombieEnable": True}}}),
+            ("https://api.zhihu.com/feed/render/tab/config", {"selected_sections": [
+                {"tab_type": "activity"}, {"tab_type": "recommend"}
+            ]}),
+            ("https://api.zhihu.com/topstory/recommend", {"data": [{"type": "normal_card", "offset": 0}]}),
+        ]
+        cases = [
+            {"url": url, "body": body, "changed": False}
+            for url, body in clean_cases
+        ] + [
+            {"url": url, "body": body, "changed": True}
+            for url, body in dirty_cases
+        ]
+        runner = r"""
+const fs=require("fs"),vm=require("vm"),NativeJSON=JSON;
+const source=fs.readFileSync("scripts/zhihu/zhihu.js","utf8");
+const cases=NativeJSON.parse(fs.readFileSync(0,"utf8"));
+const results=cases.map(testCase=>{
+  let done,parseCount=0,stringifyCount=0;
+  const trackedJSON={
+    parse(value){parseCount++;return NativeJSON.parse(value);},
+    stringify(value){stringifyCount++;return NativeJSON.stringify(value);}
+  };
+  const originalBody=NativeJSON.stringify(testCase.body);
+  const context={
+    JSON:trackedJSON,
+    $request:{url:testCase.url},
+    $response:{body:originalBody},
+    $done(value){done=value;},
+    console:{log(){},warn(){},error(){}}
+  };
+  vm.runInNewContext(source,context,{timeout:5000});
+  if(!done) throw new Error("missing $done for "+testCase.url);
+  const hasBody=typeof done.body==="string";
+  return {
+    hasBody,parseCount,stringifyCount,
+    output:hasBody?NativeJSON.parse(done.body):NativeJSON.parse(originalBody)
+  };
+});
+process.stdout.write(NativeJSON.stringify(results));
+"""
+        run = subprocess.run(
+            [NODE, "-e", runner],
+            input=json.dumps(cases, ensure_ascii=False),
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=True,
+            timeout=20,
+        )
+        results = json.loads(run.stdout)
+        self.assertEqual(len(results), len(cases))
+        for index, (case, result) in enumerate(zip(cases, results)):
+            with self.subTest(url=case["url"], index=index):
+                self.assertEqual(result["parseCount"], 1)
+                self.assertEqual(result["stringifyCount"], 1 if case["changed"] else 0)
+                self.assertEqual(result["hasBody"], case["changed"])
+        self.assertEqual(results[0]["output"]["third_business"]["related_queries"]["queries"], [])
+        self.assertEqual(results[1]["output"]["third_business"]["related_queries"]["queries"], [])
+        self.assertEqual(results[len(clean_cases)]["output"]["third_business"]["related_queries"]["queries"], [])
+        self.assertEqual(results[len(clean_cases)+2]["output"], {})
+        self.assertFalse(results[len(clean_cases)+3]["output"]["config"]["zombie_conf"]["zombieEnable"])
+        self.assertEqual(
+            results[len(clean_cases)+4]["output"]["selected_sections"],
+            [{"tab_type": "recommend"}],
+        )
+        self.assertEqual(results[len(clean_cases)+5]["output"]["data"][0]["offset"], 1)
+
+    def test_lazy_serialization_optimizer_is_idempotent_and_rejects_partial_application(self):
+        source = (ROOT / "scripts/zhihu/zhihu.js").read_text(encoding="utf-8")
+        self.assertIn(LAZY_SERIALIZATION_MARKER, source)
+        self.assertEqual(optimize_lazy_noop_response_serialization(source), source)
+        damaged = source.replace(
+            'if (modified) $done({body: JSON.stringify(obj)});',
+            '$done({body: JSON.stringify(obj)});',
+            1,
+        )
+        with self.assertRaisesRegex(ValueError, "marker/structure drift"):
+            optimize_lazy_noop_response_serialization(damaged)
 
 
