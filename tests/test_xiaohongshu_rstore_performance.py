@@ -292,7 +292,7 @@ class RStoreXiaohongshuOptimizerTests(unittest.TestCase):
             self.assertIn(token, source)
         self.assertNotIn("compactInPlace(", source)
         damaged = source.replace(
-            'compactXhsInPlace(hashTag, "removeVoteTags");',
+            'compactXhsInPlace(hashTag, "removeVoteTags", undefined, responseMutation);',
             'compactXhsInPlace(hashTag, "unknownMode");', 1
         )
         with self.assertRaisesRegex(ValueError, "marker/structure drift"):
