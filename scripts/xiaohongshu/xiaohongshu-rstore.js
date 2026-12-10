@@ -179,9 +179,18 @@ if (isImageFeedRoute) {
         const mediaSaveConfig = item?.media_save_config;
         if (mediaSaveConfig) {
           // 水印开关
-          mediaSaveConfig.disable_save = false;
-          mediaSaveConfig.disable_watermark = true;
-          mediaSaveConfig.disable_weibo_cover = true;
+          if (mediaSaveConfig.disable_save !== false) {
+            mediaSaveConfig.disable_save = false;
+            responseMutation.modified = true;
+          }
+          if (mediaSaveConfig.disable_watermark !== true) {
+            mediaSaveConfig.disable_watermark = true;
+            responseMutation.modified = true;
+          }
+          if (mediaSaveConfig.disable_weibo_cover !== true) {
+            mediaSaveConfig.disable_weibo_cover = true;
+            responseMutation.modified = true;
+          }
         }
         const shareInfo = item?.share_info;
         const functionEntries = shareInfo?.function_entries;
@@ -193,12 +202,13 @@ if (isImageFeedRoute) {
           if (func?.type !== "video_download") {
             // 向数组开头添加对象
             functionEntries.unshift(addItem);
+            responseMutation.modified = true;
           }
         }
         // 处理帖子引用的标签
         const hashTag = item?.hash_tag;
         if (hashTag) {
-          compactXhsInPlace(hashTag, "removeVoteTags");
+          compactXhsInPlace(hashTag, "removeVoteTags", undefined, responseMutation);
         }
       }
 
@@ -206,7 +216,7 @@ if (isImageFeedRoute) {
       const imagesList = firstNote.images_list;
       // Collect live-photo save fields during the image-enhancement traversal.
       const livePhotoCache = [];
-      imageEnhance(imagesList, livePhotoCache);
+      imageEnhance(imagesList, livePhotoCache, responseMutation);
       getEnv().setdata(JSON.stringify(livePhotoCache), "redBookLivePhoto");
     }
   }
@@ -233,10 +243,11 @@ if (isImageFeedRoute) {
     }
   }
   if (obj?.data?.datas?.length > 0) {
-    replaceUrlContent(obj.data.datas, byFileId);
+    replaceUrlContent(obj.data.datas, byFileId, responseMutation);
   } else {
     // 原始数据有问题 强制返回成功响应
     obj = {"code": 0, "success": true, "msg": "成功", "data": {"datas": newDatas}};
+    responseMutation.modified = true;
   }
 } else if (isSearchBannerRoute) {
   if (obj?.data) {
@@ -520,8 +531,12 @@ function imageEnhance(images, livePhotoCache, responseMutation) {
             }
           }
         } else {
-          value[key] = child.replace(widthPattern, "imageView2/2/w/2160/format")
+          const changed = child.replace(widthPattern, "imageView2/2/w/2160/format")
             .replace(heightPattern, "imageView2/2/h/2160/format");
+          if (changed !== child) {
+            value[key] = changed;
+            if (responseMutation) responseMutation.modified = true;
+          }
         }
       } else if (child && typeof child === "object") {
         const childIsArray = Array.isArray(child);
