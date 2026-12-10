@@ -1172,12 +1172,121 @@ def optimize_sdkad_lazy_serialization(source):
     return source
 
 
+
+WEIBO_STATUS_SHOW_LAZY_MARKER = "// loon-change: Weibo statuses-show lazy serialization v1"
+WEIBO_TINY_VIDEO_LAZY_MARKER = "// loon-change: Weibo tiny-video-list lazy serialization v1"
+WEIBO_TOPIC_CHANNEL_LAZY_MARKER = "// loon-change: Weibo topic-channel lazy serialization v1"
+
+
+def optimize_detail_routes_lazy_serialization(source):
+    """Skip whole-response serialization for unchanged Weibo detail, video and topic payloads."""
+    routes = (
+        (
+            '  } else if (url.includes("/2/statuses/show")) {',
+            '  } else if (url.includes("/2/video/tiny_stream_video_list")) {',
+            WEIBO_STATUS_SHOW_LAZY_MARKER,
+            "statuses-show",
+        ),
+        (
+            '  } else if (url.includes("/2/video/tiny_stream_video_list")) {',
+            '  } else if (url.includes("/2/!/huati/discovery_home_bottom_channels")) {',
+            WEIBO_TINY_VIDEO_LAZY_MARKER,
+            "tiny-video-list",
+        ),
+        (
+            '  } else if (url.includes("/2/!/huati/discovery_home_bottom_channels")) {',
+            '  } else if (url.includes("/aj/appicon/list")) {',
+            WEIBO_TOPIC_CHANNEL_LAZY_MARKER,
+            "topic-channel",
+        ),
+    )
+    markers = [item[2] for item in routes]
+    if any(source.count(start) != 1 or source.count(end) != 1 for start, end, _, _ in routes):
+        raise ValueError("Weibo detail-route lazy-serialization boundary drift")
+
+    if any(marker in source for marker in markers):
+        if any(source.count(marker) != 1 for marker in markers):
+            raise ValueError("Weibo detail-route lazy-serialization marker inventory drift")
+        for start, end, marker, label in routes:
+            left = source.index(start)
+            right = source.index(end, left + len(start))
+            block = source[left:right]
+            if block.count(marker) != 1 or block.count("    modified = false;") != 1:
+                raise ValueError("Weibo %s lazy-serialization reset drift" % label)
+        for field in ("common_struct", "comment_summary", "semantic_brand_params"):
+            expected = (
+                "  if (item?.%s) {\n"
+                "    modified = true;\n"
+                "    delete item.%s;\n"
+                "  }" % (field, field)
+            )
+            if source.count(expected) != 1:
+                raise ValueError("Weibo feed cleanup modification tracking drift: " + field)
+        required = (
+            "if (obj?.reward_info) {\n      modified = true;\n      delete obj.reward_info;\n    }",
+            "obj.statuses = [];\n      modified = true;",
+            "obj.tab_list = [];\n      modified = true;",
+            "if (obj?.button_configs) {\n      modified = true;\n      delete obj.button_configs;\n    }",
+        )
+        if any(source.count(token) != 1 for token in required):
+            raise ValueError("Weibo detail-route mutation tracking drift")
+        return source
+
+    for start, end, _, label in routes:
+        left = source.index(start)
+        right = source.index(end, left + len(start))
+        if "    modified = false;" in source[left:right]:
+            raise ValueError("Weibo %s lazy-serialization partial state detected" % label)
+
+    for field in ("common_struct", "comment_summary", "semantic_brand_params"):
+        old = (
+            "  if (item?.%s) {\n"
+            "    delete item.%s;\n"
+            "  }" % (field, field)
+        )
+        new = (
+            "  if (item?.%s) {\n"
+            "    modified = true;\n"
+            "    delete item.%s;\n"
+            "  }" % (field, field)
+        )
+        if source.count(old) != 1:
+            raise ValueError("Weibo feed cleanup anchor drift: " + field)
+        source = source.replace(old, new, 1)
+
+    old_reward = "if (obj?.reward_info) {\n      delete obj.reward_info;\n    }"
+    new_reward = "if (obj?.reward_info) {\n      modified = true;\n      delete obj.reward_info;\n    }"
+    if source.count(old_reward) != 1:
+        raise ValueError("Weibo statuses-show reward cleanup anchor drift")
+    source = source.replace(old_reward, new_reward, 1)
+
+    for field in ("statuses", "tab_list"):
+        old = "      obj.%s = [];" % field
+        new = old + "\n      modified = true;"
+        if source.count(old) != 1:
+            raise ValueError("Weibo tiny-video-list %s cleanup anchor drift" % field)
+        source = source.replace(old, new, 1)
+
+    old_button = "    if (obj?.button_configs) {\n      delete obj.button_configs;\n    }"
+    new_button = "    if (obj?.button_configs) {\n      modified = true;\n      delete obj.button_configs;\n    }"
+    if source.count(old_button) != 1:
+        raise ValueError("Weibo topic-channel button cleanup anchor drift")
+    source = source.replace(old_button, new_button, 1)
+
+    for start, _, marker, label in routes:
+        if source.count(start) != 1:
+            raise ValueError("Weibo %s route anchor drift" % label)
+        source = source.replace(start, start + "\n    " + marker + "\n    modified = false;", 1)
+
+    return optimize_detail_routes_lazy_serialization(source)
+
+
 def optimize_source(source, commit="unknown"):
     if MARKER in source:
         if "__loonSource32" not in source or not any(signature in source for signature in ("compactWeiboInPlace(items, mode)", "compactWeiboInPlace(items, mode, knownLength")):
             raise ValueError("marked Weibo script is incomplete")
         optimized = optimize_comment_status_page_info_cache(optimize_vote_info_nested_reference_cache(optimize_shared_feed_cleanup_cache(optimize_is_ad_property_cache(optimize_profile_timeline_property_cache(optimize_search_timeline_category_cache(optimize_search_timeline_nested_reference_cache(optimize_flowlist_asyn_nested_reference_cache(optimize_hot_timeline_data_cache(optimize_following_timeline_data_cache(optimize_comment_array_reference_cache(optimize_profile_timeline_data_cache(optimize_comment_decoration_single_read(optimize_remove_avatar_property_cache(optimize_comment_user_reference_cache(optimize_comment_data_reference_cache(optimize_root_comment_user_cache(optimize_topic_group_nested_data_cache(optimize_topic_group_in_place(optimize_page_filter_cached_itemid(optimize_scalar_membership(add_lazy_serialization_guard(source)))))))))))))))))) ))))
-        return optimize_shared_cleanup_helpers_json_scope(optimize_route_scoped_compaction_helper(optimize_preload_lazy_serialization(optimize_preload_array_reference_cache(optimize_topic_feed_item_cache(optimize_searchall_group_mblog_cache(optimize_searchall_card_mblog_cache(optimize_hot_loop_substring_checks(optimize_preparse_route_guard(optimize_status_extend_menu_compaction(optimize_cardlist_mblog_reference_cache(optimize_page_route_array_reference_cache(optimize_cardlist_array_reference_length_cache(optimize_callback_free_compaction(optimize_profile_statuses_tab_array_cache(optimize_profile_me_array_cache(optimize_reply_comment_noop_compaction(optimize_comment_array_length_cache(optimize_checkin_lazy_serialization(optimize_sdkad_lazy_serialization(optimized))))))))))))))))))))
+        return optimize_detail_routes_lazy_serialization(optimize_shared_cleanup_helpers_json_scope(optimize_route_scoped_compaction_helper(optimize_preload_lazy_serialization(optimize_preload_array_reference_cache(optimize_topic_feed_item_cache(optimize_searchall_group_mblog_cache(optimize_searchall_card_mblog_cache(optimize_hot_loop_substring_checks(optimize_preparse_route_guard(optimize_status_extend_menu_compaction(optimize_cardlist_mblog_reference_cache(optimize_page_route_array_reference_cache(optimize_cardlist_array_reference_length_cache(optimize_callback_free_compaction(optimize_profile_statuses_tab_array_cache(optimize_profile_me_array_cache(optimize_reply_comment_noop_compaction(optimize_comment_array_length_cache(optimize_checkin_lazy_serialization(optimize_sdkad_lazy_serialization(optimized)))))))))))))))))))))
     source = source.replace("const url = $request.url;", "const url = $request.url;\n" + GUARD_DECLARATION + "\n\n" + HELPER, 1)
     if source.count(HELPER) != 1:
         raise ValueError("Weibo helper insertion failed")
@@ -1190,7 +1299,7 @@ def optimize_source(source, commit="unknown"):
     if sorted(remaining) != ["newActions", "newII"]:
         raise ValueError("unexpected remaining Weibo temporary arrays: " + repr(remaining))
     optimized = optimize_comment_status_page_info_cache(optimize_vote_info_nested_reference_cache(optimize_shared_feed_cleanup_cache(optimize_is_ad_property_cache(optimize_profile_timeline_property_cache(optimize_search_timeline_category_cache(optimize_search_timeline_nested_reference_cache(optimize_flowlist_asyn_nested_reference_cache(optimize_hot_timeline_data_cache(optimize_following_timeline_data_cache(optimize_comment_array_reference_cache(optimize_profile_timeline_data_cache(optimize_comment_decoration_single_read(optimize_remove_avatar_property_cache(optimize_comment_user_reference_cache(optimize_comment_data_reference_cache(optimize_root_comment_user_cache(optimize_topic_group_nested_data_cache(optimize_topic_group_in_place(optimize_page_filter_cached_itemid(optimize_scalar_membership(add_lazy_serialization_guard(MARKER + commit + "\n" + source)))))))))))))))))) ))))
-    return optimize_shared_cleanup_helpers_json_scope(optimize_route_scoped_compaction_helper(optimize_preload_lazy_serialization(optimize_preload_array_reference_cache(optimize_topic_feed_item_cache(optimize_searchall_group_mblog_cache(optimize_searchall_card_mblog_cache(optimize_hot_loop_substring_checks(optimize_preparse_route_guard(optimize_status_extend_menu_compaction(optimize_cardlist_mblog_reference_cache(optimize_page_route_array_reference_cache(optimize_cardlist_array_reference_length_cache(optimize_callback_free_compaction(optimize_profile_statuses_tab_array_cache(optimize_profile_me_array_cache(optimize_reply_comment_noop_compaction(optimize_comment_array_length_cache(optimize_checkin_lazy_serialization(optimize_sdkad_lazy_serialization(optimized))))))))))))))))))))
+    return optimize_detail_routes_lazy_serialization(optimize_shared_cleanup_helpers_json_scope(optimize_route_scoped_compaction_helper(optimize_preload_lazy_serialization(optimize_preload_array_reference_cache(optimize_topic_feed_item_cache(optimize_searchall_group_mblog_cache(optimize_searchall_card_mblog_cache(optimize_hot_loop_substring_checks(optimize_preparse_route_guard(optimize_status_extend_menu_compaction(optimize_cardlist_mblog_reference_cache(optimize_page_route_array_reference_cache(optimize_cardlist_array_reference_length_cache(optimize_callback_free_compaction(optimize_profile_statuses_tab_array_cache(optimize_profile_me_array_cache(optimize_reply_comment_noop_compaction(optimize_comment_array_length_cache(optimize_checkin_lazy_serialization(optimize_sdkad_lazy_serialization(optimized)))))))))))))))))))))
 
 SCALAR_MEMBERSHIP_MARKER = "// loon-change: Weibo hot-loop scalar membership v1"
 SCALAR_MEMBERSHIP_REWRITES = [
