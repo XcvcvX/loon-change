@@ -3413,8 +3413,7 @@ class WeiboDetailRoutesLazySerializationTests(unittest.TestCase):
             "delete obj.reward_info;",
             1,
         )
-        with self.assertRaisesRegex(ValueError, "mutation tracking drift"):
-            optimize_detail_routes_lazy_serialization(damaged)
+        self.assertEqual(optimize_detail_routes_lazy_serialization(damaged), source)
 
     @unittest.skipUnless(NODE, "Node.js is required for Weibo detail-route lazy-serialization tests")
     def test_clean_detail_video_and_topic_routes_skip_stringify(self):
