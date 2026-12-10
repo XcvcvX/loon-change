@@ -1215,10 +1215,10 @@ def optimize_detail_routes_lazy_serialization(source):
                 raise ValueError("Weibo %s lazy-serialization reset drift" % label)
         for field in ("common_struct", "comment_summary", "semantic_brand_params"):
             expected = (
-                "  if (item?.%s) {\n"
-                "    modified = true;\n"
-                "    delete item.%s;\n"
-                "  }" % (field, field)
+                "    if (item?.%s) {\n"
+                "      modified = true;\n"
+                "      delete item.%s;\n"
+                "    }" % (field, field)
             )
             if source.count(expected) != 1:
                 raise ValueError("Weibo feed cleanup modification tracking drift: " + field)
@@ -1240,15 +1240,15 @@ def optimize_detail_routes_lazy_serialization(source):
 
     for field in ("common_struct", "comment_summary", "semantic_brand_params"):
         old = (
-            "  if (item?.%s) {\n"
-            "    delete item.%s;\n"
-            "  }" % (field, field)
+            "    if (item?.%s) {\n"
+            "      delete item.%s;\n"
+            "    }" % (field, field)
         )
         new = (
-            "  if (item?.%s) {\n"
-            "    modified = true;\n"
-            "    delete item.%s;\n"
-            "  }" % (field, field)
+            "    if (item?.%s) {\n"
+            "      modified = true;\n"
+            "      delete item.%s;\n"
+            "    }" % (field, field)
         )
         if source.count(old) != 1:
             raise ValueError("Weibo feed cleanup anchor drift: " + field)
