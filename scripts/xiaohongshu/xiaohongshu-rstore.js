@@ -24,7 +24,7 @@ function getEnv() {
 const url = $request.url;
 if (!$response.body) { $done({}); } else {
 // loon-change: Xiaohongshu callback-free mode-dispatched compaction v1
-function compactXhsInPlace(items, mode, seen) {
+function compactXhsInPlace(items, mode, seen, responseMutation) {
   const length = items.length;
   let write = 0;
 
@@ -72,7 +72,10 @@ function compactXhsInPlace(items, mode, seen) {
           Object.prototype.hasOwnProperty.call(item, "ads_info") ||
           Object.prototype.hasOwnProperty.call(item, "card_icon") ||
           item.note_attributes?.includes("goods")) continue;
-      if (item.related_ques) delete item.related_ques;
+      if (item.related_ques) {
+        delete item.related_ques;
+        if (responseMutation) responseMutation.modified = true;
+      }
       if (write !== read) items[write] = item;
       write++;
     }
@@ -89,7 +92,10 @@ function compactXhsInPlace(items, mode, seen) {
     return items;
   }
 
-  if (write !== length) items.length = write;
+  if (write !== length) {
+    items.length = write;
+    if (responseMutation) responseMutation.modified = true;
+  }
   return items;
 }
 function appendUniqueLivePhotos(existing, incoming) {
@@ -155,7 +161,9 @@ if (cacheMiss) {
 } else {
 let obj = JSON.parse(rsp_body);
 // loon-change: Xiaohongshu V3/V4 lazy response serialization v1
-let shouldSerializeResponse = true;
+let shouldSerializeResponse = false;
+// loon-change: Xiaohongshu all-route response lazy serialization v1
+const responseMutation = {modified: false};
 // 信息流 图片
 if (isImageFeedRoute) {
   // loon-change: Xiaohongshu imagefeed note-list single-read indexed traversal v1
@@ -472,7 +480,7 @@ $done(shouldSerializeResponse ? {body: JSON.stringify(obj)} : {});
 // 小红书画质增强：加载2K分辨率的图片
 // loon-change: Xiaohongshu imagefeed single traversal live-photo extraction v1
 // loon-change: Xiaohongshu image traversal array-frame length cache v1
-function imageEnhance(images, livePhotoCache) {
+function imageEnhance(images, livePhotoCache, responseMutation) {
   // loon-change: Xiaohongshu image traversal array classification cache v1
   if (!images || typeof images !== "object") return images;
   const livePhotoTarget = Array.isArray(livePhotoCache) ? livePhotoCache : null;
@@ -508,6 +516,7 @@ function imageEnhance(images, livePhotoCache) {
             if (changed !== child) {
               value[key] = changed;
               originalDone = true;
+              if (responseMutation) responseMutation.modified = true;
             }
           }
         } else {
@@ -549,13 +558,17 @@ function imageEnhance(images, livePhotoCache) {
 }
 
 
-function replaceUrlContent(collectionA, byFileId) {
+function replaceUrlContent(collectionA, byFileId, responseMutation) {
   for (const item of collectionA) {
     const found = byFileId.get(item.file_id);
     if (!found) continue;
-    item.url = item.url !== ""
+    const nextUrl = item.url !== ""
       ? item.url.replace(/^https?:\/\/.*\.mp4(\?[^"]*)?/g, found.url.match(/(.*)\.mp4/)[1] + ".mp4")
       : found.url;
+    if (nextUrl !== item.url) {
+      item.url = nextUrl;
+      if (responseMutation) responseMutation.modified = true;
+    }
   }
 }
 
@@ -566,7 +579,7 @@ function deDuplicateLivePhotos(livePhotos) {
 }
 
 
-function cleanCommentsAndCollectLivePhotos(data) {
+function cleanCommentsAndCollectLivePhotos(data, responseMutation) {
   const livePhotos = [];
   const commentFrameTag = {};
   const videoInfoCache = new Map();
@@ -588,10 +601,19 @@ function cleanCommentsAndCollectLivePhotos(data) {
       current = stack.pop();
     }
     if (!current || typeof current !== "object") continue;
-    if (!Array.isArray(current) && "red_id" in current) delete current.red_id;
+    if (!Array.isArray(current) && "red_id" in current) {
+      delete current.red_id;
+      if (responseMutation) responseMutation.modified = true;
+    }
     if (isCommentFrame) {
-      if (current.comment_type === 3) current.comment_type = 2;
-      if (current.media_source_type === 1) current.media_source_type = 0;
+      if (current.comment_type === 3) {
+        current.comment_type = 2;
+        if (responseMutation) responseMutation.modified = true;
+      }
+      if (current.media_source_type === 1) {
+        current.media_source_type = 0;
+        if (responseMutation) responseMutation.modified = true;
+      }
       // loon-change: Xiaohongshu comment pictures reference cache v1
       commentPictures = current.pictures;
       // loon-change: Xiaohongshu comment traversal cached array lengths v1
@@ -599,7 +621,10 @@ function cleanCommentsAndCollectLivePhotos(data) {
       if (commentPictureCount > 0) {
         for (let pictureIndex = 0; pictureIndex < commentPictureCount; pictureIndex++) {
           const picture = commentPictures[pictureIndex];
-          if (picture && typeof picture === "object" && "red_id" in picture) delete picture.red_id;
+          if (picture && typeof picture === "object" && "red_id" in picture) {
+            delete picture.red_id;
+            if (responseMutation) responseMutation.modified = true;
+          }
           const videoId = picture.video_id;
           if (!videoId) continue;
           // loon-change: Xiaohongshu comment video-info cache single lookup v1
