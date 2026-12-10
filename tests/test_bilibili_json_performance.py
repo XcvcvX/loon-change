@@ -7,14 +7,14 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT.parent))
-from tools.optimize_bilibili import PGC_MODULE_CACHE_MARKER, PROFILE_COMPACTION_MARKER, ROUTE_DISPATCH_MARKER, STORY_FEED_LENGTH_MARKER, optimize_pgc_module_cache, optimize_profile_compaction, optimize_story_feed_single_length, optimize_source
+from tools.optimize_bilibili import PGC_MODULE_CACHE_MARKER, PROFILE_COMPACTION_MARKER, ROUTE_DISPATCH_MARKER, STORY_FEED_LENGTH_MARKER, SPLASH_NOOP_WRITES_MARKER, optimize_pgc_module_cache, optimize_profile_compaction, optimize_story_feed_single_length, optimize_splash_fixed_field_noop_writes, optimize_source
 NODE = shutil.which("node")
 SOURCE = ROOT / "scripts" / "bilibili" / "bilibili-json.js"
 
 
 @unittest.skipUnless(NODE, "Node.js is required for Bilibili response runtime tests")
 class BilibiliResponseCompactionTests(unittest.TestCase):
-    def run_body(self, url, body, guard_object_keys=False, guard_array_callbacks=False, track_profile_array_lengths=False, track_story_array_lengths=False, track_pgc_properties=False):
+    def run_body(self, url, body, guard_object_keys=False, guard_array_callbacks=False, track_profile_array_lengths=False, track_story_array_lengths=False, track_pgc_properties=False, track_splash_item_writes=False):
         runner = r"""
 const fs = require("fs");
 const vm = require("vm");
@@ -22,6 +22,7 @@ const source = fs.readFileSync(process.argv[1], "utf8");
 const payload = JSON.parse(fs.readFileSync(0, "utf8"));
 const NativeJSON = JSON;
 let numericWrites = 0, parseCalls = 0, stringifyCalls = 0;
+const splashPropertyMetrics = { duration: 0, enable_pre_download: 0, begin_time: 0, end_time: 0 };
 const profileLengthMetrics = {
   sections: { reads: 0, writes: 0 },
   items: { reads: 0, writes: 0 }
@@ -35,6 +36,19 @@ const instrumentedJSON = {
   parse(text) {
     parseCalls++;
     const value = NativeJSON.parse(text);
+    const splashList = value && value.data && value.data.list;
+    if (payload.trackSplashItemWrites && Array.isArray(splashList)) {
+      for (let index = 0; index < splashList.length; index++) {
+        splashList[index] = new Proxy(splashList[index], {
+          set(target, key, next, receiver) {
+            if (Object.prototype.hasOwnProperty.call(splashPropertyMetrics, key)) {
+              splashPropertyMetrics[key]++;
+            }
+            return Reflect.set(target, key, next, receiver);
+          }
+        });
+      }
+    }
     const list = value && value.data && value.data.items;
     if (Array.isArray(list)) {
       value.data.items = new Proxy(list, {
@@ -146,7 +160,7 @@ if (!doneResult) throw new Error("script did not call $done");
 const hasBody = typeof doneResult.body === "string";
 const output = hasBody ? NativeJSON.parse(doneResult.body) : payload.body;
 process.stdout.write(NativeJSON.stringify({
-  output, numericWrites, parseCalls, stringifyCalls, hasBody, profileLengthMetrics, storyFeedLengthMetrics, pgcPropertyMetrics,
+  output, numericWrites, parseCalls, stringifyCalls, hasBody, profileLengthMetrics, storyFeedLengthMetrics, pgcPropertyMetrics, splashPropertyMetrics,
   urlIncludesCount: context.urlIncludesCount
 }));
 """
@@ -156,7 +170,8 @@ process.stdout.write(NativeJSON.stringify({
                               "guardArrayCallbacks": guard_array_callbacks,
                               "trackProfileArrayLengths": track_profile_array_lengths,
                               "trackStoryArrayLengths": track_story_array_lengths,
-                              "trackPgcProperties": track_pgc_properties}),
+                              "trackPgcProperties": track_pgc_properties,
+                              "trackSplashItemWrites": track_splash_item_writes}),
             capture_output=True, text=True, check=True, timeout=10,
         )
         return json.loads(completed.stdout)
@@ -485,6 +500,52 @@ process.stdout.write(NativeJSON.stringify({
                 self.assertEqual(result["stringifyCalls"], 0)
                 self.assertFalse(result["hasBody"])
 
+
+    def test_splash_fixed_fields_skip_same_value_property_writes(self):
+        url = "https://app.bilibili.com/x/v2/splash/list?build=1"
+        clean = self.run_body(
+            url,
+            {"data": {"list": [{
+                "duration": 0,
+                "enable_pre_download": False,
+                "begin_time": 3818332800,
+                "end_time": 3818419199,
+            }]}},
+            track_splash_item_writes=True,
+        )
+        self.assertEqual(
+            clean["splashPropertyMetrics"],
+            {"duration": 0, "enable_pre_download": 0, "begin_time": 0, "end_time": 0},
+        )
+        self.assertEqual(clean["parseCalls"], 1)
+        self.assertEqual(clean["stringifyCalls"], 0)
+        self.assertFalse(clean["hasBody"])
+
+        partially_dirty = self.run_body(
+            url,
+            {"data": {"list": [{
+                "duration": 1,
+                "enable_pre_download": False,
+                "begin_time": 0,
+                "end_time": 3818419199,
+            }]}},
+            track_splash_item_writes=True,
+        )
+        self.assertEqual(
+            partially_dirty["splashPropertyMetrics"],
+            {"duration": 1, "enable_pre_download": 0, "begin_time": 1, "end_time": 0},
+        )
+        self.assertEqual(partially_dirty["parseCalls"], 1)
+        self.assertEqual(partially_dirty["stringifyCalls"], 1)
+        self.assertTrue(partially_dirty["hasBody"])
+        item = partially_dirty["output"]["data"]["list"][0]
+        self.assertEqual(item, {
+            "duration": 0,
+            "enable_pre_download": False,
+            "begin_time": 3818332800,
+            "end_time": 3818419199,
+        })
+
     def test_tab_filter_and_sort_mutations_still_serialize_once(self):
         result = self.run_body(
             "https://app.bilibili.com/x/resource/show/tab/v1?build=1",
@@ -797,5 +858,21 @@ process.stdout.write(NativeJSON.stringify({
         )
         with self.assertRaisesRegex(ValueError, "story-feed length-cache marker/structure drift"):
             optimize_story_feed_single_length(damaged)
+
+
+class BilibiliSplashWriteOptimizerTests(unittest.TestCase):
+    def test_splash_field_write_optimizer_is_idempotent_and_fails_closed(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        self.assertIn(SPLASH_NOOP_WRITES_MARKER, source)
+        self.assertEqual(optimize_splash_fixed_field_noop_writes(source), source)
+        damaged = source.replace(
+            "if (i.duration !== 0) {",
+            "if (i.duration < 0) {",
+            1,
+        )
+        with self.assertRaisesRegex(ValueError, "marker/structure drift"):
+            optimize_splash_fixed_field_noop_writes(damaged)
+
+
 if __name__ == "__main__":
     unittest.main()

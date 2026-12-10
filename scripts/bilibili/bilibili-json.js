@@ -416,12 +416,23 @@ switch (route) {
       const splashListLength = splashList.length;
       for (let splashIndex = 0; splashIndex < splashListLength; splashIndex++) {
         const i = splashList[splashIndex];
-        if (i.duration !== 0 || i.enable_pre_download !== false ||
-            i.begin_time !== 3818332800 || i.end_time !== 3818419199) modified = true;
-        i.duration = 0;
-        i.enable_pre_download = false;
-        i.begin_time = 3818332800; // Unix 时间戳 2090-12-31 00:00:00
-        i.end_time = 3818419199; // Unix 时间戳 2090-12-31 23:59:59
+        // loon-change: Bilibili splash fixed-field no-op property write elision v1
+        if (i.duration !== 0) {
+          i.duration = 0;
+          modified = true;
+        }
+        if (i.enable_pre_download !== false) {
+          i.enable_pre_download = false;
+          modified = true;
+        }
+        if (i.begin_time !== 3818332800) {
+          i.begin_time = 3818332800; // Unix 时间戳 2090-12-31 00:00:00
+          modified = true;
+        }
+        if (i.end_time !== 3818419199) {
+          i.end_time = 3818419199; // Unix 时间戳 2090-12-31 23:59:59
+          modified = true;
+        }
       }
     }
   }
