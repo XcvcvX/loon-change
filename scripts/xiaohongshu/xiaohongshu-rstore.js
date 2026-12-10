@@ -405,7 +405,10 @@ if (isImageFeedRoute) {
     for (let read = 0; read < videoFeedLength; read++) {
       const item = videoFeed[read];
       if (item.id === noteId) {
-        saveData.download_url = item.url;
+        if (saveData.download_url !== item.url) {
+          saveData.download_url = item.url;
+          responseMutation.modified = true;
+        }
         break;
       }
     }
@@ -413,48 +416,61 @@ if (isImageFeedRoute) {
   }
   // 解除下载限制
   if (saveData?.disable) {
-    delete saveData.disable;
-    delete saveData.msg;
-    saveData.status = 2;
+    if (Object.prototype.hasOwnProperty.call(saveData, "disable")) {
+      delete saveData.disable;
+      responseMutation.modified = true;
+    }
+    if (Object.prototype.hasOwnProperty.call(saveData, "msg")) {
+      delete saveData.msg;
+      responseMutation.modified = true;
+    }
+    if (saveData.status !== 2) {
+      saveData.status = 2;
+      responseMutation.modified = true;
+    }
   }
 // 关注列表
 } else if (isOtherFollowFeedRoute) {
   if (obj?.data?.items?.length > 0) {
     // recommend_user可能感兴趣的人
-    compactXhsInPlace(obj.data.items, "removeRecommendUsers");
+    compactXhsInPlace(obj.data.items, "removeRecommendUsers", undefined, responseMutation);
   }
 // 搜索栏填充词
 } else if (isSearchHintRoute) {
   if (obj?.data?.hint_words?.length > 0) {
     obj.data.hint_words = [];
+    responseMutation.modified = true;
   }
 // 搜索栏
 } else if (isSearchTrendingRoute) {
   if (obj?.data?.queries?.length > 0) {
     obj.data.queries = [];
+    responseMutation.modified = true;
   }
-  if (obj?.data?.hint_word) {
+  if (obj?.data?.hint_word && (typeof obj.data.hint_word !== "object" || Array.isArray(obj.data.hint_word) || Object.keys(obj.data.hint_word).length > 0)) {
     obj.data.hint_word = {};
+    responseMutation.modified = true;
   }
 // 用户详情页 你可能感兴趣的人
 } else if (isFollowRecommendRoute) {
   if (obj?.data?.title === "你可能感兴趣的人" && obj?.data?.rec_users?.length > 0) {
     obj.data = {};
+    responseMutation.modified = true;
   }
 // 信息流广告
 } else if (isHomeFeedRoute) {
   if (obj?.data?.length > 0) {
-    compactXhsInPlace(obj.data, "removeHomefeedAds");
+    compactXhsInPlace(obj.data, "removeHomefeedAds", undefined, responseMutation);
   }
 // 搜索结果
 } else if (isSearchNotesRoute) {
   if (obj?.data?.items?.length > 0) {
-    compactXhsInPlace(obj.data.items, "keepNotes");
+    compactXhsInPlace(obj.data.items, "keepNotes", undefined, responseMutation);
   }
 // 加载评论区
 } else if (isNoteCommentRoute) {
   const commentData = obj.data;
-  const livePhotos = cleanCommentsAndCollectLivePhotos(commentData);
+  const livePhotos = cleanCommentsAndCollectLivePhotos(commentData, responseMutation);
   const note_id = commentData?.comments?.[0]?.note_id || "";
   if (livePhotos.length > 0) {
     let commitsRsp;
@@ -480,7 +496,10 @@ if (isImageFeedRoute) {
     if (commitsRsp.livePhotos.length > 0 && obj.data?.video) {
       for (const item of commitsRsp.livePhotos) {
         if (item.videId === obj.data.video.video_id) {
-          obj.data.video.video_url = item.videoUrl;
+          if (obj.data.video.video_url !== item.videoUrl) {
+            obj.data.video.video_url = item.videoUrl;
+            responseMutation.modified = true;
+          }
           break;
         }
       }
@@ -488,7 +507,7 @@ if (isImageFeedRoute) {
   }
 }
 
-$done(shouldSerializeResponse ? {body: JSON.stringify(obj)} : {});
+$done((shouldSerializeResponse || responseMutation.modified) ? {body: JSON.stringify(obj)} : {});
 
 }
 }
