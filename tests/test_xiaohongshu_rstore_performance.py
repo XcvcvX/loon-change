@@ -7,7 +7,7 @@ import unittest
 sys.setrecursionlimit(10000)
 from pathlib import Path
 
-from optimize_xiaohongshu_rstore import LOCAL, REMOTE, MARKER, optimize_source, rewrite_plugin, XIAOHONGSHU_V4_FUNCTION_ENTRY_MARKER, optimize_v4_function_entry_scan, VIDEO_FEED_HOTPATH_MARKER, optimize_videofeed_hotpath_references, VIDEO_SAVE_LOOKUP_MARKER, optimize_video_save_lookup, VIDEO_SAVE_LAZY_CACHE_LOAD_MARKER, optimize_video_save_lazy_cache_load, COMPACTION_MARKER, optimize_callback_free_compaction, IMAGE_ARRAY_CLASSIFICATION_MARKER, optimize_imagefeed_single_traversal, PRE_PARSE_ROUTE_GUARD_MARKER, apply_preparse_route_guard, CACHED_ROUTE_DISPATCH_MARKER, optimize_cached_route_dispatch, LIVE_PHOTO_SAVE_SINGLE_PASS_MARKER, optimize_live_photo_save_single_pass, IMAGEFEED_NOTE_LIST_CACHE_MARKER, optimize_imagefeed_note_list_cache, ENV_LAZY_INIT_MARKER, optimize_lazy_env_initialization
+from optimize_xiaohongshu_rstore import LOCAL, REMOTE, MARKER, optimize_source, rewrite_plugin, XIAOHONGSHU_V4_FUNCTION_ENTRY_MARKER, optimize_v4_function_entry_scan, VIDEO_FEED_HOTPATH_MARKER, optimize_videofeed_hotpath_references, VIDEO_SAVE_LOOKUP_MARKER, optimize_video_save_lookup, VIDEO_SAVE_LAZY_CACHE_LOAD_MARKER, optimize_video_save_lazy_cache_load, COMPACTION_MARKER, optimize_callback_free_compaction, IMAGE_ARRAY_CLASSIFICATION_MARKER, optimize_imagefeed_single_traversal, PRE_PARSE_ROUTE_GUARD_MARKER, apply_preparse_route_guard, CACHED_ROUTE_DISPATCH_MARKER, optimize_cached_route_dispatch, LIVE_PHOTO_SAVE_SINGLE_PASS_MARKER, optimize_live_photo_save_single_pass, IMAGEFEED_NOTE_LIST_CACHE_MARKER, optimize_imagefeed_note_list_cache, ENV_LAZY_INIT_MARKER, optimize_lazy_env_initialization, ALL_ROUTE_LAZY_SERIALIZATION_MARKER, optimize_all_route_lazy_serialization
 
 ROOT = Path(__file__).resolve().parent
 SCRIPT = ROOT / "scripts/xiaohongshu/xiaohongshu-rstore.js"
@@ -1545,4 +1545,93 @@ process.stdout.write(nativeStringify(results));
             json.loads(dirty_v4_result["store"]["redBookVideoFeed"]),
             [{"id": "v4-dirty", "url": "https://video.example/1080.mp4"}],
         )
+
+
+
+
+class XiaohongshuAllRouteLazySerializationTests(unittest.TestCase):
+    def test_optimizer_is_idempotent_and_fails_closed(self):
+        source = SCRIPT.read_text(encoding="utf-8")
+        self.assertIn(ALL_ROUTE_LAZY_SERIALIZATION_MARKER, source)
+        self.assertEqual(optimize_all_route_lazy_serialization(source), source)
+        self.assertEqual(optimize_source(source), source)
+        for token in (
+            "let shouldSerializeResponse = false;",
+            "const responseMutation = {modified: false};",
+            "if (responseMutation) responseMutation.modified = true;",
+            "replaceUrlContent(obj.data.datas, byFileId, responseMutation);",
+            "cleanCommentsAndCollectLivePhotos(commentData, responseMutation);",
+            '$done((shouldSerializeResponse || responseMutation.modified) ? {body: JSON.stringify(obj)} : {});',
+        ):
+            self.assertIn(token, source)
+        damaged = source.replace(
+            "const responseMutation = {modified: false};",
+            "const responseMutation = {modified: true};",
+            1,
+        )
+        with self.assertRaisesRegex(ValueError, "marker/structure drift"):
+            optimize_all_route_lazy_serialization(damaged)
+
+    @unittest.skipUnless(NODE, "Node.js is required for Xiaohongshu all-route lazy-serialization tests")
+    def test_noop_and_dirty_routes_serialize_only_when_response_changes(self):
+        runner = r"""
+const fs=require("fs"),vm=require("vm"),source=fs.readFileSync(process.argv[1],"utf8");
+const cases=JSON.parse(fs.readFileSync(0,"utf8"));
+const results=[];
+for(const item of cases){
+  const store=new Map(Object.entries(item.store||{}));
+  const rawBody=JSON.stringify(item.body);
+  let responseObject=null,doneResult;
+  const counts={parse:0,stringify:0,responseStringify:0};
+  const trackedJSON={
+    parse(raw){counts.parse++;const value=JSON.parse(raw);if(raw===rawBody)responseObject=value;return value;},
+    stringify(value){counts.stringify++;if(value===responseObject)counts.responseStringify++;return JSON.stringify(value);}
+  };
+  const context={
+    $loon:{},
+    $persistentStore:{
+      read(key){return store.has(key)?store.get(key):null;},
+      write(value,key){store.set(key,value);return true;}
+    },
+    $request:{url:item.url},$response:{body:rawBody},
+    $done(value){doneResult=value;},JSON:trackedJSON,
+    console:{log(){},warn(){},error(){}}
+  };
+  vm.runInNewContext(source,context,{timeout:5000});
+  results.push({name:item.name,doneResult,counts,store:Object.fromEntries(store)});
+}
+process.stdout.write(JSON.stringify(results));
+"""
+        cases = [
+            {"name":"clean_hot_list","url":"https://edith.xiaohongshu.com/api/sns/v1/search/hot_list","body":{"data":{"items":[]}}},
+            {"name":"dirty_hot_list","url":"https://edith.xiaohongshu.com/api/sns/v1/search/hot_list","body":{"data":{"items":[{"word":"ad"}]}}},
+            {"name":"clean_config","url":"https://edith.xiaohongshu.com/api/sns/v1/system_service/config","body":{"data":{"theme":"dark"}}},
+            {"name":"dirty_config","url":"https://edith.xiaohongshu.com/api/sns/v1/system_service/config","body":{"data":{"loading_img":["ad"],"theme":"dark"}}},
+            {"name":"clean_banner","url":"https://edith.xiaohongshu.com/api/sns/v1/search/banner_list","body":{"data":{}}},
+            {"name":"dirty_banner","url":"https://edith.xiaohongshu.com/api/sns/v1/search/banner_list","body":{"data":{"banner":"ad"}}},
+            {"name":"clean_homefeed","url":"https://edith.xiaohongshu.com/api/sns/v1/homefeed","body":{"data":[{"model_type":"note","id":"n1"}]}},
+            {"name":"dirty_homefeed","url":"https://edith.xiaohongshu.com/api/sns/v1/homefeed","body":{"data":[{"model_type":"live_v2","id":"ad"},{"model_type":"note","id":"n1"}]}},
+            {"name":"clean_comments","url":"https://edith.xiaohongshu.com/api/sns/v1/note/comment/list?cursor=x","body":{"data":{"comments":[{"note_id":"n1","pictures":[]}]}}},
+            {"name":"dirty_comments","url":"https://edith.xiaohongshu.com/api/sns/v1/note/comment/list?cursor=x","body":{"data":{"comments":[{"note_id":"n1","red_id":"secret","comment_type":3,"media_source_type":1,"pictures":[{"red_id":"picture"}]}]}}},
+            {"name":"clean_imagefeed_cache_side_effect","url":"https://edith.xiaohongshu.com/api/sns/v1/note/imagefeed","body":{"data":[{"note_list":[{"media_save_config":{"disable_save":false,"disable_watermark":true,"disable_weibo_cover":true},"share_info":{"function_entries":[{"type":"video_download"}]},"hash_tag":[],"images_list":[]}]}]}},
+        ]
+        completed = subprocess.run(
+            [NODE, "-e", runner, str(SCRIPT)],
+            input=json.dumps(cases), capture_output=True, text=True,
+            check=False, timeout=20,
+        )
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        results = {result["name"]: result for result in json.loads(completed.stdout)}
+        for name in ("clean_hot_list","clean_config","clean_banner","clean_homefeed","clean_comments"):
+            with self.subTest(name=name):
+                self.assertEqual(results[name]["doneResult"], {})
+                self.assertEqual(results[name]["counts"]["responseStringify"], 0)
+        for name in ("dirty_hot_list","dirty_config","dirty_banner","dirty_homefeed","dirty_comments"):
+            with self.subTest(name=name):
+                self.assertEqual(results[name]["counts"]["responseStringify"], 1)
+                self.assertIn("body", results[name]["doneResult"])
+        self.assertEqual(results["dirty_hot_list"]["doneResult"]["body"], '{"data":{"items":[]}}')
+        self.assertEqual(results["clean_imagefeed_cache_side_effect"]["doneResult"], {})
+        self.assertEqual(results["clean_imagefeed_cache_side_effect"]["counts"]["responseStringify"], 0)
+        self.assertEqual(results["clean_imagefeed_cache_side_effect"]["store"]["redBookLivePhoto"], "[]")
 
