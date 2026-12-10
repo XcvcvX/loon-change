@@ -1180,7 +1180,7 @@ def optimize_youku_noop_array_writes(source):
             "if (downloadWrite !== downloadLength) downloadNodes.length = downloadWrite;",
             "if (settingWrite !== settingLength) settingNodes.length = settingWrite;",
             "if (userCenterWrite !== userCenterLength) userCenterNodes.length = userCenterWrite;",
-            "if (childWrite !== childLength) childNodes.length = childWrite;",
+            "if (childWrite !== childLength) {\n                childNodes.length = childWrite;\n                modified = true;\n              }",
             "for (let commentRead = 0; commentRead < commentLength; commentRead++)",
         )
         if any(token not in source for token in required):
