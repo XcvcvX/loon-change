@@ -87,6 +87,7 @@ if (!shouldProcess) {
   $done({});
 } else {
 let obj = JSON.parse($response.body);
+let modified = true;
 
 if (isIQY) {
   if (url.includes("/bottom_theme?")) {
@@ -727,6 +728,8 @@ if (isIQY) {
       }
     }
   } else if (url.includes("columbus.ycp.query/")) {
+    // loon-change: CNTV Youku comment-list lazy serialization v1
+    modified = false;
     // loon-change: CNTV Youku comment-list nested in-place compaction v1
     // 评论区节点及其子节点原地压缩，保持父子顺序和原有过滤条件。
     if (obj?.data?.["2019061000"]?.data) {
@@ -751,7 +754,10 @@ if (isIQY) {
                 if (childWrite !== childRead) childNodes[childWrite] = child;
                 childWrite++;
               }
-              if (childWrite !== childLength) childNodes.length = childWrite;
+              if (childWrite !== childLength) {
+                childNodes.length = childWrite;
+                modified = true;
+              }
             }
           }
         }
@@ -796,6 +802,6 @@ if (isIQY) {
   }
 }
 
-$done({body: JSON.stringify(obj)});
+$done(modified ? {body: JSON.stringify(obj)} : {});
 }
 }

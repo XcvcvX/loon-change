@@ -587,11 +587,15 @@
         "if (downloadWrite !== downloadLength) downloadNodes.length = downloadWrite;",
         "if (settingWrite !== settingLength) settingNodes.length = settingWrite;",
         "if (userCenterWrite !== userCenterLength) userCenterNodes.length = userCenterWrite;",
-        "if (childWrite !== childLength) childNodes.length = childWrite;",
+        "if (childWrite !== childLength) {\n                childNodes.length = childWrite;\n                modified = true;\n              }",
         "for (let commentRead = 0; commentRead < commentLength; commentRead++)",
         "// loon-change: CNTV Youku home.query route-local helper initialization v1",
         "// loon-change: CNTV iQIYI home-feed route-local helper initialization v1",
-        "// loon-change: CNTV iQIYI player-detail route-local helper initialization v1"
+        "// loon-change: CNTV iQIYI player-detail route-local helper initialization v1",
+        "// loon-change: CNTV Youku comment-list lazy serialization v1",
+        "let modified = true;",
+        "modified = false;",
+        "$done(modified ? {body: JSON.stringify(obj)} : {});"
       ],
       "forbidden": [
         "compactInPlace(objData.nodes, item => {",
