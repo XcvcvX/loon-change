@@ -22,13 +22,13 @@ class RStoreXiaohongshuOptimizerTests(unittest.TestCase):
         self.assertIn("if (!$response.body) { $done({}); } else {", optimized)
         self.assertEqual(optimize_source(optimized), optimized)
         self.assertIn("// loon-change: Xiaohongshu imagefeed single traversal live-photo extraction v1", source)
-        self.assertIn("imageEnhance(imagesList, livePhotoCache)", source)
+        self.assertIn("imageEnhance(imagesList, livePhotoCache, responseMutation)", source)
         self.assertNotIn("for (const image of images_list)", source)
         self.assertIn("if (!$response.body) { $done({}); } else {", optimized)
         self.assertNotIn("imageEnhance(JSON.stringify(images_list))", source)
         self.assertIn("appendUniqueLivePhotos(commitsRsp.livePhotos, livePhotos)", source)
         self.assertIn("const byFileId = new Map()", source)
-        self.assertIn("function cleanCommentsAndCollectLivePhotos(data)", source)
+        self.assertIn("function cleanCommentsAndCollectLivePhotos(data, responseMutation)", source)
         self.assertIn("Xiaohongshu flat comment stack frames v2;", source)
         self.assertIn("const commentFrameTag = {};", source)
         self.assertIn("stack.push(comment, commentFrameTag, true)", source)
@@ -54,8 +54,8 @@ class RStoreXiaohongshuOptimizerTests(unittest.TestCase):
         self.assertNotIn("let newItems = []", source)
         self.assertIn(COMPACTION_MARKER, source)
         self.assertNotIn("compactInPlace(", source)
-        self.assertIn('compactXhsInPlace(hashTag, "removeVoteTags");', source)
-        self.assertIn('compactXhsInPlace(obj.data, "removeHomefeedAds");', source)
+        self.assertIn('compactXhsInPlace(hashTag, "removeVoteTags", undefined, responseMutation);', source)
+        self.assertIn('compactXhsInPlace(obj.data, "removeHomefeedAds", undefined, responseMutation);', source)
 
     def test_env_initialization_is_lazy_idempotent_and_fails_closed(self):
         source = SCRIPT.read_text(encoding="utf-8")
@@ -108,7 +108,7 @@ class RStoreXiaohongshuOptimizerTests(unittest.TestCase):
         damaged = source.replace("if (frame.isArray)", "if (Array.isArray(value))", 1)
         with self.assertRaisesRegex(ValueError, "single-traversal image helper drifted"):
             optimize_imagefeed_single_traversal(damaged)
-        missing_helper = source.replace("function imageEnhance(images, livePhotoCache)", "function imageEnhance(images)")
+        missing_helper = source.replace("function imageEnhance(images, livePhotoCache, responseMutation)", "function imageEnhance(images)")
         with self.assertRaisesRegex(ValueError, "single-traversal image helper drifted"):
             optimize_imagefeed_single_traversal(missing_helper)
 
@@ -131,7 +131,7 @@ class RStoreXiaohongshuOptimizerTests(unittest.TestCase):
         self.assertEqual(legacy.count(old_push), 2)
         legacy = legacy.replace(old_push, new_push)
         upgraded = optimize_imagefeed_single_traversal(legacy)
-        helper_start = upgraded.index("function imageEnhance(images, livePhotoCache) {")
+        helper_start = upgraded.index("function imageEnhance(images, livePhotoCache, responseMutation) {")
         helper_end = upgraded.index("function replaceUrlContent(", helper_start)
         helper = upgraded[helper_start:helper_end]
         self.assertIn(IMAGE_FEED_MARKER, upgraded)
@@ -145,7 +145,7 @@ class RStoreXiaohongshuOptimizerTests(unittest.TestCase):
 
     def test_imagefeed_array_classification_is_cached_per_traversal_frame(self):
         source = SCRIPT.read_text(encoding="utf-8")
-        start = source.index("function imageEnhance(images, livePhotoCache) {")
+        start = source.index("function imageEnhance(images, livePhotoCache, responseMutation) {")
         end = source.index("function replaceUrlContent(", start)
         helper = source[start:end]
         self.assertIn(IMAGE_ARRAY_CLASSIFICATION_MARKER, helper)
@@ -263,7 +263,7 @@ class RStoreXiaohongshuOptimizerTests(unittest.TestCase):
         self.assertIn("const videoFeedLength = videoFeed?.length || 0;", source)
         self.assertIn("for (let read = 0; read < videoFeedLength; read++)", source)
         self.assertIn("if (item.id === noteId)", source)
-        self.assertIn("saveData.download_url = item.url;\n        break;", source)
+        self.assertIn("saveData.download_url = item.url;\n          responseMutation.modified = true;", source)
         self.assertNotIn("obj.data.note_id", source)
         self.assertNotIn("obj.data.download_url", source)
         self.assertNotIn("for (let item of videoFeed)", source)
@@ -279,7 +279,7 @@ class RStoreXiaohongshuOptimizerTests(unittest.TestCase):
         self.assertEqual(source.count(COMPACTION_MARKER), 1)
         self.assertEqual(optimize_callback_free_compaction(source), source)
         for token in (
-            "function compactXhsInPlace(items, mode, seen)",
+            "function compactXhsInPlace(items, mode, seen, responseMutation)",
             'mode === "removeVoteTags"',
             'mode === "keepFriendPosts"',
             'mode === "removeRecommendUsers"',
@@ -298,9 +298,9 @@ class RStoreXiaohongshuOptimizerTests(unittest.TestCase):
 
     def test_array_filters_and_video_sort_are_removed_from_hot_paths(self):
         source = SCRIPT.read_text(encoding="utf-8")
-        self.assertIn('compactXhsInPlace(obj.data.items, "keepFriendPosts");', source)
-        self.assertIn('compactXhsInPlace(obj.data.items, "removeRecommendUsers");', source)
-        self.assertIn('compactXhsInPlace(obj.data.items, "keepNotes");', source)
+        self.assertIn('compactXhsInPlace(obj.data.items, "keepFriendPosts", undefined, responseMutation);', source)
+        self.assertIn('compactXhsInPlace(obj.data.items, "removeRecommendUsers", undefined, responseMutation);', source)
+        self.assertIn('compactXhsInPlace(obj.data.items, "keepNotes", undefined, responseMutation);', source)
         self.assertNotIn("compactInPlace(", source)
         self.assertIn("const h265ListLength = Array.isArray(h265List) ? h265List.length : 0;", source)
         self.assertIn("for (let streamIndex = 0; streamIndex < h265ListLength; streamIndex++)", source)
@@ -1061,7 +1061,7 @@ process.stdout.write(JSON.stringify(output));
         self.assertIn('const isSearchBannerRoute = url.includes("/search/banner_list");', guard)
         self.assertIn('const isVideoFeedV3Route = isVideoFeedRoute && url.includes("/v3/");', guard)
         self.assertIn('const isVideoFeedV4Route = isVideoFeedRoute && url.includes("/v4/");', guard)
-        dispatch = source[source.index("if (isImageFeedRoute) {"):source.index("$done(shouldSerializeResponse ? {body: JSON.stringify(obj)} : {});")]
+        dispatch = source[source.index("if (isImageFeedRoute) {"):source.index("$done((shouldSerializeResponse || responseMutation.modified) ? {body: JSON.stringify(obj)} : {});")]
         self.assertNotIn("url.includes(", dispatch)
         self.assertIn("} else if (isOtherFollowFeedRoute) {", dispatch)
         self.assertIn("if (isVideoFeedV3Route) {", dispatch)
@@ -1251,8 +1251,8 @@ class XiaohongshuRStoreLivePhotoSaveSinglePassTests(unittest.TestCase):
             "const videoId = item.video_id;",
             "const itemUrl = item.url;",
             "if (!byFileId.has(fileId)) byFileId.set(fileId, cacheItem);",
-            "replaceUrlContent(obj.data.datas, byFileId);",
-            "function replaceUrlContent(collectionA, byFileId) {",
+            "replaceUrlContent(obj.data.datas, byFileId, responseMutation);",
+            "function replaceUrlContent(collectionA, byFileId, responseMutation) {",
         ):
             self.assertIn(token, source)
         start = source.index("} else if (isLivePhotoSaveRoute) {")
@@ -1390,13 +1390,13 @@ class XiaohongshuVideoFeedLazySerializationTests(unittest.TestCase):
         self.assertIn(VIDEO_FEED_LAZY_SERIALIZATION_MARKER, source)
         self.assertEqual(optimize_videofeed_lazy_serialization(source), source)
         for token in (
-            "let shouldSerializeResponse = true;",
+            "let shouldSerializeResponse = false;",
             "let videoFeedResponseModified = false;",
             "mediaSaveConfig.disable_save !== false",
             "mediaSaveConfig.disable_watermark !== true",
             "mediaSaveConfig.disable_weibo_cover !== true",
             "shouldSerializeResponse = videoFeedResponseModified;",
-            '$done(shouldSerializeResponse ? {body: JSON.stringify(obj)} : {});',
+            '$done((shouldSerializeResponse || responseMutation.modified) ? {body: JSON.stringify(obj)} : {});',
         ):
             self.assertIn(token, source)
         damaged = source.replace(
