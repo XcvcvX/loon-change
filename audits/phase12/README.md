@@ -8,5 +8,6 @@ This phase follows the single-comprehensive-plugin strategy recorded in the repo
 - [Batch 2 — JDPure request-body scope reduction](phase12-batch2-jdpure-request-body.md)
 - [Batch 3 — Meituan image header-stage routing](phase12-batch3-meituan-image-header-stage.md)
 - [Batch 4 — Fliggy lazy response serialization](phase12-batch4-fliggy-lazy-serialization.md)
+- [Batch 5 — Weibo detail/video/topic lazy serialization](phase12-batch5-weibo-detail-lazy-serialization.md)
 
 New batches should record the baseline commit, code or configuration evidence, behavior-preservation tests, structural cost reduction, and any device-side measurement separately.
