@@ -512,6 +512,78 @@ def optimize_youku_profile_comment_arrays(source):
     return source
 
 
+
+YOUKU_COMMENT_LAZY_SERIALIZATION_MARKER = "// loon-change: CNTV Youku comment-list lazy serialization v1"
+
+
+def optimize_youku_comment_lazy_serialization(source):
+    """Skip response serialization for already-clean Youku comment-list payloads."""
+    parse_anchor = "let obj = JSON.parse($response.body);"
+    route_start = '  } else if (url.includes("columbus.ycp.query/")) {'
+    route_end = '  } else if (url.includes("haidai.lantern.appconfig.get/")) {'
+    marker = YOUKU_COMMENT_LAZY_SERIALIZATION_MARKER
+    old_truncate = "              if (childWrite !== childLength) childNodes.length = childWrite;"
+    new_truncate = (
+        "              if (childWrite !== childLength) {\n"
+        "                childNodes.length = childWrite;\n"
+        "                modified = true;\n"
+        "              }"
+    )
+    old_done = "$done({body: JSON.stringify(obj)});"
+    new_done = "$done(modified ? {body: JSON.stringify(obj)} : {});"
+
+    if any(source.count(anchor) != 1 for anchor in (parse_anchor, route_start, route_end)):
+        raise ValueError("CNTV Youku comment lazy-serialization boundary drift")
+
+    start = source.index(route_start)
+    end = source.index(route_end, start + len(route_start))
+    branch = source[start:end]
+
+    if marker in source:
+        required = (
+            marker,
+            "let modified = true;",
+            "    modified = false;",
+            "                modified = true;",
+            "childNodes.length = childWrite;",
+            new_done,
+        )
+        if source.count(marker) != 1 or source.count("let modified = true;") != 1:
+            raise ValueError("CNTV Youku comment lazy-serialization marker/inventory drift")
+        if any(token not in source for token in required) or source.count(new_done) != 1:
+            raise ValueError("CNTV Youku comment lazy-serialization structure drift")
+        if branch.count(marker) != 1 or branch.count("    modified = false;") != 1:
+            raise ValueError("CNTV Youku comment route reset drift")
+        if old_truncate in source or old_done in source:
+            raise ValueError("CNTV Youku comment legacy serialization path remains")
+        return source
+
+    if "let modified = true;" in source or "modified = false;" in branch or new_truncate in source or new_done in source:
+        raise ValueError("CNTV Youku comment lazy-serialization partial state detected")
+    if branch.count(old_truncate) != 1 or source.count(old_done) != 1:
+        raise ValueError("CNTV Youku comment lazy-serialization mutation inventory drift")
+
+    source = source.replace(parse_anchor, parse_anchor + "\nlet modified = true;", 1)
+    source = source.replace(
+        route_start,
+        route_start + "\n    " + marker + "\n    modified = false;",
+        1,
+    )
+    source = source.replace(old_truncate, new_truncate, 1)
+    source = source.replace(old_done, new_done, 1)
+
+    start = source.index(route_start)
+    end = source.index(route_end, start + len(route_start))
+    branch = source[start:end]
+    if (source.count(marker) != 1 or source.count("let modified = true;") != 1 or
+            branch.count("    modified = false;") != 1 or
+            branch.count("                modified = true;") != 1 or
+            source.count(new_done) != 1):
+        raise ValueError("CNTV Youku comment lazy-serialization postcondition failed")
+    return source
+
+
+
 def optimize_iqiyi_feed_arrays(source):
     """Compact iQIYI feed/search arrays in place instead of allocating replacement arrays."""
     branches = (
@@ -1283,6 +1355,7 @@ def optimize_source(source, commit="unknown"):
             optimize_youku_home_query,
             optimize_youku_profile_comment_arrays,
             optimize_youku_noop_array_writes,
+            optimize_youku_comment_lazy_serialization,
             optimize_iqiyi_feed_arrays,
             optimize_mgtv_arrays,
             optimize_pre_parse_route_guard,
