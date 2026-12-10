@@ -82,13 +82,14 @@ const parse = JSON.parse.bind(JSON), stringify = JSON.stringify.bind(JSON);
 const replace = String.prototype.replace;
 const includes = String.prototype.includes;
 let doneValue, doneCount = 0;
+const logs = [];
 const c = {
   $request: {url: input.url},
   $response: {body: input.body === null ? "" : input.body},
   $done(v) {doneValue = v === undefined ? null : v; doneCount++;},
   parseCount: 0, stringifyCount: 0, replaceCount: 0, routeIncludesCount: 0,
   parse, stringify, replace, includes,
-  console: {log() {}, warn() {}, error() {}}
+  console: {log(...args) { logs.push(args.map(String).join(' ')); }, warn(...args) { logs.push(args.map(String).join(' ')); }, error(...args) { logs.push(args.map(String).join(' ')); }}
 };
 vm.createContext(c);
 vm.runInContext(
@@ -104,7 +105,8 @@ const output = doneValue && typeof doneValue.body === "string" ? parse(doneValue
 process.stdout.write(stringify({
   done:doneValue,output,parseCount:c.parseCount,stringifyCount:c.stringifyCount,replaceCount:c.replaceCount,routeIncludesCount:c.routeIncludesCount,
   homeHelperInitCount:c.__rrtvHomeHelperInitCount||0,
-  playbackHelperInitCount:c.__rrtvPlaybackHelperInitCount||0
+  playbackHelperInitCount:c.__rrtvPlaybackHelperInitCount||0,
+  logs
 }));
 """
         result = subprocess.run(
@@ -383,7 +385,7 @@ process.stdout.write(nativeStringify({
         for url, payload, route_name in cases:
             with self.subTest(route=route_name):
                 first = self.run_script(url, json.dumps(payload))
-                self.assertIsNotNone(first["done"])
+                self.assertIsNotNone(first["done"], repr(first["logs"]))
                 self.assertEqual(first["stringifyCount"], 1)
 
                 reordered = reverse_keys(first["output"])
