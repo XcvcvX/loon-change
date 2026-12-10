@@ -1416,6 +1416,136 @@ def optimize_lazy_env_initialization(source):
     return source
 
 
+ALL_ROUTE_LAZY_SERIALIZATION_MARKER = "// loon-change: Xiaohongshu all-route response lazy serialization v1"
+
+def optimize_all_route_lazy_serialization(source):
+    """Skip root response JSON.stringify when every supported R-Store route is a no-op."""
+    marker = ALL_ROUTE_LAZY_SERIALIZATION_MARKER
+    required = (
+        marker,
+        "let shouldSerializeResponse = false;",
+        "const responseMutation = {modified: false};",
+        "function compactXhsInPlace(items, mode, seen, responseMutation)",
+        "function imageEnhance(images, livePhotoCache, responseMutation)",
+        "function replaceUrlContent(collectionA, byFileId, responseMutation)",
+        "function cleanCommentsAndCollectLivePhotos(data, responseMutation)",
+        "replaceUrlContent(obj.data.datas, byFileId, responseMutation)",
+        "cleanCommentsAndCollectLivePhotos(commentData, responseMutation)",
+        "$done((shouldSerializeResponse || responseMutation.modified) ? {body: JSON.stringify(obj)} : {});",
+    )
+    if marker in source:
+        if source.count(marker) != 1 or any(token not in source for token in required):
+            raise ValueError("Xiaohongshu all-route lazy-serialization marker/structure drift")
+        if "let shouldSerializeResponse = true;" in source:
+            raise ValueError("Xiaohongshu response serialization default is still eager")
+        if 'compactXhsInPlace(obj.data, "removeHomefeedAds");' in source:
+            raise ValueError("Xiaohongshu homefeed mutation state is not wired")
+        return source
+
+    def replace_exact(value, old, new, expected=1, label="replacement"):
+        count = value.count(old)
+        if count != expected:
+            raise ValueError(f"Xiaohongshu all-route lazy-serialization {label} drift: expected {expected}, got {count}")
+        return value.replace(old, new)
+
+    source = replace_exact(source, "let shouldSerializeResponse = true;",
+        "let shouldSerializeResponse = false;\n" + marker + "\nconst responseMutation = {modified: false};",
+        label="response state")
+    source = replace_exact(source, "function compactXhsInPlace(items, mode, seen) {",
+        "function compactXhsInPlace(items, mode, seen, responseMutation) {", label="compaction signature")
+    source = replace_exact(source, "      if (item.related_ques) delete item.related_ques;",
+        "      if (item.related_ques) {\n        delete item.related_ques;\n        if (responseMutation) responseMutation.modified = true;\n      }", label="homefeed related question")
+    source = replace_exact(source, "  if (write !== length) items.length = write;",
+        "  if (write !== length) {\n    items.length = write;\n    if (responseMutation) responseMutation.modified = true;\n  }", label="compaction mutation state")
+
+    def patch_section(value, start, end, patches, label):
+        left = value.find(start)
+        right = value.find(end, left + len(start)) if left >= 0 else -1
+        if left < 0 or right < 0:
+            raise ValueError(f"Xiaohongshu all-route lazy-serialization {label} boundaries drift")
+        block = value[left:right]
+        for old, new, expected, patch_label in patches:
+            block = replace_exact(block, old, new, expected, patch_label)
+        return value[:left] + block + value[right:]
+
+    source = patch_section(source, "function imageEnhance(images, livePhotoCache) {",
+        "function replaceUrlContent(collectionA, byFileId) {", [
+        ("function imageEnhance(images, livePhotoCache) {", "function imageEnhance(images, livePhotoCache, responseMutation) {", 1, "image helper signature"),
+        ("              value[key] = changed;\n              originalDone = true;", "              value[key] = changed;\n              originalDone = true;\n              if (responseMutation) responseMutation.modified = true;", 2, "original image URL"),
+        ('          value[key] = child.replace(widthPattern, "imageView2/2/w/2160/format")\n            .replace(heightPattern, "imageView2/2/h/2160/format");',
+         '          const changed = child.replace(widthPattern, "imageView2/2/w/2160/format")\n            .replace(heightPattern, "imageView2/2/h/2160/format");\n          if (changed !== child) {\n            value[key] = changed;\n            if (responseMutation) responseMutation.modified = true;\n          }', 2, "dimension image URL"),
+    ], "image helper")
+
+    source = replace_exact(source, "function replaceUrlContent(collectionA, byFileId) {",
+        "function replaceUrlContent(collectionA, byFileId, responseMutation) {", label="URL helper signature")
+    url_old = r'''    item.url = item.url !== ""
+      ? item.url.replace(/^https?:\/\/.*\.mp4(\?[^"]*)?/g, found.url.match(/(.*)\.mp4/)[1] + ".mp4")
+      : found.url;'''
+    url_new = r'''    const nextUrl = item.url !== ""
+      ? item.url.replace(/^https?:\/\/.*\.mp4(\?[^"]*)?/g, found.url.match(/(.*)\.mp4/)[1] + ".mp4")
+      : found.url;
+    if (nextUrl !== item.url) {
+      item.url = nextUrl;
+      if (responseMutation) responseMutation.modified = true;
+    }'''
+    source = replace_exact(source, url_old, url_new, label="URL response mutation")
+
+    source = replace_exact(source, "function cleanCommentsAndCollectLivePhotos(data) {",
+        "function cleanCommentsAndCollectLivePhotos(data, responseMutation) {", label="comment helper signature")
+    source = replace_exact(source, '    if (!Array.isArray(current) && "red_id" in current) delete current.red_id;',
+        '    if (!Array.isArray(current) && "red_id" in current) {\n      delete current.red_id;\n      if (responseMutation) responseMutation.modified = true;\n    }', label="comment red ID")
+    source = replace_exact(source, "      if (current.comment_type === 3) current.comment_type = 2;\n      if (current.media_source_type === 1) current.media_source_type = 0;",
+        "      if (current.comment_type === 3) {\n        current.comment_type = 2;\n        if (responseMutation) responseMutation.modified = true;\n      }\n      if (current.media_source_type === 1) {\n        current.media_source_type = 0;\n        if (responseMutation) responseMutation.modified = true;\n      }", label="comment metadata")
+    source = replace_exact(source, '          if (picture && typeof picture === "object" && "red_id" in picture) delete picture.red_id;',
+        '          if (picture && typeof picture === "object" && "red_id" in picture) {\n            delete picture.red_id;\n            if (responseMutation) responseMutation.modified = true;\n          }', label="picture red ID")
+
+    for old, new, label in (
+        ('compactXhsInPlace(hashTag, "removeVoteTags");', 'compactXhsInPlace(hashTag, "removeVoteTags", undefined, responseMutation);', "imagefeed tags"),
+        ('compactXhsInPlace(obj.data.items, "keepFriendPosts");', 'compactXhsInPlace(obj.data.items, "keepFriendPosts", undefined, responseMutation);', "followings"),
+        ('compactXhsInPlace(obj.data.items, "removeRecommendUsers");', 'compactXhsInPlace(obj.data.items, "removeRecommendUsers", undefined, responseMutation);', "other follow"),
+        ('compactXhsInPlace(obj.data, "removeHomefeedAds");', 'compactXhsInPlace(obj.data, "removeHomefeedAds", undefined, responseMutation);', "homefeed"),
+        ('compactXhsInPlace(obj.data.items, "keepNotes");', 'compactXhsInPlace(obj.data.items, "keepNotes", undefined, responseMutation);', "search notes"),
+        ("imageEnhance(imagesList, livePhotoCache);", "imageEnhance(imagesList, livePhotoCache, responseMutation);", "image helper call"),
+        ("replaceUrlContent(obj.data.datas, byFileId);", "replaceUrlContent(obj.data.datas, byFileId, responseMutation);", "URL helper call"),
+        ("const livePhotos = cleanCommentsAndCollectLivePhotos(commentData);", "const livePhotos = cleanCommentsAndCollectLivePhotos(commentData, responseMutation);", "comment helper call"),
+    ):
+        source = replace_exact(source, old, new, label=label)
+
+    source = patch_section(source, "if (isImageFeedRoute) {", "// 实况照片保存请求", [
+        ("          mediaSaveConfig.disable_save = false;", "          if (mediaSaveConfig.disable_save !== false) {\n            mediaSaveConfig.disable_save = false;\n            responseMutation.modified = true;\n          }", 1, "image disable save"),
+        ("          mediaSaveConfig.disable_watermark = true;", "          if (mediaSaveConfig.disable_watermark !== true) {\n            mediaSaveConfig.disable_watermark = true;\n            responseMutation.modified = true;\n          }", 1, "image watermark"),
+        ("          mediaSaveConfig.disable_weibo_cover = true;", "          if (mediaSaveConfig.disable_weibo_cover !== true) {\n            mediaSaveConfig.disable_weibo_cover = true;\n            responseMutation.modified = true;\n          }", 1, "image cover"),
+        ("            functionEntries.unshift(addItem);", "            functionEntries.unshift(addItem);\n            responseMutation.modified = true;", 1, "download entry"),
+    ], "imagefeed branch")
+
+    source = patch_section(source, "} else if (isSearchBannerRoute) {", "} else if (isFollowingsFeedRoute) {", [
+        ("  if (obj?.data) {\n    obj.data = {};\n  }", "  if (obj?.data && (typeof obj.data !== \"object\" || Array.isArray(obj.data) || Object.keys(obj.data).length > 0)) {\n    obj.data = {};\n    responseMutation.modified = true;\n  }", 1, "search banner"),
+        ("  if (obj?.data?.items?.length > 0) {\n    obj.data.items = [];\n  }", "  if (obj?.data?.items?.length > 0) {\n    obj.data.items = [];\n    responseMutation.modified = true;\n  }", 1, "search hot list"),
+        ("  if (obj?.data) {\n    for (let i of item) {\n      delete obj.data[i];\n    }\n  }", "  if (obj?.data) {\n    for (let i of item) {\n      if (Object.prototype.hasOwnProperty.call(obj.data, i)) {\n        delete obj.data[i];\n        responseMutation.modified = true;\n      }\n    }\n  }", 2, "config widget delete"),
+    ], "search and config branches")
+
+    source = replace_exact(source, '    obj = {"code": 0, "success": true, "msg": "成功", "data": {"datas": newDatas}};',
+        '    obj = {"code": 0, "success": true, "msg": "成功", "data": {"datas": newDatas}};\n    responseMutation.modified = true;', label="live-photo fallback")
+    source = replace_exact(source, "        saveData.download_url = item.url;\n        break;",
+        "        if (saveData.download_url !== item.url) {\n          saveData.download_url = item.url;\n          responseMutation.modified = true;\n        }\n        break;", label="video-save URL")
+    source = replace_exact(source, "  if (saveData?.disable) {\n    delete saveData.disable;\n    delete saveData.msg;\n    saveData.status = 2;\n  }",
+        "  if (saveData?.disable) {\n    if (Object.prototype.hasOwnProperty.call(saveData, \"disable\")) {\n      delete saveData.disable;\n      responseMutation.modified = true;\n    }\n    if (Object.prototype.hasOwnProperty.call(saveData, \"msg\")) {\n      delete saveData.msg;\n      responseMutation.modified = true;\n    }\n    if (saveData.status !== 2) {\n      saveData.status = 2;\n      responseMutation.modified = true;\n    }\n  }", label="video-save disable")
+    source = replace_exact(source, "  if (obj?.data?.hint_words?.length > 0) {\n    obj.data.hint_words = [];\n  }",
+        "  if (obj?.data?.hint_words?.length > 0) {\n    obj.data.hint_words = [];\n    responseMutation.modified = true;\n  }", label="search hint")
+    source = replace_exact(source, "  if (obj?.data?.queries?.length > 0) {\n    obj.data.queries = [];\n  }\n  if (obj?.data?.hint_word) {\n    obj.data.hint_word = {};\n  }",
+        "  if (obj?.data?.queries?.length > 0) {\n    obj.data.queries = [];\n    responseMutation.modified = true;\n  }\n  if (obj?.data?.hint_word && (typeof obj.data.hint_word !== \"object\" || Array.isArray(obj.data.hint_word) || Object.keys(obj.data.hint_word).length > 0)) {\n    obj.data.hint_word = {};\n    responseMutation.modified = true;\n  }", label="search trending")
+    source = replace_exact(source, '    obj.data = {};\n  }\n// 信息流广告',
+        '    obj.data = {};\n    responseMutation.modified = true;\n  }\n// 信息流广告', label="follow recommendation")
+    source = replace_exact(source, "          obj.data.video.video_url = item.videoUrl;\n          break;",
+        "          if (obj.data.video.video_url !== item.videoUrl) {\n            obj.data.video.video_url = item.videoUrl;\n            responseMutation.modified = true;\n          }\n          break;", label="comment video URL")
+    source = replace_exact(source, "$done(shouldSerializeResponse ? {body: JSON.stringify(obj)} : {});",
+        "$done((shouldSerializeResponse || responseMutation.modified) ? {body: JSON.stringify(obj)} : {});", label="final response")
+
+    if marker not in source or any(token not in source for token in required):
+        raise ValueError("Xiaohongshu all-route lazy-serialization postcondition failed")
+    return source
+
+
 def optimize_source(source, commit="unknown"):
     COMMENT_BRANCH = r"""} else if (url.includes("/note/comment")) {
   const commentData = obj.data;
@@ -1481,6 +1611,7 @@ def optimize_source(source, commit="unknown"):
         source = apply_preparse_route_guard(source)
         source = optimize_cached_route_dispatch(source)
         source = optimize_videofeed_lazy_serialization(source)
+        source = optimize_all_route_lazy_serialization(source)
         source = optimize_lazy_env_initialization(source)
         return source
     source = once(source, "const url = $request.url;",
@@ -1584,6 +1715,7 @@ def optimize_source(source, commit="unknown"):
     source = apply_preparse_route_guard(source)
     source = optimize_cached_route_dispatch(source)
     source = optimize_videofeed_lazy_serialization(source)
+    source = optimize_all_route_lazy_serialization(source)
     source = optimize_live_photo_save_single_pass(source)
     source = optimize_imagefeed_note_list_cache(source)
     result = MARKER + commit + "\n" + source
