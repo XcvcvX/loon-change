@@ -37,63 +37,109 @@ function utf8enc(str) {
   for (var i = 0; i < s.length; i++) a.push(s.charCodeAt(i));
   return a;
 }
-var BLOCK = [
-  "飞猪榜单", "演出赛事", "演出·赛事", "猜你喜欢", "爆款直播",
-  "天天特惠", "特价机票", "特价酒店", "品牌闪促", "热门旅行攻略",
-  "跨年住好房", "飞猪新人大专区", "新人专区", "超值福利", "目的地大赏"
-];
-function hasBlockWord(o) {
-  var s = JSON.stringify(o);
-  if (!s) return false;
-  for (var i = 0; i < BLOCK.length; i++) {
-    if (s.indexOf(BLOCK[i]) >= 0) return true;
+// loon-change: Fliggy iterative block-word scan v1
+var BLOCK_WORD_RE = /飞猪榜单|演出赛事|演出·赛事|猜你喜欢|爆款直播|天天特惠|特价机票|特价酒店|品牌闪促|热门旅行攻略|跨年住好房|飞猪新人大专区|新人专区|超值福利|目的地大赏/;
+var BLOCK_SCAN_STACK = [];
+function hasBlockWord(value) {
+  // JSON.parse creates a tree, so a reusable explicit stack avoids recursive
+  // calls and a serialized copy of every candidate DSL subtree.
+  var stack = BLOCK_SCAN_STACK;
+  stack.length = 0;
+  stack.push(value);
+  while (stack.length) {
+    var current = stack.pop();
+    if (typeof current === "string") {
+      if (BLOCK_WORD_RE.test(current)) { stack.length = 0; return true; }
+      continue;
+    }
+    if (!current || typeof current !== "object") continue;
+    if (Array.isArray(current)) {
+      var length = current.length;
+      for (var i = 0; i < length; i++) stack.push(current[i]);
+    } else {
+      for (var key in current) {
+        if (!Object.prototype.hasOwnProperty.call(current, key)) continue;
+        if (BLOCK_WORD_RE.test(key)) { stack.length = 0; return true; }
+        stack.push(current[key]);
+      }
+    }
   }
   return false;
 }
+// loon-change: Fliggy DSL callback-free in-place pruning v1
 function pruneDsl(j) {
   var data = j.data || {};
   var map = data.data;
-  var removed = [];
+  var removedKeys = Object.create(null);
+  var removedCount = 0;
   if (map && typeof map === "object" && !Array.isArray(map)) {
-    Object.keys(map).forEach(function (k) {
-      if (/guess_you_like|guessyoulike|guess_item/i.test(k) || hasBlockWord(map[k])) {
-        delete map[k];
-        removed.push(k);
+    for (var mapKey in map) {
+      if (!Object.prototype.hasOwnProperty.call(map, mapKey)) continue;
+      if (/guess_you_like|guessyoulike|guess_item/i.test(mapKey) || hasBlockWord(map[mapKey])) {
+        delete map[mapKey];
+        removedKeys[mapKey] = true;
+        removedCount++;
       }
-    });
+    }
   }
-  if (removed.length && data.hierarchy && data.hierarchy.structure) {
-    var st = data.hierarchy.structure;
-    Object.keys(st).forEach(function (k) {
-      if (Array.isArray(st[k])) {
-        st[k] = st[k].filter(function (id) { return removed.indexOf(id) < 0; });
+  if (removedCount && data.hierarchy && data.hierarchy.structure) {
+    var structure = data.hierarchy.structure;
+    for (var structureKey in structure) {
+      if (!Object.prototype.hasOwnProperty.call(structure, structureKey)) continue;
+      var ids = structure[structureKey];
+      if (Array.isArray(ids)) {
+        var originalLength = ids.length;
+        var write = 0;
+        for (var read = 0; read < originalLength; read++) {
+          var id = ids[read];
+          // Removed DSL keys are strings; preserve strict equality for non-string IDs.
+          if (typeof id === "string" && removedKeys[id] === true) continue;
+          if (write !== read) ids[write] = id;
+          write++;
+        }
+        if (write !== originalLength) ids.length = write;
       }
-      if (removed.indexOf(k) >= 0) delete st[k];
-    });
+      if (removedKeys[structureKey] === true) delete structure[structureKey];
+    }
   }
-  if (removed.length && data.dataSourceResult) {
-    Object.keys(data.dataSourceResult).forEach(function (k) {
-      if (hasBlockWord(data.dataSourceResult[k])) delete data.dataSourceResult[k];
-    });
+  if (removedCount && data.dataSourceResult) {
+    var sourceResults = data.dataSourceResult;
+    for (var resultKey in sourceResults) {
+      if (!Object.prototype.hasOwnProperty.call(sourceResults, resultKey)) continue;
+      if (hasBlockWord(sourceResults[resultKey])) delete sourceResults[resultKey];
+    }
   }
-  return removed.length > 0;
+  return removedCount > 0;
 }
+// loon-change: Fliggy iterative title walk and stable array compaction v1
 function removeByTitle(root, target) {
   var changed = false;
-  (function walk(o) {
-    if (!o || typeof o !== "object") return;
-    if (Array.isArray(o)) {
-      for (var i = o.length - 1; i >= 0; i--) {
-        var el = o[i];
-        if (el && typeof el === "object" && el.title === target) {
-          o.splice(i, 1);
+  var pending = [root];
+  while (pending.length) {
+    var current = pending.pop();
+    if (!current || typeof current !== "object") continue;
+    if (Array.isArray(current)) {
+      var originalLength = current.length;
+      var write = 0;
+      for (var read = 0; read < originalLength; read++) {
+        var item = current[read];
+        if (item && typeof item === "object" && item.title === target) {
           changed = true;
-        } else walk(el);
+          continue;
+        }
+        if (item && typeof item === "object") pending.push(item);
+        if (write !== read) current[write] = item;
+        write++;
       }
-      return;
+      if (write !== originalLength) current.length = write;
+    } else {
+      for (var key in current) {
+        if (!Object.prototype.hasOwnProperty.call(current, key)) continue;
+        var child = current[key];
+        if (child && typeof child === "object") pending.push(child);
+      }
     }
-    Object.keys(o).forEach(function (k) { walk(o[k]); });
-  })(root);
+  }
   return changed;
 }
 function bodyToString(bodyRaw) {
