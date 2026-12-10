@@ -276,7 +276,10 @@ if (isImageFeedRoute) {
   const item = ["cooperate_binds", "generic", "note_next_step", "widget_list"];
   if (obj?.data) {
     for (let i of item) {
-      delete obj.data[i];
+      if (Object.prototype.hasOwnProperty.call(obj.data, i)) {
+        delete obj.data[i];
+        responseMutation.modified = true;
+      }
     }
   }
 // 关注页信息流 可能感兴趣的人
@@ -581,11 +584,16 @@ function imageEnhance(images, livePhotoCache, responseMutation) {
             if (changed !== child) {
               value[key] = changed;
               originalDone = true;
+              if (responseMutation) responseMutation.modified = true;
             }
           }
         } else {
-          value[key] = child.replace(widthPattern, "imageView2/2/w/2160/format")
+          const changed = child.replace(widthPattern, "imageView2/2/w/2160/format")
             .replace(heightPattern, "imageView2/2/h/2160/format");
+          if (changed !== child) {
+            value[key] = changed;
+            if (responseMutation) responseMutation.modified = true;
+          }
         }
       } else if (child && typeof child === "object") {
         const childIsArray = Array.isArray(child);
