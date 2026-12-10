@@ -15,6 +15,15 @@ if (!$response.body) {
   $done({});
 } else {
 const url = $request.url;
+
+// loon-change: Zhihu lazy no-op response serialization v1
+let modified = false;
+function setZhihuValue(target, key, value) {
+  if (target[key] !== value) {
+    target[key] = value;
+    modified = true;
+  }
+}
 function compactInPlace(items, keep, onKeep) {
   let write = 0;
   const length = items.length;
@@ -77,14 +86,6 @@ if (!shouldProcess) {
 } else {
 let obj = JSON.parse($response.body);
 
-// loon-change: Zhihu lazy no-op response serialization v1
-let modified = false;
-function setZhihuValue(target, key, value) {
-  if (target[key] !== value) {
-    target[key] = value;
-    modified = true;
-  }
-}
 
 if (isZhihuAnswersV2 || isZhihuArticlesV2) {
   // 2024-04-29 新版知乎 回答列表下的相关提问

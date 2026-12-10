@@ -9,6 +9,7 @@ class ZhihuOptimizerTests(unittest.TestCase):
     def test_source_snapshot_and_all_filters_are_compacted_in_place(self):
         src=(ROOT/"scripts/zhihu/zhihu.js").read_text(encoding="utf-8")
         self.assertIn(MARKER,src)
+        self.assertLess(src.index("let modified = false;"), src.index("function compactInPlace("))
         self.assertIn(LAZY_SERIALIZATION_MARKER,src)
         self.assertIn('if (modified) $done({body: JSON.stringify(obj)});', src)
         self.assertEqual(optimize_source(src),src)

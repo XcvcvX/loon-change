@@ -159,16 +159,18 @@ def optimize_compaction_noop_length_write(source):
     marker_present = NOOP_LENGTH_WRITE_MARKER in helper
     expected_length = "  const length = items.length;"
     expected_guard = "  if (write !== length) items.length = write;"
+    dirty_guard = "  if (write !== length) {\n    items.length = write;\n    modified = true;\n  }"
     old_loop = "  for (let read = 0, length = items.length; read < length; read++) {"
     new_loop = "  const length = items.length;\n  for (let read = 0; read < length; read++) {"
     old_length_write = "  items.length = write;"
     if marker_present:
         if helper.count(NOOP_LENGTH_WRITE_MARKER) != 1:
             raise ValueError("Zhihu compaction no-op length-write marker/structure drift")
-        if expected_length in helper and expected_guard in helper and old_loop not in helper:
+        valid_guard = expected_guard in helper or dirty_guard in helper
+        if expected_length in helper and valid_guard and old_loop not in helper:
             return source
         # Migrate the intermediate marker version that scoped the cached length inside the for initializer.
-        if helper.count(old_loop) == 1 and expected_guard in helper:
+        if helper.count(old_loop) == 1 and valid_guard:
             helper = helper.replace(old_loop, new_loop, 1)
             return source[:helper_start] + helper + source[helper_end:]
         raise ValueError("Zhihu compaction no-op length-write marker/structure drift")
@@ -203,8 +205,8 @@ else $done({});"""
 
     source = once(
         source,
-        "let obj = JSON.parse($response.body);",
-        """let obj = JSON.parse($response.body);
+        "const url = $request.url;",
+        """const url = $request.url;
 
 """ + LAZY_SERIALIZATION_MARKER + """
 let modified = false;
