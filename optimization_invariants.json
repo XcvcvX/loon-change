@@ -254,7 +254,17 @@
         "if (!$) $ = new Env('小红书');",
         "getEnv().getdata(\"redBookVideoFeed\")",
         "getEnv().getdata(\"xiaohongshu.imageQuality\")",
-        "getEnv().setdata(JSON.stringify(livePhotoCache), \"redBookLivePhoto\")"
+        "getEnv().setdata(JSON.stringify(livePhotoCache), \"redBookLivePhoto\")",
+        "// loon-change: Xiaohongshu all-route response lazy serialization v1",
+        "let shouldSerializeResponse = false;",
+        "const responseMutation = {modified: false};",
+        "function compactXhsInPlace(items, mode, seen, responseMutation)",
+        "function imageEnhance(images, livePhotoCache, responseMutation)",
+        "function replaceUrlContent(collectionA, byFileId, responseMutation)",
+        "function cleanCommentsAndCollectLivePhotos(data, responseMutation)",
+        "replaceUrlContent(obj.data.datas, byFileId, responseMutation)",
+        "cleanCommentsAndCollectLivePhotos(commentData, responseMutation)",
+        "$done((shouldSerializeResponse || responseMutation.modified) ? {body: JSON.stringify(obj)} : {});"
       ],
       "forbidden": [
         "JSON.stringify(images_list), \"redBookLivePhoto\"",
