@@ -10,7 +10,7 @@ from apply_local_overrides import (
     CNTV_REMOTE_SCRIPT_URL,
     migrate_cntv_script_to_local,
 )
-from optimize_cntv import MARKER, MENUS_MARKER, STATIC_FILTER_MARKER, STATIC_FILTER_PATTERN, STATIC_FILTER_ROUTE_SCOPED_MARKER, YOUKU_HOME_FEED_MARKER, YOUKU_PROFILE_MARKER, YOUKU_COMMENT_MARKER, YOUKU_QUERY_MARKER, YOUKU_HOME_QUERY_BRANCH, YOUKU_HOME_QUERY_CALLBACK_FREE_HELPER_MARKER, YOUKU_HOME_QUERY_CALLBACK_FREE_ROUTE_MARKER, optimize_source, optimize_youku_profile_comment_arrays, optimize_youku_home_query_callback_free, IQIYI_HOME_FEED_CALLBACK_FREE_HELPER_MARKER, IQIYI_HOME_FEED_CALLBACK_FREE_ROUTE_MARKER, optimize_iqiyi_home_feed_callback_free, rewrite_plugin, IQIYI_PLAYER_DETAIL_SWITCH_MARKER, IQIYI_PLAYER_DETAIL_SWITCH_ROUTE_MARKER, IQIYI_PLAYER_DETAIL_ROUTE_LOCAL_HELPER_MARKER, IQIYI_HOME_FEED_ROUTE_LOCAL_HELPER_MARKER, YOUKU_HOME_QUERY_ROUTE_LOCAL_HELPER_MARKER, optimize_iqiyi_player_detail_switch_compaction, optimize_cntv_route_scoped_helpers, YOUKU_NOOP_ARRAY_WRITES_MARKER, optimize_youku_noop_array_writes
+from optimize_cntv import MARKER, MENUS_MARKER, STATIC_FILTER_MARKER, STATIC_FILTER_PATTERN, STATIC_FILTER_ROUTE_SCOPED_MARKER, YOUKU_HOME_FEED_MARKER, YOUKU_PROFILE_MARKER, YOUKU_COMMENT_MARKER, YOUKU_QUERY_MARKER, YOUKU_HOME_QUERY_BRANCH, YOUKU_HOME_QUERY_CALLBACK_FREE_HELPER_MARKER, YOUKU_HOME_QUERY_CALLBACK_FREE_ROUTE_MARKER, optimize_source, optimize_youku_profile_comment_arrays, optimize_youku_home_query_callback_free, IQIYI_HOME_FEED_CALLBACK_FREE_HELPER_MARKER, IQIYI_HOME_FEED_CALLBACK_FREE_ROUTE_MARKER, optimize_iqiyi_home_feed_callback_free, rewrite_plugin, IQIYI_PLAYER_DETAIL_SWITCH_MARKER, IQIYI_PLAYER_DETAIL_SWITCH_ROUTE_MARKER, IQIYI_PLAYER_DETAIL_ROUTE_LOCAL_HELPER_MARKER, IQIYI_HOME_FEED_ROUTE_LOCAL_HELPER_MARKER, YOUKU_HOME_QUERY_ROUTE_LOCAL_HELPER_MARKER, optimize_iqiyi_player_detail_switch_compaction, optimize_cntv_route_scoped_helpers, YOUKU_NOOP_ARRAY_WRITES_MARKER, optimize_youku_noop_array_writes, YOUKU_COMMENT_LAZY_SERIALIZATION_MARKER, optimize_youku_comment_lazy_serialization
 
 ROOT = Path(__file__).resolve().parent
 SOURCE = ROOT.parent / "scripts" / "cntv" / "cntv.js"
@@ -1229,3 +1229,83 @@ class CNTVMangoTVArrayCompactionTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CNTVYoukuCommentLazySerializationOptimizerTests(unittest.TestCase):
+    def test_optimizer_is_idempotent_migrates_previous_snapshot_and_fails_closed(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        self.assertEqual(source.count(YOUKU_COMMENT_LAZY_SERIALIZATION_MARKER), 1)
+        self.assertEqual(optimize_youku_comment_lazy_serialization(source), source)
+        self.assertEqual(optimize_source(source), source)
+
+        legacy = source.replace(YOUKU_COMMENT_LAZY_SERIALIZATION_MARKER + "\n", "", 1)
+        legacy = legacy.replace("let modified = true;\n", "", 1)
+        legacy = legacy.replace("    modified = false;\n", "", 1)
+        legacy = legacy.replace(
+            "              if (childWrite !== childLength) {\n"
+            "                childNodes.length = childWrite;\n"
+            "                modified = true;\n"
+            "              }",
+            "              if (childWrite !== childLength) childNodes.length = childWrite;",
+            1,
+        )
+        legacy = legacy.replace(
+            "$done(modified ? {body: JSON.stringify(obj)} : {});",
+            "$done({body: JSON.stringify(obj)});",
+            1,
+        )
+        self.assertEqual(optimize_youku_comment_lazy_serialization(legacy), source)
+
+        damaged = source.replace("                modified = true;", "                childNodes.length = childWrite;", 1)
+        with self.assertRaisesRegex(ValueError, "structure drift"):
+            optimize_youku_comment_lazy_serialization(damaged)
+
+        partial = source.replace(YOUKU_COMMENT_LAZY_SERIALIZATION_MARKER + "\n", "", 1)
+        with self.assertRaisesRegex(ValueError, "partial state"):
+            optimize_youku_comment_lazy_serialization(partial)
+
+
+class CNTVYoukuCommentLazySerializationRuntimeTests(unittest.TestCase):
+    def test_clean_comment_response_skips_stringify_and_keeps_parent_array_read_only(self):
+        body = {"data": {"2019061000": {"data": {"nodes": [{
+            "nodes": [
+                {"id": 23242, "nodes": [
+                    {"id": 1, "typeName": "NORMAL"},
+                    {"id": 2, "typeName": "KEEP"},
+                ]},
+                {"id": 23243, "nodes": [
+                    {"id": 3, "name": "normal-comment"},
+                ]},
+                {"id": 99, "name": "untouched"},
+            ]
+        }]}}}}
+        result = CNTVYoukuProfileCommentArrayCompactionTests().run_youku(
+            "columbus.ycp.query", body
+        )
+        self.assertEqual(result["parseCount"], 1)
+        self.assertEqual(result["stringifyCount"], 0)
+        self.assertEqual(result["doneResult"], {})
+
+    def test_dirty_comment_response_still_removes_ads_and_serializes_once(self):
+        body = {"data": {"2019061000": {"data": {"nodes": [{
+            "nodes": [
+                {"id": 23242, "nodes": [
+                    {"id": 113941, "name": "celebrity-entry"},
+                    {"id": 5, "name": "keep-top"},
+                ]},
+                {"id": 23243, "nodes": [
+                    {"id": -1000, "name": "comment-ad"},
+                    {"id": 6, "name": "keep-comment"},
+                ]},
+            ]
+        }]}}}}
+        result = CNTVYoukuProfileCommentArrayCompactionTests().run_youku(
+            "columbus.ycp.query", body
+        )
+        self.assertEqual(result["parseCount"], 1)
+        self.assertEqual(result["stringifyCount"], 1)
+        output = result["doneResult"]["body"]
+        self.assertEqual([item["id"] for item in output["data"]["2019061000"]["data"]["nodes"][0]["nodes"][0]["nodes"]], [5])
+        self.assertEqual([item["id"] for item in output["data"]["2019061000"]["data"]["nodes"][0]["nodes"][1]["nodes"]], [6])
+
+
