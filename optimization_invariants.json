@@ -189,7 +189,7 @@
         "const livePhotoCache = []",
         "JSON.stringify(livePhotoCache), \"redBookLivePhoto\"",
         "item?.file_id",
-        "saveData.download_url = item.url;\n        break;",
+        "if (saveData.download_url !== item.url) {\n          saveData.download_url = item.url;\n          responseMutation.modified = true;\n        }\n        break;",
         "// loon-change: Xiaohongshu parsed JSON tree traversal without visited WeakSet v1;",
         "// loon-change: Xiaohongshu imagefeed single traversal live-photo extraction v1",
         "const livePhotoTarget = Array.isArray(livePhotoCache) ? livePhotoCache : null;",
