@@ -103,7 +103,7 @@ if (route === 2 || route === 3 || route === 7 || route === 8) {
     for (let index = 0; index < leftKeys.length; index++) {
       const key = leftKeys[index];
       if (!Object.prototype.hasOwnProperty.call(right, key) ||
-          !sameRrtvJsonValue(left[key], right[key], (depth || 0) + 1)) return false;
+          !magicJS.sameRrtvJsonValue(left[key], right[key], (depth || 0) + 1)) return false;
     }
     return true;
   };
