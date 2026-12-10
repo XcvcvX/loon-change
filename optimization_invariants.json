@@ -553,7 +553,8 @@
         "const length = items.length;",
         "if (write !== length) {\n    items.length = write;\n    modified = true;\n  }",
         "let modified = false;",
-        "$done(modified ? {body: JSON.stringify(obj)} : {});"
+        "if (modified) $done({body: JSON.stringify(obj)});",
+        "else $done({});"
       ],
       "forbidden": [
         "  items.length = write;\n  return items;",
