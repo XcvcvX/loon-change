@@ -1734,9 +1734,9 @@ def optimize_source(source, commit="unknown"):
     source = apply_preparse_route_guard(source)
     source = optimize_cached_route_dispatch(source)
     source = optimize_videofeed_lazy_serialization(source)
-    source = optimize_all_route_lazy_serialization(source)
     source = optimize_live_photo_save_single_pass(source)
     source = optimize_imagefeed_note_list_cache(source)
+    source = optimize_all_route_lazy_serialization(source)
     result = MARKER + commit + "\n" + source
     invariants = (
         PRE_PARSE_ROUTE_GUARD_MARKER, "const shouldProcess = isImageFeedRoute ||", "const cacheMiss = !shouldProcess ||",
