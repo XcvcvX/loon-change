@@ -107,6 +107,7 @@ if (route === 5 || route === 6) {
     });
     return rewritten === body ? null : rewritten;
   };
+
 }
 
 (() => {
