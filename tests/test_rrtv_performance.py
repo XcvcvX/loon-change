@@ -48,7 +48,7 @@ class RRTVOptimizerTests(unittest.TestCase):
         self.assertNotIn("compactInPlace(obj.data.sections", source)
         self.assertIn(AD_LIST_IN_PLACE_MARKER, source)
         self.assertIn(NOOP_ASSIGNMENTS_MARKER, source)
-        self.assertEqual(source.count("if (!sameRrtvJsonValue("), 8)
+        self.assertEqual(source.count("if (!magicJS.sameRrtvJsonValue("), 8)
         self.assertEqual(source.count("if (responseChanged) body = JSON.stringify(obj);"), 1)
         self.assertIn("const adListLength = adList.length;", source)
         self.assertIn("if (Array.isArray(adList)) adList.length = 0;", source)
