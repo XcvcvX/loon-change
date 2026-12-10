@@ -826,7 +826,11 @@
         "case 1:",
         "case 8:",
         "if (route === 1) {",
-        "if (route === 5 || route === 6) {"
+        "if (route === 5 || route === 6) {",
+        "// loon-change: RRTV unchanged static response field guard v1",
+        "magicJS.sameRrtvJsonValue = function sameRrtvJsonValue(",
+        "if (!magicJS.sameRrtvJsonValue(",
+        "if (depth > 32"
       ],
       "forbidden": [
         "function compactInPlace(items, keep)",
