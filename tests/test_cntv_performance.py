@@ -983,7 +983,8 @@ class CNTVYoukuProfileCommentArrayCompactionTests(unittest.TestCase):
         comments_end = '  } else if (url.includes("haidai.lantern.appconfig.get/")) {'
         comments = source.rsplit(comments_start, 1)[1].split(comments_end, 1)[0]
         self.assertIn("for (let commentRead = 0; commentRead < commentLength; commentRead++)", comments)
-        self.assertIn("if (childWrite !== childLength) childNodes.length = childWrite;", comments)
+        self.assertIn("if (childWrite !== childLength) {", comments)
+        self.assertIn("                modified = true;", comments)
         self.assertNotIn("commentWrite", comments)
         self.assertNotIn("commentNodes.length =", comments)
 
