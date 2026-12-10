@@ -15,6 +15,7 @@ AD_LIST_IN_PLACE_MARKER = "// loon-change: RRTV ad-list in-place clearing v1"
 EARLY_ROUTE_MARKER = "// loon-change: RRTV pre-runtime supported-route guard v1"
 PLAYBACK_ROUTE_MARKER = "// loon-change: RRTV playback rewrite helper route-local init v1"
 ROUTE_DISPATCH_MARKER = "// loon-change: RRTV single-pass route dispatch v2"
+NOOP_ASSIGNMENTS_MARKER = "// loon-change: RRTV unchanged static response field guard v1"
 ROUTE_PATHS = (
     (1, "/v3plus/index/channel?pageNum=1&position=CHANNEL_INDEX"),
     (2, "/app/config/h5NativeBar"),
@@ -87,6 +88,33 @@ if (route === 5 || route === 6) {
     });
     return rewritten === body ? null : rewritten;
   };
+
+let sameRrtvJsonValue;
+if (route === 2 || route === 3 || route === 7 || route === 8) {
+  // loon-change: RRTV unchanged static response field guard v1
+  sameRrtvJsonValue = function sameRrtvJsonValue(left, right, depth) {
+    if (left === right) return true;
+    if (depth > 32 || left === null || right === null || typeof left !== "object" || typeof right !== "object") return false;
+    const leftIsArray = Array.isArray(left);
+    if (leftIsArray !== Array.isArray(right)) return false;
+    if (leftIsArray) {
+      if (left.length !== right.length) return false;
+      for (let index = 0; index < left.length; index++) {
+        if (!sameRrtvJsonValue(left[index], right[index], (depth || 0) + 1)) return false;
+      }
+      return true;
+    }
+    const leftKeys = Object.keys(left);
+    const rightKeys = Object.keys(right);
+    if (leftKeys.length !== rightKeys.length) return false;
+    for (let index = 0; index < leftKeys.length; index++) {
+      const key = leftKeys[index];
+      if (!Object.prototype.hasOwnProperty.call(right, key) ||
+          !sameRrtvJsonValue(left[key], right[key], (depth || 0) + 1)) return false;
+    }
+    return true;
+  };
+}
 }'''
 
 
@@ -96,6 +124,100 @@ def replace_once(source: str, old: str, new: str, label: str) -> str:
         raise ValueError("RRTV upstream %s anchor changed: expected 1, got %d" % (label, count))
     return source.replace(old, new, 1)
 
+
+
+
+def optimize_static_route_assignments(source: str) -> str:
+    """Skip whole-response serialization when fixed RRTV fields are already normalized."""
+    if source.count(NOOP_ASSIGNMENTS_MARKER) != 1:
+        raise ValueError("RRTV unchanged-field helper marker missing or duplicated")
+    existing_guards = source.count("if (!sameRrtvJsonValue(")
+    if existing_guards == 8 and source.count("if (responseChanged) body = JSON.stringify(obj);") == 1:
+        return source
+    if existing_guards != 1:
+        raise ValueError("RRTV static-field optimization is partially applied")
+
+    def bounds(route: int) -> tuple[int, int]:
+        token = "      case %d:" % route
+        if source.count(token) != 1:
+            raise ValueError("RRTV static route branch inventory drift: %d" % route)
+        start = source.index(token)
+        candidates = [
+            position for position in (
+                source.find("\n      case ", start + len(token)),
+                source.find("\n      default:", start + len(token)),
+            ) if position >= 0
+        ]
+        return start, min(candidates) if candidates else len(source)
+
+    def rewrite_single(route: int, assignment: str, target: str, variable: str) -> None:
+        nonlocal source
+        start, end = bounds(route)
+        block = source[start:end]
+        if block.count(assignment) != 1:
+            raise ValueError("RRTV static assignment anchor drift: " + assignment)
+        at = block.index(assignment)
+        suffix = ";\n          body = JSON.stringify(obj);"
+        serial = block.find(suffix, at)
+        if serial < 0:
+            raise ValueError("RRTV static serialization anchor drift: " + variable)
+        expression = block[at + len(assignment):serial]
+        replacement = (
+            "const " + variable + " = " + expression + ";\n"
+            "          if (!sameRrtvJsonValue(" + target + ", " + variable + ")) {\n"
+            "            " + target + " = " + variable + ";\n"
+            "            body = JSON.stringify(obj);\n"
+            "          }"
+        )
+        block = block[:at] + replacement + block[serial + len(suffix):]
+        source = source[:start] + block + source[end:]
+
+    rewrite_single(2, "obj['data']['homeBarPage'] = ", "obj.data.homeBarPage", "nextHomeBarPage")
+    rewrite_single(3, "obj['data']['sections'] = ", "obj.data.sections", "nextMySections")
+
+    start, end = bounds(7)
+    block = source[start:end]
+    parse_line = "let obj = JSON.parse(magicJS.response.body);\n"
+    if block.count(parse_line) != 1:
+        raise ValueError("RRTV user response parse anchor drift")
+    block = block.replace(
+        parse_line,
+        parse_line + "          const user = obj.data.user;\n          let responseChanged = false;\n",
+        1,
+    )
+    for field, variable in (
+        ("medalList", "nextMedalList"),
+        ("privilegeList", "nextPrivilegeList"),
+        ("vipMedal", "nextVipMedal"),
+        ("vipInfo", "nextVipInfo"),
+    ):
+        assignment = "obj.data.user." + field + " = "
+        if block.count(assignment) != 1:
+            raise ValueError("RRTV user field assignment anchor drift: " + field)
+        at = block.index(assignment)
+        terminator = block.find(";", at + len(assignment))
+        if terminator < 0:
+            raise ValueError("RRTV user field terminator missing: " + field)
+        expression = block[at + len(assignment):terminator]
+        replacement = (
+            "const " + variable + " = " + expression + ";\n"
+            "          if (!sameRrtvJsonValue(user." + field + ", " + variable + ")) {\n"
+            "            user." + field + " = " + variable + ";\n"
+            "            responseChanged = true;\n"
+            "          }"
+        )
+        block = block[:at] + replacement + block[terminator + 1:]
+    if block.count("          body = JSON.stringify(obj);") != 1:
+        raise ValueError("RRTV user response serialization anchor drift")
+    block = block.replace(
+        "          body = JSON.stringify(obj);",
+        "          if (responseChanged) body = JSON.stringify(obj);",
+        1,
+    )
+    source = source[:start] + block + source[end:]
+
+    rewrite_single(8, "obj.data = ", "obj.data", "nextLevelInfo")
+    return source
 
 def optimize_source(source: str, commit: str = "unknown") -> str:
     if MARKER in source:
@@ -156,6 +278,11 @@ def optimize_source(source: str, commit: str = "unknown") -> str:
             raise ValueError("RRTV playback rewrite call count drift")
         if ".replace(/currentQuality" in source:
             raise ValueError("RRTV repeated playback regex chain remains")
+        if (source.count(NOOP_ASSIGNMENTS_MARKER) != 1
+                or source.count("function sameRrtvJsonValue(left, right, depth)") != 1
+                or source.count("if (!sameRrtvJsonValue(") != 8
+                or source.count("if (responseChanged) body = JSON.stringify(obj);") != 1):
+            raise ValueError("RRTV unchanged static response fields must use guarded serialization")
         if not source.rstrip().endswith("}"):
             raise ValueError("RRTV terminal response guard is missing")
         return source
@@ -245,6 +372,7 @@ const magicJS = createLoonRuntime(scriptName);"""
             raise ValueError("RRTV upstream route matcher changed: " + route_name)
         source = source.replace(old_match, str(route_id))
     source = replace_once(source, "switch (true) {", "switch (route) {", "cached route switch")
+    source = optimize_static_route_assignments(source)
     source = MARKER + commit + "\n" + source
     if not source.rstrip().endswith("}"):
         raise ValueError("RRTV generated response handler has an unexpected ending")
@@ -258,6 +386,11 @@ const magicJS = createLoonRuntime(scriptName);"""
         raise ValueError("RRTV homepage specialized in-place compaction missing")
     if source.count(AD_LIST_IN_PLACE_MARKER) != 1:
         raise ValueError("RRTV ad-list in-place clearing missing")
+    if (source.count(NOOP_ASSIGNMENTS_MARKER) != 1
+            or source.count("function sameRrtvJsonValue(left, right, depth)") != 1
+            or source.count("if (!sameRrtvJsonValue(") != 8
+            or source.count("if (responseChanged) body = JSON.stringify(obj);") != 1):
+        raise ValueError("RRTV unchanged static response field optimization incomplete")
     if "if (!$response || !$response.body)" not in source:
         raise ValueError("RRTV empty-body guard missing")
     if source.count(EARLY_ROUTE_MARKER) != 1 or source.count(ROUTE_DISPATCH_MARKER) != 1 or source.count("if (route === 0)") != 1:
