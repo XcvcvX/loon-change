@@ -183,11 +183,254 @@ def optimize_compaction_noop_length_write(source):
     return source[:helper_start] + helper + source[helper_end:]
 
 
+
+LAZY_SERIALIZATION_MARKER = "// loon-change: Zhihu lazy no-op response serialization v1"
+
+
+def optimize_lazy_noop_response_serialization(source):
+    """Track real Zhihu response mutations and skip no-op root serialization."""
+    conditional_done = """if (modified) $done({body: JSON.stringify(obj)});
+else $done({});"""
+    if LAZY_SERIALIZATION_MARKER in source:
+        if (source.count(LAZY_SERIALIZATION_MARKER) != 1
+                or source.count("let modified = false;") != 1
+                or source.count("function setZhihuValue(target, key, value)") != 1
+                or source.count(conditional_done) != 1
+                or source.count("modified = true;") < 5
+                or "$done({body: JSON.stringify(obj)});" in source.replace(conditional_done, "")):
+            raise ValueError("Zhihu lazy response serialization marker/structure drift")
+        return source
+
+    source = once(
+        source,
+        "let obj = JSON.parse($response.body);",
+        """let obj = JSON.parse($response.body);
+
+""" + LAZY_SERIALIZATION_MARKER + """
+let modified = false;
+function setZhihuValue(target, key, value) {
+  if (target[key] !== value) {
+    target[key] = value;
+    modified = true;
+  }
+}""",
+        "Zhihu dirty-state helper",
+    )
+    source = once(
+        source,
+        "  if (write !== length) items.length = write;",
+        """  if (write !== length) {
+    items.length = write;
+    modified = true;
+  }""",
+        "Zhihu compaction dirty flag",
+    )
+    source = once(
+        source,
+        "    obj.third_business.related_queries.queries = [];",
+        """    obj.third_business.related_queries.queries = [];
+    modified = true;""",
+        "Zhihu related-query cleanup",
+    )
+    old_cloud = """          i.configValue.start_time = "3818332800"; // Unix 时间戳 2090-12-31 00:00:00
+          i.configValue.end_time = "3818419199"; // Unix 时间戳 2090-12-31 23:59:59
+          i.status = false;"""
+    new_cloud = """          setZhihuValue(i.configValue, "start_time", "3818332800"); // Unix 时间戳 2090-12-31 00:00:00
+          setZhihuValue(i.configValue, "end_time", "3818419199"); // Unix 时间戳 2090-12-31 23:59:59
+          setZhihuValue(i, "status", false);"""
+    if source.count(old_cloud) != 2:
+        raise ValueError("Zhihu cloud config normalization anchors drift")
+    source = source.replace(old_cloud, new_cloud)
+    source = once(
+        source,
+        """  if (obj?.data) {
+    delete obj.data;
+  }
+  if (obj?.paging) {
+    delete obj.paging;
+  }
+} else if (isZhihuApiV4Articles) {""",
+        """  if (obj?.data) {
+    delete obj.data;
+    modified = true;
+  }
+  if (obj?.paging) {
+    delete obj.paging;
+    modified = true;
+  }
+} else if (isZhihuApiV4Articles) {""",
+        "Zhihu v4 answer cleanup",
+    )
+    source = once(
+        source,
+        """  item.forEach((i) => {
+    delete obj[i];
+  });""",
+        """  item.forEach((i) => {
+    if (Object.prototype.hasOwnProperty.call(obj, i)) {
+      delete obj[i];
+      modified = true;
+    }
+  });""",
+        "Zhihu v4 article cleanup",
+    )
+    source = once(
+        source,
+        """          i.start_time = "3818332800"; // Unix 时间戳 2090-12-31 00:00:00
+          i.end_time = "3818419199"; // Unix 时间戳 2090-12-31 23:59:59""",
+        """          setZhihuValue(i, "start_time", "3818332800"); // Unix 时间戳 2090-12-31 00:00:00
+          setZhihuValue(i, "end_time", "3818419199"); // Unix 时间戳 2090-12-31 23:59:59""",
+        "Zhihu app-cloud activity tab",
+    )
+    source = once(
+        source,
+        """    if (obj.config?.hp_channel_tab) {
+      delete obj.config.hp_channel_tab;
+    }""",
+        """    if (obj.config?.hp_channel_tab) {
+      delete obj.config.hp_channel_tab;
+      modified = true;
+    }""",
+        "Zhihu homepage channel cleanup",
+    )
+    source = once(
+        source,
+        """    if (obj.config?.zombie_conf) {
+      obj.config.zombie_conf.zombieEnable = false;
+    }""",
+        """    if (obj.config?.zombie_conf) {
+      setZhihuValue(obj.config.zombie_conf, "zombieEnable", false);
+    }""",
+        "Zhihu zombie config",
+    )
+    source = once(
+        source,
+        """    if (obj.config?.gray_mode) {
+      obj.config.gray_modeenable = false;
+      obj.config.gray_mode.start_time = "3818332800"; // Unix 时间戳 2090-12-31 00:00:00
+      obj.config.gray_mode.end_time = "3818419199"; // Unix 时间戳 2090-12-31 23:59:59
+    }""",
+        """    if (obj.config?.gray_mode) {
+      setZhihuValue(obj.config, "gray_modeenable", false);
+      setZhihuValue(obj.config.gray_mode, "start_time", "3818332800"); // Unix 时间戳 2090-12-31 00:00:00
+      setZhihuValue(obj.config.gray_mode, "end_time", "3818419199"); // Unix 时间戳 2090-12-31 23:59:59
+    }""",
+        "Zhihu gray-mode config",
+    )
+    source = once(
+        source,
+        """    if (obj.config?.zhcnh_thread_sync) {
+      obj.config.zhcnh_thread_sync.LocalDNSSetHostWhiteList = [];
+      obj.config.zhcnh_thread_sync.isOpenLocalDNS = "0";
+      obj.config.zhcnh_thread_sync.ZHBackUpIP_Switch_Open = "0";
+      obj.config.zhcnh_thread_sync.dns_ip_detector_operation_lock = "1";
+      obj.config.zhcnh_thread_sync.ZHHTTPSessionManager_setupZHHTTPHeaderField = "1";
+    }""",
+        """    if (obj.config?.zhcnh_thread_sync) {
+      const threadSync = obj.config.zhcnh_thread_sync;
+      if (!Array.isArray(threadSync.LocalDNSSetHostWhiteList) || threadSync.LocalDNSSetHostWhiteList.length !== 0) {
+        threadSync.LocalDNSSetHostWhiteList = [];
+        modified = true;
+      }
+      setZhihuValue(threadSync, "isOpenLocalDNS", "0");
+      setZhihuValue(threadSync, "ZHBackUpIP_Switch_Open", "0");
+      setZhihuValue(threadSync, "dns_ip_detector_operation_lock", "1");
+      setZhihuValue(threadSync, "ZHHTTPSessionManager_setupZHHTTPHeaderField", "1");
+    }""",
+        "Zhihu thread-sync config",
+    )
+    source = once(
+        source,
+        """    obj.config.zvideo_max_number = 1;
+    obj.config.is_show_followguide_alert = false;""",
+        """    setZhihuValue(obj.config, "zvideo_max_number", 1);
+    setZhihuValue(obj.config, "is_show_followguide_alert", false);""",
+        "Zhihu app-cloud scalar config",
+    )
+    for field in ("activity_banner", "activity_window", "vip_tip"):
+        source = once(
+            source,
+            "    delete obj." + field + ";",
+            "    delete obj." + field + ";\n    modified = true;",
+            "Zhihu VIP field cleanup: " + field,
+        )
+    source = once(
+        source,
+        """  if (obj?.data?.ad_info) {
+    delete obj.data.ad_info;
+  }
+  if (obj?.ad_info) {
+    delete obj.ad_info;
+  }
+  if (obj?.query_info) {
+    delete obj.query_info;
+  }""",
+        """  if (obj?.data?.ad_info) {
+    delete obj.data.ad_info;
+    modified = true;
+  }
+  if (obj?.ad_info) {
+    delete obj.ad_info;
+    modified = true;
+  }
+  if (obj?.query_info) {
+    delete obj.query_info;
+    modified = true;
+  }""",
+        "Zhihu question metadata cleanup",
+    )
+    source = once(
+        source,
+        """        if (videoID) {
+          i.fields.body.video.id = videoID;
+        }""",
+        """        if (videoID && i.fields.body.video.id !== videoID) {
+          setZhihuValue(i.fields.body.video, "id", videoID);
+        }""",
+        "Zhihu market-card video ID",
+    )
+    source = once(
+        source,
+        """          if (videoID) {
+            i.common_card.feed_content.video.id = videoID;
+          }""",
+        """          if (videoID && i.common_card.feed_content.video.id !== videoID) {
+            setZhihuValue(i.common_card.feed_content.video, "id", videoID);
+          }""",
+        "Zhihu promoted-video ID",
+    )
+    source = once(
+        source,
+        """          if (fallbackVideoID !== undefined) {
+            i.common_card.feed_content.video.id = fallbackVideoID;
+          }""",
+        """          if (fallbackVideoID !== undefined && i.common_card.feed_content.video.id !== fallbackVideoID) {
+            setZhihuValue(i.common_card.feed_content.video, "id", fallbackVideoID);
+          }""",
+        "Zhihu fallback video ID",
+    )
+    source = once(
+        source,
+        "    }, (item, index) => { item.offset = index + 1; });",
+        '    }, (item, index) => { setZhihuValue(item, "offset", index + 1); });',
+        "Zhihu recommendation offset",
+    )
+    source = once(
+        source,
+        "$done({body: JSON.stringify(obj)});",
+        """if (modified) $done({body: JSON.stringify(obj)});
+else $done({});""",
+        "Zhihu lazy root serialization",
+    )
+    return source
+
+
 def optimize_source(src, commit="unknown"):
     if MARKER in src:
         src = add_preparse_route_guard(src)
         src = optimize_zhihu_route_dispatch_cache(src)
         src = optimize_compaction_noop_length_write(src)
+        src = optimize_lazy_noop_response_serialization(src)
         if '.split("&")' in src or "fixPos(obj.data)" in src:
             raise ValueError("Zhihu snapshot contains pre-fusion feed traversal")
         return src
@@ -261,6 +504,7 @@ def optimize_source(src, commit="unknown"):
     result=add_preparse_route_guard(MARKER+commit+"\n"+src)
     result=optimize_zhihu_route_dispatch_cache(result)
     result=optimize_compaction_noop_length_write(result)
+    result=optimize_lazy_noop_response_serialization(result)
     if (result.count("compactInPlace(")-1)!=11:
         raise ValueError("expected all 11 Zhihu filters to use stable in-place compaction")
     if '.split("&")' in result or 'split(",", 1)' in result or "fixPos(obj.data)" in result or "function fixPos(" in result:

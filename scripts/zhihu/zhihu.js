@@ -27,7 +27,10 @@ function compactInPlace(items, keep, onKeep) {
     }
   }
   // loon-change: Zhihu compaction no-op length write elision v1
-  if (write !== length) items.length = write;
+  if (write !== length) {
+    items.length = write;
+    modified = true;
+  }
   return items;
 }
 // loon-change: Zhihu pre-parse supported-route guard v1
@@ -74,25 +77,35 @@ if (!shouldProcess) {
 } else {
 let obj = JSON.parse($response.body);
 
+// loon-change: Zhihu lazy no-op response serialization v1
+let modified = false;
+function setZhihuValue(target, key, value) {
+  if (target[key] !== value) {
+    target[key] = value;
+    modified = true;
+  }
+}
+
 if (isZhihuAnswersV2 || isZhihuArticlesV2) {
   // 2024-04-29 新版知乎 回答列表下的相关提问
   if (obj?.third_business?.related_queries?.queries?.length > 0) {
     obj.third_business.related_queries.queries = [];
+    modified = true;
   }
 } else if (isZhihuCloudConfig) {
   if (obj?.data?.configs) {
     obj.data.configs.forEach((i) => {
       if (i.configKey === "feed_gray_theme") {
         if (i.configValue) {
-          i.configValue.start_time = "3818332800"; // Unix 时间戳 2090-12-31 00:00:00
-          i.configValue.end_time = "3818419199"; // Unix 时间戳 2090-12-31 23:59:59
-          i.status = false;
+          setZhihuValue(i.configValue, "start_time", "3818332800"); // Unix 时间戳 2090-12-31 00:00:00
+          setZhihuValue(i.configValue, "end_time", "3818419199"); // Unix 时间戳 2090-12-31 23:59:59
+          setZhihuValue(i, "status", false);
         }
       } else if (i.configKey === "feed_top_res") {
         if (i.configValue) {
-          i.configValue.start_time = "3818332800"; // Unix 时间戳 2090-12-31 00:00:00
-          i.configValue.end_time = "3818419199"; // Unix 时间戳 2090-12-31 23:59:59
-          i.status = false;
+          setZhihuValue(i.configValue, "start_time", "3818332800"); // Unix 时间戳 2090-12-31 00:00:00
+          setZhihuValue(i.configValue, "end_time", "3818419199"); // Unix 时间戳 2090-12-31 23:59:59
+          setZhihuValue(i, "status", false);
         }
       }
     });
@@ -100,22 +113,27 @@ if (isZhihuAnswersV2 || isZhihuArticlesV2) {
 } else if (isZhihuApiV4Answers) {
   if (obj?.data) {
     delete obj.data;
+    modified = true;
   }
   if (obj?.paging) {
     delete obj.paging;
+    modified = true;
   }
 } else if (isZhihuApiV4Articles) {
   const item = ["ad_info", "paging", "recommend_info"];
   item.forEach((i) => {
-    delete obj[i];
+    if (Object.prototype.hasOwnProperty.call(obj, i)) {
+      delete obj[i];
+      modified = true;
+    }
   });
 } else if (isZhihuAppCloudConfig) {
   if (obj?.config) {
     if (obj.config?.homepage_feed_tab) {
       compactInPlace(obj.config.homepage_feed_tab.tab_infos, (i) => {
         if (i.tab_type === "activity_tab") {
-          i.start_time = "3818332800"; // Unix 时间戳 2090-12-31 00:00:00
-          i.end_time = "3818419199"; // Unix 时间戳 2090-12-31 23:59:59
+          setZhihuValue(i, "start_time", "3818332800"); // Unix 时间戳 2090-12-31 00:00:00
+          setZhihuValue(i, "end_time", "3818419199"); // Unix 时间戳 2090-12-31 23:59:59
           return true;
         } else {
           return false;
@@ -124,37 +142,45 @@ if (isZhihuAnswersV2 || isZhihuArticlesV2) {
     }
     if (obj.config?.hp_channel_tab) {
       delete obj.config.hp_channel_tab;
+      modified = true;
     }
     if (obj.config?.zombie_conf) {
-      obj.config.zombie_conf.zombieEnable = false;
+      setZhihuValue(obj.config.zombie_conf, "zombieEnable", false);
     }
     if (obj.config?.gray_mode) {
-      obj.config.gray_modeenable = false;
-      obj.config.gray_mode.start_time = "3818332800"; // Unix 时间戳 2090-12-31 00:00:00
-      obj.config.gray_mode.end_time = "3818419199"; // Unix 时间戳 2090-12-31 23:59:59
+      setZhihuValue(obj.config, "gray_modeenable", false);
+      setZhihuValue(obj.config.gray_mode, "start_time", "3818332800"); // Unix 时间戳 2090-12-31 00:00:00
+      setZhihuValue(obj.config.gray_mode, "end_time", "3818419199"); // Unix 时间戳 2090-12-31 23:59:59
     }
     if (obj.config?.zhcnh_thread_sync) {
-      obj.config.zhcnh_thread_sync.LocalDNSSetHostWhiteList = [];
-      obj.config.zhcnh_thread_sync.isOpenLocalDNS = "0";
-      obj.config.zhcnh_thread_sync.ZHBackUpIP_Switch_Open = "0";
-      obj.config.zhcnh_thread_sync.dns_ip_detector_operation_lock = "1";
-      obj.config.zhcnh_thread_sync.ZHHTTPSessionManager_setupZHHTTPHeaderField = "1";
+      const threadSync = obj.config.zhcnh_thread_sync;
+      if (!Array.isArray(threadSync.LocalDNSSetHostWhiteList) || threadSync.LocalDNSSetHostWhiteList.length !== 0) {
+        threadSync.LocalDNSSetHostWhiteList = [];
+        modified = true;
+      }
+      setZhihuValue(threadSync, "isOpenLocalDNS", "0");
+      setZhihuValue(threadSync, "ZHBackUpIP_Switch_Open", "0");
+      setZhihuValue(threadSync, "dns_ip_detector_operation_lock", "1");
+      setZhihuValue(threadSync, "ZHHTTPSessionManager_setupZHHTTPHeaderField", "1");
     }
-    obj.config.zvideo_max_number = 1;
-    obj.config.is_show_followguide_alert = false;
+    setZhihuValue(obj.config, "zvideo_max_number", 1);
+    setZhihuValue(obj.config, "is_show_followguide_alert", false);
   }
 } else if (isZhihuVipTabHeader) {
   if (obj?.activity_banner) {
     // 一元领会员
     delete obj.activity_banner;
+    modified = true;
   }
   if (obj?.activity_window) {
     // 会员弹窗
     delete obj.activity_window;
+    modified = true;
   }
   if (obj?.vip_tip) {
     // 开通会员提示信息
     delete obj.vip_tip;
+    modified = true;
   }
 } else if (isZhihuCommercialFloatLayer) {
   // 悬浮图标
@@ -207,12 +233,15 @@ if (isZhihuAnswersV2 || isZhihuArticlesV2) {
   }
   if (obj?.data?.ad_info) {
     delete obj.data.ad_info;
+    modified = true;
   }
   if (obj?.ad_info) {
     delete obj.ad_info;
+    modified = true;
   }
   if (obj?.query_info) {
     delete obj.query_info;
+    modified = true;
   }
 } else if (isZhihuRootTab) {
   // 首页顶部标签页
@@ -248,8 +277,8 @@ if (isZhihuAnswersV2 || isZhihuArticlesV2) {
     compactInPlace(obj.data, (i) => {
       if (i.type === "market_card" && i.fields?.header?.url && i.fields.body?.video?.id) {
         let videoID = getUrlParamValue(i.fields.header.url, "videoID");
-        if (videoID) {
-          i.fields.body.video.id = videoID;
+        if (videoID && i.fields.body.video.id !== videoID) {
+          setZhihuValue(i.fields.body.video, "id", videoID);
         }
       } else if (i.type === "common_card") {
         if (i.extra?.type === "drama") {
@@ -259,12 +288,12 @@ if (isZhihuAnswersV2 || isZhihuArticlesV2) {
           // 推广视频
           let videoUrl = i.common_card.feed_content.video.customized_page_url;
           let videoID = getUrlParamValue(videoUrl, "videoID");
-          if (videoID) {
-            i.common_card.feed_content.video.id = videoID;
+          if (videoID && i.common_card.feed_content.video.id !== videoID) {
+            setZhihuValue(i.common_card.feed_content.video, "id", videoID);
           }
         } else if (i.common_card?.feed_content?.video?.id) {
-          if (fallbackVideoID !== undefined) {
-            i.common_card.feed_content.video.id = fallbackVideoID;
+          if (fallbackVideoID !== undefined && i.common_card.feed_content.video.id !== fallbackVideoID) {
+            setZhihuValue(i.common_card.feed_content.video, "id", fallbackVideoID);
           }
         } else if (i.common_card?.footline?.elements?.[0]?.text?.panel_text?.includes("广告")) {
           return false;
@@ -283,11 +312,12 @@ if (isZhihuAnswersV2 || isZhihuArticlesV2) {
         return false;
       }
       return true;
-    }, (item, index) => { item.offset = index + 1; });
+    }, (item, index) => { setZhihuValue(item, "offset", index + 1); });
   }
 }
 
-$done({body: JSON.stringify(obj)});
+if (modified) $done({body: JSON.stringify(obj)});
+else $done({});
 
 
 
