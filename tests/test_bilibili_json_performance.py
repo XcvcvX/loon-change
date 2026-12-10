@@ -7,14 +7,14 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT.parent))
-from tools.optimize_bilibili import PGC_MODULE_CACHE_MARKER, PROFILE_COMPACTION_MARKER, ROUTE_DISPATCH_MARKER, STORY_FEED_LENGTH_MARKER, SPLASH_NOOP_WRITES_MARKER, optimize_pgc_module_cache, optimize_profile_compaction, optimize_story_feed_single_length, optimize_splash_fixed_field_noop_writes, optimize_source
+from tools.optimize_bilibili import PGC_MODULE_CACHE_MARKER, PROFILE_COMPACTION_MARKER, PROFILE_VIP_NOOP_WRITES_MARKER, ROUTE_DISPATCH_MARKER, STORY_FEED_LENGTH_MARKER, SPLASH_NOOP_WRITES_MARKER, optimize_pgc_module_cache, optimize_profile_compaction, optimize_profile_vip_noop_writes, optimize_story_feed_single_length, optimize_splash_fixed_field_noop_writes, optimize_source
 NODE = shutil.which("node")
 SOURCE = ROOT / "scripts" / "bilibili" / "bilibili-json.js"
 
 
 @unittest.skipUnless(NODE, "Node.js is required for Bilibili response runtime tests")
 class BilibiliResponseCompactionTests(unittest.TestCase):
-    def run_body(self, url, body, guard_object_keys=False, guard_array_callbacks=False, track_profile_array_lengths=False, track_story_array_lengths=False, track_pgc_properties=False, track_splash_item_writes=False):
+    def run_body(self, url, body, guard_object_keys=False, guard_array_callbacks=False, track_profile_array_lengths=False, track_story_array_lengths=False, track_pgc_properties=False, track_splash_item_writes=False, track_vip_writes=False):
         runner = r"""
 const fs = require("fs");
 const vm = require("vm");
@@ -23,6 +23,7 @@ const payload = JSON.parse(fs.readFileSync(0, "utf8"));
 const NativeJSON = JSON;
 let numericWrites = 0, parseCalls = 0, stringifyCalls = 0;
 const splashPropertyMetrics = { duration: 0, enable_pre_download: 0, begin_time: 0, end_time: 0 };
+const vipPropertyMetrics = { vip_type: 0, type: 0, status: 0, due_date: 0, label: 0, nickname_color: 0, role: 0 };
 const profileLengthMetrics = {
   sections: { reads: 0, writes: 0 },
   items: { reads: 0, writes: 0 }
@@ -127,6 +128,26 @@ const instrumentedJSON = {
         });
       }
     }
+    if (payload.trackVipWrites && value?.data && typeof value.data === "object") {
+      const data = value.data;
+      const vip = data.vip;
+      if (vip && typeof vip === "object" && !Array.isArray(vip)) {
+        data.vip = new Proxy(vip, {
+          set(target, key, next, receiver) {
+            if (Object.prototype.hasOwnProperty.call(vipPropertyMetrics, key) && key !== "vip_type") {
+              vipPropertyMetrics[key]++;
+            }
+            return Reflect.set(target, key, next, receiver);
+          }
+        });
+      }
+      value.data = new Proxy(data, {
+        set(target, key, next, receiver) {
+          if (key === "vip_type") vipPropertyMetrics.vip_type++;
+          return Reflect.set(target, key, next, receiver);
+        }
+      });
+    }
     return value;
   },
   stringify(value) {
@@ -160,7 +181,7 @@ if (!doneResult) throw new Error("script did not call $done");
 const hasBody = typeof doneResult.body === "string";
 const output = hasBody ? NativeJSON.parse(doneResult.body) : payload.body;
 process.stdout.write(NativeJSON.stringify({
-  output, numericWrites, parseCalls, stringifyCalls, hasBody, profileLengthMetrics, storyFeedLengthMetrics, pgcPropertyMetrics, splashPropertyMetrics,
+  output, numericWrites, parseCalls, stringifyCalls, hasBody, profileLengthMetrics, storyFeedLengthMetrics, pgcPropertyMetrics, splashPropertyMetrics, vipPropertyMetrics,
   urlIncludesCount: context.urlIncludesCount
 }));
 """
@@ -171,7 +192,7 @@ process.stdout.write(NativeJSON.stringify({
                               "trackProfileArrayLengths": track_profile_array_lengths,
                               "trackStoryArrayLengths": track_story_array_lengths,
                               "trackPgcProperties": track_pgc_properties,
-                              "trackSplashItemWrites": track_splash_item_writes}),
+                              "trackSplashItemWrites": track_splash_item_writes, "trackVipWrites": track_vip_writes}),
             capture_output=True, text=True, check=True, timeout=10,
         )
         return json.loads(completed.stdout)
@@ -592,6 +613,80 @@ process.stdout.write(NativeJSON.stringify({
                          ["user_center/setting", "user_center/feedback"])
         self.assertEqual(data["vip"]["status"], 1)
 
+    def test_profile_vip_scalar_fields_skip_same_value_writes_but_status_still_transitions(self):
+        profile_url = "https://app.bilibili.com/x/v2/account/mine?build=1"
+        expected_label = {
+            "path": "",
+            "text": "年度大会员",
+            "label_theme": "annual_vip",
+            "text_color": "#FFFFFF",
+            "bg_style": 1,
+            "bg_color": "#FB7299",
+            "border_color": "",
+            "image": "https://i0.hdslb.com/bfs/vip/8d4f8bfc713826a5412a0a27eaaac4d6b9ede1d9.png",
+        }
+        profile = self.run_body(
+            profile_url,
+            {"data": {"vip_type": 2, "vip": {
+                "status": 0, "type": 2, "due_date": 3818419199,
+                "label": expected_label, "nickname_color": "#FB7299", "role": 3,
+            }}},
+            track_vip_writes=True,
+        )
+        self.assertEqual(profile["vipPropertyMetrics"], {
+            "vip_type": 0, "type": 0, "status": 1, "due_date": 0,
+            "label": 1, "nickname_color": 0, "role": 0,
+        })
+        self.assertEqual(profile["parseCalls"], 1)
+        self.assertEqual(profile["stringifyCalls"], 1)
+        self.assertTrue(profile["hasBody"])
+        profile_vip = profile["output"]["data"]["vip"]
+        self.assertEqual(profile["output"]["data"]["vip_type"], 2)
+        self.assertEqual(profile_vip, {
+            "status": 1, "type": 2, "due_date": 3818419199,
+            "label": expected_label, "nickname_color": "#FB7299", "role": 3,
+        })
+
+        myinfo = self.run_body(
+            "https://app.bilibili.com/x/v2/account/myinfo?build=1",
+            {"data": {"vip": {"status": 0, "type": 2, "due_date": 3818419199, "role": 3}}},
+            track_vip_writes=True,
+        )
+        self.assertEqual(myinfo["vipPropertyMetrics"], {
+            "vip_type": 0, "type": 0, "status": 1, "due_date": 0,
+            "label": 0, "nickname_color": 0, "role": 0,
+        })
+        self.assertEqual(myinfo["output"]["data"]["vip"], {
+            "status": 1, "type": 2, "due_date": 3818419199, "role": 3,
+        })
+        self.assertEqual(myinfo["parseCalls"], 1)
+        self.assertEqual(myinfo["stringifyCalls"], 1)
+        self.assertTrue(myinfo["hasBody"])
+
+    def test_profile_vip_scalar_fields_still_normalize_each_mismatched_value(self):
+        result = self.run_body(
+            "https://app.bilibili.com/x/v2/account/mine?build=1",
+            {"data": {"vip_type": 0, "vip": {
+                "status": 0, "type": 0, "due_date": 0, "label": {},
+                "nickname_color": "#000000", "role": 0,
+            }}},
+            track_vip_writes=True,
+        )
+        self.assertEqual(result["vipPropertyMetrics"], {
+            "vip_type": 1, "type": 1, "status": 1, "due_date": 1,
+            "label": 1, "nickname_color": 1, "role": 1,
+        })
+        self.assertEqual(result["output"]["data"]["vip_type"], 2)
+        vip = result["output"]["data"]["vip"]
+        self.assertEqual(vip["status"], 1)
+        self.assertEqual(vip["type"], 2)
+        self.assertEqual(vip["due_date"], 3818419199)
+        self.assertEqual(vip["nickname_color"], "#FB7299")
+        self.assertEqual(vip["role"], 3)
+        self.assertEqual(vip["label"]["text"], "年度大会员")
+        self.assertEqual(result["parseCalls"], 1)
+        self.assertEqual(result["stringifyCalls"], 1)
+
     def test_profile_compaction_reads_lengths_once_and_only_writes_when_shrinking(self):
         url = "https://app.bilibili.com/x/v2/account/mine?build=1"
         unchanged_lengths = self.run_body(
@@ -858,6 +953,20 @@ process.stdout.write(NativeJSON.stringify({
         )
         with self.assertRaisesRegex(ValueError, "story-feed length-cache marker/structure drift"):
             optimize_story_feed_single_length(damaged)
+
+
+class BilibiliProfileVipWriteOptimizerTests(unittest.TestCase):
+    def test_profile_vip_optimizer_is_idempotent_and_fails_closed(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        self.assertIn(PROFILE_VIP_NOOP_WRITES_MARKER, source)
+        self.assertEqual(optimize_profile_vip_noop_writes(source), source)
+        damaged = source.replace(
+            'setTrackedValue(obj.data.vip, "role", 3);',
+            'obj.data.vip.role = 3;',
+            1,
+        )
+        with self.assertRaisesRegex(ValueError, "marker/structure drift"):
+            optimize_profile_vip_noop_writes(damaged)
 
 
 class BilibiliSplashWriteOptimizerTests(unittest.TestCase):

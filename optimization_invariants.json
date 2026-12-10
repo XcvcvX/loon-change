@@ -1441,7 +1441,15 @@
         "if (i.duration !== 0) {",
         "if (i.enable_pre_download !== false) {",
         "if (i.begin_time !== 3818332800) {",
-        "if (i.end_time !== 3818419199) {"
+        "if (i.end_time !== 3818419199) {",
+        "// loon-change: Bilibili profile VIP scalar no-op property writes v1",
+        "function setTrackedValue(target, key, value)",
+        "setTrackedValue(obj.data, \"vip_type\", 2);",
+        "setTrackedValue(obj.data.vip, \"type\", 2);",
+        "setTrackedValue(obj.data.vip, \"status\", 1);",
+        "setTrackedValue(obj.data.vip, \"due_date\", 3818419199);",
+        "setTrackedValue(obj.data.vip, \"nickname_color\", \"#FB7299\");",
+        "setTrackedValue(obj.data.vip, \"role\", 3);"
       ],
       "forbidden": [
         "[\"vertical_ad_av\", \"vertical_live\", \"vertical_pgc\"]?.includes(item?.card_goto)",
@@ -1475,7 +1483,13 @@
         "if (i?.items?.length > 0) {",
         "const isSupportedRoute =",
         "if (!isSupportedRoute || !$response.body)",
-        "if (i.duration !== 0 || i.enable_pre_download !== false ||\n            i.begin_time !== 3818332800 || i.end_time !== 3818419199) modified = true;\n        i.duration = 0;"
+        "if (i.duration !== 0 || i.enable_pre_download !== false ||\n            i.begin_time !== 3818332800 || i.end_time !== 3818419199) modified = true;\n        i.duration = 0;",
+        "obj.data.vip_type = 2;",
+        "obj.data.vip.type = 2;",
+        "obj.data.vip.status = 1;",
+        "obj.data.vip.due_date = 3818419199;",
+        "obj.data.vip.nickname_color = \"#FB7299\";",
+        "obj.data.vip.role = 3;"
       ]
     },
     {
