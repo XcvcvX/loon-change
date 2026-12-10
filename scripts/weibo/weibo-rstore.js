@@ -195,14 +195,17 @@ if (url.includes("/interface/sdk/sdkad.php")) {
     }
     // 商品橱窗
     if (item?.common_struct) {
+      modified = true;
       delete item.common_struct;
     }
     // 移除信息流中的热评
     if (item?.comment_summary) {
+      modified = true;
       delete item.comment_summary;
     }
     // 商品橱窗
     if (item?.semantic_brand_params) {
+      modified = true;
       delete item.semantic_brand_params;
     }
   }
@@ -1701,6 +1704,8 @@ if (url.includes("/interface/sdk/sdkad.php")) {
       modified = true;
     }
   } else if (url.includes("/2/statuses/show")) {
+    // loon-change: Weibo statuses-show lazy serialization v1
+    modified = false;
     // 信息流推广
     removeFeedAd(obj);
     // 循环引用中的商品橱窗
@@ -1710,22 +1715,30 @@ if (url.includes("/interface/sdk/sdkad.php")) {
     }
     // 赞赏信息
     if (obj?.reward_info) {
+      modified = true;
       delete obj.reward_info;
     }
     // 投票窗口
     removeVoteInfo(obj);
   } else if (url.includes("/2/video/tiny_stream_video_list")) {
+    // loon-change: Weibo tiny-video-list lazy serialization v1
+    modified = false;
     if (obj?.statuses?.length > 0) {
       // 移除视频自动连播
       obj.statuses = [];
+      modified = true;
       // obj.statuses = obj.statuses.filter((m) => !(m.mblogtypename === "广告"));
     }
     if (obj?.tab_list?.length > 0) {
       obj.tab_list = [];
+      modified = true;
     }
   } else if (url.includes("/2/!/huati/discovery_home_bottom_channels")) {
+    // loon-change: Weibo topic-channel lazy serialization v1
+    modified = false;
     // 超话左上角,右上角图标
     if (obj?.button_configs) {
+      modified = true;
       delete obj.button_configs;
     }
     // 广场页
