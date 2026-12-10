@@ -1,6 +1,6 @@
 # Phase 12 · Runtime cost optimization
 
-本目录归档 7 份专项审计记录。历史报告仅供追溯；当前行为以主分支脚本、生成器与自动化测试为准。
+本目录归档 8 份专项审计记录。历史报告仅供追溯；当前行为以主分支脚本、生成器与自动化测试为准。
 
 This phase follows the single-comprehensive-plugin strategy recorded in the repository [README](../../README.md#长期项目方向与运行时性能优化原则).
 
@@ -11,5 +11,6 @@ This phase follows the single-comprehensive-plugin strategy recorded in the repo
 - [Batch 5 — Weibo detail/video/topic lazy serialization](phase12-batch5-weibo-detail-lazy-serialization.md)
 - [Batch 6 — Youku comment lazy serialization](phase12-batch6-youku-comment-lazy-serialization.md)
 - [Batch 7 — Xiaohongshu R-Store all-route lazy serialization](phase12-batch7-xiaohongshu-rstore-lazy-serialization.md)
+- [Batch 8 — RRTV fixed-field lazy response serialization](phase12-batch8-rrtv-lazy-serialization.md)
 
 New batches should record the baseline commit, code or configuration evidence, behavior-preservation tests, structural cost reduction, and any device-side measurement separately.
