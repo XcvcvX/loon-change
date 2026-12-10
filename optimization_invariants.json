@@ -1721,6 +1721,33 @@
         "for (let item of videoFeed)",
         "if (frame.index >= value.length)"
       ]
+    },
+    {
+      "path": "scripts/fliggy/Fliggy.js",
+      "required": [
+        "// loon-change: Fliggy iterative block-word scan v1",
+        "var BLOCK_SCAN_STACK = [];",
+        "function hasBlockWord(value)",
+        "while (stack.length)",
+        "// loon-change: Fliggy DSL callback-free in-place pruning v1",
+        "var removedKeys = Object.create(null);",
+        "var originalLength = ids.length;",
+        "if (write !== originalLength) ids.length = write;",
+        "// loon-change: Fliggy iterative title walk and stable array compaction v1",
+        "var pending = [root];",
+        "if (write !== originalLength) current.length = write;",
+        "if (modified) {",
+        "$done({ body: b64enc(utf8enc(JSON.stringify(j))) });"
+      ],
+      "forbidden": [
+        "var s = JSON.stringify(o);",
+        "Object.keys(map).forEach",
+        "Object.keys(st).forEach",
+        "st[k] = st[k].filter",
+        "Object.keys(data.dataSourceResult).forEach",
+        "o.splice(i, 1);",
+        "Object.keys(o).forEach"
+      ]
     }
   ]
 }
