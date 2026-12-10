@@ -11,6 +11,32 @@ Surge module link:
 https://raw.githubusercontent.com/zirawell/R-Store/main/Rule/Surge/Adblock/App/R/人人视频/rrtv.sgmodule
 ********************************/
 
+// loon-change: RRTV unchanged static response field guard v1
+function sameRrtvJsonValue(left, right, depth) {
+  if (left === right) return true;
+  const currentDepth = depth || 0;
+  if (currentDepth > 32 || left === null || right === null ||
+      typeof left !== "object" || typeof right !== "object") return false;
+  const leftIsArray = Array.isArray(left);
+  if (leftIsArray !== Array.isArray(right)) return false;
+  if (leftIsArray) {
+    if (left.length !== right.length) return false;
+    for (let index = 0; index < left.length; index++) {
+      if (sameRrtvJsonValue(left[index], right[index], currentDepth + 1) === false) return false;
+    }
+    return true;
+  }
+  const leftKeys = Object.keys(left);
+  const rightKeys = Object.keys(right);
+  if (leftKeys.length !== rightKeys.length) return false;
+  for (let index = 0; index < leftKeys.length; index++) {
+    const key = leftKeys[index];
+    if (!Object.prototype.hasOwnProperty.call(right, key) ||
+        sameRrtvJsonValue(left[key], right[key], currentDepth + 1) === false) return false;
+  }
+  return true;
+}
+
 function createLoonRuntime(name) {
   return {
     isResponse: typeof $response !== "undefined" && $response !== null,
@@ -83,32 +109,6 @@ if (route === 5 || route === 6) {
   };
 }
 
-if (route === 2 || route === 3 || route === 7 || route === 8) {
-  // loon-change: RRTV unchanged static response field guard v1
-  magicJS.sameRrtvJsonValue = function sameRrtvJsonValue(left, right, depth) {
-    if (left === right) return true;
-    if (depth > 32 || left === null || right === null || typeof left !== "object" || typeof right !== "object") return false;
-    const leftIsArray = Array.isArray(left);
-    if (leftIsArray !== Array.isArray(right)) return false;
-    if (leftIsArray) {
-      if (left.length !== right.length) return false;
-      for (let index = 0; index < left.length; index++) {
-        if (!magicJS.sameRrtvJsonValue(left[index], right[index], (depth || 0) + 1)) return false;
-      }
-      return true;
-    }
-    const leftKeys = Object.keys(left);
-    const rightKeys = Object.keys(right);
-    if (leftKeys.length !== rightKeys.length) return false;
-    for (let index = 0; index < leftKeys.length; index++) {
-      const key = leftKeys[index];
-      if (!Object.prototype.hasOwnProperty.call(right, key) ||
-          !magicJS.sameRrtvJsonValue(left[key], right[key], (depth || 0) + 1)) return false;
-    }
-    return true;
-  };
-}
-
 (() => {
   let body = null;
   if (magicJS.isResponse) {
@@ -177,7 +177,7 @@ if (route === 2 || route === 3 || route === 7 || route === 8) {
             "nativeAlias": "my",
             "darkSelImg": "http://img.rr.tv/img/img/20211013/o_f98a74489e3d4dc9bf8651eea65b949e.png"
           }];
-          if (!magicJS.sameRrtvJsonValue(obj.data.homeBarPage, nextHomeBarPage)) {
+          if (!sameRrtvJsonValue(obj.data.homeBarPage, nextHomeBarPage)) {
             obj.data.homeBarPage = nextHomeBarPage;
             body = JSON.stringify(obj);
           }
@@ -228,7 +228,7 @@ if (route === 2 || route === 3 || route === 7 || route === 8) {
             "name": "其他",
             "targetId": "rrspjump://empty"
           }];
-          if (!magicJS.sameRrtvJsonValue(obj.data.sections, nextMySections)) {
+          if (!sameRrtvJsonValue(obj.data.sections, nextMySections)) {
             obj.data.sections = nextMySections;
             body = JSON.stringify(obj);
           }
@@ -280,7 +280,7 @@ if (route === 2 || route === 3 || route === 7 || route === 8) {
             "imgUrl": "http://img.rr.tv/cover/20200424/o_1587720799676.png",
             "id": 1
           }];
-          if (!magicJS.sameRrtvJsonValue(user.medalList, nextMedalList)) {
+          if (!sameRrtvJsonValue(user.medalList, nextMedalList)) {
             user.medalList = nextMedalList;
             responseChanged = true;
           }
@@ -405,7 +405,7 @@ if (route === 2 || route === 3 || route === 7 || route === 8) {
             "icon": "kanjuwuguanggao",
             "endTime": 9999987654321
           }];
-          if (!magicJS.sameRrtvJsonValue(user.privilegeList, nextPrivilegeList)) {
+          if (!sameRrtvJsonValue(user.privilegeList, nextPrivilegeList)) {
             user.privilegeList = nextPrivilegeList;
             responseChanged = true;
           }
@@ -416,12 +416,12 @@ if (route === 2 || route === 3 || route === 7 || route === 8) {
             "id": 1,
             "isExpired": false
           };
-          if (!magicJS.sameRrtvJsonValue(user.vipMedal, nextVipMedal)) {
+          if (!sameRrtvJsonValue(user.vipMedal, nextVipMedal)) {
             user.vipMedal = nextVipMedal;
             responseChanged = true;
           }
           const nextVipInfo = {"level": "1", "expiredTime": 4000000000000, "valid": true};
-          if (!magicJS.sameRrtvJsonValue(user.vipInfo, nextVipInfo)) {
+          if (!sameRrtvJsonValue(user.vipInfo, nextVipInfo)) {
             user.vipInfo = nextVipInfo;
             responseChanged = true;
           }
@@ -438,7 +438,7 @@ if (route === 2 || route === 3 || route === 7 || route === 8) {
             "expiredTime": 4000000000000,
             "valid": true
           };
-          if (!magicJS.sameRrtvJsonValue(obj.data, nextLevelInfo)) {
+          if (!sameRrtvJsonValue(obj.data, nextLevelInfo)) {
             obj.data = nextLevelInfo;
             body = JSON.stringify(obj);
           }
