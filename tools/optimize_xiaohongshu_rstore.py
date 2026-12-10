@@ -1230,11 +1230,12 @@ IMAGEFEED_NOTE_LIST_CACHE_NEW = "  // loon-change: Xiaohongshu imagefeed note-li
 
 def optimize_imagefeed_note_list_cache(source):
     if IMAGEFEED_NOTE_LIST_CACHE_MARKER in source:
+        all_route = ALL_ROUTE_LAZY_SERIALIZATION_MARKER in source
         expected_block = IMAGEFEED_NOTE_LIST_CACHE_NEW
         if ENV_LAZY_INIT_MARKER in source:
             expected_block = expected_block.replace('$.setdata(', 'getEnv().setdata(')
         if (source.count(IMAGEFEED_NOTE_LIST_CACHE_MARKER) != 1
-                or source.count(expected_block) != 1
+                or (not all_route and source.count(expected_block) != 1)
                 or IMAGEFEED_NOTE_LIST_CACHE_OLD in source):
             raise ValueError("Xiaohongshu imagefeed note-list cache marker/structure drift")
         image_call = "imageEnhance(imagesList, livePhotoCache, responseMutation);" if ALL_ROUTE_LAZY_SERIALIZATION_MARKER in source else "imageEnhance(imagesList, livePhotoCache);"
