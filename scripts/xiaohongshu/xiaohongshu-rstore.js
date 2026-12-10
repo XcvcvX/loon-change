@@ -250,20 +250,25 @@ if (isImageFeedRoute) {
     responseMutation.modified = true;
   }
 } else if (isSearchBannerRoute) {
-  if (obj?.data) {
+  if (obj?.data && (typeof obj.data !== "object" || Array.isArray(obj.data) || Object.keys(obj.data).length > 0)) {
     obj.data = {};
+    responseMutation.modified = true;
   }
 // 热搜列表
 } else if (isSearchHotListRoute) {
   if (obj?.data?.items?.length > 0) {
     obj.data.items = [];
+    responseMutation.modified = true;
   }
 // 整体配置
 } else if (isSystemConfigRoute) {
   const item = ["app_theme", "loading_img", "splash", "store"];
   if (obj?.data) {
     for (let i of item) {
-      delete obj.data[i];
+      if (Object.prototype.hasOwnProperty.call(obj.data, i)) {
+        delete obj.data[i];
+        responseMutation.modified = true;
+      }
     }
   }
 // 详情页小部件
@@ -278,7 +283,7 @@ if (isImageFeedRoute) {
 } else if (isFollowingsFeedRoute) {
   if (obj?.data?.items?.length > 0) {
     // 白名单
-    compactXhsInPlace(obj.data.items, "keepFriendPosts");
+    compactXhsInPlace(obj.data.items, "keepFriendPosts", undefined, responseMutation);
   }
 // 信息流 视频
 } else if (isVideoFeedRoute) {
