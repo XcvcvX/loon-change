@@ -315,19 +315,21 @@ def replace_image_enhance_helper(source, signature, label):
 
 def optimize_imagefeed_single_traversal(source):
     if IMAGE_FEED_MARKER in source:
-        if source.count("function imageEnhance(images, livePhotoCache) {") != 1:
+        all_route = ALL_ROUTE_LAZY_SERIALIZATION_MARKER in source
+        signature = "function imageEnhance(images, livePhotoCache, responseMutation) {" if all_route else "function imageEnhance(images, livePhotoCache) {"
+        if source.count(signature) != 1:
             raise ValueError("Xiaohongshu single-traversal image helper drifted; refusing overwrite")
         if IMAGE_ARRAY_LENGTH_MARKER not in source or IMAGE_ARRAY_CLASSIFICATION_MARKER not in source:
-            source = replace_image_enhance_helper(
-                source, "function imageEnhance(images, livePhotoCache) {",
-                "image traversal classification cache"
-            )
-        helper_start = source.index("function imageEnhance(images, livePhotoCache) {")
+            if all_route:
+                raise ValueError("Xiaohongshu all-route image helper lost traversal markers")
+            source = replace_image_enhance_helper(source, signature, "image traversal classification cache")
+        helper_start = source.index(signature)
         helper_end = source.index("function replaceUrlContent(", helper_start)
         helper = source[helper_start:helper_end]
+        helper_signature = "function imageEnhance(images, livePhotoCache, responseMutation)" if all_route else "function imageEnhance(images, livePhotoCache)"
         required = (
             IMAGE_ARRAY_CLASSIFICATION_MARKER,
-            "function imageEnhance(images, livePhotoCache)",
+            helper_signature,
             "const livePhotoTarget = Array.isArray(livePhotoCache) ? livePhotoCache : null;",
             "const imagesIsArray = Array.isArray(images);",
             "isArray: imagesIsArray",
@@ -581,16 +583,22 @@ def optimize_videofeed_lazy_serialization(source):
     left = source.index(start)
     right = source.index(end, left + len(start))
     block = source[left:right]
+    all_route = ALL_ROUTE_LAZY_SERIALIZATION_MARKER in source
+    response_default = "let shouldSerializeResponse = false;" if all_route else "let shouldSerializeResponse = true;"
+    done_expression = (
+        '$done((shouldSerializeResponse || responseMutation.modified) ? {body: JSON.stringify(obj)} : {});'
+        if all_route else '$done(shouldSerializeResponse ? {body: JSON.stringify(obj)} : {});'
+    )
     required = (
         VIDEO_FEED_LAZY_SERIALIZATION_MARKER,
-        "let shouldSerializeResponse = true;",
+        response_default,
         "let videoFeedResponseModified = false;",
         "mediaSaveConfig.disable_save !== false",
         "mediaSaveConfig.disable_watermark !== true",
         "mediaSaveConfig.disable_weibo_cover !== true",
         "videoFeedResponseModified = true;",
         "shouldSerializeResponse = videoFeedResponseModified;",
-        '$done(shouldSerializeResponse ? {body: JSON.stringify(obj)} : {});',
+        done_expression,
     )
     if VIDEO_FEED_LAZY_SERIALIZATION_MARKER in source:
         if (source.count(VIDEO_FEED_LAZY_SERIALIZATION_MARKER) != 1
@@ -973,21 +981,24 @@ DEDUP_NEW = r'''function deDuplicateLivePhotos(livePhotos) {
 def optimize_callback_free_compaction(source):
     """Replace predicate callbacks with explicit stable in-place compaction loops."""
     if COMPACTION_MARKER in source:
+        all_route = ALL_ROUTE_LAZY_SERIALIZATION_MARKER in source
+        helper_signature = "function compactXhsInPlace(items, mode, seen, responseMutation)" if all_route else "function compactXhsInPlace(items, mode, seen)"
+        response_suffix = ", undefined, responseMutation" if all_route else ""
         required = (
             COMPACTION_MARKER,
-            "function compactXhsInPlace(items, mode, seen)",
-
-            'compactXhsInPlace(obj.data.items, "keepFriendPosts");',
-            'compactXhsInPlace(obj.data.items, "removeRecommendUsers");',
-            'compactXhsInPlace(obj.data, "removeHomefeedAds");',
-            'compactXhsInPlace(obj.data.items, "keepNotes");',
+            helper_signature,
+            'compactXhsInPlace(obj.data.items, "keepFriendPosts"' + response_suffix + ');',
+            'compactXhsInPlace(obj.data.items, "removeRecommendUsers"' + response_suffix + ');',
+            'compactXhsInPlace(obj.data, "removeHomefeedAds"' + response_suffix + ');',
+            'compactXhsInPlace(obj.data.items, "keepNotes"' + response_suffix + ');',
             'compactXhsInPlace(existing, "dedupeLivePhotos", seen);',
             'return compactXhsInPlace(livePhotos, "dedupeLivePhotos", seen);',
         )
+        hashtag_call = ('compactXhsInPlace(hashTag, "removeVoteTags", undefined, responseMutation);'
+                        if all_route else 'compactXhsInPlace(hashTag, "removeVoteTags");')
         if (source.count(COMPACTION_MARKER) != 1
                 or any(token not in source for token in required)
-                or not ('compactXhsInPlace(item.hash_tag, "removeVoteTags");' in source
-                        or 'compactXhsInPlace(hashTag, "removeVoteTags");' in source)):
+                or hashtag_call not in source):
             raise ValueError("Xiaohongshu callback-free compaction marker/structure drift")
         if "compactInPlace(" in source or "keep(item, read)" in source:
             raise ValueError("Xiaohongshu predicate-callback compaction remains")
@@ -1226,6 +1237,7 @@ def optimize_imagefeed_note_list_cache(source):
                 or source.count(expected_block) != 1
                 or IMAGEFEED_NOTE_LIST_CACHE_OLD in source):
             raise ValueError("Xiaohongshu imagefeed note-list cache marker/structure drift")
+        image_call = "imageEnhance(imagesList, livePhotoCache, responseMutation);" if ALL_ROUTE_LAZY_SERIALIZATION_MARKER in source else "imageEnhance(imagesList, livePhotoCache);"
         required = (
             "const imageFeedData = obj?.data;",
             "const imageFeedDataLength = imageFeedData?.length || 0;",
@@ -1238,7 +1250,7 @@ def optimize_imagefeed_note_list_cache(source):
             "const functionEntries = shareInfo?.function_entries;",
             "const functionEntriesLength = functionEntries?.length || 0;",
             "const hashTag = item?.hash_tag;",
-            "imageEnhance(imagesList, livePhotoCache);",
+            image_call,
         )
         if any(token not in source for token in required):
             raise ValueError("Xiaohongshu imagefeed note-list cache structure is incomplete")
@@ -1336,6 +1348,9 @@ def optimize_live_photo_save_single_pass(source):
         left = source.index(start)
         right = source.index(end, left + len(start))
         block = source[left:right]
+        all_route = ALL_ROUTE_LAZY_SERIALIZATION_MARKER in source
+        helper_signature = "function replaceUrlContent(collectionA, byFileId, responseMutation) {" if all_route else "function replaceUrlContent(collectionA, byFileId) {"
+        url_call = "replaceUrlContent(obj.data.datas, byFileId, responseMutation);" if all_route else "replaceUrlContent(obj.data.datas, byFileId);"
         required = (
             LIVE_PHOTO_SAVE_SINGLE_PASS_MARKER,
             "const livePhotoLength = livePhoto?.length || 0;",
@@ -1344,13 +1359,13 @@ def optimize_live_photo_save_single_pass(source):
             "const videoId = item.video_id;",
             "const itemUrl = item.url;",
             "if (!byFileId.has(fileId)) byFileId.set(fileId, cacheItem);",
-            "replaceUrlContent(obj.data.datas, byFileId);",
+            url_call,
         )
         if any(token not in block for token in required):
             raise ValueError("Xiaohongshu live-photo save marker/route structure drift")
         if "for (const item of livePhoto)" in block or "replaceUrlContent(obj.data.datas, newDatas);" in block:
             raise ValueError("Xiaohongshu live-photo cache traversal was not consolidated")
-        helper_start = "function replaceUrlContent(collectionA, byFileId) {"
+        helper_start = helper_signature
         helper_end = "\nfunction deDuplicateLivePhotos("
         if source.count(helper_start) != 1 or source.count(helper_end) != 1:
             raise ValueError("Xiaohongshu live-photo lookup helper boundary drift")
@@ -1573,8 +1588,11 @@ def optimize_source(source, commit="unknown"):
         source = optimize_video_save_lazy_cache_load(source)
         source = optimize_v4_function_entry_scan(source)
         source = optimize_videofeed_hotpath_references(source)
-        required = ("function imageEnhance(images, livePhotoCache)", "appendUniqueLivePhotos",
-                    "const byFileId = new Map()", "function cleanCommentsAndCollectLivePhotos(data)",
+        all_route = ALL_ROUTE_LAZY_SERIALIZATION_MARKER in source
+        image_helper_signature = "function imageEnhance(images, livePhotoCache, responseMutation)" if all_route else "function imageEnhance(images, livePhotoCache)"
+        comment_helper_signature = "function cleanCommentsAndCollectLivePhotos(data, responseMutation)" if all_route else "function cleanCommentsAndCollectLivePhotos(data)"
+        required = (image_helper_signature, "appendUniqueLivePhotos",
+                    "const byFileId = new Map()", comment_helper_signature,
                     "const videoInfoCache = new Map()", "let commentPictures = null;", "commentPictures = current.pictures;", COMMENT_ARRAY_LENGTH_MARKER, "const commentPictureCount = commentPictures?.length || 0;", "if (isCommentFrame && key === \"pictures\") continue;", "const currentLength = current.length;", "const commentCount = child.length;", "const subCommentCount = child.length")
         if any(token not in source for token in required):
             raise ValueError("marked R-Store Xiaohongshu source is incomplete")
@@ -1583,7 +1601,7 @@ def optimize_source(source, commit="unknown"):
         elif "function cleanCommentsAndCollectLivePhotos(data) {" in source:
             source = between(source, "function cleanCommentsAndCollectLivePhotos(data) {",
                              "function Env(", COMMENT_HELPER, "comment helper refresh")
-        else:
+        elif not all_route or "function cleanCommentsAndCollectLivePhotos(data, responseMutation) {" not in source:
             raise ValueError("R-Store comment traversal helper anchor missing; refusing upgrade")
         if '} else if (url.includes("/note/comment")) {' in source:
             source = between(source, '} else if (url.includes("/note/comment")) {',
