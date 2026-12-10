@@ -1156,7 +1156,7 @@ class XiaohongshuRStoreImagefeedNoteListCacheTests(unittest.TestCase):
             self.assertIn(token, source)
         self.assertNotIn("for (let item of obj.data[0].note_list)", source)
         damaged = source.replace("const noteListLength = noteList?.length || 0;", "const noteListLength = 0;", 1)
-        with self.assertRaisesRegex(ValueError, "marker/structure drift"):
+        with self.assertRaisesRegex(ValueError, "structure is incomplete"):
             optimize_imagefeed_note_list_cache(damaged)
 
     @unittest.skipUnless(NODE, "Node.js is required for imagefeed getter-count regression tests")
@@ -1613,7 +1613,7 @@ process.stdout.write(JSON.stringify(results));
             {"name":"dirty_homefeed","url":"https://edith.xiaohongshu.com/api/sns/v1/homefeed","body":{"data":[{"model_type":"live_v2","id":"ad"},{"model_type":"note","id":"n1"}]}},
             {"name":"clean_comments","url":"https://edith.xiaohongshu.com/api/sns/v1/note/comment/list?cursor=x","body":{"data":{"comments":[{"note_id":"n1","pictures":[]}]}}},
             {"name":"dirty_comments","url":"https://edith.xiaohongshu.com/api/sns/v1/note/comment/list?cursor=x","body":{"data":{"comments":[{"note_id":"n1","red_id":"secret","comment_type":3,"media_source_type":1,"pictures":[{"red_id":"picture"}]}]}}},
-            {"name":"clean_imagefeed_cache_side_effect","url":"https://edith.xiaohongshu.com/api/sns/v1/note/imagefeed","body":{"data":[{"note_list":[{"media_save_config":{"disable_save":false,"disable_watermark":true,"disable_weibo_cover":true},"share_info":{"function_entries":[{"type":"video_download"}]},"hash_tag":[],"images_list":[]}]}]}},
+            {"name":"clean_imagefeed_cache_side_effect","url":"https://edith.xiaohongshu.com/api/sns/v1/note/imagefeed","body":{"data":[{"note_list":[{"media_save_config":{"disable_save":False,"disable_watermark":True,"disable_weibo_cover":True},"share_info":{"function_entries":[{"type":"video_download"}]},"hash_tag":[],"images_list":[]}]}]}},
         ]
         completed = subprocess.run(
             [NODE, "-e", runner, str(SCRIPT)],
