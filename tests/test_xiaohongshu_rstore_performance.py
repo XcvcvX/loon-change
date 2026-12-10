@@ -1130,8 +1130,6 @@ process.stdout.write(JSON.stringify(output));
 
 
 
-if __name__ == "__main__":
-    unittest.main()
 
 class XiaohongshuRStoreImagefeedNoteListCacheTests(unittest.TestCase):
     SCRIPT = ROOT / "scripts/xiaohongshu/xiaohongshu-rstore.js"
@@ -1635,3 +1633,6 @@ process.stdout.write(JSON.stringify(results));
         self.assertEqual(results["clean_imagefeed_cache_side_effect"]["counts"]["responseStringify"], 0)
         self.assertEqual(results["clean_imagefeed_cache_side_effect"]["store"]["redBookLivePhoto"], "[]")
 
+
+if __name__ == "__main__":
+    unittest.main()
