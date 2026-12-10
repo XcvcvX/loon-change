@@ -289,7 +289,7 @@
     "upstream_path": "Modules/Loon/zirawell/Beta/alipayAdBlock.lpx"
   },
   "Fliggy": {
-    "bytes": 8019,
+    "bytes": 10171,
     "entries": 29,
     "upstream_repository": "https://github.com/xingjiu29/Fliggy",
     "upstream_commit": "b070bea699bd9e95ee8f6c23fa56fbfc1830a396",
