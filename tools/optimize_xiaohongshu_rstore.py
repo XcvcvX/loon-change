@@ -1740,7 +1740,7 @@ def optimize_source(source, commit="unknown"):
     result = MARKER + commit + "\n" + source
     invariants = (
         PRE_PARSE_ROUTE_GUARD_MARKER, "const shouldProcess = isImageFeedRoute ||", "const cacheMiss = !shouldProcess ||",
-        "imageEnhance(imagesList, livePhotoCache)", COMPACTION_MARKER,
+        "imageEnhance(imagesList, livePhotoCache, responseMutation)", COMPACTION_MARKER,
         "appendUniqueLivePhotos(commitsRsp.livePhotos, livePhotos)",
         "const byFileId = new Map()", "const stack = [data]", "Xiaohongshu flat comment stack frames v2;", "const commentFrameTag = {}", "stack.push(comment, commentFrameTag, true)", "stack.push(subComment, commentFrameTag, false)",
         COMMENT_TREE_MARKER, "let selectedStreamUrl = \"\";",
