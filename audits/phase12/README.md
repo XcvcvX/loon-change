@@ -1,6 +1,6 @@
 # Phase 12 · Runtime cost optimization
 
-本目录归档 4 份专项审计记录。历史报告仅供追溯；当前行为以主分支脚本、生成器与自动化测试为准。
+本目录归档 5 份专项审计记录。历史报告仅供追溯；当前行为以主分支脚本、生成器与自动化测试为准。
 
 This phase follows the single-comprehensive-plugin strategy recorded in the repository [README](../../README.md#长期项目方向与运行时性能优化原则).
 
@@ -8,5 +8,6 @@ This phase follows the single-comprehensive-plugin strategy recorded in the repo
 - [Batch 2 — JDPure request-body scope reduction](phase12-batch2-jdpure-request-body.md)
 - [Batch 3 — Meituan image header-stage routing](phase12-batch3-meituan-image-header-stage.md)
 - [Batch 4 — Fliggy lazy response serialization](phase12-batch4-fliggy-lazy-serialization.md)
+- [Batch 5 — Weibo detail/video/topic lazy serialization](phase12-batch5-weibo-detail-lazy-serialization.md)
 
 New batches should record the baseline commit, code or configuration evidence, behavior-preservation tests, structural cost reduction, and any device-side measurement separately.

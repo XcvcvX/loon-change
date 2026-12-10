@@ -9,6 +9,8 @@ from optimize_weibo_rstore import SEARCHALL_GROUP_MBLOG_CACHE_MARKER, SEARCHALL_
 
 from optimize_weibo_rstore import WEIBO_ROUTE_SCOPED_COMPACTION_MARKER, optimize_route_scoped_compaction_helper, LOCAL, REMOTE, MARKER, LAZY_MARKER, GUARD_DECLARATION, HELPER, LEGACY_HELPER, optimize_source, HOT_LOOP_SUBSTRING_MARKER, optimize_hot_loop_substring_checks, rewrite_plugin, optimize_page_filter_cached_itemid, TOPIC_GROUP_MARKER, optimize_topic_group_in_place, COMMENT_DATA_CACHE_MARKER, COMMENT_DATA_CACHE_OLD, COMMENT_DATA_CACHE_NEW, optimize_comment_data_reference_cache, REMOVE_AVATAR_USER_CACHE_MARKER, COMMENT_USER_CACHE_MARKER, COMMENT_USER_CACHE_OLD, COMMENT_USER_CACHE_NEW, optimize_comment_user_reference_cache, TOPIC_GROUP_NESTED_DATA_MARKER, optimize_topic_group_nested_data_cache, ROOT_COMMENT_USER_CACHE_MARKER, optimize_root_comment_user_cache, REMOVE_AVATAR_PROPERTY_CACHE_MARKER, REMOVE_AVATAR_HELPER_NEW, optimize_remove_avatar_property_cache, COMMENT_DECORATION_SINGLE_READ_MARKER, ROOT_COMMENT_DECORATION_SINGLE_READ_MARKER, REPLY_DECORATION_SINGLE_READ_MARKER, ROOT_COMMENT_BUBBLE_SINGLE_READ_MARKER, optimize_comment_decoration_single_read, COMMENT_ARRAY_REFERENCE_CACHE_MARKER, optimize_comment_array_reference_cache, FOLLOWING_TIMELINE_DATA_CACHE_MARKER, optimize_following_timeline_data_cache, HOT_TIMELINE_DATA_CACHE_MARKER, optimize_hot_timeline_data_cache, FLOWLIST_ASYN_REFERENCE_CACHE_MARKER, optimize_flowlist_asyn_nested_reference_cache, SEARCH_TIMELINE_REFERENCE_CACHE_MARKER, optimize_search_timeline_nested_reference_cache, SEARCH_TIMELINE_CATEGORY_CACHE_MARKER, optimize_search_timeline_category_cache, PROFILE_TIMELINE_PROPERTY_CACHE_MARKER, optimize_profile_timeline_property_cache, IS_AD_PROPERTY_CACHE_MARKER, optimize_is_ad_property_cache, REMOVE_FEED_AD_CACHE_MARKER, optimize_shared_feed_cleanup_cache, VOTE_INFO_NESTED_REFERENCE_CACHE_MARKER, optimize_vote_info_nested_reference_cache, CARDLIST_ARRAY_CACHE_MARKER, optimize_cardlist_array_reference_length_cache, CARDLIST_MBLOG_REFERENCE_CACHE_MARKER, optimize_cardlist_mblog_reference_cache, PAGE_ROUTE_ARRAY_CACHE_MARKER, optimize_page_route_array_reference_cache, STATUS_EXTEND_MENU_COMPACTION_MARKER, optimize_status_extend_menu_compaction, SEARCHALL_CARD_MBLOG_CACHE_MARKER, optimize_searchall_card_mblog_cache, TOPIC_FEED_ITEM_CACHE_MARKER, optimize_topic_feed_item_cache, CHECKIN_LAZY_MARKER, optimize_checkin_lazy_serialization
 
+from optimize_weibo_rstore import optimize_detail_routes_lazy_serialization
+
 ROOT = Path(__file__).resolve().parent
 SCRIPT = ROOT.parent / "scripts/weibo/weibo-rstore.js"
 NODE = shutil.which("node")
@@ -2924,7 +2926,8 @@ process.stdout.write(nativeStringify({
         self.assertEqual(result["unmatched"]["stringifyCount"], 0)
         self.assertEqual(result["unmatched"]["doneResult"], {})
         self.assertEqual(result["matched"]["parseCount"], 1)
-        self.assertEqual(result["matched"]["stringifyCount"], 1)
+        self.assertEqual(result["matched"]["stringifyCount"], 0)
+        self.assertEqual(result["matched"]["doneResult"], {})
 
 
     @unittest.skipUnless(NODE, "Node.js is required for Weibo route-regex parity tests")
@@ -3389,3 +3392,107 @@ process.stdout.write(nativeStringify({doneResult,counts,response:responseObject}
             ["copy-second", "copy-first", "follow", "delete"],
         )
         self.assertEqual(output["payload"], "preserve")
+
+
+class WeiboDetailRoutesLazySerializationTests(unittest.TestCase):
+    def test_optimizer_is_idempotent_and_fails_closed(self):
+        source = SCRIPT.read_text(encoding="utf-8")
+        self.assertEqual(optimize_detail_routes_lazy_serialization(source), source)
+        for marker in (
+            "// loon-change: Weibo statuses-show lazy serialization v1",
+            "// loon-change: Weibo tiny-video-list lazy serialization v1",
+            "// loon-change: Weibo topic-channel lazy serialization v1",
+        ):
+            self.assertEqual(source.count(marker), 1)
+            damaged = source.replace(marker, "", 1)
+            with self.assertRaisesRegex(ValueError, "marker inventory drift"):
+                optimize_detail_routes_lazy_serialization(damaged)
+
+        damaged = source.replace(
+            "modified = true;\n      delete obj.reward_info;",
+            "delete obj.reward_info;",
+            1,
+        )
+        self.assertEqual(optimize_detail_routes_lazy_serialization(damaged), source)
+
+    @unittest.skipUnless(NODE, "Node.js is required for Weibo detail-route lazy-serialization tests")
+    def test_clean_detail_video_and_topic_routes_skip_stringify(self):
+        runner = r"""
+const fs=require("fs"),vm=require("vm"),source=fs.readFileSync(process.argv[1],"utf8");
+const cases=JSON.parse(fs.readFileSync(0,"utf8"));
+const nativeParse=JSON.parse.bind(JSON),nativeStringify=JSON.stringify.bind(JSON);
+const results=cases.map(payload=>{
+  let parseCount=0,stringifyCount=0,doneResult;
+  const trackedJSON={
+    parse(raw){parseCount++;return nativeParse(raw);},
+    stringify(value){stringifyCount++;return nativeStringify(value);}
+  };
+  const context={
+    JSON:trackedJSON,
+    $request:{url:payload.url},
+    $response:{body:nativeStringify(payload.body)},
+    $done(value){doneResult=value;},
+    console:{log(){},warn(){},error(){}}
+  };
+  vm.runInNewContext(source,context,{timeout:5000});
+  return {parseCount,stringifyCount,doneResult};
+});
+process.stdout.write(nativeStringify(results));
+"""
+        cases = [
+            {"url": "https://api.weibo.cn/2/statuses/show", "body": {"id": 1, "payload": "keep"}},
+            {"url": "https://api.weibo.cn/2/statuses/show", "body": {
+                "common_struct": {"ad": 1},
+                "comment_summary": {"ad": 1},
+                "semantic_brand_params": {"ad": 1},
+                "reward_info": {"ad": 1},
+                "text": {"common_struct": {"ad": 2}},
+                "keep": "preserve",
+            }},
+            {"url": "https://api.weibo.cn/2/video/tiny_stream_video_list", "body": {
+                "statuses": [], "tab_list": [], "keep": True,
+            }},
+            {"url": "https://api.weibo.cn/2/video/tiny_stream_video_list", "body": {
+                "statuses": [{"id": 1}], "tab_list": [{"id": 2}], "keep": True,
+            }},
+            {"url": "https://api.weibo.cn/2/!/huati/discovery_home_bottom_channels", "body": {
+                "channelInfo": {"channel_list": [{"title": "推荐"}]}, "keep": True,
+            }},
+            {"url": "https://api.weibo.cn/2/!/huati/discovery_home_bottom_channels", "body": {
+                "button_configs": [{"id": 1}],
+                "channelInfo": {"channel_list": [{"title": "广场"}, {"title": "推荐"}]},
+                "keep": True,
+            }},
+        ]
+        completed = subprocess.run(
+            [NODE, "-e", runner, str(SCRIPT)],
+            input=json.dumps(cases), capture_output=True, text=True,
+            check=False, timeout=10,
+        )
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        results = json.loads(completed.stdout)
+        for index in (0, 2, 4):
+            self.assertEqual(results[index]["parseCount"], 1)
+            self.assertEqual(results[index]["stringifyCount"], 0)
+            self.assertEqual(results[index]["doneResult"], {})
+        for index in (1, 3, 5):
+            self.assertEqual(results[index]["parseCount"], 1)
+            self.assertEqual(results[index]["stringifyCount"], 1)
+            self.assertIn("body", results[index]["doneResult"])
+
+        detail = json.loads(results[1]["doneResult"]["body"])
+        for key in ("common_struct", "comment_summary", "semantic_brand_params", "reward_info"):
+            self.assertNotIn(key, detail)
+        self.assertNotIn("common_struct", detail["text"])
+        self.assertEqual(detail["keep"], "preserve")
+
+        video = json.loads(results[3]["doneResult"]["body"])
+        self.assertEqual(video["statuses"], [])
+        self.assertEqual(video["tab_list"], [])
+        self.assertTrue(video["keep"])
+
+        topic = json.loads(results[5]["doneResult"]["body"])
+        self.assertNotIn("button_configs", topic)
+        self.assertEqual([item["title"] for item in topic["channelInfo"]["channel_list"]], ["推荐"])
+        self.assertTrue(topic["keep"])
+
