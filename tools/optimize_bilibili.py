@@ -9,6 +9,7 @@ MARKER = "// loon-change: Bilibili callback-free response list compaction v1"
 PROFILE_REGEX_MARKER = "// loon-change: Bilibili profile URI regex cache v1"
 ROUTE_GUARD_MARKER = "// loon-change: Bilibili pre-parse supported-route guard v1"
 ROUTE_DISPATCH_MARKER = "// loon-change: Bilibili single-pass route dispatch v1"
+SPLASH_NOOP_WRITES_MARKER = "// loon-change: Bilibili splash fixed-field no-op property write elision v1"
 ROUTE_PATHS = (
     "/x/resource/show/tab/",
     "/account/mine?",
@@ -49,6 +50,61 @@ def replace_once(source: str, old: str, new: str, label: str) -> str:
     return source.replace(old, new, 1)
 
 
+
+def optimize_splash_fixed_field_noop_writes(source: str) -> str:
+    """Avoid same-value assignments to every field in an already-clean splash item."""
+    required = (
+        SPLASH_NOOP_WRITES_MARKER,
+        "if (i.duration !== 0) {",
+        "if (i.enable_pre_download !== false) {",
+        "if (i.begin_time !== 3818332800) {",
+        "if (i.end_time !== 3818419199) {",
+        "i.duration = 0;",
+        "i.enable_pre_download = false;",
+        "i.begin_time = 3818332800;",
+        "i.end_time = 3818419199;",
+    )
+    legacy = (
+        "if (i.duration !== 0 || i.enable_pre_download !== false ||\n"
+        "            i.begin_time !== 3818332800 || i.end_time !== 3818419199) modified = true;\n"
+        "        i.duration = 0;"
+    )
+    if SPLASH_NOOP_WRITES_MARKER in source:
+        if (source.count(SPLASH_NOOP_WRITES_MARKER) != 1
+                or any(token not in source for token in required)
+                or legacy in source):
+            raise ValueError("Bilibili splash fixed-field no-op write marker/structure drift")
+        return source
+    old = (
+        "        if (i.duration !== 0 || i.enable_pre_download !== false ||\n"
+        "            i.begin_time !== 3818332800 || i.end_time !== 3818419199) modified = true;\n"
+        "        i.duration = 0;\n"
+        "        i.enable_pre_download = false;\n"
+        "        i.begin_time = 3818332800; // Unix 时间戳 2090-12-31 00:00:00\n"
+        "        i.end_time = 3818419199; // Unix 时间戳 2090-12-31 23:59:59"
+    )
+    new = (
+        "        " + SPLASH_NOOP_WRITES_MARKER + "\n"
+        "        if (i.duration !== 0) {\n"
+        "          i.duration = 0;\n"
+        "          modified = true;\n"
+        "        }\n"
+        "        if (i.enable_pre_download !== false) {\n"
+        "          i.enable_pre_download = false;\n"
+        "          modified = true;\n"
+        "        }\n"
+        "        if (i.begin_time !== 3818332800) {\n"
+        "          i.begin_time = 3818332800; // Unix 时间戳 2090-12-31 00:00:00\n"
+        "          modified = true;\n"
+        "        }\n"
+        "        if (i.end_time !== 3818419199) {\n"
+        "          i.end_time = 3818419199; // Unix 时间戳 2090-12-31 23:59:59\n"
+        "          modified = true;\n"
+        "        }"
+    )
+    return replace_once(source, old, new, "splash fixed-field no-op property writes")
+
+
 def validate(source: str) -> str:
     required = (
         MARKER,
@@ -67,6 +123,11 @@ def validate(source: str) -> str:
         "let moduleId;",
         "const moduleItemsLength = moduleItems?.length || 0;",
         "const splashListLength = splashList.length;",
+        SPLASH_NOOP_WRITES_MARKER,
+        "if (i.duration !== 0) {",
+        "if (i.enable_pre_download !== false) {",
+        "if (i.begin_time !== 3818332800) {",
+        "if (i.end_time !== 3818419199) {",
         PROFILE_COMPACTION_MARKER,
         "const originalSectionLength = sections?.length || 0;",
         "const originalItemsLength = items?.length || 0;",
@@ -104,6 +165,7 @@ def validate(source: str) -> str:
         ".forEach(", ".sort(", "for (let i of ", "const modulesLength = modules.length;",
         'i?.style?.startsWith("banner")', 'i?.style?.startsWith("function")',
         "i?.module_id === 241",
+        "if (i.duration !== 0 || i.enable_pre_download !== false ||",
     ):
         if forbidden in source:
             raise ValueError(f"Bilibili callback/iterator path remains: {forbidden}")
@@ -621,8 +683,10 @@ def optimize_single_pass_route_dispatch(source: str) -> str:
 
 def optimize_source(source: str) -> str:
     if ROUTE_DISPATCH_MARKER in source:
+        source = optimize_splash_fixed_field_noop_writes(source)
         return validate_single_pass_route_dispatch(validate(source))
     if MARKER in source:
+        source = optimize_splash_fixed_field_noop_writes(source)
         prepared = optimize_preparse_route_guard(validate(
             optimize_pgc_module_cache(
                 optimize_story_feed_single_length(
@@ -687,8 +751,10 @@ def optimize_source(source: str) -> str:
     pgc = replace_once(pgc, "    });\n  }\n", "    }\n  }\n", "PGC module loop close")
     source = source[:pgc_start] + pgc + source[pgc_end:]
     prepared = optimize_preparse_route_guard(validate(
-        optimize_story_feed_single_length(
-            optimize_profile_compaction(optimize_profile_uri_regexes(source))
+        optimize_splash_fixed_field_noop_writes(
+            optimize_story_feed_single_length(
+                optimize_profile_compaction(optimize_profile_uri_regexes(source))
+            )
         )
     ))
     return optimize_single_pass_route_dispatch(prepared)

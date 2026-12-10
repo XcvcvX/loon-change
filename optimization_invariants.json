@@ -1436,7 +1436,12 @@
         "route = 9;",
         "case 9: {",
         "route = 10;",
-        "case 10: {"
+        "case 10: {",
+        "// loon-change: Bilibili splash fixed-field no-op property write elision v1",
+        "if (i.duration !== 0) {",
+        "if (i.enable_pre_download !== false) {",
+        "if (i.begin_time !== 3818332800) {",
+        "if (i.end_time !== 3818419199) {"
       ],
       "forbidden": [
         "[\"vertical_ad_av\", \"vertical_live\", \"vertical_pgc\"]?.includes(item?.card_goto)",
@@ -1469,7 +1474,8 @@
         "compactBilibiliList(i.items, \"pgcFunction\");",
         "if (i?.items?.length > 0) {",
         "const isSupportedRoute =",
-        "if (!isSupportedRoute || !$response.body)"
+        "if (!isSupportedRoute || !$response.body)",
+        "if (i.duration !== 0 || i.enable_pre_download !== false ||\n            i.begin_time !== 3818332800 || i.end_time !== 3818419199) modified = true;\n        i.duration = 0;"
       ]
     },
     {
