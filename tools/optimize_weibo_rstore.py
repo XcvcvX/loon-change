@@ -713,10 +713,26 @@ REMOVE_FEED_AD_NEW = '''function removeFeedAd(item) {
     delete item.semantic_brand_params;
   }
 }'''
+REMOVE_FEED_AD_PREVIOUS_NEW = REMOVE_FEED_AD_NEW.replace("    modified = true;\n", "")
+
 def optimize_shared_feed_cleanup_cache(source):
     if REMOVE_FEED_AD_CACHE_MARKER in source:
-        if source.count(REMOVE_FEED_AD_CACHE_MARKER) != 1 or not _weibo_helper_block_is_present(source, REMOVE_FEED_AD_NEW):
+        if source.count(REMOVE_FEED_AD_CACHE_MARKER) != 1:
             raise ValueError("Weibo shared feed-cleanup cache marker/structure drift")
+        if _weibo_helper_block_is_present(source, REMOVE_FEED_AD_NEW):
+            return source
+        if not _weibo_helper_block_is_present(source, REMOVE_FEED_AD_PREVIOUS_NEW):
+            raise ValueError("Weibo shared feed-cleanup cache marker/structure drift")
+        old_indented = chr(10).join("  " + line if line else "" for line in REMOVE_FEED_AD_PREVIOUS_NEW.splitlines())
+        new_indented = chr(10).join("  " + line if line else "" for line in REMOVE_FEED_AD_NEW.splitlines())
+        if REMOVE_FEED_AD_PREVIOUS_NEW in source:
+            source = source.replace(REMOVE_FEED_AD_PREVIOUS_NEW, REMOVE_FEED_AD_NEW, 1)
+        elif old_indented in source:
+            source = source.replace(old_indented, new_indented, 1)
+        else:
+            raise ValueError("Weibo shared feed-cleanup cache migration anchor drift")
+        if not _weibo_helper_block_is_present(source, REMOVE_FEED_AD_NEW):
+            raise ValueError("Weibo shared feed-cleanup cache migration postcondition failed")
         return source
     if source.count(REMOVE_FEED_AD_OLD) != 1:
         raise ValueError("Weibo shared feed-cleanup cache anchor drift")
@@ -724,7 +740,6 @@ def optimize_shared_feed_cleanup_cache(source):
     if source.count(REMOVE_FEED_AD_CACHE_MARKER) != 1:
         raise ValueError("Weibo shared feed-cleanup cache postcondition failed")
     return source
-
 
 
 CALLBACK_FREE_COMPACTION_MARKER = "// loon-change: Weibo callback-free mode-dispatched compaction v1"
@@ -1218,6 +1233,27 @@ def optimize_detail_routes_lazy_serialization(source):
             if text.count(expected) != 1:
                 raise ValueError("Weibo feed cleanup modification tracking drift: " + field)
 
+    def ensure_signal(text, old, new, label):
+        new_count = text.count(new)
+        if new_count == 1:
+            return text
+        if new_count != 0 or text.count(old) != 1:
+            raise ValueError("Weibo %s mutation-tracking anchor drift" % label)
+        return text.replace(old, new, 1)
+
+    def ensure_route_mutations(text):
+        old_reward = "if (obj?.reward_info) {\n      delete obj.reward_info;\n    }"
+        new_reward = "if (obj?.reward_info) {\n      modified = true;\n      delete obj.reward_info;\n    }"
+        text = ensure_signal(text, old_reward, new_reward, "reward-info")
+        for field in ("statuses", "tab_list"):
+            old = "      obj.%s = [];" % field
+            new = old + "\n      modified = true;"
+            text = ensure_signal(text, old, new, "tiny-video-list " + field)
+        old_button = "    if (obj?.button_configs) {\n      delete obj.button_configs;\n    }"
+        new_button = "    if (obj?.button_configs) {\n      modified = true;\n      delete obj.button_configs;\n    }"
+        text = ensure_signal(text, old_button, new_button, "topic-channel button-config")
+        return text
+
     def validate_route_mutations(text):
         required = (
             "if (obj?.reward_info) {\n      modified = true;\n      delete obj.reward_info;\n    }",
@@ -1228,7 +1264,8 @@ def optimize_detail_routes_lazy_serialization(source):
         if any(text.count(token) != 1 for token in required):
             raise ValueError("Weibo detail-route mutation tracking drift")
 
-    if any(marker in source for marker in markers):
+    has_any_marker = any(marker in source for marker in markers)
+    if has_any_marker:
         if any(source.count(marker) != 1 for marker in markers):
             raise ValueError("Weibo detail-route lazy-serialization marker inventory drift")
         for start, end, marker, label in routes:
@@ -1237,44 +1274,26 @@ def optimize_detail_routes_lazy_serialization(source):
             route_block = source[left:right]
             if route_block.count(marker) != 1 or route_block.count("    modified = false;") != 1:
                 raise ValueError("Weibo %s lazy-serialization reset drift" % label)
-        validate_feed_cleanup_flags(source)
-        validate_route_mutations(source)
-        return source
+    else:
+        for start, end, _, label in routes:
+            left = source.index(start)
+            right = source.index(end, left + len(start))
+            if "    modified = false;" in source[left:right]:
+                raise ValueError("Weibo %s lazy-serialization partial state detected" % label)
 
-    for start, end, _, label in routes:
-        left = source.index(start)
-        right = source.index(end, left + len(start))
-        if "    modified = false;" in source[left:right]:
-            raise ValueError("Weibo %s lazy-serialization partial state detected" % label)
-
-    # The shared-feed optimizer owns these helper writes; this pass only verifies them.
+    # The shared-feed optimizer owns these helper writes; this pass verifies and migrates them.
     validate_feed_cleanup_flags(source)
+    source = ensure_route_mutations(source)
 
-    old_reward = "if (obj?.reward_info) {\n      delete obj.reward_info;\n    }"
-    new_reward = "if (obj?.reward_info) {\n      modified = true;\n      delete obj.reward_info;\n    }"
-    if source.count(old_reward) != 1:
-        raise ValueError("Weibo statuses-show reward cleanup anchor drift")
-    source = source.replace(old_reward, new_reward, 1)
+    if not has_any_marker:
+        for start, _, marker, label in routes:
+            if source.count(start) != 1:
+                raise ValueError("Weibo %s route anchor drift" % label)
+            source = source.replace(start, start + "\n    " + marker + "\n    modified = false;", 1)
+        return optimize_detail_routes_lazy_serialization(source)
 
-    for field in ("statuses", "tab_list"):
-        old = "      obj.%s = [];" % field
-        new = old + "\n      modified = true;"
-        if source.count(old) != 1:
-            raise ValueError("Weibo tiny-video-list %s cleanup anchor drift" % field)
-        source = source.replace(old, new, 1)
-
-    old_button = "    if (obj?.button_configs) {\n      delete obj.button_configs;\n    }"
-    new_button = "    if (obj?.button_configs) {\n      modified = true;\n      delete obj.button_configs;\n    }"
-    if source.count(old_button) != 1:
-        raise ValueError("Weibo topic-channel button cleanup anchor drift")
-    source = source.replace(old_button, new_button, 1)
-
-    for start, _, marker, label in routes:
-        if source.count(start) != 1:
-            raise ValueError("Weibo %s route anchor drift" % label)
-        source = source.replace(start, start + "\n    " + marker + "\n    modified = false;", 1)
-
-    return optimize_detail_routes_lazy_serialization(source)
+    validate_route_mutations(source)
+    return source
 
 def optimize_source(source, commit="unknown"):
     if MARKER in source:
