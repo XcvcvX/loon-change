@@ -1239,7 +1239,7 @@ class CNTVYoukuCommentLazySerializationOptimizerTests(unittest.TestCase):
         self.assertEqual(optimize_youku_comment_lazy_serialization(source), source)
         self.assertEqual(optimize_source(source), source)
 
-        legacy = source.replace(YOUKU_COMMENT_LAZY_SERIALIZATION_MARKER + "\n", "", 1)
+        legacy = source.replace("    " + YOUKU_COMMENT_LAZY_SERIALIZATION_MARKER + "\n", "", 1)
         legacy = legacy.replace("let modified = true;\n", "", 1)
         legacy = legacy.replace("    modified = false;\n", "", 1)
         legacy = legacy.replace(
@@ -1305,7 +1305,7 @@ class CNTVYoukuCommentLazySerializationRuntimeTests(unittest.TestCase):
         )
         self.assertEqual(result["parseCount"], 1)
         self.assertEqual(result["stringifyCount"], 1)
-        output = result["doneResult"]["body"]
+        output = json.loads(result["doneResult"]["body"])
         self.assertEqual([item["id"] for item in output["data"]["2019061000"]["data"]["nodes"][0]["nodes"][0]["nodes"]], [5])
         self.assertEqual([item["id"] for item in output["data"]["2019061000"]["data"]["nodes"][0]["nodes"][1]["nodes"]], [6])
 
