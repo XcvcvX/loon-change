@@ -3,7 +3,7 @@ import subprocess
 import unittest
 from pathlib import Path
 
-from optimize_cnftp import FILTER_MARKER, LOCAL_URL, REMOTE_URL, SOURCE_MARKER, YOUKU_HOME_QUERY_HELPER_MARKER, YOUKU_HOME_QUERY_BRANCH_MARKER, YOUKU_HOME_FEED_HELPER_MARKER, YOUKU_HOME_FEED_BRANCH_MARKER, YOUKU_HOME_FEED_ROUTE_LOCAL_MARKER, YOUKU_HOME_QUERY_ROUTE_LOCAL_MARKER, HOME_QUERY_BRANCH, IQIYI_HOME_CALLBACK_FREE_MARKER, IQIYI_HOME_ROUTE_LOCAL_MARKER, ensure_iqiyi_home_callback_free, ensure_youku_home_query_callback_free, ensure_youku_home_feed_callback_free, optimize_source, rewrite_plugin
+from optimize_cnftp import FILTER_MARKER, LOCAL_URL, REMOTE_URL, SOURCE_MARKER, YOUKU_HOME_QUERY_HELPER_MARKER, YOUKU_HOME_QUERY_BRANCH_MARKER, YOUKU_HOME_FEED_HELPER_MARKER, YOUKU_HOME_FEED_BRANCH_MARKER, YOUKU_HOME_FEED_ROUTE_LOCAL_MARKER, YOUKU_HOME_QUERY_ROUTE_LOCAL_MARKER, HOME_QUERY_BRANCH, IQIYI_HOME_CARDS_UPSTREAM_OLD, IQIYI_HOME_CALLBACK_FREE_MARKER, ensure_iqiyi_mango_compaction, IQIYI_HOME_ROUTE_LOCAL_MARKER, ensure_iqiyi_home_callback_free, ensure_youku_home_query_callback_free, ensure_youku_home_feed_callback_free, optimize_source, rewrite_plugin
 
 ROOT = Path(__file__).parent
 SOURCE_PATH = ROOT / "scripts" / "cnftp" / "cnftp.js"
@@ -265,6 +265,18 @@ if (children.length !== 2 || children[0].id !== "keep-1" || children[1].id !== "
         migrated = ensure_iqiyi_home_callback_free(legacy_source)
         self.assertIn(IQIYI_HOME_CALLBACK_FREE_MARKER, migrated)
         self.assertEqual(ensure_iqiyi_home_callback_free(migrated), migrated)
+
+        # The daily upstream source still has the original outer cards-length guard.
+        # The full-block migration must replace that guard together with the old arrays.
+        upstream_source = source[:marker_start] + IQIYI_HOME_CARDS_UPSTREAM_OLD + "\\n" + source[branch_end:]
+        upstream_migrated = ensure_iqiyi_mango_compaction(upstream_source)
+        upstream_start = upstream_migrated.index('  } else if (url.includes("/views_home/")) {')
+        upstream_end = upstream_migrated.index('  } else if (url.includes("/views_plt/")) {', upstream_start)
+        upstream_branch = upstream_migrated[upstream_start:upstream_end]
+        self.assertIn(IQIYI_HOME_CALLBACK_FREE_MARKER, upstream_branch)
+        self.assertNotIn("if (obj?.cards?.length > 0)", upstream_branch)
+        self.assertIn("cards.length = write;", upstream_branch)
+        self.assertEqual(upstream_branch.count("const cardsLength = cards?.length || 0;"), 1)
 
         damaged = source.replace(
             "const blocks = topBanner?.l_blocks;",
