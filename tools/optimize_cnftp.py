@@ -732,6 +732,126 @@ def ensure_iqiyi_mango_compaction(source: str) -> str:
 
 
 
+
+
+IQIYI_HOME_CALLBACK_FREE_MARKER = "// loon-change: iQIYI home cards callback-free compaction v1"
+IQIYI_HOME_ROUTE_LOCAL_MARKER = "// loon-change: iQIYI home cards route-local helper initialization v1"
+
+
+def ensure_iqiyi_home_callback_free(source: str) -> str:
+    """Replace iQIYI home-feed callback traversal with a route-local indexed walker."""
+    route_start = '  } else if (url.includes("/views_home/")) {'
+    route_end = '  } else if (url.includes("/views_plt/")) {'
+    if source.count(route_start) != 1 or source.count(route_end) != 1:
+        raise ValueError("CNFTP iQIYI home route boundary drift")
+    left = source.index(route_start)
+    right = source.index(route_end, left + len(route_start))
+    branch = source[left:right]
+
+    if IQIYI_HOME_CALLBACK_FREE_MARKER in branch:
+        required = (
+            IQIYI_HOME_ROUTE_LOCAL_MARKER,
+            "function compactIqiyiHomeCards(cards, knownLength) {",
+            "const cardsLength = cards?.length || 0;",
+            "const blocksLength = blocks?.length || 0;",
+            "const buttons = block?.buttons;",
+            "compactIqiyiHomeCards(cards, cardsLength);",
+            "if (write !== length) {",
+            "cards.length = write;",
+            "modified = true;",
+        )
+        if branch.count(IQIYI_HOME_CALLBACK_FREE_MARKER) != 1 or any(token not in branch for token in required):
+            raise ValueError("CNFTP iQIYI home callback-free marker/structure drift")
+        _, _, helper, indent = _extract_marked_helper_block(
+            source, IQIYI_HOME_CALLBACK_FREE_MARKER, "compactIqiyiHomeCards"
+        )
+        if (indent != "    " or helper.count("modified = true;") != 1
+                or "=>" in helper or "compactInPlace(" in branch
+                or ".forEach(" in helper or "for (let item of" in helper):
+            raise ValueError("CNFTP iQIYI home callback-free helper drift")
+        if branch.find(IQIYI_HOME_ROUTE_LOCAL_MARKER) > branch.find(IQIYI_HOME_CALLBACK_FREE_MARKER):
+            raise ValueError("CNFTP iQIYI home route-local marker order drift")
+        if branch.find("compactIqiyiHomeCards(cards, cardsLength);") < branch.find("function compactIqiyiHomeCards("):
+            raise ValueError("CNFTP iQIYI home helper invocation order drift")
+        return source
+
+    if branch.count("""    if (obj?.cards?.length > 0) {
+      // loon-change: iQIYI home cards allocation-free traversal v1
+      compactInPlace(obj.cards, (card) => {
+        // ad_mobile_flow信息流广告 ad_trueview信息流广告 focus顶部横版广告 qy_home_vip_opr_banner会员营销banner
+        if ((card?.alias_name === "ad_mobile_flow" || card?.alias_name === "ad_trueview" || card?.alias_name === "focus" || card?.alias_name === "qy_home_vip_opr_banner")) return false;
+        if (card?.top_banner?.l_blocks?.length > 0) {
+          // 模块右边文字按钮
+          for (let item of card.top_banner.l_blocks) {
+            if (item?.buttons?.length > 0) {
+              // 移除按钮 娱乐资源
+              deleteIfPresent(item, "buttons");
+            }
+          }
+        }
+        return true;
+      });
+    }""") != 1:
+        raise ValueError("CNFTP iQIYI home callback branch drift; refusing unreviewed rewrite")
+    source = source.replace("""    if (obj?.cards?.length > 0) {
+      // loon-change: iQIYI home cards allocation-free traversal v1
+      compactInPlace(obj.cards, (card) => {
+        // ad_mobile_flow信息流广告 ad_trueview信息流广告 focus顶部横版广告 qy_home_vip_opr_banner会员营销banner
+        if ((card?.alias_name === "ad_mobile_flow" || card?.alias_name === "ad_trueview" || card?.alias_name === "focus" || card?.alias_name === "qy_home_vip_opr_banner")) return false;
+        if (card?.top_banner?.l_blocks?.length > 0) {
+          // 模块右边文字按钮
+          for (let item of card.top_banner.l_blocks) {
+            if (item?.buttons?.length > 0) {
+              // 移除按钮 娱乐资源
+              deleteIfPresent(item, "buttons");
+            }
+          }
+        }
+        return true;
+      });
+    }""", """    // loon-change: iQIYI home cards route-local helper initialization v1
+    // loon-change: iQIYI home cards callback-free compaction v1
+    function compactIqiyiHomeCards(cards, knownLength) {
+      const length = knownLength === undefined ? cards.length : knownLength;
+      let write = 0;
+      for (let read = 0; read < length; read++) {
+        const card = cards[read];
+        const aliasName = card?.alias_name;
+        if (aliasName === "ad_mobile_flow" || aliasName === "ad_trueview" ||
+            aliasName === "focus" || aliasName === "qy_home_vip_opr_banner") continue;
+
+        const topBanner = card?.top_banner;
+        const blocks = topBanner?.l_blocks;
+        const blocksLength = blocks?.length || 0;
+        for (let blockIndex = 0; blockIndex < blocksLength; blockIndex++) {
+          const block = blocks[blockIndex];
+          const buttons = block?.buttons;
+          if (buttons?.length > 0) {
+            // 移除按钮 娱乐资源
+            deleteIfPresent(block, "buttons");
+          }
+        }
+
+        if (write !== read) cards[write] = card;
+        write++;
+      }
+      if (write !== length) {
+        cards.length = write;
+        modified = true;
+      }
+      return cards;
+    }
+
+    const cards = obj?.cards;
+    const cardsLength = cards?.length || 0;
+    if (cardsLength > 0) {
+      compactIqiyiHomeCards(cards, cardsLength);
+    }""", 1)
+    if source.count(IQIYI_HOME_CALLBACK_FREE_MARKER) != 1:
+        raise ValueError("CNFTP iQIYI home callback-free insertion postcondition failed")
+    return source
+
+
 SUPPORTED_ROUTE_MARKER = "// loon-change: CNFTP pre-parse supported-route guard v1"
 SUPPORTED_ROUTE_GUARD = """// loon-change: CNFTP pre-parse supported-route guard v1
 const shouldProcess =
@@ -827,12 +947,13 @@ def ensure_lazy_serialization(source: str) -> str:
         parse_line = "let obj = JSON.parse($response.body);"
         start, finish = source.index(parse_line), source.index(lazy_final)
         body = source[start:finish]
-        # The two audited Youku walkers now live inside their consuming route blocks.
-        # Exclude only those exact marked helper bodies from the generic mutation scan;
-        # each must still contain its explicit changed-result flag.
+        # Audited Youku walkers and the iQIYI home walker live inside their consuming routes.
+        # Exclude those exact marked helper bodies from the generic mutation scan; each must
+        # still contain its explicit changed-result flag.
         for helper_marker, route_marker, function_name in (
                 (YOUKU_HOME_FEED_HELPER_MARKER, YOUKU_HOME_FEED_ROUTE_LOCAL_MARKER, "compactYoukuHomeFeed"),
-                (YOUKU_HOME_QUERY_HELPER_MARKER, YOUKU_HOME_QUERY_ROUTE_LOCAL_MARKER, "compactYoukuHomeQuery")):
+                (YOUKU_HOME_QUERY_HELPER_MARKER, YOUKU_HOME_QUERY_ROUTE_LOCAL_MARKER, "compactYoukuHomeQuery"),
+                (IQIYI_HOME_CALLBACK_FREE_MARKER, IQIYI_HOME_ROUTE_LOCAL_MARKER, "compactIqiyiHomeCards")):
             if helper_marker in body:
                 _, _, helper, indent = _extract_marked_helper_block(source, helper_marker, function_name)
                 if (indent != "    " or source.count(route_marker) != 1
@@ -947,15 +1068,15 @@ function deleteIfPresent(target, key) {
 
 
 def optimize_source(source: str, upstream_commit: str | None = None) -> str:
-    """Replace Youku home.query's nested filtered-copy arrays with stable in-place compaction."""
+    """Optimize high-volume CNFTP routes with callback-free in-place response walkers."""
     if SOURCE_MARKER in source:
         if not upstream_commit:
-            return finalize_youku_home_query_optimization(ensure_lazy_serialization(compact_response_filters(ensure_supported_route_guard(ensure_terminal_empty_body_guard(ensure_iqiyi_mango_compaction(source))))))
+            return finalize_youku_home_query_optimization(ensure_lazy_serialization(compact_response_filters(ensure_supported_route_guard(ensure_terminal_empty_body_guard(ensure_iqiyi_home_callback_free(ensure_iqiyi_mango_compaction(source)))))))
         if not re.fullmatch(r"[0-9a-f]{40}", upstream_commit):
             raise ValueError("invalid Wool Scripts upstream commit")
         source = re.sub(r"^// loon-change:.*\n", "", source, count=1)
         source = SOURCE_MARKER + "; upstream fmz200/wool_scripts@" + upstream_commit + "\n" + source
-        return finalize_youku_home_query_optimization(ensure_lazy_serialization(compact_response_filters(ensure_supported_route_guard(ensure_terminal_empty_body_guard(ensure_iqiyi_mango_compaction(source))))))
+        return finalize_youku_home_query_optimization(ensure_lazy_serialization(compact_response_filters(ensure_supported_route_guard(ensure_terminal_empty_body_guard(ensure_iqiyi_home_callback_free(ensure_iqiyi_mango_compaction(source)))))))
 
     feed_start = '  } else if (url.includes("columbus.home.feed/")) {'
     feed_end = '  } else if (url.includes("columbus.home.query/")) {'
@@ -1036,7 +1157,7 @@ def main() -> None:
         result = optimize_source(source, args.upstream_commit)
         Path(args.output).parent.mkdir(parents=True, exist_ok=True)
         Path(args.output).write_text(result, encoding="utf-8")
-        print("Optimized CNFTP Youku home.feed and home.query in place; upstream=%s" % (args.upstream_commit or "unrecorded"))
+        print("Optimized CNFTP iQIYI home and Youku feed/query in place; upstream=%s" % (args.upstream_commit or "unrecorded"))
     if args.plugin:
         path = Path(args.plugin)
         result = rewrite_plugin(path.read_text(encoding="utf-8-sig"))

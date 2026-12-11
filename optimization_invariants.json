@@ -43,7 +43,15 @@
         "if (write !== groupNodesLength)",
         "groupNodes.length = write;",
         "// loon-change: Youku home.feed route-local helper initialization v1",
-        "// loon-change: Youku home.query route-local helper initialization v1"
+        "// loon-change: Youku home.query route-local helper initialization v1",
+        "// loon-change: iQIYI home cards route-local helper initialization v1",
+        "// loon-change: iQIYI home cards callback-free compaction v1",
+        "function compactIqiyiHomeCards(cards, knownLength)",
+        "const cardsLength = cards?.length || 0;",
+        "const blocksLength = blocks?.length || 0;",
+        "compactIqiyiHomeCards(cards, cardsLength);",
+        "if (write !== length)",
+        "cards.length = write;"
       ],
       "forbidden": [
         "// Stable in-place compaction avoids four generations of nested filtered-copy arrays.\n        compactInPlace(objData.nodes, (node1) =>",
@@ -53,7 +61,9 @@
         "compactInPlace(objData.nodes, (node1) =>",
         "compactInPlace(node1.nodes, (node2) =>",
         "\nfunction compactYoukuHomeFeed(",
-        "\nfunction compactYoukuHomeQuery("
+        "\nfunction compactYoukuHomeQuery(",
+        "// loon-change: iQIYI home cards allocation-free traversal v1",
+        "for (let item of card.top_banner.l_blocks)"
       ]
     },
     {

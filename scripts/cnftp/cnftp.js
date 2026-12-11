@@ -237,22 +237,43 @@ if (isIQY) {
     if (obj?.base?.statistics?.ad_str) {
       deleteIfPresent(obj.base.statistics, "ad_str");
     }
-    if (obj?.cards?.length > 0) {
-      // loon-change: iQIYI home cards allocation-free traversal v1
-      compactInPlace(obj.cards, (card) => {
-        // ad_mobile_flow信息流广告 ad_trueview信息流广告 focus顶部横版广告 qy_home_vip_opr_banner会员营销banner
-        if ((card?.alias_name === "ad_mobile_flow" || card?.alias_name === "ad_trueview" || card?.alias_name === "focus" || card?.alias_name === "qy_home_vip_opr_banner")) return false;
-        if (card?.top_banner?.l_blocks?.length > 0) {
-          // 模块右边文字按钮
-          for (let item of card.top_banner.l_blocks) {
-            if (item?.buttons?.length > 0) {
-              // 移除按钮 娱乐资源
-              deleteIfPresent(item, "buttons");
-            }
+    // loon-change: iQIYI home cards route-local helper initialization v1
+    // loon-change: iQIYI home cards callback-free compaction v1
+    function compactIqiyiHomeCards(cards, knownLength) {
+      const length = knownLength === undefined ? cards.length : knownLength;
+      let write = 0;
+      for (let read = 0; read < length; read++) {
+        const card = cards[read];
+        const aliasName = card?.alias_name;
+        if (aliasName === "ad_mobile_flow" || aliasName === "ad_trueview" ||
+            aliasName === "focus" || aliasName === "qy_home_vip_opr_banner") continue;
+
+        const topBanner = card?.top_banner;
+        const blocks = topBanner?.l_blocks;
+        const blocksLength = blocks?.length || 0;
+        for (let blockIndex = 0; blockIndex < blocksLength; blockIndex++) {
+          const block = blocks[blockIndex];
+          const buttons = block?.buttons;
+          if (buttons?.length > 0) {
+            // 移除按钮 娱乐资源
+            deleteIfPresent(block, "buttons");
           }
         }
-        return true;
-      });
+
+        if (write !== read) cards[write] = card;
+        write++;
+      }
+      if (write !== length) {
+        cards.length = write;
+        modified = true;
+      }
+      return cards;
+    }
+
+    const cards = obj?.cards;
+    const cardsLength = cards?.length || 0;
+    if (cardsLength > 0) {
+      compactIqiyiHomeCards(cards, cardsLength);
     }
   } else if (url.includes("/views_plt/")) {
     // 爱奇艺 播放详情页组件
