@@ -23,6 +23,8 @@ const nativeJSON = JSON;
 const trackedVideoInfo = new Set(payload.videoInfoValues || []);
 const videoInfoParseCounts = Object.create(null);
 const responseParseStats = { count: 0 };
+const responseStringifyStats = { count: 0 };
+const responseObjects = new WeakSet();
 const videoFeedLookupStats = { lengthReads: 0, indexReads: 0 };
 let trackVideoFeedLookupReads = true;
 const feedLengthStats = { reads: 0, writes: 0 };
@@ -95,6 +97,7 @@ const context = {
         videoInfoParseCounts[text] = (videoInfoParseCounts[text] || 0) + 1;
       }
       const parsed = nativeJSON.parse(text);
+      if (payload.responseBodyText !== undefined && text === payload.responseBodyText) responseObjects.add(parsed);
       if (payload.trackVideoSaveLookup && payload.url.includes("/v10/note/video/save") && Array.isArray(parsed)) {
         return new Proxy(parsed, {
           get(target, property, receiver) {
@@ -195,6 +198,7 @@ const context = {
       return parsed;
     },
     stringify(value) {
+      if (responseObjects.has(value)) responseStringifyStats.count++;
       const previousLengthTracking = trackFeedLengthReads;
       const previousImageTracking = trackImageAccessReads;
       const previousCommentTracking = trackCommentArrayReads;
@@ -230,6 +234,8 @@ const result = {
   commentArrayStats,
   videoInfoParseCounts,
   responseParseStats,
+  responseStringifyStats,
+  doneKeys: doneResult ? Object.keys(doneResult) : [],
   videoFeedLookupStats,
   imageArrayLengthStats
 };
@@ -396,6 +402,35 @@ process.stdout.write(JSON.stringify(result));
         )
         self.assertEqual(compacted["feedLengthStats"], {"reads": 1, "writes": 1})
         self.assertEqual([item["id"] for item in compacted["body"]["data"]], ["note-1", "note-2"])
+        self.assertEqual(compacted["responseStringifyStats"]["count"], 1)
+
+    def test_v4_feed_skips_root_serialization_when_response_is_already_clean(self):
+        clean = self.video_item(
+            "note-clean",
+            "https://video.example/note-clean.mp4",
+            include_download=True,
+        )
+        clean["media_save_config"] = {
+            "disable_save": False,
+            "disable_watermark": True,
+            "disable_weibo_cover": True,
+        }
+        clean["function_switch"] = [
+            {"type": "video_download", "enable": True}
+        ]
+        result = self.run_script(
+            "https://edith.xiaohongshu.com/api/sns/v4/note/videofeed",
+            {"data": [clean]},
+        )
+
+        self.assertTrue(result["done"])
+        self.assertEqual(result["doneKeys"], [])
+        self.assertIsNone(result["body"])
+        self.assertEqual(result["responseStringifyStats"]["count"], 0)
+        self.assertEqual(
+            json.loads(result["store"]["redBookVideoFeed"]),
+            [{"id": "note-clean", "url": "https://video.example/note-clean.mp4"}],
+        )
 
     def test_empty_filtered_feed_clears_stale_video_cache(self):
         result = self.run_script(
@@ -539,7 +574,10 @@ process.stdout.write(JSON.stringify(result));
         end = source.index("// 视频保存请求", start)
         block = source[start:end]
         self.assertNotIn("obj.data = obj.data.filter", block)
-        self.assertIn("items[write++] = item", block)
+        # Stable in-place compaction writes only when a retained item moves.
+        self.assertIn("if (write !== read)", block)
+        self.assertIn("items[write] = item", block)
+        self.assertIn("write++", block)
         self.assertIn("items.length = write", block)
         self.assertIn("processVideoFeedItem(item, videoData)", block)
 

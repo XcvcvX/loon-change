@@ -1715,7 +1715,18 @@
         "// loon-change: Xiaohongshu v4 image traversal array-frame length cache v1;",
         "length: Array.isArray(images) ? images.length : 0",
         "if (frame.index >= frame.length)",
-        "length: Array.isArray(child) ? child.length : 0"
+        "length: Array.isArray(child) ? child.length : 0",
+        "// loon-change: Xiaohongshu v4 feed lazy response serialization v1;",
+        "let serializeResponse = true;",
+        "let feedModified = false;",
+        "if (processVideoFeedItem(item, videoData)) feedModified = true;",
+        "serializeResponse = feedModified;",
+        "// loon-change: Xiaohongshu v4 video-feed changed-only field writes v1;",
+        "mediaSaveConfig.disable_save !== false",
+        "mediaSaveConfig.disable_watermark !== true",
+        "mediaSaveConfig.disable_weibo_cover !== true",
+        "return modified;",
+        "$done(serializeResponse ? {body: JSON.stringify(obj)} : {});"
       ],
       "forbidden": [
         "for (const image of images_list)",
@@ -1735,7 +1746,8 @@
         "for (const item of commentVideos) videosCache.videos.push(item)",
         "const noteId = obj.data?.note_id;",
         "for (let item of videoFeed)",
-        "if (frame.index >= value.length)"
+        "if (frame.index >= value.length)",
+        "$done({body: JSON.stringify(obj)});"
       ]
     },
     {
