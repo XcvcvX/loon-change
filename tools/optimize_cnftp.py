@@ -761,6 +761,7 @@ def ensure_iqiyi_home_callback_free(source: str) -> str:
             IQIYI_HOME_ROUTE_LOCAL_MARKER,
             "function compactIqiyiHomeCards(cards, knownLength) {",
             "const cardsLength = cards?.length || 0;",
+            "const blocks = topBanner?.l_blocks;",
             "const blocksLength = blocks?.length || 0;",
             "const buttons = block?.buttons;",
             "compactIqiyiHomeCards(cards, cardsLength);",
@@ -768,8 +769,13 @@ def ensure_iqiyi_home_callback_free(source: str) -> str:
             "cards.length = write;",
             "modified = true;",
         )
-        if branch.count(IQIYI_HOME_CALLBACK_FREE_MARKER) != 1 or any(token not in branch for token in required):
-            raise ValueError("CNFTP iQIYI home callback-free marker/structure drift")
+        missing = [token for token in required if token not in branch]
+        marker_count = branch.count(IQIYI_HOME_CALLBACK_FREE_MARKER)
+        if marker_count != 1 or missing:
+            raise ValueError(
+                "CNFTP iQIYI home callback-free marker/structure drift "
+                "(marker_count=%s, missing=%r)" % (marker_count, missing)
+            )
         _, _, helper, indent = _extract_marked_helper_block(
             source, IQIYI_HOME_CALLBACK_FREE_MARKER, "compactIqiyiHomeCards"
         )
