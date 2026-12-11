@@ -99,16 +99,20 @@ function compactXhsInPlace(items, mode, seen, responseMutation) {
   return items;
 }
 function appendUniqueLivePhotos(existing, incoming) {
+  // loon-change: Xiaohongshu duplicate live-photo cache persistence elision v1
+  const originalLength = existing.length;
   const seen = new Set();
   compactXhsInPlace(existing, "dedupeLivePhotos", seen);
+  let modified = existing.length !== originalLength;
   for (const item of incoming) {
     const videoId = item.videId;
     if (!seen.has(videoId)) {
       seen.add(videoId);
       existing.push(item);
+      modified = true;
     }
   }
-  return existing;
+  return modified;
 }
 let rsp_body = $response.body;
 // loon-change: R-Store Xiaohongshu pre-parse supported-route guard v1
@@ -477,18 +481,23 @@ if (isImageFeedRoute) {
   const note_id = commentData?.comments?.[0]?.note_id || "";
   if (livePhotos.length > 0) {
     let commitsRsp;
+    let shouldPersistCache = false;
     const commitsCache = getEnv().getdata("xiaohongshu.comments.rsp");
     if (!commitsCache) {
       commitsRsp = {noteId: note_id, livePhotos: livePhotos};
+      shouldPersistCache = true;
     } else {
       commitsRsp = JSON.parse(commitsCache);
       if (commitsRsp.noteId === note_id) {
-        commitsRsp.livePhotos = appendUniqueLivePhotos(commitsRsp.livePhotos, livePhotos);
+        shouldPersistCache = appendUniqueLivePhotos(commitsRsp.livePhotos, livePhotos);
       } else {
         commitsRsp = {noteId: note_id, livePhotos: livePhotos};
+        shouldPersistCache = true;
       }
     }
-    getEnv().setdata(JSON.stringify(commitsRsp), "xiaohongshu.comments.rsp");
+    if (shouldPersistCache) {
+      getEnv().setdata(JSON.stringify(commitsRsp), "xiaohongshu.comments.rsp");
+    }
   }
 
 

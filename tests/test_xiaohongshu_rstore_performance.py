@@ -7,7 +7,7 @@ import unittest
 sys.setrecursionlimit(10000)
 from pathlib import Path
 
-from optimize_xiaohongshu_rstore import LOCAL, REMOTE, MARKER, optimize_source, rewrite_plugin, XIAOHONGSHU_V4_FUNCTION_ENTRY_MARKER, optimize_v4_function_entry_scan, VIDEO_FEED_HOTPATH_MARKER, optimize_videofeed_hotpath_references, VIDEO_SAVE_LOOKUP_MARKER, optimize_video_save_lookup, VIDEO_SAVE_LAZY_CACHE_LOAD_MARKER, optimize_video_save_lazy_cache_load, COMPACTION_MARKER, optimize_callback_free_compaction, IMAGE_ARRAY_CLASSIFICATION_MARKER, optimize_imagefeed_single_traversal, PRE_PARSE_ROUTE_GUARD_MARKER, apply_preparse_route_guard, CACHED_ROUTE_DISPATCH_MARKER, optimize_cached_route_dispatch, LIVE_PHOTO_SAVE_SINGLE_PASS_MARKER, optimize_live_photo_save_single_pass, IMAGEFEED_NOTE_LIST_CACHE_MARKER, optimize_imagefeed_note_list_cache, ENV_LAZY_INIT_MARKER, optimize_lazy_env_initialization, ALL_ROUTE_LAZY_SERIALIZATION_MARKER, optimize_all_route_lazy_serialization
+from optimize_xiaohongshu_rstore import LOCAL, REMOTE, MARKER, optimize_source, rewrite_plugin, XIAOHONGSHU_V4_FUNCTION_ENTRY_MARKER, optimize_v4_function_entry_scan, VIDEO_FEED_HOTPATH_MARKER, optimize_videofeed_hotpath_references, VIDEO_SAVE_LOOKUP_MARKER, optimize_video_save_lookup, VIDEO_SAVE_LAZY_CACHE_LOAD_MARKER, optimize_video_save_lazy_cache_load, COMPACTION_MARKER, optimize_callback_free_compaction, IMAGE_ARRAY_CLASSIFICATION_MARKER, optimize_imagefeed_single_traversal, PRE_PARSE_ROUTE_GUARD_MARKER, apply_preparse_route_guard, CACHED_ROUTE_DISPATCH_MARKER, optimize_cached_route_dispatch, LIVE_PHOTO_SAVE_SINGLE_PASS_MARKER, optimize_live_photo_save_single_pass, IMAGEFEED_NOTE_LIST_CACHE_MARKER, optimize_imagefeed_note_list_cache, ENV_LAZY_INIT_MARKER, optimize_lazy_env_initialization, ALL_ROUTE_LAZY_SERIALIZATION_MARKER, DUPLICATE_LIVE_PHOTO_CACHE_PERSISTENCE_MARKER, optimize_duplicate_live_photo_cache_persistence, optimize_all_route_lazy_serialization
 
 ROOT = Path(__file__).resolve().parent
 SCRIPT = ROOT / "scripts/xiaohongshu/xiaohongshu-rstore.js"
@@ -326,6 +326,7 @@ const source = fs.readFileSync(process.argv[1], "utf8");
 const payload = JSON.parse(fs.readFileSync(0, "utf8"));
 const store = new Map(Object.entries(payload.store || {}));
 let doneResult;
+let storeWriteCount = 0;
 let imageArrayReads = 0;
 let imageArrayLengthReads = 0;
 let trackImageArrayReads = true;
@@ -369,7 +370,7 @@ const context = {
   $loon: {},
   $persistentStore: {
     read(key) { if (key === "redBookVideoFeed") videoFeedStoreReads++; return store.has(key) ? store.get(key) : null; },
-    write(value, key) { store.set(key, value); return true; }
+    write(value, key) { storeWriteCount++; store.set(key, value); return true; }
   },
   $request: {url: payload.url},
   $response: {body: payload.rawBody === undefined ? JSON.stringify(payload.body) : payload.rawBody},
@@ -440,6 +441,7 @@ const context = {
 vm.runInNewContext(source, context, {timeout: 5000});
 process.stdout.write(JSON.stringify({
   doneResult,
+  storeWriteCount,
   parseCount: context.JSON.parseCount,
   stringifyCount: context.JSON.stringifyCount,
   imageArrayReads,
@@ -1634,6 +1636,94 @@ process.stdout.write(JSON.stringify(results));
         self.assertEqual(results["clean_imagefeed_cache_side_effect"]["doneResult"], {})
         self.assertEqual(results["clean_imagefeed_cache_side_effect"]["counts"]["responseStringify"], 0)
         self.assertEqual(results["clean_imagefeed_cache_side_effect"]["store"]["redBookLivePhoto"], "[]")
+
+
+
+
+
+class XiaohongshuDuplicateLivePhotoCachePersistenceTests(unittest.TestCase):
+    def test_optimizer_is_idempotent_and_fails_closed(self):
+        source = SCRIPT.read_text(encoding="utf-8")
+        self.assertIn(DUPLICATE_LIVE_PHOTO_CACHE_PERSISTENCE_MARKER, source)
+        self.assertEqual(optimize_duplicate_live_photo_cache_persistence(source), source)
+        self.assertEqual(optimize_source(source), source)
+        damaged_helper = source.replace("return modified;", "return existing;", 1)
+        with self.assertRaisesRegex(ValueError, "marker/structure drift"):
+            optimize_duplicate_live_photo_cache_persistence(damaged_helper)
+        damaged_route = source.replace("if (shouldPersistCache) {", "if (true) {", 1)
+        with self.assertRaisesRegex(ValueError, "marker/structure drift"):
+            optimize_duplicate_live_photo_cache_persistence(damaged_route)
+
+    @unittest.skipUnless(NODE, "Node.js required for duplicate live-photo cache persistence tests")
+    def test_repeated_page_skips_stringify_and_persistent_store_write(self):
+        video_info = json.dumps({"stream": {"h265": [
+            {"master_url": "https://video.example/one.mp4"}
+        ]}})
+        cache = {
+            "noteId": "note-1",
+            "livePhotos": [{"videId": "video-1", "videoUrl": "https://video.example/one.mp4"}],
+        }
+        body = {"data": {"comments": [{
+            "note_id": "note-1",
+            "pictures": [{"video_id": "video-1", "video_info": video_info}],
+        }]}}
+        result = RStoreXiaohongshuRuntimeTests().run_script(
+            "https://edith.xiaohongshu.com/api/sns/v5/note/comment/list?cursor=repeated",
+            body,
+            store={"xiaohongshu.comments.rsp": json.dumps(cache)},
+        )
+        self.assertEqual(result["doneResult"], {})
+        self.assertEqual(result["parseCount"], 3)
+        self.assertEqual(result["stringifyCount"], 0)
+        self.assertEqual(result["storeWriteCount"], 0)
+        self.assertEqual(
+            json.loads(result["store"]["xiaohongshu.comments.rsp"]),
+            cache,
+        )
+
+    @unittest.skipUnless(NODE, "Node.js required for duplicate live-photo cache persistence tests")
+    def test_new_live_photo_and_legacy_duplicate_cleanup_are_persisted(self):
+        video_info_one = json.dumps({"stream": {"h265": [
+            {"master_url": "https://video.example/one.mp4"}
+        ]}})
+        video_info_two = json.dumps({"stream": {"h265": [
+            {"master_url": "https://video.example/two.mp4"}
+        ]}})
+        base_url = "https://edith.xiaohongshu.com/api/sns/v5/note/comment/list?cursor="
+        original = {"noteId": "note-1", "livePhotos": [
+            {"videId": "video-1", "videoUrl": "https://video.example/one.mp4"}
+        ]}
+        new_photo = RStoreXiaohongshuRuntimeTests().run_script(
+            base_url + "new",
+            {"data": {"comments": [{"note_id": "note-1", "pictures": [
+                {"video_id": "video-2", "video_info": video_info_two}
+            ]}]}},
+            store={"xiaohongshu.comments.rsp": json.dumps(original)},
+        )
+        self.assertEqual(new_photo["doneResult"], {})
+        self.assertEqual(new_photo["stringifyCount"], 1)
+        self.assertEqual(new_photo["storeWriteCount"], 1)
+        self.assertEqual(
+            [item["videId"] for item in json.loads(new_photo["store"]["xiaohongshu.comments.rsp"])["livePhotos"]],
+            ["video-1", "video-2"],
+        )
+
+        duplicate_cache = {"noteId": "note-1", "livePhotos": [
+            {"videId": "video-1", "videoUrl": "https://video.example/one.mp4"},
+            {"videId": "video-1", "videoUrl": "https://video.example/one.mp4"},
+        ]}
+        normalized = RStoreXiaohongshuRuntimeTests().run_script(
+            base_url + "normalize",
+            {"data": {"comments": [{"note_id": "note-1", "pictures": [
+                {"video_id": "video-1", "video_info": video_info_one}
+            ]}]}},
+            store={"xiaohongshu.comments.rsp": json.dumps(duplicate_cache)},
+        )
+        self.assertEqual(normalized["doneResult"], {})
+        self.assertEqual(normalized["stringifyCount"], 1)
+        self.assertEqual(normalized["storeWriteCount"], 1)
+        final_cache = json.loads(normalized["store"]["xiaohongshu.comments.rsp"])
+        self.assertEqual([item["videId"] for item in final_cache["livePhotos"]], ["video-1"])
 
 
 if __name__ == "__main__":

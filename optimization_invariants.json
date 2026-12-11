@@ -260,7 +260,14 @@
         "compactXhsInPlace(hashTag, \"removeVoteTags\", undefined, responseMutation);",
         "imageEnhance(imagesList, livePhotoCache, responseMutation);",
         "function replaceUrlContent(collectionA, byFileId, responseMutation) {",
-        "replaceUrlContent(obj.data.datas, byFileId, responseMutation);"
+        "replaceUrlContent(obj.data.datas, byFileId, responseMutation);",
+        "// loon-change: Xiaohongshu duplicate live-photo cache persistence elision v1",
+        "const originalLength = existing.length;",
+        "let modified = existing.length !== originalLength;",
+        "return modified;",
+        "let shouldPersistCache = false;",
+        "shouldPersistCache = appendUniqueLivePhotos(commitsRsp.livePhotos, livePhotos);",
+        "if (shouldPersistCache) {\n      getEnv().setdata(JSON.stringify(commitsRsp), \"xiaohongshu.comments.rsp\");\n    }"
       ],
       "forbidden": [
         "JSON.stringify(images_list), \"redBookLivePhoto\"",

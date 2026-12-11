@@ -977,6 +977,86 @@ DEDUP_NEW = r'''function deDuplicateLivePhotos(livePhotos) {
   return compactXhsInPlace(livePhotos, "dedupeLivePhotos", seen);
 }'''
 
+DUPLICATE_LIVE_PHOTO_CACHE_PERSISTENCE_MARKER = "// loon-change: Xiaohongshu duplicate live-photo cache persistence elision v1"
+APPEND_UNIQUE_RESULT = r'''function appendUniqueLivePhotos(existing, incoming) {
+  // loon-change: Xiaohongshu duplicate live-photo cache persistence elision v1
+  const originalLength = existing.length;
+  const seen = new Set();
+  compactXhsInPlace(existing, "dedupeLivePhotos", seen);
+  let modified = existing.length !== originalLength;
+  for (const item of incoming) {
+    const videoId = item.videId;
+    if (!seen.has(videoId)) {
+      seen.add(videoId);
+      existing.push(item);
+      modified = true;
+    }
+  }
+  return modified;
+}'''
+COMMENT_CACHE_PERSISTENCE_OLD = r'''    let commitsRsp;
+    const commitsCache = getEnv().getdata("xiaohongshu.comments.rsp");
+    if (!commitsCache) {
+      commitsRsp = {noteId: note_id, livePhotos: livePhotos};
+    } else {
+      commitsRsp = JSON.parse(commitsCache);
+      if (commitsRsp.noteId === note_id) {
+        commitsRsp.livePhotos = appendUniqueLivePhotos(commitsRsp.livePhotos, livePhotos);
+      } else {
+        commitsRsp = {noteId: note_id, livePhotos: livePhotos};
+      }
+    }
+    getEnv().setdata(JSON.stringify(commitsRsp), "xiaohongshu.comments.rsp");'''
+COMMENT_CACHE_PERSISTENCE_NEW = r'''    let commitsRsp;
+    let shouldPersistCache = false;
+    const commitsCache = getEnv().getdata("xiaohongshu.comments.rsp");
+    if (!commitsCache) {
+      commitsRsp = {noteId: note_id, livePhotos: livePhotos};
+      shouldPersistCache = true;
+    } else {
+      commitsRsp = JSON.parse(commitsCache);
+      if (commitsRsp.noteId === note_id) {
+        shouldPersistCache = appendUniqueLivePhotos(commitsRsp.livePhotos, livePhotos);
+      } else {
+        commitsRsp = {noteId: note_id, livePhotos: livePhotos};
+        shouldPersistCache = true;
+      }
+    }
+    if (shouldPersistCache) {
+      getEnv().setdata(JSON.stringify(commitsRsp), "xiaohongshu.comments.rsp");
+    }'''
+
+
+def optimize_duplicate_live_photo_cache_persistence(source):
+    """Skip cache serialization/storage writes when a comment page adds no new live-photo data."""
+    if DUPLICATE_LIVE_PHOTO_CACHE_PERSISTENCE_MARKER in source:
+        required = (
+            DUPLICATE_LIVE_PHOTO_CACHE_PERSISTENCE_MARKER,
+            "const originalLength = existing.length;",
+            "let modified = existing.length !== originalLength;",
+            "modified = true;",
+            "return modified;",
+            "let shouldPersistCache = false;",
+            "shouldPersistCache = appendUniqueLivePhotos(commitsRsp.livePhotos, livePhotos);",
+            'if (shouldPersistCache) {\n      getEnv().setdata(JSON.stringify(commitsRsp), "xiaohongshu.comments.rsp");\n    }',
+        )
+        if source.count(DUPLICATE_LIVE_PHOTO_CACHE_PERSISTENCE_MARKER) != 1 or any(token not in source for token in required):
+            raise ValueError("Xiaohongshu duplicate live-photo cache persistence marker/structure drift")
+        if APPEND_UNIQUE_NEW in source or COMMENT_CACHE_PERSISTENCE_OLD in source:
+            raise ValueError("Xiaohongshu live-photo cache persistence is still unconditional")
+        return source
+
+    if source.count(APPEND_UNIQUE_NEW) != 1:
+        raise ValueError("Xiaohongshu append-unique live-photo helper anchor drift")
+    if source.count(COMMENT_CACHE_PERSISTENCE_OLD) != 1:
+        raise ValueError("Xiaohongshu comment cache persistence route anchor drift")
+    source = source.replace(APPEND_UNIQUE_NEW, APPEND_UNIQUE_RESULT, 1)
+    source = source.replace(COMMENT_CACHE_PERSISTENCE_OLD, COMMENT_CACHE_PERSISTENCE_NEW, 1)
+    if DUPLICATE_LIVE_PHOTO_CACHE_PERSISTENCE_MARKER not in source or "if (shouldPersistCache) {" not in source:
+        raise ValueError("Xiaohongshu duplicate live-photo cache persistence postcondition failed")
+    return source
+
+
 
 def optimize_callback_free_compaction(source):
     """Replace predicate callbacks with explicit stable in-place compaction loops."""
@@ -1632,6 +1712,7 @@ def optimize_source(source, commit="unknown"):
         source = optimize_videofeed_lazy_serialization(source)
         source = optimize_all_route_lazy_serialization(source)
         source = optimize_lazy_env_initialization(source)
+        source = optimize_duplicate_live_photo_cache_persistence(source)
         return source
     source = once(source, "const url = $request.url;",
                   "const url = $request.url;\n" + HELPERS.strip(), "array helpers")
@@ -1764,6 +1845,7 @@ def optimize_source(source, commit="unknown"):
     if "stack.push([commentFrameTag" in result or "Array.isArray(entry) && entry[0] === commentFrameTag" in result:
         raise ValueError("comment traversal tuple-frame allocation remains")
     result = optimize_lazy_env_initialization(result)
+    result = optimize_duplicate_live_photo_cache_persistence(result)
     return result
 
 def rewrite_plugin(plugin):
