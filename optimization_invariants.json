@@ -1764,6 +1764,25 @@
         "o.splice(i, 1);",
         "Object.keys(o).forEach"
       ]
+    },
+    {
+      "path": "scripts/xiaohongshu/xiaohongshu-v4.js",
+      "required": [
+        "// loon-change: Xiaohongshu v4 feed lazy response serialization v1;",
+        "let serializeResponse = true;",
+        "let feedModified = false;",
+        "if (processVideoFeedItem(item, videoData)) feedModified = true;",
+        "serializeResponse = feedModified;",
+        "// loon-change: Xiaohongshu v4 video-feed changed-only field writes v1;",
+        "mediaSaveConfig.disable_save !== false",
+        "mediaSaveConfig.disable_watermark !== true",
+        "mediaSaveConfig.disable_weibo_cover !== true",
+        "return modified;",
+        "$done(serializeResponse ? {body: JSON.stringify(obj)} : {});"
+      ],
+      "forbidden": [
+        "$done({body: JSON.stringify(obj)});"
+      ]
     }
   ]
 }

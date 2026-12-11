@@ -14,6 +14,7 @@ if (!rsp_body) {
   $done({});
 } else {
   let obj = JSON.parse(rsp_body);
+  let serializeResponse = true;
 
 if (url.includes("/search/banner_list")) {
   obj.data = {};
@@ -184,11 +185,11 @@ if (url.includes("/v3/note/videofeed?")) {
 
 // 信息流 视频
 if (url.includes("/v4/note/videofeed")) {
-  let videoData = [];
+  // loon-change: Xiaohongshu v4 feed lazy response serialization v1;
+  let feedModified = false;
+  const videoData = [];
   if (Array.isArray(obj.data)) {
-    // Compact the response array in place while processing each retained note.
-    // This replaces filter()+a second traversal with one stable O(n) pass and
-    // avoids allocating a second array for large video feeds.
+    // Compact and process retained notes in one stable O(n) pass.
     const items = obj.data;
     // loon-change: Xiaohongshu v4 video-feed length snapshot and conditional trim v1
     const itemsLength = items.length;
@@ -198,20 +199,32 @@ if (url.includes("/v4/note/videofeed")) {
       const keepNote = item && typeof item === "object" &&
         item.model_type === "note" &&
         !Object.prototype.hasOwnProperty.call(item, "ad");
-      if (!keepNote) continue;
-      items[write++] = item;
-      processVideoFeedItem(item, videoData);
+      if (!keepNote) {
+        feedModified = true;
+        continue;
+      }
+      if (write !== read) {
+        items[write] = item;
+        feedModified = true;
+      }
+      write++;
+      if (processVideoFeedItem(item, videoData)) feedModified = true;
     }
-    if (write !== itemsLength) items.length = write;
+    if (write !== itemsLength) {
+      items.length = write;
+      feedModified = true;
+    }
     // Empty feeds also clear stale IDs from the previous response.
     $.setdata(JSON.stringify(videoData), "redBookVideoFeed");
   } else if (obj.data?.length > 0) {
     // Preserve the previous iterable fallback for unexpected non-array payloads.
     for (const item of obj.data) {
-      processVideoFeedItem(item, videoData);
+      if (processVideoFeedItem(item, videoData)) feedModified = true;
     }
     $.setdata(JSON.stringify(videoData), "redBookVideoFeed");
   }
+  // Keep the original response body when this feed already matches target state.
+  serializeResponse = feedModified;
 }
 
 // 视频保存请求
@@ -402,7 +415,7 @@ if (url.includes("/api/sns/v1/interaction/comment/video/download?")) {
   }
 }
 
-$done({body: JSON.stringify(obj)});
+$done(serializeResponse ? {body: JSON.stringify(obj)} : {});
 }
 
 function isSupportedXiaohongshuV4Route(url) {
@@ -442,11 +455,22 @@ function compactInPlace(items, predicate) {
 }
 
 function processVideoFeedItem(item, videoData) {
-  // 强制开启权限
-  if (item?.media_save_config) {
-    item.media_save_config.disable_save = false;
-    item.media_save_config.disable_watermark = true;
-    item.media_save_config.disable_weibo_cover = true;
+  // loon-change: Xiaohongshu v4 video-feed changed-only field writes v1;
+  let modified = false;
+  const mediaSaveConfig = item?.media_save_config;
+  if (mediaSaveConfig) {
+    if (mediaSaveConfig.disable_save !== false) {
+      mediaSaveConfig.disable_save = false;
+      modified = true;
+    }
+    if (mediaSaveConfig.disable_watermark !== true) {
+      mediaSaveConfig.disable_watermark = true;
+      modified = true;
+    }
+    if (mediaSaveConfig.disable_weibo_cover !== true) {
+      mediaSaveConfig.disable_weibo_cover = true;
+      modified = true;
+    }
   }
 
   // 处理 function_switch (修复按钮置灰)
@@ -454,8 +478,14 @@ function processVideoFeedItem(item, videoData) {
   if (Array.isArray(switches)) {
     for (const switchItem of switches) {
       if (switchItem?.type === "video_download") {
-        switchItem.enable = true;
-        if (switchItem.reason) delete switchItem.reason;
+        if (switchItem.enable !== true) {
+          switchItem.enable = true;
+          modified = true;
+        }
+        if (switchItem.reason) {
+          delete switchItem.reason;
+          modified = true;
+        }
       }
     }
   }
@@ -470,7 +500,10 @@ function processVideoFeedItem(item, videoData) {
         break;
       }
     }
-    if (!hasDownload) entries.push({type: "video_download"});
+    if (!hasDownload) {
+      entries.push({type: "video_download"});
+      modified = true;
+    }
   }
 
   // 缺失流列表直接传 undefined，由 selectBestStream 的数组守卫返回 null，
@@ -480,6 +513,7 @@ function processVideoFeedItem(item, videoData) {
   if (item?.id && selectedStream?.master_url) {
     videoData.push({id: item.id, url: selectedStream.master_url});
   }
+  return modified;
 }
 
 // 小红书画质增强：加载2K分辨率的图片
