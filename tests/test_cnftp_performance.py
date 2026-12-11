@@ -268,7 +268,7 @@ if (children.length !== 2 || children[0].id !== "keep-1" || children[1].id !== "
 
         # The daily upstream source still has the original outer cards-length guard.
         # The full-block migration must replace that guard together with the old arrays.
-        upstream_source = source[:marker_start] + IQIYI_HOME_CARDS_UPSTREAM_OLD + "\\n" + source[branch_end:]
+        upstream_source = source[:marker_start] + IQIYI_HOME_CARDS_UPSTREAM_OLD + "\n" + source[branch_end:]
         upstream_migrated = ensure_iqiyi_mango_compaction(upstream_source)
         upstream_start = upstream_migrated.index('  } else if (url.includes("/views_home/")) {')
         upstream_end = upstream_migrated.index('  } else if (url.includes("/views_plt/")) {', upstream_start)
