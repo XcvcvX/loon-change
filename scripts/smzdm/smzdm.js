@@ -137,6 +137,7 @@ function deleteIfPresent(target, key) {
 
 
 if (isHomepageApi) {
+    // loon-change: SMZDM homepage recursive no-op property-write elision v1
     const recursivelyFilterByCellType = (data) => {
         if (Array.isArray(data)) {
             const length = data.length;
@@ -159,13 +160,20 @@ if (isHomepageApi) {
                 return null;
             }
             for (const key in data) {
-                data[key] = recursivelyFilterByCellType(data[key]);
+                const child = data[key];
+                const filteredChild = recursivelyFilterByCellType(child);
+                if (filteredChild !== child || !Object.prototype.hasOwnProperty.call(data, key)) data[key] = filteredChild;
             }
         }
         return data;
     };
 
-    obj.data = recursivelyFilterByCellType(obj.data);
+    const hasHomepageData = Object.prototype.hasOwnProperty.call(obj, "data");
+    const homepageData = obj.data;
+    const filteredHomepageData = recursivelyFilterByCellType(homepageData);
+    if (filteredHomepageData !== homepageData || !hasHomepageData) {
+        obj.data = filteredHomepageData;
+    }
 }
 
 if (route === "vip") {

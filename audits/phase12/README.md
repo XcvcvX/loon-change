@@ -1,6 +1,6 @@
 # Phase 12 · Runtime cost optimization
 
-本目录归档 15 份专项审计记录。历史报告仅供追溯；当前行为以主分支脚本、生成器与自动化测试为准。
+本目录归档 16 份专项审计记录。历史报告仅供追溯；当前行为以主分支脚本、生成器与自动化测试为准。
 
 This phase follows the single-comprehensive-plugin strategy recorded in the repository [README](../../README.md#长期项目方向与运行时性能优化原则).
 
@@ -19,5 +19,6 @@ This phase follows the single-comprehensive-plugin strategy recorded in the repo
 - [Batch 13 — Xiaohongshu duplicate live-photo cache persistence elision](phase12-batch13-xiaohongshu-repeated-cache-write-elision.md)
 - [Batch 14 — Weibo push-active lazy serialization](phase12-batch14-weibo-push-active-lazy-serialization.md)
 - [Batch 15 — Xiaohongshu V4 video-feed lazy serialization](phase12-batch15-xiaohongshu-v4-lazy-serialization.md)
+- [Batch 16 — SMZDM recursive no-op property-write elision](phase12-batch16-smzdm-recursive-write-elision.md)
 
 New batches should record the baseline commit, code or configuration evidence, behavior-preservation tests, structural cost reduction, and any device-side measurement separately.

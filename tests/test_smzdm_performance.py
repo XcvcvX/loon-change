@@ -46,6 +46,21 @@ class SMZDMOptimizerTests(unittest.TestCase):
         self.assertIn('if (route === "" && !isHomepageApi)', source)
         self.assertIn("if (modified) {", source)
 
+    def test_recursive_homepage_filter_elides_noop_property_writes_and_fails_closed(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        marker = "// loon-change: SMZDM homepage recursive no-op property-write elision v1"
+        self.assertEqual(source.count(marker), 1)
+        self.assertIn("if (filteredChild !== child || !Object.prototype.hasOwnProperty.call(data, key)) data[key] = filteredChild;", source)
+        self.assertIn("if (filteredHomepageData !== homepageData || !hasHomepageData)", source)
+        self.assertNotIn("data[key] = recursivelyFilterByCellType(data[key]);", source)
+        damaged = source.replace(
+            "if (filteredChild !== child || !Object.prototype.hasOwnProperty.call(data, key)) data[key] = filteredChild;",
+            "data[key] = filteredChild;",
+            1,
+        )
+        with self.assertRaisesRegex(ValueError, "recursive no-op property-write"):
+            optimize_source(damaged)
+
     def test_single_pass_route_dispatch_is_idempotent_and_fails_closed(self):
         source = SOURCE.read_text(encoding="utf-8")
         self.assertIn(ROUTE_DISPATCH_MARKER, source)
@@ -113,7 +128,7 @@ class SMZDMOptimizerTests(unittest.TestCase):
 
 @unittest.skipUnless(NODE, "Node.js is required for SMZDM response runtime tests")
 class SMZDMRuntimeTests(unittest.TestCase):
-    def run_script(self, url, body):
+    def run_script(self, url, body, track_property_writes=False):
         runner = r"""
 const fs = require("fs");
 const vm = require("vm");
@@ -126,6 +141,18 @@ const trackedUrl = {
 };
 const nativeParse = JSON.parse.bind(JSON);
 const nativeStringify = JSON.stringify.bind(JSON);
+const propertySetStats = { count: 0 };
+function instrumentPropertyWrites(value, seen) {
+  if (!value || typeof value !== "object" || seen.has(value)) return value;
+  seen.add(value);
+  for (const key of Object.keys(value)) value[key] = instrumentPropertyWrites(value[key], seen);
+  return new Proxy(value, {
+    set(target, key, next, receiver) {
+      propertySetStats.count++;
+      return Reflect.set(target, key, next, receiver);
+    }
+  });
+}
 let doneResult;
 let doneCount = 0;
 const context = {
@@ -134,13 +161,20 @@ const context = {
   $done(value) { doneResult = value; doneCount++; },
   parseCount: 0,
   stringifyCount: 0,
+  propertySetStats: { count: 0 },
   nativeParse,
   nativeStringify,
   console: { log() {}, warn() {}, error() {} }
 };
 vm.createContext(context);
 vm.runInContext(`
-  JSON.parse = function(value) { parseCount++; return nativeParse(value); };
+  JSON.parse = function(value) {
+    parseCount++;
+    const parsed = nativeParse(value);
+    return payload.trackPropertyWrites
+      ? instrumentPropertyWrites(parsed, new WeakSet())
+      : parsed;
+  };
   JSON.stringify = function(value) { stringifyCount++; return nativeStringify(value); };
   Array.prototype.filter = function() { throw new Error("allocating Array.filter remains"); };
   Array.prototype.map = function() { throw new Error("allocating Array.map remains"); };
@@ -153,13 +187,14 @@ process.stdout.write(nativeStringify({
   output,
   parseCount: context.parseCount,
   stringifyCount: context.stringifyCount,
+  propertySetCount: context.propertySetStats.count,
   doneCount,
   urlIncludesCalls
 }));
 """
         completed = subprocess.run(
             [NODE, "-e", runner, str(SOURCE)],
-            input=json.dumps({"url": url, "body": body}, ensure_ascii=False),
+            input=json.dumps({"url": url, "body": body, "trackPropertyWrites": track_property_writes}, ensure_ascii=False),
             capture_output=True,
             text=True,
             check=True,
@@ -258,6 +293,7 @@ process.stdout.write(nativeStringify({
                     {"id": "campaign-id", "ad": "ad_campaign_id_"},
                     {"id": "absolute-position", "ad": "abs_position"},
                 ],
+                "direct_ad": {"cell_type": "23024", "id": "drop-object"},
                 "nested": [
                     {"cell_type": "23008", "id": "drop-a"},
                     {"cell_type": "normal", "children": [
@@ -285,10 +321,35 @@ process.stdout.write(nativeStringify({
         self.assertEqual([item["pos"] for item in data["services"]], [1, 2])
         self.assertEqual([item["id"] for item in data["rows"]], ["keep"])
         self.assertEqual(data["nested"], [{"cell_type": "normal", "children": [{"id": "keep-child"}]}])
+        self.assertIsNone(data["direct_ad"])
         self.assertNotIn("widget", data)
         self.assertNotIn("operation_float_screen", data)
         self.assertEqual(result["parseCount"], 1)
         self.assertEqual(result["stringifyCount"], 1)
+
+    def test_clean_homepage_tree_performs_zero_unchanged_property_assignments(self):
+        body = {
+            "data": {
+                "component": [{"zz_type": "list", "pos": 1, "meta": {"title": "clean", "flags": [1, 2]}}],
+                "functions": [{"type": "message", "pos": 1, "metadata": {"enabled": True}}],
+                "services": [{"type": "199794", "pos": 1, "payload": {"label": "normal"}}],
+                "rows": [{"id": "ordinary", "metadata": {"source": "feed"}}],
+                "nested": [{
+                    "cell_type": "normal",
+                    "children": [{"cell_type": "normal", "metadata": {"name": "child"}}],
+                    "metadata": {"owner": {"name": "author"}, "flags": [True, 1, "kept"]},
+                }],
+            }
+        }
+        result = self.run_script(
+            "https://homepage-api.smzdm.com/v1/home",
+            body,
+            track_property_writes=True,
+        )
+        self.assertEqual(result["done"], {})
+        self.assertEqual(result["parseCount"], 1)
+        self.assertEqual(result["stringifyCount"], 0)
+        self.assertEqual(result["propertySetCount"], 0)
 
     def test_already_clean_homepage_skips_response_serialization(self):
         body = {
