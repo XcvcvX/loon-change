@@ -1111,7 +1111,7 @@ def optimize_source(source: str, upstream_commit: str | None = None) -> str:
     else:
         upstream_commit = "unrecorded"
     result = SOURCE_MARKER + "; upstream fmz200/wool_scripts@" + upstream_commit + "\n// loon-change: Youku home.feed in-place compaction v1\n" + source
-    return finalize_youku_home_query_optimization(ensure_lazy_serialization(compact_response_filters(ensure_supported_route_guard(ensure_terminal_empty_body_guard(ensure_iqiyi_mango_compaction(result))))))
+    return finalize_youku_home_query_optimization(ensure_lazy_serialization(compact_response_filters(ensure_supported_route_guard(ensure_terminal_empty_body_guard(ensure_iqiyi_home_callback_free(ensure_iqiyi_mango_compaction(result)))))))
 
 
 def rewrite_plugin(plugin: str) -> str:

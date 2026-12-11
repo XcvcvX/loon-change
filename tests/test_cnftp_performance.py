@@ -243,7 +243,7 @@ if (children.length !== 2 || children[0].id !== "keep-1" || children[1].id !== "
         self.assertEqual(optimize_source(source), source)
 
         marker_start = source.index(IQIYI_HOME_ROUTE_LOCAL_MARKER)
-        marker_start = source.rfind("\\n", 0, marker_start) + 1
+        marker_start = source.rfind("\n", 0, marker_start) + 1
         branch_end = source.index('  } else if (url.includes("/views_plt/")) {', marker_start)
         legacy_source = source[:marker_start] + """    if (obj?.cards?.length > 0) {
       // loon-change: iQIYI home cards allocation-free traversal v1
@@ -261,7 +261,7 @@ if (children.length !== 2 || children[0].id !== "keep-1" || children[1].id !== "
         }
         return true;
       });
-    }""" + "\\n" + source[branch_end:]
+    }""" + "\n" + source[branch_end:]
         migrated = ensure_iqiyi_home_callback_free(legacy_source)
         self.assertIn(IQIYI_HOME_CALLBACK_FREE_MARKER, migrated)
         self.assertEqual(ensure_iqiyi_home_callback_free(migrated), migrated)

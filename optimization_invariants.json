@@ -18,7 +18,6 @@
         "Youku comment nested stable in-place compaction v1",
         "Mango personal center nested stable in-place compaction v1",
         "iQIYI personal menus nested stable in-place compaction v1",
-        "iQIYI home cards allocation-free traversal v1",
         "Mango player modules stable in-place compaction v1",
         "// loon-change: CNFTP lazy response serialization v1",
         "let modified = false;",
@@ -63,7 +62,8 @@
         "\nfunction compactYoukuHomeFeed(",
         "\nfunction compactYoukuHomeQuery(",
         "// loon-change: iQIYI home cards allocation-free traversal v1",
-        "for (let item of card.top_banner.l_blocks)"
+        "for (let item of card.top_banner.l_blocks)",
+        "iQIYI home cards allocation-free traversal v1"
       ]
     },
     {
