@@ -1201,7 +1201,7 @@ PUSH_ACTIVE_OLD = r'''  } else if (url.includes("/2/push/active")) {
       obj.feed_redpacket.interval = "31536000";
       obj.feed_redpacket.endtime = "2209046399";
     }
-}'''
+'''
 PUSH_ACTIVE_NEW = r'''  } else if (url.includes("/2/push/active")) {
     // loon-change: Weibo push-active lazy serialization v1
     modified = false;
@@ -1221,7 +1221,7 @@ PUSH_ACTIVE_NEW = r'''  } else if (url.includes("/2/push/active")) {
         modified = true;
       }
     }
-}'''
+'''
 
 
 def optimize_push_active_lazy_serialization(source):
