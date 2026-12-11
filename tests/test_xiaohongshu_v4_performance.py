@@ -574,7 +574,10 @@ process.stdout.write(JSON.stringify(result));
         end = source.index("// 视频保存请求", start)
         block = source[start:end]
         self.assertNotIn("obj.data = obj.data.filter", block)
-        self.assertIn("items[write++] = item", block)
+        # Stable in-place compaction writes only when a retained item moves.
+        self.assertIn("if (write !== read)", block)
+        self.assertIn("items[write] = item", block)
+        self.assertIn("write++", block)
         self.assertIn("items.length = write", block)
         self.assertIn("processVideoFeedItem(item, videoData)", block)
 
