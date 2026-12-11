@@ -775,41 +775,32 @@ def ensure_iqiyi_home_callback_free(source: str) -> str:
             raise ValueError("CNFTP iQIYI home helper invocation order drift")
         return source
 
-    if branch.count("""    if (obj?.cards?.length > 0) {
-      // loon-change: iQIYI home cards allocation-free traversal v1
-      compactInPlace(obj.cards, (card) => {
-        // ad_mobile_flow信息流广告 ad_trueview信息流广告 focus顶部横版广告 qy_home_vip_opr_banner会员营销banner
-        if ((card?.alias_name === "ad_mobile_flow" || card?.alias_name === "ad_trueview" || card?.alias_name === "focus" || card?.alias_name === "qy_home_vip_opr_banner")) return false;
-        if (card?.top_banner?.l_blocks?.length > 0) {
-          // 模块右边文字按钮
-          for (let item of card.top_banner.l_blocks) {
-            if (item?.buttons?.length > 0) {
-              // 移除按钮 娱乐资源
-              deleteIfPresent(item, "buttons");
-            }
-          }
-        }
-        return true;
-      });
-    }""") != 1:
-        raise ValueError("CNFTP iQIYI home callback branch drift; refusing unreviewed rewrite")
-    source = source.replace("""    if (obj?.cards?.length > 0) {
-      // loon-change: iQIYI home cards allocation-free traversal v1
-      compactInPlace(obj.cards, (card) => {
-        // ad_mobile_flow信息流广告 ad_trueview信息流广告 focus顶部横版广告 qy_home_vip_opr_banner会员营销banner
-        if ((card?.alias_name === "ad_mobile_flow" || card?.alias_name === "ad_trueview" || card?.alias_name === "focus" || card?.alias_name === "qy_home_vip_opr_banner")) return false;
-        if (card?.top_banner?.l_blocks?.length > 0) {
-          // 模块右边文字按钮
-          for (let item of card.top_banner.l_blocks) {
-            if (item?.buttons?.length > 0) {
-              // 移除按钮 娱乐资源
-              deleteIfPresent(item, "buttons");
-            }
-          }
-        }
-        return true;
-      });
-    }""", """    // loon-change: iQIYI home cards route-local helper initialization v1
+    legacy_marker = "// loon-change: iQIYI home cards allocation-free traversal v1"
+    if branch.count(legacy_marker) != 1:
+        raise ValueError("CNFTP iQIYI home callback branch marker drift; refusing unreviewed rewrite")
+    marker_at = source.index(legacy_marker, left, right)
+    marker_line_start = source.rfind("\n", left, marker_at) + 1
+    outer_guard = "    if (obj?.cards?.length > 0) {"
+    block_start = source.rfind(outer_guard, left, marker_line_start)
+    if block_start < left:
+        raise ValueError("CNFTP iQIYI home cards guard drift")
+    block_end_token = "\n      });\n    }"
+    block_end = source.find(block_end_token, marker_at, right)
+    if block_end < 0:
+        raise ValueError("CNFTP iQIYI home callback body boundary drift")
+    block_end += len(block_end_token)
+    legacy_block = source[block_start:block_end]
+    required_legacy = (
+        "compactInPlace(obj.cards, (card) => {",
+        "ad_mobile_flow", "ad_trueview", "focus", "qy_home_vip_opr_banner",
+        "for (let item of card.top_banner.l_blocks)",
+        "item?.buttons?.length > 0",
+    )
+    if (any(token not in legacy_block for token in required_legacy)
+            or not ('delete item.buttons;' in legacy_block
+                    or 'deleteIfPresent(item, "buttons");' in legacy_block)):
+        raise ValueError("CNFTP iQIYI home callback structure drift; refusing unreviewed rewrite")
+    source = source[:block_start] + """    // loon-change: iQIYI home cards route-local helper initialization v1
     // loon-change: iQIYI home cards callback-free compaction v1
     function compactIqiyiHomeCards(cards, knownLength) {
       const length = knownLength === undefined ? cards.length : knownLength;
@@ -846,7 +837,7 @@ def ensure_iqiyi_home_callback_free(source: str) -> str:
     const cardsLength = cards?.length || 0;
     if (cardsLength > 0) {
       compactIqiyiHomeCards(cards, cardsLength);
-    }""", 1)
+    }""" + source[block_end:]
     if source.count(IQIYI_HOME_CALLBACK_FREE_MARKER) != 1:
         raise ValueError("CNFTP iQIYI home callback-free insertion postcondition failed")
     return source
