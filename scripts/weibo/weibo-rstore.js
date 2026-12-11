@@ -1007,11 +1007,23 @@ if (url.includes("/interface/sdk/sdkad.php")) {
       delete obj.profileSkin.data;
     }
   } else if (url.includes("/2/push/active")) {
+    // loon-change: Weibo push-active lazy serialization v1
+    modified = false;
     // 首页右上角红包图标
-    if (obj?.feed_redpacket) {
-      obj.feed_redpacket.starttime = "2208960000";
-      obj.feed_redpacket.interval = "31536000";
-      obj.feed_redpacket.endtime = "2209046399";
+    const feedRedpacket = obj?.feed_redpacket;
+    if (feedRedpacket) {
+      if (feedRedpacket.starttime !== "2208960000") {
+        feedRedpacket.starttime = "2208960000";
+        modified = true;
+      }
+      if (feedRedpacket.interval !== "31536000") {
+        feedRedpacket.interval = "31536000";
+        modified = true;
+      }
+      if (feedRedpacket.endtime !== "2209046399") {
+        feedRedpacket.endtime = "2209046399";
+        modified = true;
+      }
     }
   } else if (url.includes("/2/search/")) {
     // 搜索页信息流
