@@ -134,6 +134,61 @@ def upgrade_smzdm_mode_compaction(source: str) -> str:
             raise ValueError("SMZDM legacy %s callsite changed; refusing mode migration" % label)
     return validate_smzdm_mode_compaction(source)
 
+SMZDM_RECURSIVE_WRITE_MARKER = "// loon-change: SMZDM homepage recursive no-op property-write elision v1"
+
+def optimize_recursive_homepage_property_writes(source: str) -> str:
+    """Skip same-value object assignments during recursive homepage cell filtering."""
+    marker = SMZDM_RECURSIVE_WRITE_MARKER
+    fn_anchor = "    const recursivelyFilterByCellType = (data) => {"
+    nl = chr(10)
+    old_loop = nl.join((
+        "            for (const key in data) {",
+        "                data[key] = recursivelyFilterByCellType(data[key]);",
+        "            }",
+    ))
+    new_loop = nl.join((
+        "            for (const key in data) {",
+        "                const child = data[key];",
+        "                const filteredChild = recursivelyFilterByCellType(child);",
+        "                if (filteredChild !== child || !Object.prototype.hasOwnProperty.call(data, key)) data[key] = filteredChild;",
+        "            }",
+    ))
+    old_root = "    obj.data = recursivelyFilterByCellType(obj.data);"
+    new_root = nl.join((
+        '    const hasHomepageData = Object.prototype.hasOwnProperty.call(obj, "data");',
+        "    const homepageData = obj.data;",
+        "    const filteredHomepageData = recursivelyFilterByCellType(homepageData);",
+        "    if (filteredHomepageData !== homepageData || !hasHomepageData) {",
+        "        obj.data = filteredHomepageData;",
+        "    }",
+    ))
+    required = (
+        marker,
+        'const hasHomepageData = Object.prototype.hasOwnProperty.call(obj, "data");',
+        "const homepageData = obj.data;",
+        "const filteredHomepageData = recursivelyFilterByCellType(homepageData);",
+        "if (filteredHomepageData !== homepageData || !hasHomepageData) {",
+        "const child = data[key];",
+        "const filteredChild = recursivelyFilterByCellType(child);",
+        "if (filteredChild !== child || !Object.prototype.hasOwnProperty.call(data, key)) data[key] = filteredChild;",
+    )
+    forbidden = (
+        "data[key] = recursivelyFilterByCellType(data[key]);",
+        "obj.data = recursivelyFilterByCellType(obj.data);",
+    )
+    if marker in source:
+        if source.count(marker) != 1 or any(token not in source for token in required) or any(token in source for token in forbidden):
+            raise ValueError("SMZDM recursive no-op property-write marker/structure drift")
+        return source
+    if source.count(fn_anchor) != 1 or source.count(old_loop) != 1 or source.count(old_root) != 1:
+        raise ValueError("SMZDM recursive property-write anchor drift; refusing rewrite")
+    source = source.replace(fn_anchor, "    " + marker + nl + fn_anchor, 1)
+    source = source.replace(old_loop, new_loop, 1)
+    source = source.replace(old_root, new_root, 1)
+    if any(token not in source for token in required) or any(token in source for token in forbidden):
+        raise ValueError("SMZDM recursive no-op property-write postcondition failed")
+    return source
+
 def optimize_source(source: str, commit: str = "unknown") -> str:
     previous_markers = (LEGACY_MARKER, EARLIER_LEGACY_MARKER)
     if MARKER in source or any(marker in source for marker in previous_markers):
@@ -157,7 +212,7 @@ def optimize_source(source: str, commit: str = "unknown") -> str:
         )
         if any(token not in source for token in required) or not source.rstrip().endswith("}"):
             raise ValueError("SMZDM optimized snapshot structure drift")
-        return upgrade_smzdm_mode_compaction(source)
+        return optimize_recursive_homepage_property_writes(upgrade_smzdm_mode_compaction(source))
 
     source = replace_once(source, "if (!$response.body) $done({});",
         "if (!$response.body) {\n    $done({});\n} else {", "empty-body guard")
@@ -301,7 +356,7 @@ $done({body});""",
     )
     source = MARKER + commit + "\n" + source
     validate_smzdm_mode_compaction(source)
-    return source
+    return optimize_recursive_homepage_property_writes(source)
 
 def remove_shadowed_footer_trigger(plugin: str) -> tuple[str, int]:
     section = None

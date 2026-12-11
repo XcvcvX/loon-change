@@ -788,7 +788,15 @@
         "if (route === \"vip\")",
         "} else if (route === \"utilUpdate\") {",
         "} else if (route === \"homepageApi\") {",
-        "} else if (route === \"hotTags\") {"
+        "} else if (route === \"hotTags\") {",
+        "// loon-change: SMZDM homepage recursive no-op property-write elision v1",
+        "const hasHomepageData = Object.prototype.hasOwnProperty.call(obj, \"data\");",
+        "const homepageData = obj.data;",
+        "const filteredHomepageData = recursivelyFilterByCellType(homepageData);",
+        "if (filteredHomepageData !== homepageData || !hasHomepageData) {",
+        "const child = data[key];",
+        "const filteredChild = recursivelyFilterByCellType(child);",
+        "if (filteredChild !== child || !Object.prototype.hasOwnProperty.call(data, key)) data[key] = filteredChild;"
       ],
       "forbidden": [
         "function compactInPlace(items, keep)",
@@ -807,7 +815,9 @@
         "} else if (url.includes(\"/app/home\")) {",
         "} else if (url.includes(\"/detail_modul/user_related_modul\")) {",
         "} else if (url.includes(\"/ranking_list/articles\") || url.includes(\"/sou/list_v\")) {",
-        "} else if (url.includes(\"/sou/filter/tags/hot_tags\")) {"
+        "} else if (url.includes(\"/sou/filter/tags/hot_tags\")) {",
+        "data[key] = recursivelyFilterByCellType(data[key]);",
+        "obj.data = recursivelyFilterByCellType(obj.data);"
       ]
     },
     {
