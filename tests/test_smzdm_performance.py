@@ -141,18 +141,6 @@ const trackedUrl = {
 };
 const nativeParse = JSON.parse.bind(JSON);
 const nativeStringify = JSON.stringify.bind(JSON);
-const propertySetStats = { count: 0 };
-function instrumentPropertyWrites(value, seen) {
-  if (!value || typeof value !== "object" || seen.has(value)) return value;
-  seen.add(value);
-  for (const key of Object.keys(value)) value[key] = instrumentPropertyWrites(value[key], seen);
-  return new Proxy(value, {
-    set(target, key, next, receiver) {
-      propertySetStats.count++;
-      return Reflect.set(target, key, next, receiver);
-    }
-  });
-}
 let doneResult;
 let doneCount = 0;
 const context = {
@@ -162,16 +150,28 @@ const context = {
   parseCount: 0,
   stringifyCount: 0,
   propertySetStats: { count: 0 },
+  trackPropertyWrites: Boolean(payload.trackPropertyWrites),
   nativeParse,
   nativeStringify,
   console: { log() {}, warn() {}, error() {} }
 };
 vm.createContext(context);
 vm.runInContext(`
+  function instrumentPropertyWrites(value, seen) {
+    if (!value || typeof value !== "object" || seen.has(value)) return value;
+    seen.add(value);
+    for (const key of Object.keys(value)) value[key] = instrumentPropertyWrites(value[key], seen);
+    return new Proxy(value, {
+      set(target, key, next, receiver) {
+        propertySetStats.count++;
+        return Reflect.set(target, key, next, receiver);
+      }
+    });
+  }
   JSON.parse = function(value) {
     parseCount++;
     const parsed = nativeParse(value);
-    return payload.trackPropertyWrites
+    return trackPropertyWrites
       ? instrumentPropertyWrites(parsed, new WeakSet())
       : parsed;
   };
