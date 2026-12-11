@@ -771,7 +771,6 @@ def ensure_iqiyi_mango_compaction(source: str) -> str:
         ("          let newNodes = [];\n          for (let item of objNodes.nodes) {\n            if (item?.id === 23242) {\n              // 评论区顶部\n              if (item?.nodes?.length > 0) {\n                let newItems = [];\n                for (let i of item.nodes) {\n                  if (i?.typeName === \"COMPONENT_YCP_NOTICE\") {\n                    // 评论区守则 轮播通告\n                    continue;\n                  } else if (i?.id === 113941) {\n                    // 明星空降评论区\n                    continue;\n                  } else {\n                    newItems.push(i);\n                  }\n                }\n                item.nodes = newItems;\n                newNodes.push(item);\n              } else {\n                newNodes.push(item);\n              }\n            } else if (item?.id === 23243) {\n              // 评论区留言\n              if (item?.nodes?.length > 0) {\n                let newItems = [];\n                for (let i of item.nodes) {\n                  if (i?.id === -1000) {\n                    // 评论区广告\n                    continue;\n                  } else {\n                    newItems.push(i);\n                  }\n                }\n                item.nodes = newItems;\n                newNodes.push(item);\n              } else {\n                newNodes.push(item);\n              }\n            } else {\n              newNodes.push(item);\n            }\n          }\n          objNodes.nodes = newNodes;", "          // loon-change: Youku comment nested stable in-place compaction v1\n          compactInPlace(objNodes.nodes, (item) => {\n            if ((item?.id === 23242 || item?.id === 23243) && item?.nodes?.length > 0) {\n              if (item.id === 23242) {\n                compactInPlace(item.nodes, (entry) =>\n                  entry?.typeName !== \"COMPONENT_YCP_NOTICE\" && entry?.id !== 113941\n                );\n              } else {\n                compactInPlace(item.nodes, (entry) => entry?.id !== -1000);\n              }\n            }\n            return true;\n          });", "Youku comments", '// 优酷 播放页评论区'),
         ("      let newList = [];\n      for (let item of obj.data.list) {\n        // 1顶部模块 扫一扫 消息 搜索 设置\n        // 2用户信息模块 芒果卡 个人信息\n        // 3推荐位模块 购买会员 会员周边\n        // 4用户内容模块 播放记录 追更\n        // 5大芒计划 创作中心 热门作品 征稿活动\n        // 5我的小芒 电商 订单\n        // 6banner图模块 广告轮播图\n        // 7我的服务 客服 皮肤 意见反馈\n        // 8运营商专区 芒果卡 免流\n        // 8兴趣中心 抓娃娃\n        // 8推荐功能 钱包 福袋 芒果公益\n        if ([3, 5, 6, 8]?.includes(item?.moduleType)) {\n          // 推广模块\n          continue;\n        } else if (item?.moduleType === 2 && item?.title === \"用户信息模块\") {\n          // 用户信息\n          if (item?.data?.length > 0) {\n            let newItems = [];\n            for (let i of item.data) {\n              if ([\"领取芒果卡权益\", \"签到赢积分\"]?.includes(i?.title)) {\n                continue;\n              } else {\n                newItems.push(i);\n              }\n            }\n            item.data = newItems;\n            newList.push(item);\n          } else {\n            newList.push(item);\n          }\n        } else if (item?.moduleType === 7 && item?.title === \"我的服务\") {\n          // 我的服务\n          if (item?.data?.length > 0) {\n            let newItems = [];\n            for (let i of item.data) {\n              if ([\"功能实验室\", \"芒果壁纸\", \"我的音乐\"]?.includes(i?.title)) {\n                continue;\n              } else {\n                newItems.push(i);\n              }\n            }\n            item.data = newItems;\n            newList.push(item);\n          } else {\n            newList.push(item);\n          }\n        } else {\n          newList.push(item);\n        }\n      }\n      obj.data.list = newList;", "      // loon-change: Mango personal center nested stable in-place compaction v1\n      compactInPlace(obj.data.list, (item) => {\n        if ([3, 5, 6, 8]?.includes(item?.moduleType)) return false;\n        if (item?.moduleType === 2 && item?.title === \"用户信息模块\" && item?.data?.length > 0) {\n          compactInPlace(item.data, (entry) =>\n            ![\"领取芒果卡权益\", \"签到赢积分\"]?.includes(entry?.title)\n          );\n        } else if (item?.moduleType === 7 && item?.title === \"我的服务\" && item?.data?.length > 0) {\n          compactInPlace(item.data, (entry) =>\n            ![\"功能实验室\", \"芒果壁纸\", \"我的音乐\"]?.includes(entry?.title)\n          );\n        }\n        return true;\n      });", "Mango personal", '// 芒果 我的页面组件'),
         ("      let newMenus = [];\n      for (let item of obj.data) {\n        if ([\"wd_liebiao_2\", \"wd_liebiao_3\", \"wd_liebiao_4\"]?.includes(item?.statistic?.block)) {\n          // 精简列表\n          continue;\n        } else {\n          if (item?.menuList?.length > 0) {\n            let newLists = [];\n            for (let i of item.menuList) {\n              if (i?.menuType === 121) {\n                // 121有奖限时问卷\n                continue;\n              } else {\n                newLists.push(i);\n              }\n            }\n            item.menuList = newLists;\n            newMenus.push(item);\n          } else {\n            newMenus.push(item);\n          }\n        }\n      }\n      obj.data = newMenus;", "      // loon-change: iQIYI personal menus nested stable in-place compaction v1\n      compactInPlace(obj.data, (item) => {\n        if ([\"wd_liebiao_2\", \"wd_liebiao_3\", \"wd_liebiao_4\"]?.includes(item?.statistic?.block)) return false;\n        if (item?.menuList?.length > 0) {\n          compactInPlace(item.menuList, (entry) => entry?.menuType !== 121);\n        }\n        return true;\n      });", "iQIYI personal menus", 'url.includes("/getMyMenus?")'),
-        (IQIYI_HOME_CARDS_UPSTREAM_OLD, IQIYI_HOME_CARDS_CALLBACK_FREE_BLOCK, "iQIYI home cards", 'url.includes("/views_home/")'),
         ("      let newMods = [];\n      for (let item of obj.data.template.modules) {\n        if ([202, 203, 301, 601, 701, 702]?.includes(item?.dataType)) {\n          continue;\n        } else {\n          if (item?.clipInfo?.rcInfo) {\n            // 播放界面推荐语\n            delete item.clipInfo.rcInfo;\n          }\n          newMods.push(item);\n        }\n      }\n      obj.data.template.modules = newMods;", "      // loon-change: Mango player modules stable in-place compaction v1\n      compactInPlace(obj.data.template.modules, (item) => {\n        if ([202, 203, 301, 601, 701, 702]?.includes(item?.dataType)) return false;\n        if (item?.clipInfo?.rcInfo) {\n          // 播放界面推荐语\n          delete item.clipInfo.rcInfo;\n        }\n        return true;\n      });", "Mango player modules", 'url.includes("/v1/vod/info?")'),
         (MANGO_VRSLIST_OLD, MANGO_VRSLIST_NEW, "Mango vrsList", 'url.includes("/dynamic/v1/channel/vrsList/")'),
         (MANGO_ODIN_OLD, MANGO_ODIN_NEW, "Mango odin", 'url.includes("/odin/c1/channel/index?")'),
@@ -808,7 +807,7 @@ IQIYI_HOME_ROUTE_LOCAL_MARKER = "// loon-change: iQIYI home cards route-local he
 
 
 def ensure_iqiyi_home_callback_free(source: str) -> str:
-    """Replace iQIYI home-feed callback traversal with a route-local indexed walker."""
+    """Migrate the complete iQIYI home card block, including its outer length guard."""
     route_start = '  } else if (url.includes("/views_home/")) {'
     route_end = '  } else if (url.includes("/views_plt/")) {'
     if route_start not in source and route_end not in source:
@@ -852,9 +851,19 @@ def ensure_iqiyi_home_callback_free(source: str) -> str:
             raise ValueError("CNFTP iQIYI home helper invocation order drift")
         return source
 
+    upstream_count = source.count(IQIYI_HOME_CARDS_UPSTREAM_OLD)
+    if upstream_count:
+        if upstream_count != 1:
+            raise ValueError("CNFTP iQIYI upstream home block count drift")
+        source = source.replace(IQIYI_HOME_CARDS_UPSTREAM_OLD, IQIYI_HOME_CARDS_CALLBACK_FREE_BLOCK, 1)
+        if source.count(IQIYI_HOME_CALLBACK_FREE_MARKER) != 1:
+            raise ValueError("CNFTP iQIYI upstream home full-block migration postcondition failed")
+        return ensure_iqiyi_home_callback_free(source)
+
+    # Support the prior callback-based in-place snapshot while preserving its route semantics.
     legacy_marker = "// loon-change: iQIYI home cards allocation-free traversal v1"
     if branch.count(legacy_marker) != 1:
-        raise ValueError("CNFTP iQIYI home callback branch marker drift; refusing unreviewed rewrite")
+        raise ValueError("CNFTP iQIYI home upstream structure changed; refusing an unreviewed optimization")
     marker_at = source.index(legacy_marker, left, right)
     marker_line_start = source.rfind("\n", left, marker_at) + 1
     outer_guard = "    if (obj?.cards?.length > 0) {"
@@ -877,47 +886,8 @@ def ensure_iqiyi_home_callback_free(source: str) -> str:
             or not ('delete item.buttons;' in legacy_block
                     or 'deleteIfPresent(item, "buttons");' in legacy_block)):
         raise ValueError("CNFTP iQIYI home callback structure drift; refusing unreviewed rewrite")
-    source = source[:block_start] + """    // loon-change: iQIYI home cards route-local helper initialization v1
-    // loon-change: iQIYI home cards callback-free compaction v1
-    function compactIqiyiHomeCards(cards, knownLength) {
-      const length = knownLength === undefined ? cards.length : knownLength;
-      let write = 0;
-      for (let read = 0; read < length; read++) {
-        const card = cards[read];
-        const aliasName = card?.alias_name;
-        if (aliasName === "ad_mobile_flow" || aliasName === "ad_trueview" ||
-            aliasName === "focus" || aliasName === "qy_home_vip_opr_banner") continue;
-
-        const topBanner = card?.top_banner;
-        const blocks = topBanner?.l_blocks;
-        const blocksLength = blocks?.length || 0;
-        for (let blockIndex = 0; blockIndex < blocksLength; blockIndex++) {
-          const block = blocks[blockIndex];
-          const buttons = block?.buttons;
-          if (buttons?.length > 0) {
-            // 移除按钮 娱乐资源
-            deleteIfPresent(block, "buttons");
-          }
-        }
-
-        if (write !== read) cards[write] = card;
-        write++;
-      }
-      if (write !== length) {
-        cards.length = write;
-        modified = true;
-      }
-      return cards;
-    }
-
-    const cards = obj?.cards;
-    const cardsLength = cards?.length || 0;
-    if (cardsLength > 0) {
-      compactIqiyiHomeCards(cards, cardsLength);
-    }""" + source[block_end:]
-    if source.count(IQIYI_HOME_CALLBACK_FREE_MARKER) != 1:
-        raise ValueError("CNFTP iQIYI home callback-free insertion postcondition failed")
-    return source
+    source = source[:block_start] + IQIYI_HOME_CARDS_CALLBACK_FREE_BLOCK + source[block_end:]
+    return ensure_iqiyi_home_callback_free(source)
 
 
 SUPPORTED_ROUTE_MARKER = "// loon-change: CNFTP pre-parse supported-route guard v1"
