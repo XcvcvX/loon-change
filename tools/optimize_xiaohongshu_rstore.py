@@ -1711,8 +1711,8 @@ def optimize_source(source, commit="unknown"):
         source = optimize_cached_route_dispatch(source)
         source = optimize_videofeed_lazy_serialization(source)
         source = optimize_all_route_lazy_serialization(source)
-        source = optimize_duplicate_live_photo_cache_persistence(source)
         source = optimize_lazy_env_initialization(source)
+        source = optimize_duplicate_live_photo_cache_persistence(source)
         return source
     source = once(source, "const url = $request.url;",
                   "const url = $request.url;\n" + HELPERS.strip(), "array helpers")
@@ -1818,7 +1818,6 @@ def optimize_source(source, commit="unknown"):
     source = optimize_live_photo_save_single_pass(source)
     source = optimize_imagefeed_note_list_cache(source)
     source = optimize_all_route_lazy_serialization(source)
-    source = optimize_duplicate_live_photo_cache_persistence(source)
     result = MARKER + commit + "\n" + source
     invariants = (
         PRE_PARSE_ROUTE_GUARD_MARKER, "const shouldProcess = isImageFeedRoute ||", "const cacheMiss = !shouldProcess ||",
@@ -1846,6 +1845,7 @@ def optimize_source(source, commit="unknown"):
     if "stack.push([commentFrameTag" in result or "Array.isArray(entry) && entry[0] === commentFrameTag" in result:
         raise ValueError("comment traversal tuple-frame allocation remains")
     result = optimize_lazy_env_initialization(result)
+    result = optimize_duplicate_live_photo_cache_persistence(result)
     return result
 
 def rewrite_plugin(plugin):
