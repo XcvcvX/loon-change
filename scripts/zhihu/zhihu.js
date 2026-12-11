@@ -1,4 +1,4 @@
-// loon-change: Zhihu response hot-path optimization v1; upstream zirawell/R-Store@069786488c64265db1aac0793d39b92ecb31f216
+// loon-change: Zhihu response hot-path optimization v1; upstream zirawell/R-Store@5515cfcb7d8fac25c61ddd9a2cec2b93d4738830
 /********************************
 Zhihu Remove Ads - Version 1.0
 Checkout Source - https://raw.githubusercontent.com/RuCu6/QuanX/main/Scripts/zhihu.js
