@@ -719,6 +719,12 @@ def ensure_iqiyi_mango_compaction(source: str) -> str:
     )
     for old, new, label, route_anchor in replacements:
         marker = new.splitlines()[0]
+        if label == "iQIYI home cards" and IQIYI_HOME_CALLBACK_FREE_MARKER in source:
+            if source.count(IQIYI_HOME_CALLBACK_FREE_MARKER) != 1:
+                raise ValueError("iQIYI home cards callback-free marker/structure drift")
+            if old in source:
+                raise ValueError("iQIYI home cards callback-free marker conflicts with legacy code")
+            continue
         if marker in source:
             if source.count(marker) != 1 or old in source:
                 raise ValueError(label + " compaction marker/structure drift")
@@ -742,6 +748,8 @@ def ensure_iqiyi_home_callback_free(source: str) -> str:
     """Replace iQIYI home-feed callback traversal with a route-local indexed walker."""
     route_start = '  } else if (url.includes("/views_home/")) {'
     route_end = '  } else if (url.includes("/views_plt/")) {'
+    if route_start not in source and route_end not in source:
+        return source
     if source.count(route_start) != 1 or source.count(route_end) != 1:
         raise ValueError("CNFTP iQIYI home route boundary drift")
     left = source.index(route_start)

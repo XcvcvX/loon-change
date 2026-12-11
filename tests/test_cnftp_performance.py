@@ -639,7 +639,7 @@ if(ml.length!==3||ml[0].data.length!==1||ml[1].data.length!==1||ml[1].data[0].ti
         source = SOURCE_PATH.read_text(encoding="utf-8")
         for marker in (
             "iQIYI personal menus nested stable in-place compaction v1",
-            "iQIYI home cards allocation-free traversal v1",
+            "iQIYI home cards callback-free compaction v1",
             "Mango player modules stable in-place compaction v1",
         ):
             self.assertIn(marker, source)
