@@ -1,6 +1,6 @@
 # Phase 12 · Runtime cost optimization
 
-本目录归档 12 份专项审计记录。历史报告仅供追溯；当前行为以主分支脚本、生成器与自动化测试为准。
+本目录归档 13 份专项审计记录。历史报告仅供追溯；当前行为以主分支脚本、生成器与自动化测试为准。
 
 This phase follows the single-comprehensive-plugin strategy recorded in the repository [README](../../README.md#长期项目方向与运行时性能优化原则).
 
@@ -16,5 +16,6 @@ This phase follows the single-comprehensive-plugin strategy recorded in the repo
 - [Batch 10 — Bilibili splash no-op fixed-field writes](phase12-batch10-bilibili-splash-noop-writes.md)
 - [Batch 11 — Bilibili profile VIP no-op scalar writes](phase12-batch11-bilibili-profile-vip-noop-writes.md)
 - [Batch 12 — Fliggy iterative DSL cleanup](phase12-batch12-fliggy-iterative-dsl-cleanup.md)
+- [Batch 13 — Xiaohongshu duplicate live-photo cache persistence elision](phase12-batch13-xiaohongshu-repeated-cache-write-elision.md)
 
 New batches should record the baseline commit, code or configuration evidence, behavior-preservation tests, structural cost reduction, and any device-side measurement separately.
