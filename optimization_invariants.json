@@ -458,7 +458,13 @@
         "const searchGroupMblog = group?.mblog;",
         "if (!isAd(searchGroupMblog))",
         "removeAvatar(searchGroupMblog);",
-        "removeVoteInfo(searchGroupMblog);"
+        "removeVoteInfo(searchGroupMblog);",
+        "// loon-change: Weibo push-active lazy serialization v1",
+        "    modified = false;",
+        "const feedRedpacket = obj?.feed_redpacket;",
+        "if (feedRedpacket.starttime !== \"2208960000\") {",
+        "if (feedRedpacket.interval !== \"31536000\") {",
+        "if (feedRedpacket.endtime !== \"2209046399\") {"
       ],
       "forbidden": [
         "[120, 145, 192]?.includes(cardType)",
@@ -540,7 +546,10 @@
         "group?.mblog?.source_tag_struct",
         "group?.mblog?.extend_info",
         "group?.mblog?.common_struct",
-        "group?.mblog?.is_ad"
+        "group?.mblog?.is_ad",
+        "obj.feed_redpacket.starttime = \"2208960000\";",
+        "obj.feed_redpacket.interval = \"31536000\";",
+        "obj.feed_redpacket.endtime = \"2209046399\";"
       ]
     },
     {

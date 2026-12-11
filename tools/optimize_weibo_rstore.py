@@ -1191,6 +1191,78 @@ def optimize_sdkad_lazy_serialization(source):
 
 
 
+
+WEIBO_PUSH_ACTIVE_LAZY_MARKER = "// loon-change: Weibo push-active lazy serialization v1"
+
+PUSH_ACTIVE_OLD = r'''  } else if (url.includes("/2/push/active")) {
+    // 首页右上角红包图标
+    if (obj?.feed_redpacket) {
+      obj.feed_redpacket.starttime = "2208960000";
+      obj.feed_redpacket.interval = "31536000";
+      obj.feed_redpacket.endtime = "2209046399";
+    }
+}'''
+PUSH_ACTIVE_NEW = r'''  } else if (url.includes("/2/push/active")) {
+    // loon-change: Weibo push-active lazy serialization v1
+    modified = false;
+    // 首页右上角红包图标
+    const feedRedpacket = obj?.feed_redpacket;
+    if (feedRedpacket) {
+      if (feedRedpacket.starttime !== "2208960000") {
+        feedRedpacket.starttime = "2208960000";
+        modified = true;
+      }
+      if (feedRedpacket.interval !== "31536000") {
+        feedRedpacket.interval = "31536000";
+        modified = true;
+      }
+      if (feedRedpacket.endtime !== "2209046399") {
+        feedRedpacket.endtime = "2209046399";
+        modified = true;
+      }
+    }
+}'''
+
+
+def optimize_push_active_lazy_serialization(source):
+    """Skip whole-response serialization if Weibo's red-packet config is already normalized."""
+    start = '  } else if (url.includes("/2/push/active")) {'
+    end = '  } else if (url.includes("/2/search/")) {'
+    if source.count(start) != 1 or source.count(end) != 1:
+        raise ValueError("Weibo push-active route boundary drift")
+    left = source.index(start)
+    right = source.index(end, left + len(start))
+    block = source[left:right]
+    required = (
+        WEIBO_PUSH_ACTIVE_LAZY_MARKER,
+        "    modified = false;",
+        "const feedRedpacket = obj?.feed_redpacket;",
+        'if (feedRedpacket.starttime !== "2208960000") {',
+        'feedRedpacket.starttime = "2208960000";\n        modified = true;',
+        'if (feedRedpacket.interval !== "31536000") {',
+        'feedRedpacket.interval = "31536000";\n        modified = true;',
+        'if (feedRedpacket.endtime !== "2209046399") {',
+        'feedRedpacket.endtime = "2209046399";\n        modified = true;',
+    )
+    if WEIBO_PUSH_ACTIVE_LAZY_MARKER in block:
+        if block.count(WEIBO_PUSH_ACTIVE_LAZY_MARKER) != 1 or any(token not in block for token in required):
+            raise ValueError("Weibo push-active lazy-serialization marker/structure drift")
+        if any(token in block for token in (
+            'obj.feed_redpacket.starttime = "2208960000";',
+            'obj.feed_redpacket.interval = "31536000";',
+            'obj.feed_redpacket.endtime = "2209046399";',
+        )):
+            raise ValueError("Weibo push-active unconditional fixed-field writes remain")
+        return source
+
+    if block.strip() != PUSH_ACTIVE_OLD.strip():
+        raise ValueError("Weibo push-active source anchor drift")
+    source = source[:left] + PUSH_ACTIVE_NEW + source[right:]
+    if source.count(WEIBO_PUSH_ACTIVE_LAZY_MARKER) != 1:
+        raise ValueError("Weibo push-active lazy-serialization postcondition failed")
+    return source
+
+
 WEIBO_STATUS_SHOW_LAZY_MARKER = "// loon-change: Weibo statuses-show lazy serialization v1"
 WEIBO_TINY_VIDEO_LAZY_MARKER = "// loon-change: Weibo tiny-video-list lazy serialization v1"
 WEIBO_TOPIC_CHANNEL_LAZY_MARKER = "// loon-change: Weibo topic-channel lazy serialization v1"
@@ -1293,7 +1365,7 @@ def optimize_detail_routes_lazy_serialization(source):
         return optimize_detail_routes_lazy_serialization(source)
 
     validate_route_mutations(source)
-    return source
+    return optimize_push_active_lazy_serialization(source)
 
 def optimize_source(source, commit="unknown"):
     if MARKER in source:
