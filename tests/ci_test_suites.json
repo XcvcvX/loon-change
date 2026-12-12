@@ -59,7 +59,8 @@
         "tests.test_meituan_performance",
         "tests.test_jdpure_integration",
         "tests.test_ci_test_runner",
-        "tests.test_convert_surge2loon"
+        "tests.test_convert_surge2loon",
+        "tests.test_meituan_splash_filter"
       ]
     },
     "sync-unit": {
@@ -118,7 +119,8 @@
         "tests.test_meituan_performance",
         "tests.test_jdpure_integration",
         "tests.test_ci_test_runner",
-        "tests.test_convert_surge2loon"
+        "tests.test_convert_surge2loon",
+        "tests.test_meituan_splash_filter"
       ]
     },
     "amap-upstream-smoke": {
@@ -132,7 +134,8 @@
       "description": "Transformation and fixture tests for local plugin overrides; skip historical checked-in-plugin inventory assertions because allAdRewrite.plugin is a generated snapshot.",
       "modules": [
         "tests.test_apply_local_overrides",
-        "tests.test_integrate_spotify"
+        "tests.test_integrate_spotify",
+        "tests.test_meituan_splash_filter"
       ],
       "exclude_test_methods": [
         "test_generated_plugin_has_no_legacy_amap_scripts_and_keeps_native_handlers",

@@ -463,6 +463,7 @@ jobs:
           python3 tools/optimize_xmly.py --plugin /tmp/loon-build/allAdRewrite.plugin
           python3 tools/optimize_dushu365.py --plugin /tmp/loon-build/allAdRewrite.plugin
           python3 tools/fix_script_configs.py --plugin /tmp/loon-build/allAdRewrite.plugin
+          python3 tools/meituan_splash_filter.py --plugin /tmp/loon-build/allAdRewrite.plugin
           # Pin remaining Romeo raw URLs used by retained standalone App plugins to the same ROMEO_SHA.
           python3 - <<'PY'
           import os

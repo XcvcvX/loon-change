@@ -14,6 +14,7 @@
 | `integrate_spotify.py` | 集成 Spotify 插件及脚本依赖 |
 | `integrate_fliggy.py` | 替换旧飞猪规则并集成固定版本飞猪插件 |
 | `apply_local_overrides.py` | 应用仓库维护的插件本地覆盖 |
+| `meituan_splash_filter.py` | 在上游合并和本地优化后仅保留美团/外卖开屏广告规则 |
 | `apply_amap_local_overrides.py` | 对高德上游插件应用本地覆盖 |
 | `fix_script_configs.py` | 修正生成插件中的 Script 配置 |
 
