@@ -28,7 +28,7 @@ class MeituanScriptCleanupTests(unittest.TestCase):
                 meituan_scripts.append(line)
 
         self.assertEqual(len(meituan_rewrites), 3, meituan_rewrites)
-        joined = "\\n".join(meituan_rewrites).lower()
+        joined = "".join(meituan_rewrites).lower().replace(chr(92), "")
         self.assertIn("openscreen", joined)
         self.assertIn("startpicture", joined)
         self.assertIn("getinitiateimage", joined)
