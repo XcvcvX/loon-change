@@ -7188,6 +7188,10 @@ def narrow_meituan_mitm_hosts(lines):
     hosts = [host.strip() for host in raw_hosts.split(",") if host.strip()]
     if hosts.count("*.dianping.com") > 1:
         raise ValueError("duplicate Dianping MITM wildcard; refusing ambiguous cleanup")
+    meituan_hosts = [host for host in hosts if "meituan." in host.lower()]
+    duplicates = sorted({host for host in meituan_hosts if meituan_hosts.count(host) > 1})
+    if duplicates:
+        raise ValueError("duplicate Meituan MITM host: " + duplicates[0])
     rewritten = []
     changed = 0
     for host in hosts:
