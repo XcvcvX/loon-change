@@ -91,7 +91,7 @@ def keep_only_meituan_splash_rules(plugin_text: str) -> str:
 
         output.append(raw)
 
-    result = "\\n".join(output)
+    result = "\n".join(output)
     residual = []
     section = ""
     for raw in result.splitlines():
@@ -108,7 +108,7 @@ def keep_only_meituan_splash_rules(plugin_text: str) -> str:
             residual.append(raw)
     if residual:
         raise ValueError("non-splash Meituan rule/script/host survived filtering: " + residual[0])
-    return result + ("\\n" if plugin_text.endswith("\\n") and not result.endswith("\\n") else "")
+    return result + ("\n" if plugin_text.endswith("\n") and not result.endswith("\n") else "")
 
 
 def main() -> None:
