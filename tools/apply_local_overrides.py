@@ -7465,8 +7465,16 @@ def apply(text: str) -> str:
             rewrite_lines.append(GUIDERANK_HOMEPAGE_NATIVE_RULE)
         existing_rewrites = {item.strip() for item in rewrite_lines}
         rewrite_lines.extend(rule for rule in GAODING_NATIVE_RULES if rule not in existing_rewrites and ((rule == GAODING_NATIVE_RULES[0] and GAODING_TEMPLATE_SCRIPT_TRIGGER in gaoding_converted_triggers) or (rule == GAODING_NATIVE_RULES[1] and GAODING_MINE_SCRIPT_TRIGGER in gaoding_converted_triggers)))
-        existing_rewrites = {item.strip() for item in rewrite_lines}
-        rewrite_lines.extend(rule for rule in MEITUAN_SPLASH_REWRITE_RULES if rule not in existing_rewrites)
+        # The upstream converter may double-escape regex delimiters.
+        # Compare the semantic matcher text without escape markers to avoid
+        # appending a second copy of the same splash rule.
+        existing_meituan_rewrites = {
+            item.strip().replace(chr(92), "") for item in rewrite_lines
+        }
+        rewrite_lines.extend(
+            rule for rule in MEITUAN_SPLASH_REWRITE_RULES
+            if rule.replace(chr(92), "") not in existing_meituan_rewrites
+        )
         return rewrite_lines
 
     result_lines, rewrite_lines = [], []
