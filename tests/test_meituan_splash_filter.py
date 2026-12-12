@@ -1,10 +1,10 @@
 import unittest
 
-from meituan_splash_filter import keep_only_meituan_splash_rules
+from meituan_splash_filter import MEITUAN_SPLASH_SCRIPT_TRIGGER, keep_only_meituan_splash_rules
 
 
 class MeituanSplashOnlyTests(unittest.TestCase):
-    def test_removes_non_splash_rules_and_app_scripts_but_keeps_dianping(self):
+    def test_keeps_only_splash_rewrites_and_one_splash_script_but_keeps_dianping(self):
         plugin = """[Rule]
 DOMAIN,shark-mt.meituan.com,REJECT
 DOMAIN,example.com,REJECT
@@ -16,9 +16,10 @@ request if ${url} ~= /^https?:\\/\\/apimobile\\.meituan\\.com\\/group\\/v1\\/rec
 [Script]
 http-response ^https?:\\/\\/p\\d\\.meituan\\.net\\/linglong\\/ script-path=https://example.test/meituan.js,tag=MEITUAN-IMAGE
 response if ${url} ~= /^https?:\\/\\/apimobile\\.meituan\\.com\\/aggroup\\/indexTab/ then script("https://example.test/ZenmoFeiShi_MT.js") with tag="MT", requires_body=true
+http-response ^https?:\\/\\/mop\\.meituan\\.com\\/api\\/entryModule\\/startupPicture script-path=https://example.test/startup.js,tag=MEITUAN-STARTUP,requires-body=true
 http-response ^https?:\\/\\/img\\.meituan\\.net\\/dpmobile\\/ script-path=https://example.test/dianping.js,tag=DIANPING
 [MITM]
-hostname = api.meituan.com, img.meituan.net, ddplus.meituan.net, example.com
+hostname = api.meituan.com, mop.meituan.com, img.meituan.net, ddplus.meituan.net, example.com
 """
         result = keep_only_meituan_splash_rules(plugin)
         self.assertNotIn("shark-mt.meituan.com", result)
@@ -33,12 +34,16 @@ hostname = api.meituan.com, img.meituan.net, ddplus.meituan.net, example.com
         self.assertNotIn("apimobile", result)
         self.assertNotIn("MEITUAN-IMAGE", result)
         self.assertNotIn("ZenmoFeiShi_MT.js", result)
+        self.assertIn("tag=MEITUAN-SPLASH", result)
+        self.assertIn("scripts/meituan/splash.js", result)
+        self.assertEqual(result.count("tag=MEITUAN-SPLASH"), 1)
         self.assertIn("tag=DIANPING", result)
         self.assertIn("img.meituan.net", result)
         self.assertIn("ddplus.meituan.net", result)
+        self.assertIn("mop.meituan.com", result)
         self.assertIn("example.com", result)
 
-    def test_is_idempotent(self):
+    def test_inserts_splash_script_when_missing_and_is_idempotent(self):
         plugin = """[Rule]
 DOMAIN,shark-mt.meituan.com,REJECT
 [Rewrite]
@@ -48,6 +53,7 @@ DOMAIN,shark-mt.meituan.com,REJECT
 hostname = api.meituan.com, example.com
 """
         once = keep_only_meituan_splash_rules(plugin)
+        self.assertIn(MEITUAN_SPLASH_SCRIPT_TRIGGER, once)
         self.assertEqual(keep_only_meituan_splash_rules(once), once)
 
 
