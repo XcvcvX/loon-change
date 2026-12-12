@@ -7184,6 +7184,22 @@ def remove_noop_peiyinxiu_response_triggers(lines):
 
 LEISU_SHARED_MEITUAN_CDN_HOST_RULE = r'request if ${url} ~= /^https:\/\/s3plus\.meituan\.net\//i then reject_dict(200)'
 
+MEITUAN_CELL_BROAD_REJECT_RULE = r'request if ${url} ~= /^https?:\\/\\/p\\d\\.meituan\\.net\\/cell/ then reject(404)'
+
+
+def remove_meituan_cell_broad_reject_rule(lines):
+    """Remove the host/path-wide Meituan cell CDN block that breaks product assets.
+
+    Keep all narrower Meituan image and advertising filters; only the unbounded
+    /cell prefix reject is unsafe for shared product-detail image resources.
+    """
+    count = sum(line.strip() == MEITUAN_CELL_BROAD_REJECT_RULE for line in lines)
+    if count > 1:
+        raise ValueError("duplicate broad Meituan cell CDN reject; refusing ambiguous cleanup")
+    if count == 0:
+        return list(lines), 0
+    return [line for line in lines if line.strip() != MEITUAN_CELL_BROAD_REJECT_RULE], 1
+
 def remove_leisu_shared_meituan_cdn_host_rule(lines):
     """Drop Leisu's app-scoped host-wide rule when rules are aggregated globally.
 
@@ -7412,6 +7428,7 @@ def apply(text: str) -> str:
         rewrite_lines, _ = remove_shadowed_terminal_block_rules(rewrite_lines)
         rewrite_lines, _ = remove_reviewed_rewrite_overlap_rules(rewrite_lines)
         rewrite_lines, _ = remove_leisu_shared_meituan_cdn_host_rule(rewrite_lines)
+        rewrite_lines, _ = remove_meituan_cell_broad_reject_rule(rewrite_lines)
         rewrite_lines, _ = remove_redundant_taobao_rewrite_rules(rewrite_lines)
         rewrite_lines, _ = remove_redundant_xianyu_rewrite_rules(rewrite_lines)
         rewrite_lines, _ = remove_lkcoffee_member_exchange_success_overrides(rewrite_lines)
