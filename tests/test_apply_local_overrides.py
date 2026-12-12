@@ -6356,16 +6356,22 @@ class MeituanMitmNarrowingTests(unittest.TestCase):
         self.assertEqual(again, result)
         self.assertEqual(second_changed, 0)
 
-    def test_generated_plugin_bypasses_meituan_app_mitm_but_keeps_splash_rewrites(self):
+    def test_generated_plugin_bypasses_meituan_app_mitm_but_keeps_dormant_splash_rewrites(self):
         from pathlib import Path
-        from apply_local_overrides import MEITUAN_APP_SPLASH_MITM_HOSTS
+        from apply_local_overrides import (
+            MEITUAN_APP_SPLASH_MITM_HOSTS,
+            MEITUAN_SPLASH_REWRITE_RULES,
+        )
 
         plugin = Path(__file__).resolve().parents[1] / "allAdRewrite.plugin"
         original = plugin.read_text(encoding="utf-8")
         result = apply(original)
         mitm = result.split("[MITM]", 1)[1]
+        rewrite = result.split("[Rewrite]", 1)[1].split("[Script]", 1)[0]
         for host in MEITUAN_APP_SPLASH_MITM_HOSTS:
             self.assertNotIn(host, mitm)
+        for rule in MEITUAN_SPLASH_REWRITE_RULES:
+            self.assertIn(rule, rewrite)
         self.assertIn("img.meituan.net", mitm)
         self.assertIn("ddplus.meituan.net", mitm)
 
