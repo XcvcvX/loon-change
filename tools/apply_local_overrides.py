@@ -7165,10 +7165,18 @@ MEITUAN_MITM_EXPLICIT_DIANPING_HOSTS = (
     "catfront.dianping.com",
     "m.dianping.com",
 )
+# Temporary 3.5.4.1028 isolation: these shared app API hosts are MITM'd even
+# when no Rewrite matches. Keep the splash Rewrite entries, but bypass TLS
+# interception on the three Meituan app hosts while validating cancellations.
+MEITUAN_APP_SPLASH_MITM_HOSTS = {
+    "wmapi.meituan.com",
+    "peisongapi.meituan.com",
+    "mall.meituan.com",
+}
 
 
 def narrow_meituan_mitm_hosts(lines):
-    """Remove obsolete splash MITM and narrow Dianping wildcard to used hosts."""
+    """Remove Meituan app MITM hosts for the 3.5.4.1028 isolation test."""
     output = list(lines)
     section = ""
     indexes = []
@@ -7187,10 +7195,13 @@ def narrow_meituan_mitm_hosts(lines):
     hosts = [host.strip() for host in raw_hosts.split(",") if host.strip()]
     if hosts.count("*.dianping.com") > 1 or hosts.count("mop.meituan.com") > 1:
         raise ValueError("duplicate Meituan/Dianping MITM host; refusing ambiguous cleanup")
+    for host in MEITUAN_APP_SPLASH_MITM_HOSTS:
+        if hosts.count(host) > 1:
+            raise ValueError("duplicate Meituan app MITM host; refusing ambiguous cleanup: " + host)
     rewritten = []
     changed = 0
     for host in hosts:
-        if host == "mop.meituan.com":
+        if host == "mop.meituan.com" or host in MEITUAN_APP_SPLASH_MITM_HOSTS:
             changed += 1
         elif host == "*.dianping.com":
             rewritten.extend(MEITUAN_MITM_EXPLICIT_DIANPING_HOSTS)

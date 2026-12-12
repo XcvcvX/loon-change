@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "description": "Fail-closed invariants for the final generated plugin, checked before replacing the published artifact.",
+  "description": "Fail-closed invariants for the final generated plugin. Meituan splash API hosts are intentionally excluded from MITM during the 3.5.4.1028 isolation build.",
   "artifacts": [
     {
       "path": "allAdRewrite.plugin",
@@ -15,10 +15,7 @@
         "youtubei\\/v[2-9]\\/(browse|next|player|search|reel\\/reel_watch_sequence|get_watch)",
         "youtubei\\/v1\\/(browse|next|search)",
         "youtubei\\/v1\\/(player|get_watch)",
-        "AMAP-CONSOLIDATED",
-        "wmapi.meituan.com",
-        "peisongapi.meituan.com",
-        "mall.meituan.com"
+        "AMAP-CONSOLIDATED"
       ],
       "forbidden": [
         "pdd-homepage.js",

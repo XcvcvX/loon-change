@@ -49,7 +49,6 @@ def keep_only_meituan_splash_rules(plugin_text: str) -> str:
     output: list[str] = []
     section = ""
     removed = {"Rule": 0, "Rewrite": 0, "Script": 0, "MITM hosts": 0}
-    required_splash_hosts: set[str] = set()
 
     for raw in plugin_text.splitlines():
         stripped = raw.strip()
@@ -65,14 +64,9 @@ def keep_only_meituan_splash_rules(plugin_text: str) -> str:
         if section == "Rewrite" and "meituan." in _normalize(raw):
             narrowed = _narrow_allowed_splash_rewrite(raw)
             if narrowed is not None:
+                # Preserve the splash Rewrite itself, but do not add its
+                # API host back to MITM during the 3.5.4.1028 isolation test.
                 output.append(narrowed)
-                value = _normalize(narrowed)
-                if "wmapi.meituan.com" in value:
-                    required_splash_hosts.add("wmapi.meituan.com")
-                elif "peisongapi.meituan.com" in value:
-                    required_splash_hosts.add("peisongapi.meituan.com")
-                elif "mall.meituan.com" in value:
-                    required_splash_hosts.add("mall.meituan.com")
             else:
                 removed["Rewrite"] += 1
             continue
@@ -84,20 +78,16 @@ def keep_only_meituan_splash_rules(plugin_text: str) -> str:
         if section == "MITM" and stripped.lower().startswith("hostname") and "=" in raw:
             key, value = raw.split("=", 1)
             hosts = [host.strip() for host in value.split(",") if host.strip()]
-            keep_shared = {"img.meituan.net", "ddplus.meituan.net"} | required_splash_hosts
+            # Keep only the shared CDN hosts needed by the separate Dianping
+            # image handlers. The three app API splash hosts stay out of MITM.
+            keep_shared = {"img.meituan.net", "ddplus.meituan.net"}
             kept = []
             for host in hosts:
                 lower = host.lower()
-                if lower == "mop.meituan.com":
-                    removed["MITM hosts"] += 1
-                    continue
                 if "meituan." in lower and lower not in keep_shared:
                     removed["MITM hosts"] += 1
                     continue
                 kept.append(host)
-            for host in sorted(required_splash_hosts):
-                if host not in {item.lower() for item in kept}:
-                    kept.append(host)
             raw = key + "= " + ", ".join(kept)
 
         output.append(raw)
@@ -115,7 +105,11 @@ def keep_only_meituan_splash_rules(plugin_text: str) -> str:
             residual.append(raw)
         elif section == "Script" and _is_meituan_runtime(raw) and not _is_dianping(raw):
             residual.append(raw)
-        elif section == "MITM" and "mop.meituan.com" in normalized:
+        elif section == "MITM" and any(
+            host in normalized
+            for host in ("mop.meituan.com", "wmapi.meituan.com",
+                         "peisongapi.meituan.com", "mall.meituan.com")
+        ):
             residual.append(raw)
     if residual:
         raise ValueError("non-splash Meituan rule/script/host survived filtering: " + residual[0])

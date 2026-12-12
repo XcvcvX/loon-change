@@ -6332,20 +6332,21 @@ class PeiyinxiuNoopResponseTriggerTests(unittest.TestCase):
 
 
 class MeituanMitmNarrowingTests(unittest.TestCase):
-    def test_removes_obsolete_splash_host_and_narrows_dianping_wildcard(self):
+    def test_bypasses_meituan_app_api_mitm_and_narrows_dianping_wildcard(self):
         from apply_local_overrides import narrow_meituan_mitm_hosts
 
         fixture = [
             "[Rewrite]",
+            "request if ${url} ~= /^https?:\\/\\/wmapi\\.meituan\\.com\\// then reject(404)",
             "request if ${url} ~= /^https?:\\/\\/mapi\\.dianping\\.com\\// then reject(404)",
             "[MITM]",
-            "hostname = mop.meituan.com, img.meituan.net, ddplus.meituan.net, *.dianping.com, api.example.com",
+            "hostname = mop.meituan.com, wmapi.meituan.com, peisongapi.meituan.com, mall.meituan.com, img.meituan.net, ddplus.meituan.net, *.dianping.com, api.example.com",
         ]
         result, changed = narrow_meituan_mitm_hosts(fixture)
         joined = "\n".join(result)
-        self.assertEqual(changed, 2)
-        self.assertNotIn("mop.meituan.com", joined)
-        self.assertNotIn("*.dianping.com", joined)
+        self.assertEqual(changed, 5)
+        for host in ("mop.meituan.com", "wmapi.meituan.com", "peisongapi.meituan.com", "mall.meituan.com", "*.dianping.com"):
+            self.assertNotIn(host, joined)
         for host in ("catdot.dianping.com", "mapi.dianping.com", "catfront.dianping.com", "m.dianping.com"):
             self.assertIn(host, joined)
         self.assertIn("img.meituan.net", joined)
@@ -6355,6 +6356,19 @@ class MeituanMitmNarrowingTests(unittest.TestCase):
         self.assertEqual(again, result)
         self.assertEqual(second_changed, 0)
 
+    def test_generated_plugin_bypasses_meituan_app_mitm_but_keeps_splash_rewrites(self):
+        from pathlib import Path
+        from apply_local_overrides import MEITUAN_APP_SPLASH_MITM_HOSTS
+
+        plugin = Path(__file__).resolve().parents[1] / "allAdRewrite.plugin"
+        original = plugin.read_text(encoding="utf-8")
+        result = apply(original)
+        mitm = result.split("[MITM]", 1)[1]
+        for host in MEITUAN_APP_SPLASH_MITM_HOSTS:
+            self.assertNotIn(host, mitm)
+        self.assertIn("img.meituan.net", mitm)
+        self.assertIn("ddplus.meituan.net", mitm)
+
     def test_noops_without_meituan_or_dianping_hosts(self):
         from apply_local_overrides import narrow_meituan_mitm_hosts
 
@@ -6363,12 +6377,15 @@ class MeituanMitmNarrowingTests(unittest.TestCase):
         self.assertEqual(result, fixture)
         self.assertEqual(changed, 0)
 
-    def test_fails_closed_on_duplicate_wildcard(self):
+    def test_fails_closed_on_duplicate_meituan_app_host_or_dianping_wildcard(self):
         from apply_local_overrides import narrow_meituan_mitm_hosts
 
-        fixture = ["[MITM]", "hostname = *.dianping.com, *.dianping.com"]
+        duplicate_app = ["[MITM]", "hostname = wmapi.meituan.com, wmapi.meituan.com"]
+        with self.assertRaisesRegex(ValueError, "duplicate Meituan app MITM host"):
+            narrow_meituan_mitm_hosts(duplicate_app)
+        duplicate_wildcard = ["[MITM]", "hostname = *.dianping.com, *.dianping.com"]
         with self.assertRaisesRegex(ValueError, "duplicate"):
-            narrow_meituan_mitm_hosts(fixture)
+            narrow_meituan_mitm_hosts(duplicate_wildcard)
 
 
 class JDPureAllAdIntegrationTests(unittest.TestCase):
