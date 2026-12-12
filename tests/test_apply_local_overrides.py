@@ -37,6 +37,7 @@ class LocalOverrideTests(unittest.TestCase):
             )
 
     def test_checked_in_plugin_does_not_block_all_meituan_cell_resources(self):
+        from pathlib import Path
         from apply_local_overrides import MEITUAN_CELL_BROAD_REJECT_RULE
         plugin = Path(__file__).resolve().parents[1] / "allAdRewrite.plugin"
         self.assertNotIn(MEITUAN_CELL_BROAD_REJECT_RULE, plugin.read_text(encoding="utf-8"))
