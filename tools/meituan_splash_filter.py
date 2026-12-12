@@ -33,7 +33,7 @@ def _narrow_allowed_splash_rewrite(line: str) -> str | None:
     if "wmapi.meituan.com" in value:
         if "/api/v" not in value or not ("openscreen" in value or "startpicture" in value):
             return None
-        narrowed = re.sub(r"loadInfo\\|", "", line, flags=re.IGNORECASE)
+        narrowed = re.sub(r"loadInfo\|", "", line, flags=re.IGNORECASE)
         if "loadinfo" in _normalize(narrowed):
             return None
         return narrowed
