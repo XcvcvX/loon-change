@@ -7570,40 +7570,6 @@
       "trace_status": "mapped"
     },
     {
-      "canonical_key": "('guarded', '^https?://gurd\\\\.snssdk\\\\.com/src/server/v\\\\d/package', ('REJECT', 'reject', 'reject(404)'))",
-      "output_entry_index": 440,
-      "output_line": "request if ${url} ~= /^https?:\\/\\/gurd\\.snssdk\\.com\\/src\\/server\\/v\\d\\/package/ then reject(404)",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "request if ${url} ~= /^https?:\\/\\/gurd\\.snssdk\\.com\\/src\\/server\\/v\\d\\/package/ then reject(404)",
-          "input_section": "Rewrite",
-          "priority": 4,
-          "source": "base",
-          "source_entry_index": 440
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https?://.+\\\\.byteimg.com/tos-cn-i-1yzifmftcy/(.+)-jpeg\\\\.jpeg', ('REJECT', 'reject', 'reject(404)'))",
-      "output_entry_index": 441,
-      "output_line": "request if ${url} ~= /^https?:\\/\\/.+\\.byteimg.com\\/tos-cn-i-1yzifmftcy\\/(.+)-jpeg\\.jpeg/ then reject(404)",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "request if ${url} ~= /^https?:\\/\\/.+\\.byteimg.com\\/tos-cn-i-1yzifmftcy\\/(.+)-jpeg\\.jpeg/ then reject(404)",
-          "input_section": "Rewrite",
-          "priority": 4,
-          "source": "base",
-          "source_entry_index": 441
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
       "canonical_key": "('guarded', '^https?://.+\\\\.pstatp\\\\.com/obj/mosaic-legacy/.+\\\\?from\\\\=ad', ('REJECT', 'reject', 'reject(404)'))",
       "output_entry_index": 442,
       "output_line": "request if ${url} ~= /^https?:\\/\\/.+\\.pstatp\\.com\\/obj\\/mosaic-legacy\\/.+\\?from\\=ad/ then reject(404)",
@@ -7616,40 +7582,6 @@
           "priority": 4,
           "source": "base",
           "source_entry_index": 442
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https?://.+\\\\.pstatp\\\\.com/bytecom/resource/track_log/src/.+', ('REJECT', 'reject', 'reject(404)'))",
-      "output_entry_index": 443,
-      "output_line": "request if ${url} ~= /^https?:\\/\\/.+\\.pstatp\\.com\\/bytecom\\/resource\\/track_log\\/src\\/.+/ then reject(404)",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "request if ${url} ~= /^https?:\\/\\/.+\\.pstatp\\.com\\/bytecom\\/resource\\/track_log\\/src\\/.+/ then reject(404)",
-          "input_section": "Rewrite",
-          "priority": 4,
-          "source": "base",
-          "source_entry_index": 443
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https?://.+\\\\.snssdk\\\\.com/video/play/1/toutiao/.+/mp4', ('REJECT', 'reject', 'reject(404)'))",
-      "output_entry_index": 444,
-      "output_line": "request if ${url} ~= /^https?:\\/\\/.+\\.snssdk\\.com\\/video\\/play\\/1\\/toutiao\\/.+\\/mp4/ then reject(404)",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "request if ${url} ~= /^https?:\\/\\/.+\\.snssdk\\.com\\/video\\/play\\/1\\/toutiao\\/.+\\/mp4/ then reject(404)",
-          "input_section": "Rewrite",
-          "priority": 4,
-          "source": "base",
-          "source_entry_index": 444
         }
       ],
       "trace_status": "mapped"
@@ -7718,23 +7650,6 @@
           "priority": 4,
           "source": "base",
           "source_entry_index": 448
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https?://tnc3-alisc1\\\\.zijieapi\\\\.com/get_domains', ('REJECT', 'reject', 'reject(404)'))",
-      "output_entry_index": 449,
-      "output_line": "request if ${url} ~= /^https?:\\/\\/tnc3-alisc1\\.zijieapi\\.com\\/get_domains/ then reject(404)",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "request if ${url} ~= /^https?:\\/\\/tnc3-alisc1\\.zijieapi\\.com\\/get_domains/ then reject(404)",
-          "input_section": "Rewrite",
-          "priority": 4,
-          "source": "base",
-          "source_entry_index": 449
         }
       ],
       "trace_status": "mapped"
@@ -11615,23 +11530,6 @@
           "priority": 4,
           "source": "base",
           "source_entry_index": 706
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https?://p(b)?\\\\d\\\\.pstatp.com/origin', ('REJECT', 'reject', 'reject(404)'))",
-      "output_entry_index": 706,
-      "output_line": "request if ${url} ~= /^https?:\\/\\/p(b)?\\d\\.pstatp.com\\/origin/ then reject(404)",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "request if ${url} ~= /^https?:\\/\\/p(b)?\\d\\.pstatp.com\\/origin/ then reject(404)",
-          "input_section": "Rewrite",
-          "priority": 4,
-          "source": "base",
-          "source_entry_index": 707
         }
       ],
       "trace_status": "mapped"
@@ -38875,14 +38773,14 @@
       ]
     },
     {
-      "canonical_key": "('guarded', '^https://homepage-api\\\\.smzdm\\\\.com/v3/home\\\\?', ('response.json.jq_file', 'response.json.jq_file(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/Kelee/smzdm_remove_ads/kelee.one_home_smzdm_remove_ads.jq\")'))",
+      "canonical_key": "('guarded', '^https://homepage-api\\\\.smzdm\\\\.com/v3/home\\\\?', ('response.json.jq_file', 'response.json.jq_file(\"https://raw.githubusercontent.com/ifflagged/Romeo/5b1cee195ce0a97e1e94288c50129bf9d54cf983/Modules/JavaScript/Kelee/smzdm_remove_ads/kelee.one_home_smzdm_remove_ads.jq\")'))",
       "output_entry_index": 2310,
-      "output_line": "response if ${url} ~= /^https:\\/\\/homepage-api\\.smzdm\\.com\\/v3\\/home\\?/i then response.json.jq_file(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/Kelee/smzdm_remove_ads/kelee.one_home_smzdm_remove_ads.jq\")",
+      "output_line": "response if ${url} ~= /^https:\\/\\/homepage-api\\.smzdm\\.com\\/v3\\/home\\?/i then response.json.jq_file(\"https://raw.githubusercontent.com/ifflagged/Romeo/5b1cee195ce0a97e1e94288c50129bf9d54cf983/Modules/JavaScript/Kelee/smzdm_remove_ads/kelee.one_home_smzdm_remove_ads.jq\")",
       "section": "Rewrite",
       "sources": [
         {
           "disposition": "selected",
-          "input_line": "response if ${url} ~= /^https:\\/\\/homepage-api\\.smzdm\\.com\\/v3\\/home\\?/i then response.json.jq_file(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/Kelee/smzdm_remove_ads/kelee.one_home_smzdm_remove_ads.jq\")",
+          "input_line": "response if ${url} ~= /^https:\\/\\/homepage-api\\.smzdm\\.com\\/v3\\/home\\?/i then response.json.jq_file(\"https://raw.githubusercontent.com/ifflagged/Romeo/5b1cee195ce0a97e1e94288c50129bf9d54cf983/Modules/JavaScript/Kelee/smzdm_remove_ads/kelee.one_home_smzdm_remove_ads.jq\")",
           "input_section": "Rewrite",
           "priority": 0,
           "source": "zmjapp",
@@ -38890,7 +38788,7 @@
           "source_file": "Plugin/smzdm_remove_ads.lpx",
           "source_line_number": 25,
           "source_original_section": "Rewrite",
-          "source_raw_line": "response if ${url} ~= /^https:\\/\\/homepage-api\\.smzdm\\.com\\/v3\\/home\\?/i then response.json.jq_file(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/Kelee/smzdm_remove_ads/kelee.one_home_smzdm_remove_ads.jq\")"
+          "source_raw_line": "response if ${url} ~= /^https:\\/\\/homepage-api\\.smzdm\\.com\\/v3\\/home\\?/i then response.json.jq_file(\"https://raw.githubusercontent.com/ifflagged/Romeo/5b1cee195ce0a97e1e94288c50129bf9d54cf983/Modules/JavaScript/Kelee/smzdm_remove_ads/kelee.one_home_smzdm_remove_ads.jq\")"
         }
       ],
       "trace_status": "mapped"
@@ -51632,14 +51530,14 @@
       "trace_status": "mapped"
     },
     {
-      "canonical_key": "('guarded', '^https?://ad\\\\.12306\\\\.cn/ad/ser/getAdList', ('^https?:\\\\/\\\\/ad\\\\.12306\\\\.cn\\\\/ad\\\\/ser\\\\/getadlist', '^https?:\\\\/\\\\/ad\\\\.12306\\\\.cn\\\\/ad\\\\/ser\\\\/getAdList script-path=https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/fmz200/12306/kokoryh_12306.js, requires-body=true, timeout=60, tag=12306, enable={12306_enable}'))",
+      "canonical_key": "('guarded', '^https?://ad\\\\.12306\\\\.cn/ad/ser/getAdList', ('^https?:\\\\/\\\\/ad\\\\.12306\\\\.cn\\\\/ad\\\\/ser\\\\/getadlist', '^https?:\\\\/\\\\/ad\\\\.12306\\\\.cn\\\\/ad\\\\/ser\\\\/getAdList script-path=https://raw.githubusercontent.com/ifflagged/Romeo/5b1cee195ce0a97e1e94288c50129bf9d54cf983/Modules/JavaScript/fmz200/12306/kokoryh_12306.js, requires-body=true, timeout=60, tag=12306, enable={12306_enable}'))",
       "output_entry_index": 310,
-      "output_line": "http-request ^https?:\\/\\/ad\\.12306\\.cn\\/ad\\/ser\\/getAdList script-path=https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/fmz200/12306/kokoryh_12306.js, requires-body=true, timeout=60, tag=12306, enable={12306_enable}",
+      "output_line": "http-request ^https?:\\/\\/ad\\.12306\\.cn\\/ad\\/ser\\/getAdList script-path=https://raw.githubusercontent.com/ifflagged/Romeo/5b1cee195ce0a97e1e94288c50129bf9d54cf983/Modules/JavaScript/fmz200/12306/kokoryh_12306.js, requires-body=true, timeout=60, tag=12306, enable={12306_enable}",
       "section": "Script",
       "sources": [
         {
           "disposition": "selected",
-          "input_line": "http-request ^https?:\\/\\/ad\\.12306\\.cn\\/ad\\/ser\\/getAdList script-path=https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/fmz200/12306/kokoryh_12306.js, requires-body=true, timeout=60, tag=12306, enable={12306_enable}",
+          "input_line": "http-request ^https?:\\/\\/ad\\.12306\\.cn\\/ad\\/ser\\/getAdList script-path=https://raw.githubusercontent.com/ifflagged/Romeo/5b1cee195ce0a97e1e94288c50129bf9d54cf983/Modules/JavaScript/fmz200/12306/kokoryh_12306.js, requires-body=true, timeout=60, tag=12306, enable={12306_enable}",
           "input_section": "Script",
           "priority": 2,
           "source": "aoomee",
@@ -51649,14 +51547,14 @@
       "trace_status": "mapped"
     },
     {
-      "canonical_key": "('guarded', '^https://thor\\\\.weidian\\\\.com/appconf/getAppConfig/', ('script', 'script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/Kelee/Weidian_remove_ads/kelee_getAppConfig.js\") with tag=\"配置修改\", requires_body=true, binary_body_mode=true'))",
+      "canonical_key": "('guarded', '^https://thor\\\\.weidian\\\\.com/appconf/getAppConfig/', ('script', 'script(\"https://raw.githubusercontent.com/ifflagged/Romeo/5b1cee195ce0a97e1e94288c50129bf9d54cf983/Modules/JavaScript/Kelee/Weidian_remove_ads/kelee_getAppConfig.js\") with tag=\"配置修改\", requires_body=true, binary_body_mode=true'))",
       "output_entry_index": 311,
-      "output_line": "response if ${url} ~= /^https:\\/\\/thor\\.weidian\\.com\\/appconf\\/getAppConfig\\//i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/Kelee/Weidian_remove_ads/kelee_getAppConfig.js\") with tag=\"配置修改\", requires_body=true, binary_body_mode=true",
+      "output_line": "response if ${url} ~= /^https:\\/\\/thor\\.weidian\\.com\\/appconf\\/getAppConfig\\//i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/5b1cee195ce0a97e1e94288c50129bf9d54cf983/Modules/JavaScript/Kelee/Weidian_remove_ads/kelee_getAppConfig.js\") with tag=\"配置修改\", requires_body=true, binary_body_mode=true",
       "section": "Script",
       "sources": [
         {
           "disposition": "selected",
-          "input_line": "response if ${url} ~= /^https:\\/\\/thor\\.weidian\\.com\\/appconf\\/getAppConfig\\//i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/Kelee/Weidian_remove_ads/kelee_getAppConfig.js\") with tag=\"配置修改\", requires_body=true, binary_body_mode=true",
+          "input_line": "response if ${url} ~= /^https:\\/\\/thor\\.weidian\\.com\\/appconf\\/getAppConfig\\//i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/5b1cee195ce0a97e1e94288c50129bf9d54cf983/Modules/JavaScript/Kelee/Weidian_remove_ads/kelee_getAppConfig.js\") with tag=\"配置修改\", requires_body=true, binary_body_mode=true",
           "input_section": "Script",
           "priority": 2,
           "source": "aoomee",
@@ -51666,14 +51564,14 @@
       "trace_status": "mapped"
     },
     {
-      "canonical_key": "('guarded', '^https://thor\\\\.weidian\\\\.com/wgs/wallet\\\\.query\\\\.order\\\\.entrance/', ('script', 'script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/Kelee/Weidian_remove_ads/kelee_wallet.js\") with tag=\"精简钱包区\", requires_body=true, binary_body_mode=true'))",
+      "canonical_key": "('guarded', '^https://thor\\\\.weidian\\\\.com/wgs/wallet\\\\.query\\\\.order\\\\.entrance/', ('script', 'script(\"https://raw.githubusercontent.com/ifflagged/Romeo/5b1cee195ce0a97e1e94288c50129bf9d54cf983/Modules/JavaScript/Kelee/Weidian_remove_ads/kelee_wallet.js\") with tag=\"精简钱包区\", requires_body=true, binary_body_mode=true'))",
       "output_entry_index": 312,
-      "output_line": "response if ${url} ~= /^https:\\/\\/thor\\.weidian\\.com\\/wgs\\/wallet\\.query\\.order\\.entrance\\//i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/Kelee/Weidian_remove_ads/kelee_wallet.js\") with tag=\"精简钱包区\", requires_body=true, binary_body_mode=true",
+      "output_line": "response if ${url} ~= /^https:\\/\\/thor\\.weidian\\.com\\/wgs\\/wallet\\.query\\.order\\.entrance\\//i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/5b1cee195ce0a97e1e94288c50129bf9d54cf983/Modules/JavaScript/Kelee/Weidian_remove_ads/kelee_wallet.js\") with tag=\"精简钱包区\", requires_body=true, binary_body_mode=true",
       "section": "Script",
       "sources": [
         {
           "disposition": "selected",
-          "input_line": "response if ${url} ~= /^https:\\/\\/thor\\.weidian\\.com\\/wgs\\/wallet\\.query\\.order\\.entrance\\//i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/Kelee/Weidian_remove_ads/kelee_wallet.js\") with tag=\"精简钱包区\", requires_body=true, binary_body_mode=true",
+          "input_line": "response if ${url} ~= /^https:\\/\\/thor\\.weidian\\.com\\/wgs\\/wallet\\.query\\.order\\.entrance\\//i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/5b1cee195ce0a97e1e94288c50129bf9d54cf983/Modules/JavaScript/Kelee/Weidian_remove_ads/kelee_wallet.js\") with tag=\"精简钱包区\", requires_body=true, binary_body_mode=true",
           "input_section": "Script",
           "priority": 2,
           "source": "aoomee",
@@ -51683,14 +51581,14 @@
       "trace_status": "mapped"
     },
     {
-      "canonical_key": "('guarded', '^https://webapi\\\\.qmai\\\\.cn/web/catering/design/homePage-Config', ('script', 'script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_kff.js\") with tag=\"企迈点单系统去广告\", requires_body=true'))",
+      "canonical_key": "('guarded', '^https://webapi\\\\.qmai\\\\.cn/web/catering/design/homePage-Config', ('script', 'script(\"https://raw.githubusercontent.com/ifflagged/Romeo/5b1cee195ce0a97e1e94288c50129bf9d54cf983/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_kff.js\") with tag=\"企迈点单系统去广告\", requires_body=true'))",
       "output_entry_index": 313,
-      "output_line": "response if ${url} ~= /^https:\\/\\/webapi\\.qmai\\.cn\\/web\\/catering\\/design\\/homePage-Config/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_kff.js\") with tag=\"企迈点单系统去广告\", requires_body=true",
+      "output_line": "response if ${url} ~= /^https:\\/\\/webapi\\.qmai\\.cn\\/web\\/catering\\/design\\/homePage-Config/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/5b1cee195ce0a97e1e94288c50129bf9d54cf983/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_kff.js\") with tag=\"企迈点单系统去广告\", requires_body=true",
       "section": "Script",
       "sources": [
         {
           "disposition": "selected",
-          "input_line": "response if ${url} ~= /^https:\\/\\/webapi\\.qmai\\.cn\\/web\\/catering\\/design\\/homePage-Config/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_kff.js\") with tag=\"企迈点单系统去广告\", requires_body=true",
+          "input_line": "response if ${url} ~= /^https:\\/\\/webapi\\.qmai\\.cn\\/web\\/catering\\/design\\/homePage-Config/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/5b1cee195ce0a97e1e94288c50129bf9d54cf983/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_kff.js\") with tag=\"企迈点单系统去广告\", requires_body=true",
           "input_section": "Script",
           "priority": 2,
           "source": "aoomee",
@@ -51700,14 +51598,14 @@
       "trace_status": "mapped"
     },
     {
-      "canonical_key": "('guarded', '^https://ump\\\\.ems\\\\.com\\\\.cn/new-generation-extend/redis/pageInfoByChannel', ('script', 'script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_ems.js\") with tag=\"EMS中国邮政物流速递去广告\", requires_body=true'))",
+      "canonical_key": "('guarded', '^https://ump\\\\.ems\\\\.com\\\\.cn/new-generation-extend/redis/pageInfoByChannel', ('script', 'script(\"https://raw.githubusercontent.com/ifflagged/Romeo/5b1cee195ce0a97e1e94288c50129bf9d54cf983/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_ems.js\") with tag=\"EMS中国邮政物流速递去广告\", requires_body=true'))",
       "output_entry_index": 314,
-      "output_line": "response if ${url} ~= /^https:\\/\\/ump\\.ems\\.com\\.cn\\/new-generation-extend\\/redis\\/pageInfoByChannel/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_ems.js\") with tag=\"EMS中国邮政物流速递去广告\", requires_body=true",
+      "output_line": "response if ${url} ~= /^https:\\/\\/ump\\.ems\\.com\\.cn\\/new-generation-extend\\/redis\\/pageInfoByChannel/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/5b1cee195ce0a97e1e94288c50129bf9d54cf983/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_ems.js\") with tag=\"EMS中国邮政物流速递去广告\", requires_body=true",
       "section": "Script",
       "sources": [
         {
           "disposition": "selected",
-          "input_line": "response if ${url} ~= /^https:\\/\\/ump\\.ems\\.com\\.cn\\/new-generation-extend\\/redis\\/pageInfoByChannel/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_ems.js\") with tag=\"EMS中国邮政物流速递去广告\", requires_body=true",
+          "input_line": "response if ${url} ~= /^https:\\/\\/ump\\.ems\\.com\\.cn\\/new-generation-extend\\/redis\\/pageInfoByChannel/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/5b1cee195ce0a97e1e94288c50129bf9d54cf983/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_ems.js\") with tag=\"EMS中国邮政物流速递去广告\", requires_body=true",
           "input_section": "Script",
           "priority": 2,
           "source": "aoomee",
@@ -51717,14 +51615,14 @@
       "trace_status": "mapped"
     },
     {
-      "canonical_key": "('guarded', '^https://mapi\\\\.xiaotucc\\\\.com/(mall/main|main_page/index/getActivity)', ('script', 'script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_xiaotucc.js\") with tag=\"小兔充充去广告\", requires_body=true'))",
+      "canonical_key": "('guarded', '^https://mapi\\\\.xiaotucc\\\\.com/(mall/main|main_page/index/getActivity)', ('script', 'script(\"https://raw.githubusercontent.com/ifflagged/Romeo/5b1cee195ce0a97e1e94288c50129bf9d54cf983/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_xiaotucc.js\") with tag=\"小兔充充去广告\", requires_body=true'))",
       "output_entry_index": 315,
-      "output_line": "response if ${url} ~= /^https:\\/\\/mapi\\.xiaotucc\\.com\\/(mall\\/main|main_page\\/index\\/getActivity)/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_xiaotucc.js\") with tag=\"小兔充充去广告\", requires_body=true",
+      "output_line": "response if ${url} ~= /^https:\\/\\/mapi\\.xiaotucc\\.com\\/(mall\\/main|main_page\\/index\\/getActivity)/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/5b1cee195ce0a97e1e94288c50129bf9d54cf983/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_xiaotucc.js\") with tag=\"小兔充充去广告\", requires_body=true",
       "section": "Script",
       "sources": [
         {
           "disposition": "selected",
-          "input_line": "response if ${url} ~= /^https:\\/\\/mapi\\.xiaotucc\\.com\\/(mall\\/main|main_page\\/index\\/getActivity)/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_xiaotucc.js\") with tag=\"小兔充充去广告\", requires_body=true",
+          "input_line": "response if ${url} ~= /^https:\\/\\/mapi\\.xiaotucc\\.com\\/(mall\\/main|main_page\\/index\\/getActivity)/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/5b1cee195ce0a97e1e94288c50129bf9d54cf983/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_xiaotucc.js\") with tag=\"小兔充充去广告\", requires_body=true",
           "input_section": "Script",
           "priority": 2,
           "source": "aoomee",
@@ -51734,14 +51632,14 @@
       "trace_status": "mapped"
     },
     {
-      "canonical_key": "('guarded', '^https://minifm\\\\.maxxipoint\\\\.com/banner/list', ('script', 'script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_FamilyMart.js\") with tag=\"全家微会员去广告\", requires_body=true'))",
+      "canonical_key": "('guarded', '^https://minifm\\\\.maxxipoint\\\\.com/banner/list', ('script', 'script(\"https://raw.githubusercontent.com/ifflagged/Romeo/5b1cee195ce0a97e1e94288c50129bf9d54cf983/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_FamilyMart.js\") with tag=\"全家微会员去广告\", requires_body=true'))",
       "output_entry_index": 316,
-      "output_line": "response if ${url} ~= /^https:\\/\\/minifm\\.maxxipoint\\.com\\/banner\\/list/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_FamilyMart.js\") with tag=\"全家微会员去广告\", requires_body=true",
+      "output_line": "response if ${url} ~= /^https:\\/\\/minifm\\.maxxipoint\\.com\\/banner\\/list/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/5b1cee195ce0a97e1e94288c50129bf9d54cf983/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_FamilyMart.js\") with tag=\"全家微会员去广告\", requires_body=true",
       "section": "Script",
       "sources": [
         {
           "disposition": "selected",
-          "input_line": "response if ${url} ~= /^https:\\/\\/minifm\\.maxxipoint\\.com\\/banner\\/list/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_FamilyMart.js\") with tag=\"全家微会员去广告\", requires_body=true",
+          "input_line": "response if ${url} ~= /^https:\\/\\/minifm\\.maxxipoint\\.com\\/banner\\/list/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/5b1cee195ce0a97e1e94288c50129bf9d54cf983/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_FamilyMart.js\") with tag=\"全家微会员去广告\", requires_body=true",
           "input_section": "Script",
           "priority": 2,
           "source": "aoomee",
@@ -51751,14 +51649,14 @@
       "trace_status": "mapped"
     },
     {
-      "canonical_key": "('guarded', '^https://lawsonapi\\\\.yorentown\\\\.com/area/sh-lawson/app/v1/home', ('script', 'script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_lawson.js\") with tag=\"罗森点点去广告\", requires_body=true'))",
+      "canonical_key": "('guarded', '^https://lawsonapi\\\\.yorentown\\\\.com/area/sh-lawson/app/v1/home', ('script', 'script(\"https://raw.githubusercontent.com/ifflagged/Romeo/5b1cee195ce0a97e1e94288c50129bf9d54cf983/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_lawson.js\") with tag=\"罗森点点去广告\", requires_body=true'))",
       "output_entry_index": 317,
-      "output_line": "response if ${url} ~= /^https:\\/\\/lawsonapi\\.yorentown\\.com\\/area\\/sh-lawson\\/app\\/v1\\/home/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_lawson.js\") with tag=\"罗森点点去广告\", requires_body=true",
+      "output_line": "response if ${url} ~= /^https:\\/\\/lawsonapi\\.yorentown\\.com\\/area\\/sh-lawson\\/app\\/v1\\/home/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/5b1cee195ce0a97e1e94288c50129bf9d54cf983/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_lawson.js\") with tag=\"罗森点点去广告\", requires_body=true",
       "section": "Script",
       "sources": [
         {
           "disposition": "selected",
-          "input_line": "response if ${url} ~= /^https:\\/\\/lawsonapi\\.yorentown\\.com\\/area\\/sh-lawson\\/app\\/v1\\/home/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_lawson.js\") with tag=\"罗森点点去广告\", requires_body=true",
+          "input_line": "response if ${url} ~= /^https:\\/\\/lawsonapi\\.yorentown\\.com\\/area\\/sh-lawson\\/app\\/v1\\/home/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/5b1cee195ce0a97e1e94288c50129bf9d54cf983/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_lawson.js\") with tag=\"罗森点点去广告\", requires_body=true",
           "input_section": "Script",
           "priority": 2,
           "source": "aoomee",
@@ -51768,14 +51666,14 @@
       "trace_status": "mapped"
     },
     {
-      "canonical_key": "('guarded', '^https://miniapp\\\\.sexytea2013\\\\.com/cms/slot/queryByCodes\\\\?codes=INDEX_TOP_BANNER', ('script', 'script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_chayanyuese_remove_ads.js\") with tag=\"茶颜悦色去广告\", requires_body=true'))",
+      "canonical_key": "('guarded', '^https://miniapp\\\\.sexytea2013\\\\.com/cms/slot/queryByCodes\\\\?codes=INDEX_TOP_BANNER', ('script', 'script(\"https://raw.githubusercontent.com/ifflagged/Romeo/5b1cee195ce0a97e1e94288c50129bf9d54cf983/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_chayanyuese_remove_ads.js\") with tag=\"茶颜悦色去广告\", requires_body=true'))",
       "output_entry_index": 318,
-      "output_line": "response if ${url} ~= /^https:\\/\\/miniapp\\.sexytea2013\\.com\\/cms\\/slot\\/queryByCodes\\?codes=INDEX_TOP_BANNER/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_chayanyuese_remove_ads.js\") with tag=\"茶颜悦色去广告\", requires_body=true",
+      "output_line": "response if ${url} ~= /^https:\\/\\/miniapp\\.sexytea2013\\.com\\/cms\\/slot\\/queryByCodes\\?codes=INDEX_TOP_BANNER/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/5b1cee195ce0a97e1e94288c50129bf9d54cf983/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_chayanyuese_remove_ads.js\") with tag=\"茶颜悦色去广告\", requires_body=true",
       "section": "Script",
       "sources": [
         {
           "disposition": "selected",
-          "input_line": "response if ${url} ~= /^https:\\/\\/miniapp\\.sexytea2013\\.com\\/cms\\/slot\\/queryByCodes\\?codes=INDEX_TOP_BANNER/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_chayanyuese_remove_ads.js\") with tag=\"茶颜悦色去广告\", requires_body=true",
+          "input_line": "response if ${url} ~= /^https:\\/\\/miniapp\\.sexytea2013\\.com\\/cms\\/slot\\/queryByCodes\\?codes=INDEX_TOP_BANNER/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/5b1cee195ce0a97e1e94288c50129bf9d54cf983/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_chayanyuese_remove_ads.js\") with tag=\"茶颜悦色去广告\", requires_body=true",
           "input_section": "Script",
           "priority": 2,
           "source": "aoomee",
@@ -51785,14 +51683,14 @@
       "trace_status": "mapped"
     },
     {
-      "canonical_key": "('guarded', '^https://coco-com\\\\.e\\\\.verystar\\\\.net/v1/home/info', ('script', 'script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_coco.js\") with tag=\"COCO点单去广告\", requires_body=true'))",
+      "canonical_key": "('guarded', '^https://coco-com\\\\.e\\\\.verystar\\\\.net/v1/home/info', ('script', 'script(\"https://raw.githubusercontent.com/ifflagged/Romeo/5b1cee195ce0a97e1e94288c50129bf9d54cf983/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_coco.js\") with tag=\"COCO点单去广告\", requires_body=true'))",
       "output_entry_index": 319,
-      "output_line": "response if ${url} ~= /^https:\\/\\/coco-com\\.e\\.verystar\\.net\\/v1\\/home\\/info/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_coco.js\") with tag=\"COCO点单去广告\", requires_body=true",
+      "output_line": "response if ${url} ~= /^https:\\/\\/coco-com\\.e\\.verystar\\.net\\/v1\\/home\\/info/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/5b1cee195ce0a97e1e94288c50129bf9d54cf983/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_coco.js\") with tag=\"COCO点单去广告\", requires_body=true",
       "section": "Script",
       "sources": [
         {
           "disposition": "selected",
-          "input_line": "response if ${url} ~= /^https:\\/\\/coco-com\\.e\\.verystar\\.net\\/v1\\/home\\/info/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_coco.js\") with tag=\"COCO点单去广告\", requires_body=true",
+          "input_line": "response if ${url} ~= /^https:\\/\\/coco-com\\.e\\.verystar\\.net\\/v1\\/home\\/info/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/5b1cee195ce0a97e1e94288c50129bf9d54cf983/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_coco.js\") with tag=\"COCO点单去广告\", requires_body=true",
           "input_section": "Script",
           "priority": 2,
           "source": "aoomee",
@@ -51802,14 +51700,14 @@
       "trace_status": "mapped"
     },
     {
-      "canonical_key": "('guarded', '^https://htwkop\\\\.xiaojukeji\\\\.com/gateway\\\\?api=hm\\\\.fa\\\\.homeConfig', ('script', 'script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_qingju.js\") with tag=\"滴滴青桔去广告\", requires_body=true'))",
+      "canonical_key": "('guarded', '^https://htwkop\\\\.xiaojukeji\\\\.com/gateway\\\\?api=hm\\\\.fa\\\\.homeConfig', ('script', 'script(\"https://raw.githubusercontent.com/ifflagged/Romeo/5b1cee195ce0a97e1e94288c50129bf9d54cf983/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_qingju.js\") with tag=\"滴滴青桔去广告\", requires_body=true'))",
       "output_entry_index": 320,
-      "output_line": "response if ${url} ~= /^https:\\/\\/htwkop\\.xiaojukeji\\.com\\/gateway\\?api=hm\\.fa\\.homeConfig/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_qingju.js\") with tag=\"滴滴青桔去广告\", requires_body=true",
+      "output_line": "response if ${url} ~= /^https:\\/\\/htwkop\\.xiaojukeji\\.com\\/gateway\\?api=hm\\.fa\\.homeConfig/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/5b1cee195ce0a97e1e94288c50129bf9d54cf983/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_qingju.js\") with tag=\"滴滴青桔去广告\", requires_body=true",
       "section": "Script",
       "sources": [
         {
           "disposition": "selected",
-          "input_line": "response if ${url} ~= /^https:\\/\\/htwkop\\.xiaojukeji\\.com\\/gateway\\?api=hm\\.fa\\.homeConfig/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_qingju.js\") with tag=\"滴滴青桔去广告\", requires_body=true",
+          "input_line": "response if ${url} ~= /^https:\\/\\/htwkop\\.xiaojukeji\\.com\\/gateway\\?api=hm\\.fa\\.homeConfig/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/5b1cee195ce0a97e1e94288c50129bf9d54cf983/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_qingju.js\") with tag=\"滴滴青桔去广告\", requires_body=true",
           "input_section": "Script",
           "priority": 2,
           "source": "aoomee",
@@ -51819,14 +51717,14 @@
       "trace_status": "mapped"
     },
     {
-      "canonical_key": "('guarded', '^https://cappapi\\\\.alittle-tea\\\\.com/open\\\\?method=catering\\\\.set\\\\.ad', ('script', 'script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_alittle-tea.js\") with tag=\"一点点+去广告\", requires_body=true'))",
+      "canonical_key": "('guarded', '^https://cappapi\\\\.alittle-tea\\\\.com/open\\\\?method=catering\\\\.set\\\\.ad', ('script', 'script(\"https://raw.githubusercontent.com/ifflagged/Romeo/5b1cee195ce0a97e1e94288c50129bf9d54cf983/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_alittle-tea.js\") with tag=\"一点点+去广告\", requires_body=true'))",
       "output_entry_index": 321,
-      "output_line": "response if ${url} ~= /^https:\\/\\/cappapi\\.alittle-tea\\.com\\/open\\?method=catering\\.set\\.ad/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_alittle-tea.js\") with tag=\"一点点+去广告\", requires_body=true",
+      "output_line": "response if ${url} ~= /^https:\\/\\/cappapi\\.alittle-tea\\.com\\/open\\?method=catering\\.set\\.ad/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/5b1cee195ce0a97e1e94288c50129bf9d54cf983/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_alittle-tea.js\") with tag=\"一点点+去广告\", requires_body=true",
       "section": "Script",
       "sources": [
         {
           "disposition": "selected",
-          "input_line": "response if ${url} ~= /^https:\\/\\/cappapi\\.alittle-tea\\.com\\/open\\?method=catering\\.set\\.ad/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_alittle-tea.js\") with tag=\"一点点+去广告\", requires_body=true",
+          "input_line": "response if ${url} ~= /^https:\\/\\/cappapi\\.alittle-tea\\.com\\/open\\?method=catering\\.set\\.ad/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/5b1cee195ce0a97e1e94288c50129bf9d54cf983/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_alittle-tea.js\") with tag=\"一点点+去广告\", requires_body=true",
           "input_section": "Script",
           "priority": 2,
           "source": "aoomee",
@@ -51836,14 +51734,14 @@
       "trace_status": "mapped"
     },
     {
-      "canonical_key": "('guarded', '^https://api\\\\.prod\\\\.dj\\\\.mstand\\\\.cn/scrm/mini/app/index/info', ('script', 'script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_M_Stand.js\") with tag=\"M Stand去广告\", requires_body=true'))",
+      "canonical_key": "('guarded', '^https://api\\\\.prod\\\\.dj\\\\.mstand\\\\.cn/scrm/mini/app/index/info', ('script', 'script(\"https://raw.githubusercontent.com/ifflagged/Romeo/5b1cee195ce0a97e1e94288c50129bf9d54cf983/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_M_Stand.js\") with tag=\"M Stand去广告\", requires_body=true'))",
       "output_entry_index": 322,
-      "output_line": "response if ${url} ~= /^https:\\/\\/api\\.prod\\.dj\\.mstand\\.cn\\/scrm\\/mini\\/app\\/index\\/info/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_M_Stand.js\") with tag=\"M Stand去广告\", requires_body=true",
+      "output_line": "response if ${url} ~= /^https:\\/\\/api\\.prod\\.dj\\.mstand\\.cn\\/scrm\\/mini\\/app\\/index\\/info/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/5b1cee195ce0a97e1e94288c50129bf9d54cf983/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_M_Stand.js\") with tag=\"M Stand去广告\", requires_body=true",
       "section": "Script",
       "sources": [
         {
           "disposition": "selected",
-          "input_line": "response if ${url} ~= /^https:\\/\\/api\\.prod\\.dj\\.mstand\\.cn\\/scrm\\/mini\\/app\\/index\\/info/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_M_Stand.js\") with tag=\"M Stand去广告\", requires_body=true",
+          "input_line": "response if ${url} ~= /^https:\\/\\/api\\.prod\\.dj\\.mstand\\.cn\\/scrm\\/mini\\/app\\/index\\/info/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/5b1cee195ce0a97e1e94288c50129bf9d54cf983/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_M_Stand.js\") with tag=\"M Stand去广告\", requires_body=true",
           "input_section": "Script",
           "priority": 2,
           "source": "aoomee",
@@ -51853,14 +51751,14 @@
       "trace_status": "mapped"
     },
     {
-      "canonical_key": "('guarded', '^https://passenger\\\\.t3go\\\\.cn/(solution\\\\-|common\\\\-)?(passenger\\\\-)?(activity\\\\-|app\\\\-)?api/notoken/(trip/)?api/(home/|common/)?(v[1-3]/)?(ad/getNegativescreen|solution/passenger/open/getHomeMenu|leftmenu|getHomeInfoGlobal)', ('script', 'script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_T3.js\") with tag=\"T3出行去广告\", requires_body=true'))",
+      "canonical_key": "('guarded', '^https://passenger\\\\.t3go\\\\.cn/(solution\\\\-|common\\\\-)?(passenger\\\\-)?(activity\\\\-|app\\\\-)?api/notoken/(trip/)?api/(home/|common/)?(v[1-3]/)?(ad/getNegativescreen|solution/passenger/open/getHomeMenu|leftmenu|getHomeInfoGlobal)', ('script', 'script(\"https://raw.githubusercontent.com/ifflagged/Romeo/5b1cee195ce0a97e1e94288c50129bf9d54cf983/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_T3.js\") with tag=\"T3出行去广告\", requires_body=true'))",
       "output_entry_index": 323,
-      "output_line": "response if ${url} ~= /^https:\\/\\/passenger\\.t3go\\.cn\\/(solution\\-|common\\-)?(passenger\\-)?(activity\\-|app\\-)?api\\/notoken\\/(trip\\/)?api\\/(home\\/|common\\/)?(v[1-3]\\/)?(ad\\/getNegativescreen|solution\\/passenger\\/open\\/getHomeMenu|leftmenu|getHomeInfoGlobal)/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_T3.js\") with tag=\"T3出行去广告\", requires_body=true",
+      "output_line": "response if ${url} ~= /^https:\\/\\/passenger\\.t3go\\.cn\\/(solution\\-|common\\-)?(passenger\\-)?(activity\\-|app\\-)?api\\/notoken\\/(trip\\/)?api\\/(home\\/|common\\/)?(v[1-3]\\/)?(ad\\/getNegativescreen|solution\\/passenger\\/open\\/getHomeMenu|leftmenu|getHomeInfoGlobal)/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/5b1cee195ce0a97e1e94288c50129bf9d54cf983/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_T3.js\") with tag=\"T3出行去广告\", requires_body=true",
       "section": "Script",
       "sources": [
         {
           "disposition": "selected",
-          "input_line": "response if ${url} ~= /^https:\\/\\/passenger\\.t3go\\.cn\\/(solution\\-|common\\-)?(passenger\\-)?(activity\\-|app\\-)?api\\/notoken\\/(trip\\/)?api\\/(home\\/|common\\/)?(v[1-3]\\/)?(ad\\/getNegativescreen|solution\\/passenger\\/open\\/getHomeMenu|leftmenu|getHomeInfoGlobal)/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_T3.js\") with tag=\"T3出行去广告\", requires_body=true",
+          "input_line": "response if ${url} ~= /^https:\\/\\/passenger\\.t3go\\.cn\\/(solution\\-|common\\-)?(passenger\\-)?(activity\\-|app\\-)?api\\/notoken\\/(trip\\/)?api\\/(home\\/|common\\/)?(v[1-3]\\/)?(ad\\/getNegativescreen|solution\\/passenger\\/open\\/getHomeMenu|leftmenu|getHomeInfoGlobal)/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/5b1cee195ce0a97e1e94288c50129bf9d54cf983/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_T3.js\") with tag=\"T3出行去广告\", requires_body=true",
           "input_section": "Script",
           "priority": 2,
           "source": "aoomee",
@@ -51870,14 +51768,14 @@
       "trace_status": "mapped"
     },
     {
-      "canonical_key": "('guarded', '^https://newton\\\\.gumingnc\\\\.com/newton-buyer/newton/buyer/(ump|touch|external/front)', ('script', 'script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_ming.js\") with tag=\"古茗去广告\", requires_body=true'))",
+      "canonical_key": "('guarded', '^https://newton\\\\.gumingnc\\\\.com/newton-buyer/newton/buyer/(ump|touch|external/front)', ('script', 'script(\"https://raw.githubusercontent.com/ifflagged/Romeo/5b1cee195ce0a97e1e94288c50129bf9d54cf983/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_ming.js\") with tag=\"古茗去广告\", requires_body=true'))",
       "output_entry_index": 324,
-      "output_line": "response if ${url} ~= /^https:\\/\\/newton\\.gumingnc\\.com\\/newton-buyer\\/newton\\/buyer\\/(ump|touch|external\\/front)/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_ming.js\") with tag=\"古茗去广告\", requires_body=true",
+      "output_line": "response if ${url} ~= /^https:\\/\\/newton\\.gumingnc\\.com\\/newton-buyer\\/newton\\/buyer\\/(ump|touch|external\\/front)/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/5b1cee195ce0a97e1e94288c50129bf9d54cf983/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_ming.js\") with tag=\"古茗去广告\", requires_body=true",
       "section": "Script",
       "sources": [
         {
           "disposition": "selected",
-          "input_line": "response if ${url} ~= /^https:\\/\\/newton\\.gumingnc\\.com\\/newton-buyer\\/newton\\/buyer\\/(ump|touch|external\\/front)/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_ming.js\") with tag=\"古茗去广告\", requires_body=true",
+          "input_line": "response if ${url} ~= /^https:\\/\\/newton\\.gumingnc\\.com\\/newton-buyer\\/newton\\/buyer\\/(ump|touch|external\\/front)/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/5b1cee195ce0a97e1e94288c50129bf9d54cf983/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_ming.js\") with tag=\"古茗去广告\", requires_body=true",
           "input_section": "Script",
           "priority": 2,
           "source": "aoomee",
@@ -51898,14 +51796,14 @@
       ]
     },
     {
-      "canonical_key": "('guarded', '^https://api\\\\.gotokeep\\\\.com/config/v3/basic\\\\?', ('script', 'script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/ishowshu/keep/ishowshu_keep.js\") with tag=\"keep\", timeout=60, requires_body=true'))",
+      "canonical_key": "('guarded', '^https://api\\\\.gotokeep\\\\.com/config/v3/basic\\\\?', ('script', 'script(\"https://raw.githubusercontent.com/ifflagged/Romeo/5b1cee195ce0a97e1e94288c50129bf9d54cf983/Modules/JavaScript/ishowshu/keep/ishowshu_keep.js\") with tag=\"keep\", timeout=60, requires_body=true'))",
       "output_entry_index": 353,
-      "output_line": "response if ${url} ~= /^https:\\/\\/api\\.gotokeep\\.com\\/config\\/v3\\/basic\\?/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/ishowshu/keep/ishowshu_keep.js\") with tag=\"keep\", timeout=60, requires_body=true",
+      "output_line": "response if ${url} ~= /^https:\\/\\/api\\.gotokeep\\.com\\/config\\/v3\\/basic\\?/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/5b1cee195ce0a97e1e94288c50129bf9d54cf983/Modules/JavaScript/ishowshu/keep/ishowshu_keep.js\") with tag=\"keep\", timeout=60, requires_body=true",
       "section": "Script",
       "sources": [
         {
           "disposition": "selected",
-          "input_line": "response if ${url} ~= /^https:\\/\\/api\\.gotokeep\\.com\\/config\\/v3\\/basic\\?/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/ishowshu/keep/ishowshu_keep.js\") with tag=\"keep\", timeout=60, requires_body=true",
+          "input_line": "response if ${url} ~= /^https:\\/\\/api\\.gotokeep\\.com\\/config\\/v3\\/basic\\?/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/5b1cee195ce0a97e1e94288c50129bf9d54cf983/Modules/JavaScript/ishowshu/keep/ishowshu_keep.js\") with tag=\"keep\", timeout=60, requires_body=true",
           "input_section": "Script",
           "priority": 2,
           "source": "aoomee",
@@ -51915,14 +51813,14 @@
       "trace_status": "mapped"
     },
     {
-      "canonical_key": "('guarded', '^https://j1\\\\.pupuapi\\\\.com/client/marketing/advertisement/v1', ('script', 'script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/ishowshu/pupu/ishowshu_pp.js\") with tag=\"pp\", timeout=60, requires_body=true'))",
+      "canonical_key": "('guarded', '^https://j1\\\\.pupuapi\\\\.com/client/marketing/advertisement/v1', ('script', 'script(\"https://raw.githubusercontent.com/ifflagged/Romeo/5b1cee195ce0a97e1e94288c50129bf9d54cf983/Modules/JavaScript/ishowshu/pupu/ishowshu_pp.js\") with tag=\"pp\", timeout=60, requires_body=true'))",
       "output_entry_index": 363,
-      "output_line": "response if ${url} ~= /^https:\\/\\/j1\\.pupuapi\\.com\\/client\\/marketing\\/advertisement\\/v1/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/ishowshu/pupu/ishowshu_pp.js\") with tag=\"pp\", timeout=60, requires_body=true",
+      "output_line": "response if ${url} ~= /^https:\\/\\/j1\\.pupuapi\\.com\\/client\\/marketing\\/advertisement\\/v1/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/5b1cee195ce0a97e1e94288c50129bf9d54cf983/Modules/JavaScript/ishowshu/pupu/ishowshu_pp.js\") with tag=\"pp\", timeout=60, requires_body=true",
       "section": "Script",
       "sources": [
         {
           "disposition": "selected",
-          "input_line": "response if ${url} ~= /^https:\\/\\/j1\\.pupuapi\\.com\\/client\\/marketing\\/advertisement\\/v1/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/ishowshu/pupu/ishowshu_pp.js\") with tag=\"pp\", timeout=60, requires_body=true",
+          "input_line": "response if ${url} ~= /^https:\\/\\/j1\\.pupuapi\\.com\\/client\\/marketing\\/advertisement\\/v1/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/5b1cee195ce0a97e1e94288c50129bf9d54cf983/Modules/JavaScript/ishowshu/pupu/ishowshu_pp.js\") with tag=\"pp\", timeout=60, requires_body=true",
           "input_section": "Script",
           "priority": 2,
           "source": "aoomee",
@@ -51932,14 +51830,14 @@
       "trace_status": "mapped"
     },
     {
-      "canonical_key": "('guarded', '^https://j1\\\\.pupuapi\\\\.com/client/order/orders/list/v4', ('script', 'script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/ishowshu/pupu/ishowshu_pp.js\") with tag=\"pp\", timeout=60, requires_body=true'))",
+      "canonical_key": "('guarded', '^https://j1\\\\.pupuapi\\\\.com/client/order/orders/list/v4', ('script', 'script(\"https://raw.githubusercontent.com/ifflagged/Romeo/5b1cee195ce0a97e1e94288c50129bf9d54cf983/Modules/JavaScript/ishowshu/pupu/ishowshu_pp.js\") with tag=\"pp\", timeout=60, requires_body=true'))",
       "output_entry_index": 364,
-      "output_line": "response if ${url} ~= /^https:\\/\\/j1\\.pupuapi\\.com\\/client\\/order\\/orders\\/list\\/v4/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/ishowshu/pupu/ishowshu_pp.js\") with tag=\"pp\", timeout=60, requires_body=true",
+      "output_line": "response if ${url} ~= /^https:\\/\\/j1\\.pupuapi\\.com\\/client\\/order\\/orders\\/list\\/v4/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/5b1cee195ce0a97e1e94288c50129bf9d54cf983/Modules/JavaScript/ishowshu/pupu/ishowshu_pp.js\") with tag=\"pp\", timeout=60, requires_body=true",
       "section": "Script",
       "sources": [
         {
           "disposition": "selected",
-          "input_line": "response if ${url} ~= /^https:\\/\\/j1\\.pupuapi\\.com\\/client\\/order\\/orders\\/list\\/v4/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/ishowshu/pupu/ishowshu_pp.js\") with tag=\"pp\", timeout=60, requires_body=true",
+          "input_line": "response if ${url} ~= /^https:\\/\\/j1\\.pupuapi\\.com\\/client\\/order\\/orders\\/list\\/v4/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/5b1cee195ce0a97e1e94288c50129bf9d54cf983/Modules/JavaScript/ishowshu/pupu/ishowshu_pp.js\") with tag=\"pp\", timeout=60, requires_body=true",
           "input_section": "Script",
           "priority": 2,
           "source": "aoomee",
@@ -51966,14 +51864,14 @@
       "trace_status": "mapped"
     },
     {
-      "canonical_key": "('guarded', '^https://slugger\\\\.qunar\\\\.com/slugger-proxy\\\\?(?:[^#]*&)?qrt=(?:p_homeRecommend|qpub_animateSloganView|p_secondScreen_cards|pp_gw_u_myMainCard|pp_gw_u_myHeadInfo|suggestion_operation_app|innovation_popular_recommend|innovation_rankinglist_head|innovation_single_rankinglist|content_api_common_desert_damo_getPostList|content_api_common_feed_open_postList)(?:&[^#]*)?$', ('script', 'script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/ccyykk666/qunar_ad/ccyykk666_qunar_ad_filter.js\") with tag=\"去哪儿旅行去广告\", timeout=10, requires_body=true, binary_body_mode=true'))",
+      "canonical_key": "('guarded', '^https://slugger\\\\.qunar\\\\.com/slugger-proxy\\\\?(?:[^#]*&)?qrt=(?:p_homeRecommend|qpub_animateSloganView|p_secondScreen_cards|pp_gw_u_myMainCard|pp_gw_u_myHeadInfo|suggestion_operation_app|innovation_popular_recommend|innovation_rankinglist_head|innovation_single_rankinglist|content_api_common_desert_damo_getPostList|content_api_common_feed_open_postList)(?:&[^#]*)?$', ('script', 'script(\"https://raw.githubusercontent.com/ifflagged/Romeo/5b1cee195ce0a97e1e94288c50129bf9d54cf983/Modules/JavaScript/ccyykk666/qunar_ad/ccyykk666_qunar_ad_filter.js\") with tag=\"去哪儿旅行去广告\", timeout=10, requires_body=true, binary_body_mode=true'))",
       "output_entry_index": 366,
-      "output_line": "response if ${url} ~= /^https:\\/\\/slugger\\.qunar\\.com\\/slugger-proxy\\?(?:[^#]*&)?qrt=(?:p_homeRecommend|qpub_animateSloganView|p_secondScreen_cards|pp_gw_u_myMainCard|pp_gw_u_myHeadInfo|suggestion_operation_app|innovation_popular_recommend|innovation_rankinglist_head|innovation_single_rankinglist|content_api_common_desert_damo_getPostList|content_api_common_feed_open_postList)(?:&[^#]*)?$/ && ${request.method} == \"POST\" && ${response.status} == 200 then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/ccyykk666/qunar_ad/ccyykk666_qunar_ad_filter.js\") with tag=\"去哪儿旅行去广告\", timeout=10, requires_body=true, binary_body_mode=true",
+      "output_line": "response if ${url} ~= /^https:\\/\\/slugger\\.qunar\\.com\\/slugger-proxy\\?(?:[^#]*&)?qrt=(?:p_homeRecommend|qpub_animateSloganView|p_secondScreen_cards|pp_gw_u_myMainCard|pp_gw_u_myHeadInfo|suggestion_operation_app|innovation_popular_recommend|innovation_rankinglist_head|innovation_single_rankinglist|content_api_common_desert_damo_getPostList|content_api_common_feed_open_postList)(?:&[^#]*)?$/ && ${request.method} == \"POST\" && ${response.status} == 200 then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/5b1cee195ce0a97e1e94288c50129bf9d54cf983/Modules/JavaScript/ccyykk666/qunar_ad/ccyykk666_qunar_ad_filter.js\") with tag=\"去哪儿旅行去广告\", timeout=10, requires_body=true, binary_body_mode=true",
       "section": "Script",
       "sources": [
         {
           "disposition": "selected",
-          "input_line": "response if ${url} ~= /^https:\\/\\/slugger\\.qunar\\.com\\/slugger-proxy\\?(?:[^#]*&)?qrt=(?:p_homeRecommend|qpub_animateSloganView|p_secondScreen_cards|pp_gw_u_myMainCard|pp_gw_u_myHeadInfo|suggestion_operation_app|innovation_popular_recommend|innovation_rankinglist_head|innovation_single_rankinglist|content_api_common_desert_damo_getPostList|content_api_common_feed_open_postList)(?:&[^#]*)?$/ && ${request.method} == \"POST\" && ${response.status} == 200 then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/ccyykk666/qunar_ad/ccyykk666_qunar_ad_filter.js\") with tag=\"去哪儿旅行去广告\", timeout=10, requires_body=true, binary_body_mode=true",
+          "input_line": "response if ${url} ~= /^https:\\/\\/slugger\\.qunar\\.com\\/slugger-proxy\\?(?:[^#]*&)?qrt=(?:p_homeRecommend|qpub_animateSloganView|p_secondScreen_cards|pp_gw_u_myMainCard|pp_gw_u_myHeadInfo|suggestion_operation_app|innovation_popular_recommend|innovation_rankinglist_head|innovation_single_rankinglist|content_api_common_desert_damo_getPostList|content_api_common_feed_open_postList)(?:&[^#]*)?$/ && ${request.method} == \"POST\" && ${response.status} == 200 then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/5b1cee195ce0a97e1e94288c50129bf9d54cf983/Modules/JavaScript/ccyykk666/qunar_ad/ccyykk666_qunar_ad_filter.js\") with tag=\"去哪儿旅行去广告\", timeout=10, requires_body=true, binary_body_mode=true",
           "input_section": "Script",
           "priority": 2,
           "source": "aoomee",
@@ -51983,14 +51881,14 @@
       "trace_status": "mapped"
     },
     {
-      "canonical_key": "('guarded', '^https://api-chat\\\\.soulapp\\\\.cn/snapchat/url', ('script', 'script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/ishowshu/soul/ishowshu_soul_qx.js\") with tag=\"soul_qx\", timeout=60, requires_body=true'))",
+      "canonical_key": "('guarded', '^https://api-chat\\\\.soulapp\\\\.cn/snapchat/url', ('script', 'script(\"https://raw.githubusercontent.com/ifflagged/Romeo/5b1cee195ce0a97e1e94288c50129bf9d54cf983/Modules/JavaScript/ishowshu/soul/ishowshu_soul_qx.js\") with tag=\"soul_qx\", timeout=60, requires_body=true'))",
       "output_entry_index": 368,
-      "output_line": "response if ${url} ~= /^https:\\/\\/api-chat\\.soulapp\\.cn\\/snapchat\\/url/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/ishowshu/soul/ishowshu_soul_qx.js\") with tag=\"soul_qx\", timeout=60, requires_body=true",
+      "output_line": "response if ${url} ~= /^https:\\/\\/api-chat\\.soulapp\\.cn\\/snapchat\\/url/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/5b1cee195ce0a97e1e94288c50129bf9d54cf983/Modules/JavaScript/ishowshu/soul/ishowshu_soul_qx.js\") with tag=\"soul_qx\", timeout=60, requires_body=true",
       "section": "Script",
       "sources": [
         {
           "disposition": "selected",
-          "input_line": "response if ${url} ~= /^https:\\/\\/api-chat\\.soulapp\\.cn\\/snapchat\\/url/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/ishowshu/soul/ishowshu_soul_qx.js\") with tag=\"soul_qx\", timeout=60, requires_body=true",
+          "input_line": "response if ${url} ~= /^https:\\/\\/api-chat\\.soulapp\\.cn\\/snapchat\\/url/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/5b1cee195ce0a97e1e94288c50129bf9d54cf983/Modules/JavaScript/ishowshu/soul/ishowshu_soul_qx.js\") with tag=\"soul_qx\", timeout=60, requires_body=true",
           "input_section": "Script",
           "priority": 2,
           "source": "aoomee",
@@ -52000,14 +51898,14 @@
       "trace_status": "mapped"
     },
     {
-      "canonical_key": "('guarded', '^https://(?:sns|appmsg|home|umehome|opactivity|activity|umerp|flightstatus|umeflightstatus|startup|umestartup|user|umeuser|event)\\\\.umetrip\\\\.com/gateway/api/umetrip/native(?:\\\\?.*)?$', ('^https:\\\\/\\\\/', '^https:\\\\/\\\\/(?:sns|appmsg|home|umehome|opactivity|activity|umerp|flightstatus|umeflightstatus|startup|umestartup|user|umeuser|event)\\\\.umetrip\\\\.com\\\\/gateway\\\\/api\\\\/umetrip\\\\/native(?:\\\\?.*)?$ script-path=https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/ddgksf2013/UmetripAds/ddgksf2013_umetrip.ads.js, requires-body=true, timeout=60, tag=umetrip.ads'))",
+      "canonical_key": "('guarded', '^https://(?:sns|appmsg|home|umehome|opactivity|activity|umerp|flightstatus|umeflightstatus|startup|umestartup|user|umeuser|event)\\\\.umetrip\\\\.com/gateway/api/umetrip/native(?:\\\\?.*)?$', ('^https:\\\\/\\\\/', '^https:\\\\/\\\\/(?:sns|appmsg|home|umehome|opactivity|activity|umerp|flightstatus|umeflightstatus|startup|umestartup|user|umeuser|event)\\\\.umetrip\\\\.com\\\\/gateway\\\\/api\\\\/umetrip\\\\/native(?:\\\\?.*)?$ script-path=https://raw.githubusercontent.com/ifflagged/Romeo/5b1cee195ce0a97e1e94288c50129bf9d54cf983/Modules/JavaScript/ddgksf2013/UmetripAds/ddgksf2013_umetrip.ads.js, requires-body=true, timeout=60, tag=umetrip.ads'))",
       "output_entry_index": 369,
-      "output_line": "http-response ^https:\\/\\/(?:sns|appmsg|home|umehome|opactivity|activity|umerp|flightstatus|umeflightstatus|startup|umestartup|user|umeuser|event)\\.umetrip\\.com\\/gateway\\/api\\/umetrip\\/native(?:\\?.*)?$ script-path=https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/ddgksf2013/UmetripAds/ddgksf2013_umetrip.ads.js, requires-body=true, timeout=60, tag=umetrip.ads",
+      "output_line": "http-response ^https:\\/\\/(?:sns|appmsg|home|umehome|opactivity|activity|umerp|flightstatus|umeflightstatus|startup|umestartup|user|umeuser|event)\\.umetrip\\.com\\/gateway\\/api\\/umetrip\\/native(?:\\?.*)?$ script-path=https://raw.githubusercontent.com/ifflagged/Romeo/5b1cee195ce0a97e1e94288c50129bf9d54cf983/Modules/JavaScript/ddgksf2013/UmetripAds/ddgksf2013_umetrip.ads.js, requires-body=true, timeout=60, tag=umetrip.ads",
       "section": "Script",
       "sources": [
         {
           "disposition": "selected",
-          "input_line": "http-response ^https:\\/\\/(?:sns|appmsg|home|umehome|opactivity|activity|umerp|flightstatus|umeflightstatus|startup|umestartup|user|umeuser|event)\\.umetrip\\.com\\/gateway\\/api\\/umetrip\\/native(?:\\?.*)?$ script-path=https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/ddgksf2013/UmetripAds/ddgksf2013_umetrip.ads.js, requires-body=true, timeout=60, tag=umetrip.ads",
+          "input_line": "http-response ^https:\\/\\/(?:sns|appmsg|home|umehome|opactivity|activity|umerp|flightstatus|umeflightstatus|startup|umestartup|user|umeuser|event)\\.umetrip\\.com\\/gateway\\/api\\/umetrip\\/native(?:\\?.*)?$ script-path=https://raw.githubusercontent.com/ifflagged/Romeo/5b1cee195ce0a97e1e94288c50129bf9d54cf983/Modules/JavaScript/ddgksf2013/UmetripAds/ddgksf2013_umetrip.ads.js, requires-body=true, timeout=60, tag=umetrip.ads",
           "input_section": "Script",
           "priority": 2,
           "source": "aoomee",
@@ -52187,7 +52085,7 @@
       "trace_status": "mapped"
     },
     {
-      "output_line": "http-response ^https:\\/\\/youtubei\\.googleapis\\.com\\/(youtubei\\/v1\\/(guide|account\\/get_setting))(\\?(.*))?$ script-path=https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/Maasea/YouTube.Enhance/Maasea_youtube.response.js, requires-body=true, binary-body-mode=true, tag=youtube.response, argument={captionLang,blockUpload,blockImmersive,blockShorts,debug}",
+      "output_line": "http-response ^https:\\/\\/youtubei\\.googleapis\\.com\\/(youtubei\\/v1\\/(guide|account\\/get_setting))(\\?(.*))?$ script-path=https://raw.githubusercontent.com/ifflagged/Romeo/5b1cee195ce0a97e1e94288c50129bf9d54cf983/Modules/JavaScript/Maasea/YouTube.Enhance/Maasea_youtube.response.js, requires-body=true, binary-body-mode=true, tag=youtube.response, argument={captionLang,blockUpload,blockImmersive,blockShorts,debug}",
       "provenance_kind": "post_merge_transform",
       "sources": [
         {
@@ -52198,7 +52096,7 @@
       ]
     },
     {
-      "output_line": "http-request ^https?:\\/\\/[\\w-]+\\.googlevideo\\.com\\/initplayback.+&ack.* script-path=https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/Maasea/YouTube.Enhance/Maasea_youtube.request.js, requires-body=true, binary-body-mode=true, tag=youtube.request.init, argument={captionLang}",
+      "output_line": "http-request ^https?:\\/\\/[\\w-]+\\.googlevideo\\.com\\/initplayback.+&ack.* script-path=https://raw.githubusercontent.com/ifflagged/Romeo/5b1cee195ce0a97e1e94288c50129bf9d54cf983/Modules/JavaScript/Maasea/YouTube.Enhance/Maasea_youtube.request.js, requires-body=true, binary-body-mode=true, tag=youtube.request.init, argument={captionLang}",
       "provenance_kind": "post_merge_transform",
       "sources": [
         {
@@ -52209,14 +52107,14 @@
       ]
     },
     {
-      "canonical_key": "('guarded', '^https://m\\\\.pinduoduo\\\\.net/mdkd/package\\\\?from_app_scan', ('script', 'script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/Kelee/PinDuoDuo_remove_ads/kelee.one_PinDuoDuo_remove_ads.js\") with tag=\"移除扫码取件页面商品推荐及弹窗\", requires_body=true'))",
+      "canonical_key": "('guarded', '^https://m\\\\.pinduoduo\\\\.net/mdkd/package\\\\?from_app_scan', ('script', 'script(\"https://raw.githubusercontent.com/ifflagged/Romeo/5b1cee195ce0a97e1e94288c50129bf9d54cf983/Modules/JavaScript/Kelee/PinDuoDuo_remove_ads/kelee.one_PinDuoDuo_remove_ads.js\") with tag=\"移除扫码取件页面商品推荐及弹窗\", requires_body=true'))",
       "output_entry_index": 393,
-      "output_line": "response if ${url} ~= /^https:\\/\\/m\\.pinduoduo\\.net\\/mdkd\\/package\\?from_app_scan/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/Kelee/PinDuoDuo_remove_ads/kelee.one_PinDuoDuo_remove_ads.js\") with tag=\"移除扫码取件页面商品推荐及弹窗\", requires_body=true",
+      "output_line": "response if ${url} ~= /^https:\\/\\/m\\.pinduoduo\\.net\\/mdkd\\/package\\?from_app_scan/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/5b1cee195ce0a97e1e94288c50129bf9d54cf983/Modules/JavaScript/Kelee/PinDuoDuo_remove_ads/kelee.one_PinDuoDuo_remove_ads.js\") with tag=\"移除扫码取件页面商品推荐及弹窗\", requires_body=true",
       "section": "Script",
       "sources": [
         {
           "disposition": "selected",
-          "input_line": "response if ${url} ~= /^https:\\/\\/m\\.pinduoduo\\.net\\/mdkd\\/package\\?from_app_scan/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/Kelee/PinDuoDuo_remove_ads/kelee.one_PinDuoDuo_remove_ads.js\") with tag=\"移除扫码取件页面商品推荐及弹窗\", requires_body=true",
+          "input_line": "response if ${url} ~= /^https:\\/\\/m\\.pinduoduo\\.net\\/mdkd\\/package\\?from_app_scan/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/5b1cee195ce0a97e1e94288c50129bf9d54cf983/Modules/JavaScript/Kelee/PinDuoDuo_remove_ads/kelee.one_PinDuoDuo_remove_ads.js\") with tag=\"移除扫码取件页面商品推荐及弹窗\", requires_body=true",
           "input_section": "Script",
           "priority": 0,
           "source": "zmjapp",
@@ -52224,7 +52122,7 @@
           "source_file": "Plugin/PinDuoDuo_remove_ads.lpx",
           "source_line_number": 72,
           "source_original_section": "Script",
-          "source_raw_line": "response if ${url} ~= /^https:\\/\\/m\\.pinduoduo\\.net\\/mdkd\\/package\\?from_app_scan/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/Kelee/PinDuoDuo_remove_ads/kelee.one_PinDuoDuo_remove_ads.js\") with tag=\"移除扫码取件页面商品推荐及弹窗\", requires_body=true"
+          "source_raw_line": "response if ${url} ~= /^https:\\/\\/m\\.pinduoduo\\.net\\/mdkd\\/package\\?from_app_scan/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/5b1cee195ce0a97e1e94288c50129bf9d54cf983/Modules/JavaScript/Kelee/PinDuoDuo_remove_ads/kelee.one_PinDuoDuo_remove_ads.js\") with tag=\"移除扫码取件页面商品推荐及弹窗\", requires_body=true"
         }
       ],
       "trace_status": "mapped"
@@ -52511,7 +52409,7 @@
       "included": 0
     },
     "post_transform_reconciled": true,
-    "rewrite_output_entries": 2278,
+    "rewrite_output_entries": 2272,
     "rule_covered_or_duplicate_events": 121,
     "rule_included_events": 723,
     "rule_output_entries": 706,
@@ -52540,7 +52438,7 @@
         "Rule": 4,
         "Script": 1
       },
-      "upstream_commit": "2fecbfbc66326923767f2c69f6aae42f8d6e4f2e",
+      "upstream_commit": "5b1cee195ce0a97e1e94288c50129bf9d54cf983",
       "upstream_path": "Modules/Loon/zirawell/Beta/alipayAdBlock.lpx",
       "upstream_repository": "https://github.com/ifflagged/Romeo"
     },
@@ -52592,7 +52490,7 @@
         "Rule": 4,
         "Script": 13
       },
-      "upstream_commit": "2fecbfbc66326923767f2c69f6aae42f8d6e4f2e",
+      "upstream_commit": "5b1cee195ce0a97e1e94288c50129bf9d54cf983",
       "upstream_repository": "https://github.com/ifflagged/Romeo"
     },
     "Fliggy": {
@@ -52608,12 +52506,12 @@
     "GuaZiVideoAds": {
       "bytes": 3448,
       "entries": 6,
-      "upstream_commit": "2fecbfbc66326923767f2c69f6aae42f8d6e4f2e",
+      "upstream_commit": "5b1cee195ce0a97e1e94288c50129bf9d54cf983",
       "upstream_path": "Modules/QuantumultX/ddgksf2013/Official/GuaZiVideoAds.conf",
       "upstream_repository": "https://github.com/ifflagged/Romeo"
     },
     "aoomee": {
-      "commit": "2fecbfbc66326923767f2c69f6aae42f8d6e4f2e",
+      "commit": "5b1cee195ce0a97e1e94288c50129bf9d54cf983",
       "compatibility_key": "aoomee (retained only to preserve historical provenance continuity)",
       "legacy_snapshot_files": [
         "51cg.plugin",
@@ -52654,7 +52552,7 @@
       ],
       "rule_lines": 692,
       "source_mode": "Romeo Modules/Loon (including Kelee WeChat/Weidian plugins) + pinned AOOMEE-only local snapshots",
-      "upstream_commit": "2fecbfbc66326923767f2c69f6aae42f8d6e4f2e",
+      "upstream_commit": "5b1cee195ce0a97e1e94288c50129bf9d54cf983",
       "upstream_repository": "https://github.com/ifflagged/Romeo"
     },
     "retired_rule_sources": [
@@ -52684,7 +52582,7 @@
         "Modules/Loon/Kelee/Official/Taobao_remove_ads.lpx",
         "Modules/Loon/Kelee/Official/smzdm_remove_ads.lpx"
       ],
-      "commit": "2fecbfbc66326923767f2c69f6aae42f8d6e4f2e",
+      "commit": "5b1cee195ce0a97e1e94288c50129bf9d54cf983",
       "compatibility_key": "zmjde (retained only for historical merge/provenance continuity)",
       "external_runtime_dependencies": [
         {
@@ -52836,7 +52734,7 @@
         }
       ],
       "source_mode": "Romeo Modules/Loon/Kelee/Official; historical zmjde merge priority retained",
-      "upstream_commit": "2fecbfbc66326923767f2c69f6aae42f8d6e4f2e",
+      "upstream_commit": "5b1cee195ce0a97e1e94288c50129bf9d54cf983",
       "upstream_repository": "https://github.com/ifflagged/Romeo"
     }
   }
