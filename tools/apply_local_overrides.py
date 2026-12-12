@@ -7486,8 +7486,6 @@ def apply(text: str) -> str:
     if RULE not in result:
         pos = result.index("[MITM]")
         result = result[:pos].rstrip() + "\n" + RULE + "\n\n" + result[pos:]
-    from meituan_splash_filter import keep_only_meituan_splash_rules
-    result = keep_only_meituan_splash_rules(result)
     return result + ("\n" if text.endswith("\n") and not result.endswith("\n") else "")
 
 
