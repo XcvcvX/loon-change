@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "description": "Fail-closed invariants for the final generated plugin. Meituan splash API hosts are intentionally excluded from MITM during the 3.5.4.1028 isolation build.",
+  "description": "Fail-closed invariants for the final generated plugin. Meituan splash Rewrite entries and legacy HTTPDNS IP rejects are intentionally removed during the 3.5.4.1028 checkout isolation build.",
   "artifacts": [
     {
       "path": "allAdRewrite.plugin",
@@ -16,9 +16,6 @@
         "youtubei\\/v1\\/(browse|next|search)",
         "youtubei\\/v1\\/(player|get_watch)",
         "AMAP-CONSOLIDATED",
-        "wmapi\\.meituan\\.com",
-        "peisongapi\\.meituan\\.com",
-        "mall\\.meituan\\.com"
       ],
       "forbidden": [
         "pdd-homepage.js",
@@ -30,7 +27,12 @@
         "mop.meituan.com",
         "*.dianping.com",
         "MEITUAN-SPLASH",
-        "scripts/meituan/splash.js"
+        "scripts/meituan/splash.js",
+        "wmapi\\.meituan\\.com",
+        "peisongapi\\.meituan\\.com",
+        "mall\\.meituan\\.com",
+        "IP-CIDR,202.90.108.13/32,REJECT,no-resolve",
+        "IP-CIDR,202.90.110.46/32,REJECT,no-resolve"
       ]
     }
   ]
