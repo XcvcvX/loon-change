@@ -7,8 +7,18 @@ PLUGIN = ROOT / "allAdRewrite.plugin"
 
 
 class MeituanScriptCleanupTests(unittest.TestCase):
-    def test_meituan_runtime_script_directory_is_removed(self):
-        self.assertFalse(SCRIPT_DIR.exists(), "Meituan non-splash runtime scripts must not ship")
+    def test_only_splash_runtime_script_remains(self):
+        self.assertTrue(SCRIPT_DIR.is_dir(), "the dedicated splash handler must remain")
+        self.assertEqual(sorted(path.name for path in SCRIPT_DIR.iterdir()), ["splash.js"])
+        source = (SCRIPT_DIR / "splash.js").read_text(encoding="utf-8")
+        self.assertIn("startupPicture", source)
+        self.assertIn("startupPicArea", source)
+        for retired_feature in (
+            "cleanTabArea", "cleanFeed", "cleanMine", "cleanDefaultWord",
+            "cleanHotRecommend", "cleanAiSkill", "cleanMiniProgram",
+            "shoppingCartEntry", "indexTab", "hotrecommend",
+        ):
+            self.assertNotIn(retired_feature, source)
 
     def test_checked_in_plugin_keeps_only_splash_rewrites_and_dianping_handlers(self):
         self.assertTrue(PLUGIN.is_file(), str(PLUGIN))
