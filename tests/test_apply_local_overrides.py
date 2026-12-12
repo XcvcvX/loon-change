@@ -6331,6 +6331,30 @@ class PeiyinxiuNoopResponseTriggerTests(unittest.TestCase):
 
 
 
+class MeituanLegacyHttpdnsIPRuleTests(unittest.TestCase):
+    def test_removes_only_the_two_known_legacy_meituan_httpdns_ip_blocks(self):
+        from apply_local_overrides import remove_meituan_legacy_httpdns_ip_rules
+
+        fixture = [
+            "[Rule]",
+            "IP-CIDR,202.90.108.13/32,REJECT,no-resolve",
+            "IP-CIDR,202.90.110.46/32,REJECT,no-resolve",
+            "IP-CIDR,202.90.108.69/32,REJECT,no-resolve",
+            "IP-CIDR,203.0.113.1/32,REJECT,no-resolve",
+            "[Rewrite]",
+            "request if ${url} ~= /^https?:\\/\\/keep.example/ then reject(404)",
+        ]
+        result, removed = remove_meituan_legacy_httpdns_ip_rules(fixture)
+        self.assertEqual(removed, 2)
+        self.assertNotIn("IP-CIDR,202.90.108.13/32,REJECT,no-resolve", result)
+        self.assertNotIn("IP-CIDR,202.90.110.46/32,REJECT,no-resolve", result)
+        self.assertIn("IP-CIDR,202.90.108.69/32,REJECT,no-resolve", result)
+        self.assertIn("IP-CIDR,203.0.113.1/32,REJECT,no-resolve", result)
+        again, second_removed = remove_meituan_legacy_httpdns_ip_rules(result)
+        self.assertEqual(again, result)
+        self.assertEqual(second_removed, 0)
+
+
 class MeituanMitmNarrowingTests(unittest.TestCase):
     def test_bypasses_meituan_app_api_mitm_and_narrows_dianping_wildcard(self):
         from apply_local_overrides import narrow_meituan_mitm_hosts
