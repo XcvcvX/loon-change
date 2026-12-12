@@ -7176,9 +7176,9 @@ MEITUAN_APP_SPLASH_MITM_HOSTS = {
 # Keep these path-scoped blockers in the generated Rewrite section for easy
 # reactivation, while the three API hosts remain excluded from MITM.
 MEITUAN_SPLASH_REWRITE_RULES = (
-    r'request if ${url} ~= /^https?:\\/\\/wmapi\\.meituan\\.com\\/api\\/v\\d+\\/(?:openscreen|startpicture)/ then reject(404)',
-    r'^https?:\\/\\/peisongapi\\.meituan\\.com\\/client\\/getInitiateImage reject-200',
-    r'^https?:\\/\\/mall\\.meituan\\.com\\/api\\/c\\/homepage\\/splash reject-dict',
+    r'request if ${url} ~= /^https?:\/\/wmapi\.meituan\.com\/api\/v\d+\/(?:openscreen|startpicture)/ then reject(404)',
+    r'^https?:\/\/peisongapi\.meituan\.com\/client\/getInitiateImage reject-200',
+    r'^https?:\/\/mall\.meituan\.com\/api\/c\/homepage\/splash reject-dict',
 )
 
 
