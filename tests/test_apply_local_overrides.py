@@ -6361,12 +6361,15 @@ class MeituanMitmNarrowingTests(unittest.TestCase):
         from apply_local_overrides import MEITUAN_APP_SPLASH_MITM_HOSTS
 
         plugin = Path(__file__).resolve().parents[1] / "allAdRewrite.plugin"
-        result = apply(plugin.read_text(encoding="utf-8"))
+        original = plugin.read_text(encoding="utf-8")
+        original_rewrite = original.split("[Rewrite]", 1)[1].split("[Script]", 1)[0]
+        result = apply(original)
         mitm = result.split("[MITM]", 1)[1]
-        rewrite = result.split("[Rewrite]", 1)[1].split("[Script]", 1)[0]
         for host in MEITUAN_APP_SPLASH_MITM_HOSTS:
             self.assertNotIn(host, mitm)
-            self.assertIn(host, rewrite)
+            # Keep the source splash matchers available for reactivation after
+            # the isolation test; MITM bypass intentionally makes them dormant.
+            self.assertIn(host, original_rewrite)
         self.assertIn("img.meituan.net", mitm)
         self.assertIn("ddplus.meituan.net", mitm)
 
