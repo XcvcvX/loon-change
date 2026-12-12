@@ -991,7 +991,7 @@ def ensure_lazy_serialization(source: str) -> str:
         for helper_marker, route_marker, function_name in (
                 (YOUKU_HOME_FEED_HELPER_MARKER, YOUKU_HOME_FEED_ROUTE_LOCAL_MARKER, "compactYoukuHomeFeed"),
                 (YOUKU_HOME_QUERY_HELPER_MARKER, YOUKU_HOME_QUERY_ROUTE_LOCAL_MARKER, "compactYoukuHomeQuery"),
-                (IQIYI_HOME_CALLBACK_FREE_MARKER, IQIYI_HOME_ROUTE_LOCAL_MARKER, "compactIqiyiHomeCards")):
+                (IQIYI_HOME_CALLBACK_FREE_MARKER, IQIYI_HOME_ROUTE_LOCAL_MARKER, "compactIqiyiHomeCards"))):
             if helper_marker in body:
                 _, _, helper, indent = _extract_marked_helper_block(source, helper_marker, function_name)
                 if (indent != "    " or source.count(route_marker) != 1
