@@ -38,8 +38,8 @@ hostname = api.meituan.com, mop.meituan.com, img.meituan.net, ddplus.meituan.net
         self.assertNotIn("startup.js", result)
         self.assertNotIn("mop.meituan.com", result.split("[MITM]",1)[1])
         self.assertIn("tag=DIANPING", result)
-        self.assertIn("img.meituan.net", result)
-        self.assertIn("ddplus.meituan.net", result)
+        mitm = result.split("[MITM]", 1)[1].lower()
+        self.assertNotIn("meituan.", mitm)
         mitm = result.split("[MITM]",1)[1]
         for host in ("wmapi.meituan.com", "peisongapi.meituan.com", "mall.meituan.com"):
             self.assertNotIn(host, mitm)
