@@ -7159,6 +7159,56 @@ def remove_meituan_cell_broad_reject_rule(lines):
         return list(lines), 0
     return [line for line in lines if line.strip() != MEITUAN_CELL_BROAD_REJECT_RULE], 1
 
+MEITUAN_MITM_EXPLICIT_DIANPING_HOSTS = (
+    "catdot.dianping.com",
+    "mapi.dianping.com",
+    "catfront.dianping.com",
+    "m.dianping.com",
+)
+
+
+def narrow_meituan_mitm_hosts(lines):
+    """Remove obsolete splash MITM and narrow Dianping wildcard to used hosts."""
+    output = list(lines)
+    section = ""
+    indexes = []
+    for index, line in enumerate(output):
+        stripped = line.strip()
+        if stripped.startswith("[") and stripped.endswith("]"):
+            section = stripped[1:-1]
+        elif section == "MITM" and stripped.startswith("hostname = "):
+            indexes.append(index)
+    if len(indexes) > 1:
+        raise ValueError("multiple MITM hostname declarations; refusing Meituan narrowing")
+    if not indexes:
+        return output, 0
+    index = indexes[0]
+    prefix, raw_hosts = output[index].split("=", 1)
+    hosts = [host.strip() for host in raw_hosts.split(",") if host.strip()]
+    if hosts.count("*.dianping.com") > 1 or hosts.count("mop.meituan.com") > 1:
+        raise ValueError("duplicate Meituan/Dianping MITM host; refusing ambiguous cleanup")
+    rewritten = []
+    changed = 0
+    for host in hosts:
+        if host == "mop.meituan.com":
+            changed += 1
+        elif host == "*.dianping.com":
+            rewritten.extend(MEITUAN_MITM_EXPLICIT_DIANPING_HOSTS)
+            changed += 1
+        else:
+            rewritten.append(host)
+    deduped = []
+    seen = set()
+    for host in rewritten:
+        if host not in seen:
+            deduped.append(host)
+            seen.add(host)
+        else:
+            changed += 1
+    output[index] = prefix.rstrip() + " = " + ", ".join(deduped)
+    return output, changed
+
+
 def remove_leisu_shared_meituan_cdn_host_rule(lines):
     """Drop Leisu's app-scoped host-wide rule when rules are aggregated globally.
 
@@ -7415,6 +7465,7 @@ def apply(text: str) -> str:
     result_lines, _ = consolidate_pdd_homepage_native_response(result_lines)
     result_lines, _ = narrow_pdd_philo_hub_response_rules(result_lines)
     result_lines, _ = apply_didi_script_and_homepage_cleanup(result_lines)
+    result_lines, _ = narrow_meituan_mitm_hosts(result_lines)
     result_lines, _ = migrate_didiads_common_v5_to_local(result_lines)
     result = "\n".join(result_lines)
     # Scope YYting to the two confirmed hosts. Upstream and generated plugin
