@@ -8,17 +8,11 @@ PLUGIN = ROOT / "allAdRewrite.plugin"
 
 
 class MeituanScriptCleanupTests(unittest.TestCase):
-    def test_only_the_startup_splash_script_remains(self):
-        self.assertTrue(SPLASH_SCRIPT.is_file(), str(SPLASH_SCRIPT))
-        self.assertEqual(sorted(path.name for path in SCRIPT_DIR.glob("*.js")), ["splash.js"])
-        source = SPLASH_SCRIPT.read_text(encoding="utf-8")
-        self.assertIn("mop" + chr(92) + ".meituan" + chr(92) + ".com", source)
-        self.assertIn("startupPicture", source)
-        self.assertIn("startupPicArea", source)
-        for marker in ("cleanFeed", "cleanMine", "cleanHotRecommend", "cleanAiSkill", "oneCentBuy", "tabArea"):
-            self.assertNotIn(marker, source)
+    def test_unused_response_script_is_absent(self):
+        self.assertFalse(SPLASH_SCRIPT.exists())
+        self.assertEqual(list(SCRIPT_DIR.glob("*.js")), [])
 
-    def test_checked_in_plugin_keeps_only_splash_rewrites_and_one_splash_script(self):
+    def test_checked_in_plugin_keeps_splash_rewrites_without_meituan_script_or_mop_mitm(self):
         self.assertTrue(PLUGIN.is_file(), str(PLUGIN))
         content = PLUGIN.read_text(encoding="utf-8")
         section = ""
@@ -41,13 +35,18 @@ class MeituanScriptCleanupTests(unittest.TestCase):
         self.assertIn("startpicture", joined)
         self.assertIn("getinitiateimage", joined)
         self.assertIn("/homepage/splash", joined)
-        self.assertEqual(len(meituan_scripts), 1, meituan_scripts)
-        self.assertIn("tag=meituan-splash", meituan_scripts[0].lower())
-        self.assertIn("scripts/meituan/splash.js", meituan_scripts[0].lower())
+        self.assertEqual(meituan_scripts, [])
         self.assertIn("tag=dianping", content.lower())
-        self.assertIn("mop.meituan.com", content.split("[MITM]", 1)[1].lower())
+        mitm = content.split("[MITM]", 1)[1].lower()
+        self.assertNotIn("mop.meituan.com", mitm)
+        self.assertIn("img.meituan.net", mitm)
+        self.assertIn("ddplus.meituan.net", mitm)
+        self.assertIn("wmapi.meituan.com", mitm)
+        self.assertIn("peisongapi.meituan.com", mitm)
+        self.assertIn("mall.meituan.com", mitm)
+        self.assertNotIn("*.dianping.com", mitm)
 
-    def test_local_override_no_longer_generates_non_splash_meituan_scripts(self):
+    def test_local_override_no_longer_generates_meituan_response_scripts(self):
         source = (ROOT / "tools" / "apply_local_overrides.py").read_text(encoding="utf-8")
         for marker in (
             "consolidate_meituan_scripts",
@@ -58,8 +57,8 @@ class MeituanScriptCleanupTests(unittest.TestCase):
         ):
             self.assertNotIn(marker, source)
         filter_source = (ROOT / "tools" / "meituan_splash_filter.py").read_text(encoding="utf-8")
-        self.assertIn("MEITUAN_SPLASH_SCRIPT_TRIGGER", filter_source)
-        self.assertIn("scripts/meituan/splash.js", filter_source)
+        self.assertNotIn("MEITUAN_SPLASH_SCRIPT_TRIGGER", filter_source)
+        self.assertNotIn("scripts/meituan/splash.js", filter_source)
 
 
 if __name__ == "__main__":

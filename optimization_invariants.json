@@ -1718,23 +1718,6 @@
         "o.splice(i, 1);",
         "Object.keys(o).forEach"
       ]
-    },
-    {
-      "path": "scripts/meituan/splash.js",
-      "required": [
-        "// Meituan splash-only response cleanup.",
-        "startupPicture",
-        "startupPicArea",
-        "$done(changed ? { body: JSON.stringify(data) } : {});"
-      ],
-      "forbidden": [
-        "cleanFeed",
-        "cleanMine",
-        "cleanHotRecommend",
-        "cleanAiSkill",
-        "oneCentBuy",
-        "tabArea"
-      ]
     }
   ]
 }

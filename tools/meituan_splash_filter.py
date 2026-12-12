@@ -1,19 +1,11 @@
-"""Keep only explicitly approved Meituan splash-ad blockers and one splash script.
+"""Keep only explicitly approved Meituan splash-ad Rewrite blockers.
 
-This runs after source merging and all local optimizers, so upstream refreshes
-cannot silently restore Meituan/waimai non-splash rules or response scripts.
-Dianping handlers are separate-app handlers and are intentionally preserved.
+No Meituan response-body script is retained: the user reports that it never
+executes in Loon. Dianping handlers are separate-app handlers and remain intact.
 """
 from __future__ import annotations
 
 import re
-
-
-MEITUAN_SPLASH_SCRIPT_TRIGGER = (
-    "http-response ^https?:\\/\\/mop\\.meituan\\.com\\/api\\/entryModule"
-    "\\/startupPicture(?:\\?|$) script-path=https://raw.githubusercontent.com/"
-    "XcvcvX/loon-change/main/scripts/meituan/splash.js,tag=MEITUAN-SPLASH,requires-body=true"
-)
 
 
 def _normalize(line: str) -> str:
@@ -52,34 +44,12 @@ def _narrow_allowed_splash_rewrite(line: str) -> str | None:
     return None
 
 
-def _insert_splash_script(output: list[str]) -> None:
-    mitm_start = None
-    for index, raw in enumerate(output):
-        stripped = raw.strip()
-        if stripped == "[Script]":
-            insert_at = index + 1
-            while insert_at < len(output):
-                candidate = output[insert_at].strip()
-                if candidate.startswith("[") and candidate.endswith("]"):
-                    break
-                insert_at += 1
-            output.insert(insert_at, MEITUAN_SPLASH_SCRIPT_TRIGGER)
-            return
-        if stripped == "[MITM]" and mitm_start is None:
-            mitm_start = index
-
-    if mitm_start is not None:
-        output[mitm_start:mitm_start] = ["[Script]", MEITUAN_SPLASH_SCRIPT_TRIGGER]
-    else:
-        output.extend(["[Script]", MEITUAN_SPLASH_SCRIPT_TRIGGER])
-
-
 def keep_only_meituan_splash_rules(plugin_text: str) -> str:
-    """Remove Meituan app rules/scripts except splash blockers and one splash handler."""
+    """Keep only splash Rewrite blockers; remove Meituan scripts and their MITM host."""
     output: list[str] = []
     section = ""
-    splash_script_kept = False
     removed = {"Rule": 0, "Rewrite": 0, "Script": 0, "MITM hosts": 0}
+    required_splash_hosts: set[str] = set()
 
     for raw in plugin_text.splitlines():
         stripped = raw.strip()
@@ -96,39 +66,41 @@ def keep_only_meituan_splash_rules(plugin_text: str) -> str:
             narrowed = _narrow_allowed_splash_rewrite(raw)
             if narrowed is not None:
                 output.append(narrowed)
+                value = _normalize(narrowed)
+                if "wmapi.meituan.com" in value:
+                    required_splash_hosts.add("wmapi.meituan.com")
+                elif "peisongapi.meituan.com" in value:
+                    required_splash_hosts.add("peisongapi.meituan.com")
+                elif "mall.meituan.com" in value:
+                    required_splash_hosts.add("mall.meituan.com")
             else:
                 removed["Rewrite"] += 1
             continue
 
-        if section == "Script":
-            if _is_meituan_runtime(raw) and not _is_dianping(raw):
-                if _normalize(raw) == _normalize(MEITUAN_SPLASH_SCRIPT_TRIGGER) and not splash_script_kept:
-                    output.append(MEITUAN_SPLASH_SCRIPT_TRIGGER)
-                    splash_script_kept = True
-                else:
-                    removed["Script"] += 1
-                continue
+        if section == "Script" and _is_meituan_runtime(raw) and not _is_dianping(raw):
+            removed["Script"] += 1
+            continue
 
         if section == "MITM" and stripped.lower().startswith("hostname") and "=" in raw:
             key, value = raw.split("=", 1)
             hosts = [host.strip() for host in value.split(",") if host.strip()]
-            # These hosts are required by the splash handler or separate Dianping handlers.
-            keep_shared = {"img.meituan.net", "ddplus.meituan.net", "mop.meituan.com"}
+            keep_shared = {"img.meituan.net", "ddplus.meituan.net"} | required_splash_hosts
             kept = []
             for host in hosts:
                 lower = host.lower()
+                if lower == "mop.meituan.com":
+                    removed["MITM hosts"] += 1
+                    continue
                 if "meituan." in lower and lower not in keep_shared:
                     removed["MITM hosts"] += 1
                     continue
                 kept.append(host)
-            if "mop.meituan.com" not in {host.lower() for host in kept}:
-                kept.append("mop.meituan.com")
+            for host in sorted(required_splash_hosts):
+                if host not in {item.lower() for item in kept}:
+                    kept.append(host)
             raw = key + "= " + ", ".join(kept)
 
         output.append(raw)
-
-    if not splash_script_kept:
-        _insert_splash_script(output)
 
     result = "\n".join(output)
     residual = []
@@ -142,10 +114,11 @@ def keep_only_meituan_splash_rules(plugin_text: str) -> str:
         if section == "Rewrite" and "meituan." in normalized and _narrow_allowed_splash_rewrite(raw) != raw:
             residual.append(raw)
         elif section == "Script" and _is_meituan_runtime(raw) and not _is_dianping(raw):
-            if normalized != _normalize(MEITUAN_SPLASH_SCRIPT_TRIGGER):
-                residual.append(raw)
+            residual.append(raw)
+        elif section == "MITM" and "mop.meituan.com" in normalized:
+            residual.append(raw)
     if residual:
-        raise ValueError("non-splash Meituan rule/script survived filtering: " + residual[0])
+        raise ValueError("non-splash Meituan rule/script/host survived filtering: " + residual[0])
     return result + ("\n" if plugin_text.endswith("\n") and not result.endswith("\n") else "")
 
 
@@ -153,14 +126,14 @@ def main() -> None:
     import argparse
     from pathlib import Path
 
-    parser = argparse.ArgumentParser(description="Keep only approved Meituan splash rules and script in a built Loon plugin.")
+    parser = argparse.ArgumentParser(description="Keep Meituan splash Rewrite blockers without response scripts.")
     parser.add_argument("--plugin", required=True)
     args = parser.parse_args()
     path = Path(args.plugin)
     original = path.read_text(encoding="utf-8-sig")
     filtered = keep_only_meituan_splash_rules(original)
     path.write_text(filtered, encoding="utf-8")
-    print("Meituan splash-only filter applied: " + str(path))
+    print("Meituan splash Rewrite-only filter applied: " + str(path))
 
 
 if __name__ == "__main__":

@@ -147,8 +147,6 @@ jobs:
         run: node --check scripts/xmly/xmly.js
       - name: 检查帆书本地响应脚本语法
         run: node --check scripts/dushu365/dushu365.js
-      - name: 检查美团开屏响应脚本语法
-        run: node --check scripts/meituan/splash.js
       - name: 检查飞猪本地响应脚本语法
         run: node --check scripts/fliggy/Fliggy.js
       - name: 运行单元与合并集成测试
@@ -258,9 +256,6 @@ jobs:
         run: node --check scripts/xmly/xmly.js
       - name: 检查帆书本地响应脚本语法
         run: node --check scripts/dushu365/dushu365.js
-      - name: 检查美团开屏响应脚本语法
-        run: node --check scripts/meituan/splash.js
-
       - name: 测试校验器与来源依赖门禁
         run: python3 tools/run_ci_tests.py sync-unit
 
