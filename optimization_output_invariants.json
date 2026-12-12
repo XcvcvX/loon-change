@@ -25,7 +25,9 @@
         "ishowshu_amap.js",
         "rucu6_amap.js",
         "mop.meituan.com",
-        "*.dianping.com"
+        "*.dianping.com",
+        "MEITUAN-SPLASH",
+        "scripts/meituan/splash.js"
       ]
     }
   ]
