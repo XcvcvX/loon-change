@@ -45,6 +45,21 @@ hostname = api.meituan.com, mop.meituan.com, img.meituan.net, ddplus.meituan.net
             self.assertNotIn(host, mitm)
         self.assertIn("example.com", result)
 
+
+    def test_local_override_removes_all_meituan_hosts_including_shared_cdns(self):
+        from apply_local_overrides import narrow_meituan_mitm_hosts
+
+        lines = [
+            "[MITM]",
+            "hostname = api.example.com, wmapi.meituan.com, img.meituan.net, ddplus.meituan.net, *.dianping.com",
+        ]
+        result, removed = narrow_meituan_mitm_hosts(lines)
+        hostname_line = result[1].lower()
+        self.assertNotIn("meituan.", hostname_line)
+        self.assertIn("api.example.com", hostname_line)
+        self.assertIn("catdot.dianping.com", hostname_line)
+        self.assertEqual(removed, 3)
+
     def test_filter_is_idempotent_and_does_not_inject_script(self):
         plugin = """[Rule]
 DOMAIN,shark-mt.meituan.com,REJECT
