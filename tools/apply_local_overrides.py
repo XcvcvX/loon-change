@@ -7184,7 +7184,7 @@ def remove_noop_peiyinxiu_response_triggers(lines):
 
 LEISU_SHARED_MEITUAN_CDN_HOST_RULE = r'request if ${url} ~= /^https:\/\/s3plus\.meituan\.net\//i then reject_dict(200)'
 
-MEITUAN_CELL_BROAD_REJECT_RULE = r'request if ${url} ~= /^https?:\\/\\/p\\d\\.meituan\\.net\\/cell/ then reject(404)'
+MEITUAN_CELL_BROAD_REJECT_RULE = r'request if ${url} ~= /^https?:\/\/p\d\.meituan\.net\/cell/ then reject(404)'
 
 
 def remove_meituan_cell_broad_reject_rule(lines):
