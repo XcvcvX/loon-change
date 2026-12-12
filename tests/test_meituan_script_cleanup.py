@@ -41,6 +41,9 @@ class MeituanScriptCleanupTests(unittest.TestCase):
         self.assertNotIn("mop.meituan.com", mitm)
         self.assertIn("img.meituan.net", mitm)
         self.assertIn("ddplus.meituan.net", mitm)
+        self.assertIn("wmapi.meituan.com", mitm)
+        self.assertIn("peisongapi.meituan.com", mitm)
+        self.assertIn("mall.meituan.com", mitm)
         self.assertNotIn("*.dianping.com", mitm)
 
     def test_local_override_no_longer_generates_meituan_response_scripts(self):
