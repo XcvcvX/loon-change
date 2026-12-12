@@ -84,7 +84,7 @@ def keep_only_meituan_splash_rules(plugin_text: str) -> str:
             kept = []
             for host in hosts:
                 lower = host.lower()
-                if "meituan." in lower and lower not in keep_shared:
+                if "meituan." in lower:
                     removed["MITM hosts"] += 1
                     continue
                 kept.append(host)
