@@ -6331,6 +6331,46 @@ class PeiyinxiuNoopResponseTriggerTests(unittest.TestCase):
 
 
 
+class MeituanMitmNarrowingTests(unittest.TestCase):
+    def test_removes_obsolete_splash_host_and_narrows_dianping_wildcard(self):
+        from apply_local_overrides import narrow_meituan_mitm_hosts
+
+        fixture = [
+            "[Rewrite]",
+            "request if ${url} ~= /^https?:\\/\\/mapi\\.dianping\\.com\\// then reject(404)",
+            "[MITM]",
+            "hostname = mop.meituan.com, img.meituan.net, ddplus.meituan.net, *.dianping.com, api.example.com",
+        ]
+        result, changed = narrow_meituan_mitm_hosts(fixture)
+        joined = "\n".join(result)
+        self.assertEqual(changed, 2)
+        self.assertNotIn("mop.meituan.com", joined)
+        self.assertNotIn("*.dianping.com", joined)
+        for host in ("catdot.dianping.com", "mapi.dianping.com", "catfront.dianping.com", "m.dianping.com"):
+            self.assertIn(host, joined)
+        self.assertIn("img.meituan.net", joined)
+        self.assertIn("ddplus.meituan.net", joined)
+        self.assertIn("api.example.com", joined)
+        again, second_changed = narrow_meituan_mitm_hosts(result)
+        self.assertEqual(again, result)
+        self.assertEqual(second_changed, 0)
+
+    def test_noops_without_meituan_or_dianping_hosts(self):
+        from apply_local_overrides import narrow_meituan_mitm_hosts
+
+        fixture = ["[MITM]", "hostname = api.example.com"]
+        result, changed = narrow_meituan_mitm_hosts(fixture)
+        self.assertEqual(result, fixture)
+        self.assertEqual(changed, 0)
+
+    def test_fails_closed_on_duplicate_wildcard(self):
+        from apply_local_overrides import narrow_meituan_mitm_hosts
+
+        fixture = ["[MITM]", "hostname = *.dianping.com, *.dianping.com"]
+        with self.assertRaisesRegex(ValueError, "duplicate"):
+            narrow_meituan_mitm_hosts(fixture)
+
+
 class JDPureAllAdIntegrationTests(unittest.TestCase):
     def test_integrated_jdpure_contract_is_complete_and_narrow(self):
         from apply_local_overrides import (
