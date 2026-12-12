@@ -611,9 +611,11 @@ process.stdout.write(nativeJSON.stringify({
         result = self.run_script("https://iface2.iqiyi.com/3f1/cards.iqiyi.com/views_home/3.0/qy_home?x=1", body)
         self.assertEqual(result["parseCount"], 1)
         self.assertEqual(result["stringifyCount"], 1)
-        self.assertNotIn("ad_str", result["output"]["base"]["statistics"])
-        self.assertEqual([card["id"] for card in result["output"]["cards"]], ["keep"])
-        self.assertNotIn("buttons", result["output"]["cards"][0]["top_banner"]["l_blocks"][0])
+        self.assertIsInstance(result["doneResult"].get("body"), str)
+        output = json.loads(result["doneResult"]["body"])
+        self.assertNotIn("ad_str", output["base"]["statistics"])
+        self.assertEqual([card["id"] for card in output["cards"]], ["keep"])
+        self.assertNotIn("buttons", output["cards"][0]["top_banner"]["l_blocks"][0])
 
     def test_unknown_routes_on_all_three_apps_skip_parse_and_stringify(self):
         urls = [
