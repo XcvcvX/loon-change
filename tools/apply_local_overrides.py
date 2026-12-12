@@ -7166,6 +7166,29 @@ MEITUAN_MITM_EXPLICIT_DIANPING_HOSTS = (
     "m.dianping.com",
 )
 # Temporary 3.5.4.1028 checkout isolation: MITM is hostname-scoped, so every
+MEITUAN_LEGACY_HTTPDNS_IP_RULES = {
+    "IP-CIDR,202.90.108.13/32,REJECT,no-resolve",
+    "IP-CIDR,202.90.110.46/32,REJECT,no-resolve",
+}
+
+
+def remove_meituan_legacy_httpdns_ip_rules(lines):
+    """Remove legacy Meituan HTTPDNS IP blocks during checkout isolation."""
+    output = []
+    section = ""
+    removed = 0
+    for line in lines:
+        stripped = line.strip()
+        if stripped.startswith("[") and stripped.endswith("]"):
+            section = stripped[1:-1]
+            output.append(line)
+        elif section == "Rule" and stripped in MEITUAN_LEGACY_HTTPDNS_IP_RULES:
+            removed += 1
+        else:
+            output.append(line)
+    return output, removed
+
+
 # Meituan-owned hostname (including shared image/CDN hosts) must be excluded.
 # Dianping's wildcard is narrowed to its known first-party hosts independently.
 def narrow_meituan_mitm_hosts(lines):
@@ -7471,6 +7494,7 @@ def apply(text: str) -> str:
     result_lines, _ = consolidate_pdd_homepage_native_response(result_lines)
     result_lines, _ = narrow_pdd_philo_hub_response_rules(result_lines)
     result_lines, _ = apply_didi_script_and_homepage_cleanup(result_lines)
+    result_lines, _ = remove_meituan_legacy_httpdns_ip_rules(result_lines)
     result_lines, _ = narrow_meituan_mitm_hosts(result_lines)
     result_lines, _ = migrate_didiads_common_v5_to_local(result_lines)
     result = "\n".join(result_lines)
