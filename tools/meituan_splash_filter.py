@@ -41,7 +41,7 @@ def _narrow_allowed_splash_rewrite(line: str) -> str | None:
     if "wmapi.meituan.com" in value:
         if "/api/v" not in value or not ("openscreen" in value or "startpicture" in value):
             return None
-        narrowed = re.sub(r"loadInfo\\|", "", line, flags=re.IGNORECASE)
+        narrowed = re.sub(r"loadInfo\|", "", line, flags=re.IGNORECASE)
         if "loadinfo" in _normalize(narrowed):
             return None
         return narrowed
@@ -130,7 +130,7 @@ def keep_only_meituan_splash_rules(plugin_text: str) -> str:
     if not splash_script_kept:
         _insert_splash_script(output)
 
-    result = "\\n".join(output)
+    result = "\n".join(output)
     residual = []
     section = ""
     for raw in result.splitlines():
@@ -146,7 +146,7 @@ def keep_only_meituan_splash_rules(plugin_text: str) -> str:
                 residual.append(raw)
     if residual:
         raise ValueError("non-splash Meituan rule/script survived filtering: " + residual[0])
-    return result + ("\\n" if plugin_text.endswith("\\n") and not result.endswith("\\n") else "")
+    return result + ("\n" if plugin_text.endswith("\n") and not result.endswith("\n") else "")
 
 
 def main() -> None:
