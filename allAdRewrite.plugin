@@ -741,6 +741,9 @@ DOMAIN-SUFFIX,log.mmstat.com,REJECT
 DOMAIN-SUFFIX,s-gm.mmstat.com,REJECT
 
 [Rewrite]
+request if ${url} ~= /^https?:\/\/wmapi\.meituan\.com\/api\/v\d+\/(?:openscreen|startpicture)/ then reject(404)
+^https?:\/\/peisongapi\.meituan\.com\/client\/getInitiateImage reject-200
+^https?:\/\/mall\.meituan\.com\/api\/c\/homepage\/splash reject-dict
 request if ${url} ~= /^https?:\/\/(?:(?:beta-)?api\.m\.jd\.com|api-ai\.jd\.com|color\.jddj\.com)\//i then request.header.del(["j-e-c", "j-e-h", "available-dictionary"])
 # loon-change: Pinduoduo mrk matcher consolidation v1
 # loon-change: Pinduoduo duplicate mrk matcher removal v1
