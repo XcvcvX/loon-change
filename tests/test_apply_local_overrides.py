@@ -4200,7 +4200,7 @@ class WeiboNonAdResponseTriggerTests(unittest.TestCase):
         )
         fixture = self._fixture()
         result, changed = remove_weibo_non_ad_response_triggers(fixture)
-        self.assertEqual(changed, 5)
+        self.assertEqual(changed, 7)
         weibo = [
             line.strip() for line in result
             if "weibo.js" in line.lower()
@@ -6345,12 +6345,11 @@ class MeituanMitmNarrowingTests(unittest.TestCase):
         result, changed = narrow_meituan_mitm_hosts(fixture)
         joined = "\n".join(result)
         self.assertEqual(changed, 5)
-        for host in ("mop.meituan.com", "wmapi.meituan.com", "peisongapi.meituan.com", "mall.meituan.com", "*.dianping.com"):
+        for host in ("mop.meituan.com", "wmapi.meituan.com", "peisongapi.meituan.com", "mall.meituan.com", "img.meituan.net", "ddplus.meituan.net", "*.dianping.com"):
             self.assertNotIn(host, joined)
         for host in ("catdot.dianping.com", "mapi.dianping.com", "catfront.dianping.com", "m.dianping.com"):
             self.assertIn(host, joined)
-        self.assertIn("img.meituan.net", joined)
-        self.assertIn("ddplus.meituan.net", joined)
+        self.assertNotIn("meituan.", joined)
         self.assertIn("api.example.com", joined)
         again, second_changed = narrow_meituan_mitm_hosts(result)
         self.assertEqual(again, result)
@@ -6358,7 +6357,6 @@ class MeituanMitmNarrowingTests(unittest.TestCase):
 
     def test_generated_plugin_bypasses_meituan_app_mitm_but_keeps_dormant_splash_rewrites(self):
         from pathlib import Path
-        from apply_local_overrides import MEITUAN_APP_SPLASH_MITM_HOSTS
         from meituan_splash_filter import keep_only_meituan_splash_rules
 
         plugin = Path(__file__).resolve().parents[1] / "allAdRewrite.plugin"
@@ -6366,15 +6364,14 @@ class MeituanMitmNarrowingTests(unittest.TestCase):
         result = keep_only_meituan_splash_rules(apply(original))
         mitm = result.split("[MITM]", 1)[1]
         rewrite = result.split("[Rewrite]", 1)[1].split("[Script]", 1)[0]
-        for host in MEITUAN_APP_SPLASH_MITM_HOSTS:
-            self.assertNotIn(host, mitm)
+        self.assertNotIn("meituan.", mitm.lower())
         meituan_rewrites = [
             line for line in rewrite.splitlines()
             if "meituan." in line.replace("\\", "")
         ]
         self.assertEqual(len(meituan_rewrites), 3, meituan_rewrites)
-        self.assertIn("img.meituan.net", mitm)
-        self.assertIn("ddplus.meituan.net", mitm)
+        self.assertNotIn("img.meituan.net", mitm)
+        self.assertNotIn("ddplus.meituan.net", mitm)
 
     def test_noops_without_meituan_or_dianping_hosts(self):
         from apply_local_overrides import narrow_meituan_mitm_hosts
@@ -6388,7 +6385,7 @@ class MeituanMitmNarrowingTests(unittest.TestCase):
         from apply_local_overrides import narrow_meituan_mitm_hosts
 
         duplicate_app = ["[MITM]", "hostname = wmapi.meituan.com, wmapi.meituan.com"]
-        with self.assertRaisesRegex(ValueError, "duplicate Meituan app MITM host"):
+        with self.assertRaisesRegex(ValueError, "duplicate Meituan MITM host"):
             narrow_meituan_mitm_hosts(duplicate_app)
         duplicate_wildcard = ["[MITM]", "hostname = *.dianping.com, *.dianping.com"]
         with self.assertRaisesRegex(ValueError, "duplicate"):
