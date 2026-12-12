@@ -18,6 +18,29 @@ hostname = creditcard.bankcomm.cn, creditcard.bankcomm.com, creditcardapp.bankco
 
 class LocalOverrideTests(unittest.TestCase):
 
+    def test_meituan_cell_cdn_broad_reject_is_removed_without_touching_narrow_filters(self):
+        from apply_local_overrides import (
+            MEITUAN_CELL_BROAD_REJECT_RULE,
+            remove_meituan_cell_broad_reject_rule,
+        )
+
+        narrow_image = r'^https?:\\/\\/p\\d\\.meituan\\.net\\/(display|mmc)\\/ reject-img'
+        fixture = ["[Rewrite]", narrow_image, MEITUAN_CELL_BROAD_REJECT_RULE, "[Script]"]
+        result, removed = remove_meituan_cell_broad_reject_rule(fixture)
+        self.assertEqual(removed, 1)
+        self.assertNotIn(MEITUAN_CELL_BROAD_REJECT_RULE, result)
+        self.assertIn(narrow_image, result)
+        self.assertEqual(remove_meituan_cell_broad_reject_rule(result), (result, 0))
+        with self.assertRaisesRegex(ValueError, "duplicate broad Meituan cell CDN reject"):
+            remove_meituan_cell_broad_reject_rule(
+                ["[Rewrite]", MEITUAN_CELL_BROAD_REJECT_RULE, MEITUAN_CELL_BROAD_REJECT_RULE]
+            )
+
+    def test_checked_in_plugin_does_not_block_all_meituan_cell_resources(self):
+        from apply_local_overrides import MEITUAN_CELL_BROAD_REJECT_RULE
+        plugin = Path(__file__).resolve().parents[1] / "allAdRewrite.plugin"
+        self.assertNotIn(MEITUAN_CELL_BROAD_REJECT_RULE, plugin.read_text(encoding="utf-8"))
+
     def test_jd_product_detail_recommendation_api_is_not_rejected(self):
         from apply_local_overrides import (
             JD_UNSAFE_UNIFORM_RECOMMEND_RULE,
