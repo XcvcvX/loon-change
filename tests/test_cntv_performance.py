@@ -10,7 +10,7 @@ from apply_local_overrides import (
     CNTV_REMOTE_SCRIPT_URL,
     migrate_cntv_script_to_local,
 )
-from optimize_cntv import MARKER, MENUS_MARKER, STATIC_FILTER_MARKER, STATIC_FILTER_PATTERN, STATIC_FILTER_ROUTE_SCOPED_MARKER, YOUKU_HOME_FEED_MARKER, YOUKU_PROFILE_MARKER, YOUKU_COMMENT_MARKER, YOUKU_QUERY_MARKER, YOUKU_HOME_QUERY_BRANCH, YOUKU_HOME_QUERY_CALLBACK_FREE_HELPER_MARKER, YOUKU_HOME_QUERY_CALLBACK_FREE_ROUTE_MARKER, optimize_source, optimize_youku_profile_comment_arrays, optimize_youku_home_query_callback_free, IQIYI_HOME_FEED_CALLBACK_FREE_HELPER_MARKER, IQIYI_HOME_FEED_CALLBACK_FREE_ROUTE_MARKER, optimize_iqiyi_home_feed_callback_free, rewrite_plugin, IQIYI_PLAYER_DETAIL_SWITCH_MARKER, IQIYI_PLAYER_DETAIL_SWITCH_ROUTE_MARKER, IQIYI_PLAYER_DETAIL_ROUTE_LOCAL_HELPER_MARKER, IQIYI_HOME_FEED_ROUTE_LOCAL_HELPER_MARKER, YOUKU_HOME_QUERY_ROUTE_LOCAL_HELPER_MARKER, optimize_iqiyi_player_detail_switch_compaction, optimize_cntv_route_scoped_helpers, YOUKU_NOOP_ARRAY_WRITES_MARKER, optimize_youku_noop_array_writes, YOUKU_COMMENT_LAZY_SERIALIZATION_MARKER, optimize_youku_comment_lazy_serialization
+from optimize_cntv import MARKER, MENUS_MARKER, STATIC_FILTER_MARKER, STATIC_FILTER_PATTERN, STATIC_FILTER_ROUTE_SCOPED_MARKER, YOUKU_HOME_FEED_MARKER, YOUKU_PROFILE_MARKER, YOUKU_COMMENT_MARKER, YOUKU_QUERY_MARKER, YOUKU_HOME_QUERY_BRANCH, YOUKU_HOME_QUERY_CALLBACK_FREE_HELPER_MARKER, YOUKU_HOME_QUERY_CALLBACK_FREE_ROUTE_MARKER, optimize_source, optimize_youku_profile_comment_arrays, optimize_youku_home_query_callback_free, IQIYI_HOME_FEED_CALLBACK_FREE_HELPER_MARKER, IQIYI_HOME_FEED_CALLBACK_FREE_ROUTE_MARKER, optimize_iqiyi_home_feed_callback_free, IQIYI_HOME_LAZY_SERIALIZATION_MARKER, optimize_iqiyi_home_feed_lazy_serialization, rewrite_plugin, IQIYI_PLAYER_DETAIL_SWITCH_MARKER, IQIYI_PLAYER_DETAIL_SWITCH_ROUTE_MARKER, IQIYI_PLAYER_DETAIL_ROUTE_LOCAL_HELPER_MARKER, IQIYI_HOME_FEED_ROUTE_LOCAL_HELPER_MARKER, YOUKU_HOME_QUERY_ROUTE_LOCAL_HELPER_MARKER, optimize_iqiyi_player_detail_switch_compaction, optimize_cntv_route_scoped_helpers, YOUKU_NOOP_ARRAY_WRITES_MARKER, optimize_youku_noop_array_writes, YOUKU_COMMENT_LAZY_SERIALIZATION_MARKER, optimize_youku_comment_lazy_serialization
 
 ROOT = Path(__file__).resolve().parent
 SOURCE = ROOT.parent / "scripts" / "cntv" / "cntv.js"
@@ -133,7 +133,8 @@ class CNTVOptimizerTests(unittest.TestCase):
         self.assertNotIn("=>", helper)
         self.assertNotIn(".includes(", helper)
         self.assertIn("const blocksLength = blocks?.length || 0;", helper)
-        self.assertIn("if (write !== length) cards.length = write;", helper)
+        self.assertIn("if (write !== length) {", helper)
+        self.assertIn("cards.length = write;", helper)
 
         damaged = source.replace(
             "compactCntvIqiyiHomeCards(homeCards, homeCardsLength);",
@@ -142,6 +143,21 @@ class CNTVOptimizerTests(unittest.TestCase):
         )
         with self.assertRaisesRegex(ValueError, "callback-free marker/structure drift"):
             optimize_iqiyi_home_feed_callback_free(damaged)
+
+
+    def test_iqiyi_home_lazy_serialization_optimizer_is_idempotent_and_fails_closed(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        self.assertEqual(source.count(IQIYI_HOME_LAZY_SERIALIZATION_MARKER), 1)
+        self.assertEqual(optimize_iqiyi_home_feed_lazy_serialization(source), source)
+        branch = source.split('  } else if (url.includes("/views_home/")) {', 1)[1].split(
+            '  } else if (url.includes("/views_plt/")) {', 1
+        )[0]
+        self.assertEqual(branch.count("modified = true;"), 3)
+        self.assertLess(branch.index("modified = false;"), branch.index("if (obj?.base?.statistics?.ad_str)"))
+        self.assertIn("cards.length = write;", branch)
+        damaged = source.replace("cards.length = write;", "cards.length = 0;", 1)
+        with self.assertRaisesRegex(ValueError, "lazy-serialization marker/structure drift"):
+            optimize_iqiyi_home_feed_lazy_serialization(damaged)
 
 
     def test_route_only_walkers_are_initialized_only_inside_their_consumer_branches(self):
@@ -576,6 +592,30 @@ process.stdout.write(nativeJSON.stringify({
             capture_output=True, text=True, check=True, timeout=10
         )
         return json.loads(completed.stdout)
+
+    def test_iqiyi_home_noop_response_skips_json_stringify(self):
+        body = {"cards": [{"alias_name": "normal", "top_banner": {"l_blocks": [{"buttons": []}]}}]}
+        result = self.run_script("https://iface2.iqiyi.com/3f1/cards.iqiyi.com/views_home/3.0/qy_home?x=1", body)
+        self.assertEqual(result["parseCount"], 1)
+        self.assertEqual(result["stringifyCount"], 0)
+        self.assertEqual(result["doneResult"], {})
+
+    def test_iqiyi_home_mutation_still_serializes_exactly_once(self):
+        body = {
+            "base": {"statistics": {"ad_str": "ad"}},
+            "cards": [
+                {"alias_name": "ad_mobile_flow", "id": "remove"},
+                {"alias_name": "normal", "id": "keep", "top_banner": {"l_blocks": [{"buttons": [{"id": "ad"}]}]}},
+            ],
+        }
+        result = self.run_script("https://iface2.iqiyi.com/3f1/cards.iqiyi.com/views_home/3.0/qy_home?x=1", body)
+        self.assertEqual(result["parseCount"], 1)
+        self.assertEqual(result["stringifyCount"], 1)
+        self.assertIsInstance(result["doneResult"].get("body"), str)
+        output = json.loads(result["doneResult"]["body"])
+        self.assertNotIn("ad_str", output["base"]["statistics"])
+        self.assertEqual([card["id"] for card in output["cards"]], ["keep"])
+        self.assertNotIn("buttons", output["cards"][0]["top_banner"]["l_blocks"][0])
 
     def test_unknown_routes_on_all_three_apps_skip_parse_and_stringify(self):
         urls = [

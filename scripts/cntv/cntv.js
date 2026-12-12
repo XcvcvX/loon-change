@@ -213,7 +213,9 @@ if (isIQY) {
               !CNTV_STATIC_FILTER_05.includes(i?.alias_name)
       );
     }
-  } else if (url.includes("/views_home/")) { 
+  } else if (url.includes("/views_home/")) {
+    // loon-change: CNTV iQIYI home-feed lazy serialization v1
+    modified = false; 
     // 爱奇艺首页信息流：回调-free 稳定原地压缩广告卡片。
     // loon-change: CNTV iQIYI home-feed route-local helper initialization v1
     // loon-change: CNTV iQIYI home-feed callback-free compaction v1
@@ -235,18 +237,27 @@ if (isIQY) {
         for (let blockIndex = 0; blockIndex < blocksLength; blockIndex++) {
           const block = blocks[blockIndex];
           const buttons = block?.buttons;
-          if (buttons?.length > 0) delete block.buttons;
+          if (buttons?.length > 0) {
+            delete block.buttons;
+            modified = true;
+          }
         }
 
         if (write !== read) cards[write] = card;
         write++;
       }
 
-      if (write !== length) cards.length = write;
+      if (write !== length) {
+        cards.length = write;
+        modified = true;
+      }
       return cards;
     }
 
-    if (obj?.base?.statistics?.ad_str) delete obj.base.statistics.ad_str;
+    if (obj?.base?.statistics?.ad_str) {
+      delete obj.base.statistics.ad_str;
+      modified = true;
+    }
     const homeCards = obj?.cards;
     const homeCardsLength = homeCards?.length || 0;
     if (homeCardsLength > 0) {

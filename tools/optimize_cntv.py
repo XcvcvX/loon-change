@@ -697,7 +697,8 @@ def optimize_iqiyi_home_feed_callback_free(source):
             "const homeCards = obj?.cards;",
             "const homeCardsLength = homeCards?.length || 0;",
             "compactCntvIqiyiHomeCards(homeCards, homeCardsLength);",
-            "if (write !== length) cards.length = write;",
+            "if (write !== length) {",
+            "cards.length = write;",
         )
         helper_start, helper_end, helper_block, helper_indent = _extract_marked_function(
             source, IQIYI_HOME_FEED_CALLBACK_FREE_HELPER_MARKER, "compactCntvIqiyiHomeCards"
@@ -755,6 +756,69 @@ def optimize_iqiyi_home_feed_callback_free(source):
     if source.count(stale_filter) == 1 and source.count("CNTV_STATIC_FILTER_06") == 1:
         source = source.replace(stale_filter, "", 1)
     return source
+
+
+IQIYI_HOME_LAZY_SERIALIZATION_MARKER = "// loon-change: CNTV iQIYI home-feed lazy serialization v1"
+
+
+def optimize_iqiyi_home_feed_lazy_serialization(source):
+    """Skip JSON serialization for unchanged iQIYI home-feed responses."""
+    start = '  } else if (url.includes("/views_home/")) {'
+    end = '  } else if (url.includes("/views_plt/")) {'
+    marker = IQIYI_HOME_LAZY_SERIALIZATION_MARKER
+    if source.count(start) != 1 or source.count(end) != 1:
+        raise ValueError("CNTV iQIYI home lazy-serialization route boundary drift")
+    begin = source.index(start)
+    finish = source.index(end, begin + len(start))
+    branch = source[begin:finish]
+    done = "$done(modified ? {body: JSON.stringify(obj)} : {});"
+    if marker in branch:
+        required = (
+            marker,
+            "    modified = false;",
+            "if (obj?.base?.statistics?.ad_str) {",
+            "modified = true;",
+            "if (buttons?.length > 0) {",
+            "delete block.buttons;",
+            "if (write !== length) {",
+            "cards.length = write;",
+        )
+        if (branch.count(marker) != 1 or branch.count("    modified = false;") != 1
+                or branch.count("modified = true;") != 3
+                or any(token not in branch for token in required)
+                or source.count(done) != 1):
+            raise ValueError("CNTV iQIYI home lazy-serialization marker/structure drift")
+        if branch.index("    modified = false;") > branch.index("if (obj?.base?.statistics?.ad_str)"):
+            raise ValueError("CNTV iQIYI home lazy-serialization reset order drift")
+        return source
+    if marker in source or "modified = false;" in branch:
+        raise ValueError("CNTV iQIYI home lazy-serialization partial state detected")
+    if source.count("let modified = true;") != 1 or source.count(done) != 1:
+        raise ValueError("CNTV iQIYI home lazy-serialization requires the shared lazy serializer")
+    if branch.count("if (obj?.base?.statistics?.ad_str) delete obj.base.statistics.ad_str;") != 1:
+        raise ValueError("CNTV iQIYI home ad-string mutation anchor drift")
+    if branch.count("if (buttons?.length > 0) delete block.buttons;") != 1:
+        raise ValueError("CNTV iQIYI home button mutation anchor drift")
+    if branch.count("if (write !== length) cards.length = write;") != 1:
+        raise ValueError("CNTV iQIYI home array truncation anchor drift")
+    branch = branch.replace(start, start + "\n    " + marker + "\n    modified = false;", 1)
+    branch = branch.replace(
+        "if (obj?.base?.statistics?.ad_str) delete obj.base.statistics.ad_str;",
+        "if (obj?.base?.statistics?.ad_str) {\n      delete obj.base.statistics.ad_str;\n      modified = true;\n    }",
+        1,
+    )
+    branch = branch.replace(
+        "if (buttons?.length > 0) delete block.buttons;",
+        "if (buttons?.length > 0) {\n            delete block.buttons;\n            modified = true;\n          }",
+        1,
+    )
+    branch = branch.replace(
+        "if (write !== length) cards.length = write;",
+        "if (write !== length) {\n        cards.length = write;\n        modified = true;\n      }",
+        1,
+    )
+    source = source[:begin] + branch + source[finish:]
+    return optimize_iqiyi_home_feed_lazy_serialization(source)
 
 
 MGTV_ARRAY_MARKER = "// loon-change: CNTV MangoTV response array compaction v1"
@@ -1364,6 +1428,7 @@ def optimize_source(source, commit="unknown"):
             optimize_iqiyi_player_detail_switch_compaction,
             optimize_static_filter_arrays_route_scoped,
             optimize_cntv_route_scoped_helpers,
+            optimize_iqiyi_home_feed_lazy_serialization,
         ):
             result = optimizer(result)
         return result
