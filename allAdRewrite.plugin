@@ -165,8 +165,6 @@ DOMAIN,xadsmartget.adgain.cn,REJECT
 DOMAIN-SUFFIX,optaim.com,REJECT
 DOMAIN,shark-wm.sankuai.com,REJECT
 DOMAIN,shark.dianping.com,REJECT
-IP-CIDR,202.90.108.13/32,REJECT,no-resolve
-IP-CIDR,202.90.110.46/32,REJECT,no-resolve
 IP-CIDR,202.90.108.69/32,REJECT,no-resolve
 IP-CIDR,202.90.110.45/32,REJECT,no-resolve
 IP-CIDR,202.90.108.68/32,REJECT,no-resolve
