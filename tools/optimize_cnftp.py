@@ -991,7 +991,7 @@ def ensure_lazy_serialization(source: str) -> str:
         for helper_marker, route_marker, function_name in (
                 (YOUKU_HOME_FEED_HELPER_MARKER, YOUKU_HOME_FEED_ROUTE_LOCAL_MARKER, "compactYoukuHomeFeed"),
                 (YOUKU_HOME_QUERY_HELPER_MARKER, YOUKU_HOME_QUERY_ROUTE_LOCAL_MARKER, "compactYoukuHomeQuery"),
-                (IQIYI_HOME_CALLBACK_FREE_MARKER, IQIYI_HOME_ROUTE_LOCAL_MARKER, "compactIqiyiHomeCards"))):
+                (IQIYI_HOME_CALLBACK_FREE_MARKER, IQIYI_HOME_ROUTE_LOCAL_MARKER, "compactIqiyiHomeCards")):
             if helper_marker in body:
                 _, _, helper, indent = _extract_marked_helper_block(source, helper_marker, function_name)
                 if (indent != "    " or source.count(route_marker) != 1
@@ -1081,7 +1081,7 @@ function deleteIfPresent(target, key) {
     for index, (helper_marker, route_marker, function_name) in enumerate((
             (YOUKU_HOME_FEED_HELPER_MARKER, YOUKU_HOME_FEED_ROUTE_LOCAL_MARKER, "compactYoukuHomeFeed"),
             (YOUKU_HOME_QUERY_HELPER_MARKER, YOUKU_HOME_QUERY_ROUTE_LOCAL_MARKER, "compactYoukuHomeQuery"),
-            (IQIYI_HOME_CALLBACK_FREE_MARKER, IQIYI_HOME_ROUTE_LOCAL_MARKER, "compactIqiyiHomeCards")):
+            (IQIYI_HOME_CALLBACK_FREE_MARKER, IQIYI_HOME_ROUTE_LOCAL_MARKER, "compactIqiyiHomeCards"))):
         if helper_marker in body:
             _, _, route_helper, indent = _extract_marked_helper_block(source, helper_marker, function_name)
             if (indent != "    " or source.count(route_marker) != 1
@@ -1093,7 +1093,8 @@ function deleteIfPresent(target, key) {
                 raise ValueError("CNFTP protected helper placeholder collision")
             body = body.replace(route_helper, token, 1)
             protected_helpers.append((token, route_helper))
-    body, deleted = re.subn(        r"^([ \t]*)delete\s+(.+)\.([A-Za-z_$][\w$]*);$",
+    body, deleted = re.subn(
+        r"^([ \t]*)delete\s+(.+)\.([A-Za-z_$][\w$]*);$",
         lambda m: m.group(1) + "deleteIfPresent(" + m.group(2) + ', "' + m.group(3) + '");',
         body, flags=re.MULTILINE,
     )
