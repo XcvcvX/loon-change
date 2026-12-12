@@ -76,7 +76,7 @@ def keep_only_meituan_splash_rules(plugin_text: str) -> str:
         if section == "MITM" and stripped.lower().startswith("hostname") and "=" in raw:
             key, value = raw.split("=", 1)
             hosts = [host.strip() for host in value.split(",") if host.strip()]
-            keep_shared = {"img.meituan.net", "ddplus.meituan.net"}
+            keep_shared = {"img.meituan.net", "ddplus.meituan.net", "wmapi.meituan.com", "peisongapi.meituan.com", "mall.meituan.com"}
             kept = []
             for host in hosts:
                 lower = host.lower()
