@@ -15,7 +15,10 @@
         "youtubei\\/v[2-9]\\/(browse|next|player|search|reel\\/reel_watch_sequence|get_watch)",
         "youtubei\\/v1\\/(browse|next|search)",
         "youtubei\\/v1\\/(player|get_watch)",
-        "AMAP-CONSOLIDATED"
+        "AMAP-CONSOLIDATED",
+        "wmapi\\.meituan\\.com",
+        "peisongapi\\.meituan\\.com",
+        "mall\\.meituan\\.com"
       ],
       "forbidden": [
         "pdd-homepage.js",

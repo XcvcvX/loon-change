@@ -7173,6 +7173,13 @@ MEITUAN_APP_SPLASH_MITM_HOSTS = {
     "peisongapi.meituan.com",
     "mall.meituan.com",
 }
+# Keep these path-scoped blockers in the generated Rewrite section for easy
+# reactivation, while the three API hosts remain excluded from MITM.
+MEITUAN_SPLASH_REWRITE_RULES = (
+    r'request if ${url} ~= /^https?:\\/\\/wmapi\\.meituan\\.com\\/api\\/v\\d+\\/(?:openscreen|startpicture)/ then reject(404)',
+    r'^https?:\\/\\/peisongapi\\.meituan\\.com\\/client\\/getInitiateImage reject-200',
+    r'^https?:\\/\\/mall\\.meituan\\.com\\/api\\/c\\/homepage\\/splash reject-dict',
+)
 
 
 def narrow_meituan_mitm_hosts(lines):
@@ -7458,6 +7465,8 @@ def apply(text: str) -> str:
             rewrite_lines.append(GUIDERANK_HOMEPAGE_NATIVE_RULE)
         existing_rewrites = {item.strip() for item in rewrite_lines}
         rewrite_lines.extend(rule for rule in GAODING_NATIVE_RULES if rule not in existing_rewrites and ((rule == GAODING_NATIVE_RULES[0] and GAODING_TEMPLATE_SCRIPT_TRIGGER in gaoding_converted_triggers) or (rule == GAODING_NATIVE_RULES[1] and GAODING_MINE_SCRIPT_TRIGGER in gaoding_converted_triggers)))
+        existing_rewrites = {item.strip() for item in rewrite_lines}
+        rewrite_lines.extend(rule for rule in MEITUAN_SPLASH_REWRITE_RULES if rule not in existing_rewrites)
         return rewrite_lines
 
     result_lines, rewrite_lines = [], []
