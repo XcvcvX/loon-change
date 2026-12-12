@@ -13,17 +13,20 @@ def _normalize(line: str) -> str:
     return re.sub(r"\\+", "", line).strip().lower()
 
 
-def _is_allowed_splash_rewrite(line: str) -> bool:
+def _narrow_allowed_splash_rewrite(line: str) -> str | None:
     value = _normalize(line)
     if "wmapi.meituan.com" in value:
-        return ("/api/v" in value and
-                ("openscreen" in value or "startpicture" in value) and
-                "loadinfo" not in value)
-    if "peisongapi.meituan.com" in value:
-        return "/client/getinitiateimage" in value
-    if "mall.meituan.com" in value:
-        return "/api/c/homepage/splash" in value
-    return False
+        if "/api/v" not in value or not ("openscreen" in value or "startpicture" in value):
+            return None
+        narrowed = re.sub(r"loadInfo\\|", "", line, flags=re.IGNORECASE)
+        if "loadinfo" in _normalize(narrowed):
+            return None
+        return narrowed
+    if "peisongapi.meituan.com" in value and "/client/getinitiateimage" in value:
+        return line
+    if "mall.meituan.com" in value and "/api/c/homepage/splash" in value:
+        return line
+    return None
 
 
 def keep_only_meituan_splash_rules(plugin_text: str) -> str:
@@ -44,8 +47,9 @@ def keep_only_meituan_splash_rules(plugin_text: str) -> str:
             continue
 
         if section == "Rewrite" and "meituan." in _normalize(raw):
-            if _is_allowed_splash_rewrite(raw):
-                output.append(raw)
+            narrowed = _narrow_allowed_splash_rewrite(raw)
+            if narrowed is not None:
+                output.append(narrowed)
             else:
                 removed["Rewrite"] += 1
             continue
@@ -90,7 +94,7 @@ def keep_only_meituan_splash_rules(plugin_text: str) -> str:
             section = stripped[1:-1]
             continue
         normalized = _normalize(raw)
-        if section == "Rewrite" and "meituan." in normalized and not _is_allowed_splash_rewrite(raw):
+        if section == "Rewrite" and "meituan." in normalized and _narrow_allowed_splash_rewrite(raw) != raw:
             residual.append(raw)
         elif section == "Script" and (
             "tag=mt" in normalized or "tag=meituan-" in normalized or
