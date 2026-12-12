@@ -1,7 +1,7 @@
-"""Keep only explicitly approved Meituan splash-ad Rewrite blockers.
+"""Remove inactive Meituan rules while preserving separate Dianping handlers.
 
-No Meituan response-body script is retained: the user reports that it never
-executes in Loon. Dianping handlers are separate-app handlers and remain intact.
+Meituan splash Rewrite entries cannot run while every Meituan host is excluded
+from MITM, so they are removed along with Meituan-specific response scripts.
 """
 from __future__ import annotations
 
@@ -29,7 +29,7 @@ def _is_meituan_runtime(line: str) -> bool:
 
 
 def keep_only_meituan_splash_rules(plugin_text: str) -> str:
-    """Keep splash matchers dormant while excluding every Meituan host from MITM."""
+    """Remove Meituan rules/scripts and exclude every Meituan host from MITM."""
     output: list[str] = []
     section = ""
     removed = {"Rule": 0, "Rewrite": 0, "Script": 0, "MITM hosts": 0}
@@ -95,7 +95,7 @@ def main() -> None:
     import argparse
     from pathlib import Path
 
-    parser = argparse.ArgumentParser(description="Keep Meituan splash Rewrite blockers without response scripts.")
+    parser = argparse.ArgumentParser(description="Remove inactive Meituan rules and scripts from the generated plugin.")
     parser.add_argument("--plugin", required=True)
     args = parser.parse_args()
     path = Path(args.plugin)
