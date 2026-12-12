@@ -40,8 +40,9 @@ hostname = api.meituan.com, mop.meituan.com, img.meituan.net, ddplus.meituan.net
         self.assertIn("tag=DIANPING", result)
         self.assertIn("img.meituan.net", result)
         self.assertIn("ddplus.meituan.net", result)
+        mitm = result.split("[MITM]",1)[1]
         for host in ("wmapi.meituan.com", "peisongapi.meituan.com", "mall.meituan.com"):
-            self.assertIn(host, result.split("[MITM]",1)[1])
+            self.assertNotIn(host, mitm)
         self.assertIn("example.com", result)
 
     def test_filter_is_idempotent_and_does_not_inject_script(self):
@@ -57,7 +58,8 @@ hostname = api.meituan.com, mop.meituan.com, example.com
         self.assertNotIn("MEITUAN-SPLASH", once)
         self.assertNotIn("scripts/meituan/splash.js", once)
         self.assertNotIn("mop.meituan.com", once)
-        self.assertIn("peisongapi.meituan.com", once.split("[MITM]",1)[1])
+        mitm = once.split("[MITM]",1)[1]
+        self.assertNotIn("peisongapi.meituan.com", mitm)
         self.assertEqual(keep_only_meituan_splash_rules(once), once)
 
 
