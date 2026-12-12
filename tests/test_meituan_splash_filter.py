@@ -58,7 +58,7 @@ hostname = api.meituan.com, mop.meituan.com, img.meituan.net, ddplus.meituan.net
         self.assertNotIn("meituan.", hostname_line)
         self.assertIn("api.example.com", hostname_line)
         self.assertIn("catdot.dianping.com", hostname_line)
-        self.assertEqual(removed, 3)
+        self.assertEqual(removed, 4)
 
     def test_filter_is_idempotent_and_does_not_inject_script(self):
         plugin = """[Rule]
