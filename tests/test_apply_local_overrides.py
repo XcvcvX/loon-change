@@ -4200,7 +4200,7 @@ class WeiboNonAdResponseTriggerTests(unittest.TestCase):
         )
         fixture = self._fixture()
         result, changed = remove_weibo_non_ad_response_triggers(fixture)
-        self.assertEqual(changed, 7)
+        self.assertEqual(changed, 5)
         weibo = [
             line.strip() for line in result
             if "weibo.js" in line.lower()
@@ -4385,7 +4385,7 @@ class WechatAppletNativeMigrationTests(unittest.TestCase):
             "hostname = wechat-api-dj.mstand.cn, coco-com.e.verystar.net, htwkop.xiaojukeji.com, minifm.maxxipoint.com, mapi.xiaotucc.com, miniapp.sexytea2013.com",
         ])
         result, changed = migrate_wechat_applet_simple_endpoints(fixture)
-        self.assertEqual(changed, 7)
+        self.assertEqual(changed, 5)
         for _, _, trigger, replacement in WECHAT_APPLET_NATIVE_MIGRATIONS:
             self.assertNotIn(trigger, result)
             replacements = replacement if isinstance(replacement, tuple) else (replacement,)
@@ -6368,7 +6368,7 @@ class MeituanMitmNarrowingTests(unittest.TestCase):
         ]
         result, changed = narrow_meituan_mitm_hosts(fixture)
         joined = "\n".join(result)
-        self.assertEqual(changed, 5)
+        self.assertEqual(changed, 7)
         for host in ("mop.meituan.com", "wmapi.meituan.com", "peisongapi.meituan.com", "mall.meituan.com", "img.meituan.net", "ddplus.meituan.net", "*.dianping.com"):
             self.assertNotIn(host, joined)
         for host in ("catdot.dianping.com", "mapi.dianping.com", "catfront.dianping.com", "m.dianping.com"):
@@ -6380,7 +6380,7 @@ class MeituanMitmNarrowingTests(unittest.TestCase):
         self.assertEqual(again, result)
         self.assertEqual(second_changed, 0)
 
-    def test_generated_plugin_bypasses_meituan_app_mitm_but_keeps_dormant_splash_rewrites(self):
+    def test_generated_plugin_bypasses_meituan_mitm_and_removes_splash_rewrites(self):
         from pathlib import Path
         from meituan_splash_filter import keep_only_meituan_splash_rules
 
@@ -6394,7 +6394,7 @@ class MeituanMitmNarrowingTests(unittest.TestCase):
             line for line in rewrite.splitlines()
             if "meituan." in line.replace("\\", "")
         ]
-        self.assertEqual(len(meituan_rewrites), 3, meituan_rewrites)
+        self.assertEqual(meituan_rewrites, [])
         self.assertNotIn("img.meituan.net", mitm)
         self.assertNotIn("ddplus.meituan.net", mitm)
 
