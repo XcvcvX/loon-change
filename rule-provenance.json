@@ -40007,6 +40007,39 @@
           "transform_stage": "local_overrides"
         }
       ]
+    },
+    {
+      "output_line": "request if ${url} ~= /^https?:\\\\/\\\\/wmapi\\\\.meituan\\\\.com\\\\/api\\\\/v\\\\d+\\\\/(?:openscreen|startpicture)/ then reject(404)",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "^https?:\\\\/\\\\/peisongapi\\\\.meituan\\\\.com\\\\/client\\\\/getInitiateImage reject-200",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "^https?:\\\\/\\\\/mall\\\\.meituan\\\\.com\\\\/api\\\\/c\\\\/homepage\\\\/splash reject-dict",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
     }
   ],
   "rewrite_exclusions": [
@@ -52398,7 +52431,7 @@
       "included": 0
     },
     "post_transform_reconciled": true,
-    "rewrite_output_entries": 2272,
+    "rewrite_output_entries": 2275,
     "rule_covered_or_duplicate_events": 121,
     "rule_included_events": 723,
     "rule_output_entries": 706,
