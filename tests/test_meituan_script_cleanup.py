@@ -20,7 +20,7 @@ class MeituanScriptCleanupTests(unittest.TestCase):
             if line.startswith("[") and line.endswith("]"):
                 section = line[1:-1]
                 continue
-            lower = line.lower()
+            lower = line.lower().replace("\\\\", "")
             if section == "Rewrite" and "meituan." in lower:
                 meituan_rewrites.append(line)
             elif section == "Script" and "meituan." in lower and "tag=dianping" not in lower and "tag=dianping-2" not in lower:
