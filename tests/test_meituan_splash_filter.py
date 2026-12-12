@@ -54,6 +54,7 @@ hostname = api.meituan.com, example.com
 """
         once = keep_only_meituan_splash_rules(plugin)
         self.assertIn(MEITUAN_SPLASH_SCRIPT_TRIGGER, once)
+        self.assertIn("mop.meituan.com", once)
         self.assertEqual(keep_only_meituan_splash_rules(once), once)
 
 
