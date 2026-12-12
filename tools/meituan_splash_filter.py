@@ -28,22 +28,6 @@ def _is_meituan_runtime(line: str) -> bool:
     )
 
 
-def _narrow_allowed_splash_rewrite(line: str) -> str | None:
-    value = _normalize(line)
-    if "wmapi.meituan.com" in value:
-        if "/api/v" not in value or not ("openscreen" in value or "startpicture" in value):
-            return None
-        narrowed = re.sub(r"loadInfo\|", "", line, flags=re.IGNORECASE)
-        if "loadinfo" in _normalize(narrowed):
-            return None
-        return narrowed
-    if "peisongapi.meituan.com" in value and "/client/getinitiateimage" in value:
-        return line
-    if "mall.meituan.com" in value and "/api/c/homepage/splash" in value:
-        return line
-    return None
-
-
 def keep_only_meituan_splash_rules(plugin_text: str) -> str:
     """Keep splash matchers dormant while excluding every Meituan host from MITM."""
     output: list[str] = []
@@ -62,13 +46,8 @@ def keep_only_meituan_splash_rules(plugin_text: str) -> str:
             continue
 
         if section == "Rewrite" and "meituan." in _normalize(raw):
-            narrowed = _narrow_allowed_splash_rewrite(raw)
-            if narrowed is not None:
-                # Preserve the splash Rewrite itself, but do not add its
-                # API host back to MITM during the 3.5.4.1028 isolation test.
-                output.append(narrowed)
-            else:
-                removed["Rewrite"] += 1
+            # All three splash matchers are dormant without Meituan MITM.
+            removed["Rewrite"] += 1
             continue
 
         if section == "Script" and _is_meituan_runtime(raw) and not _is_dianping(raw):
@@ -101,7 +80,7 @@ def keep_only_meituan_splash_rules(plugin_text: str) -> str:
             section = stripped[1:-1]
             continue
         normalized = _normalize(raw)
-        if section == "Rewrite" and "meituan." in normalized and _narrow_allowed_splash_rewrite(raw) != raw:
+        if section == "Rewrite" and "meituan." in normalized:
             residual.append(raw)
         elif section == "Script" and _is_meituan_runtime(raw) and not _is_dianping(raw):
             residual.append(raw)
