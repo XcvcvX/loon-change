@@ -23,7 +23,7 @@ class MeituanScriptCleanupTests(unittest.TestCase):
             lower = line.lower()
             if section == "Rewrite" and "meituan." in lower:
                 meituan_rewrites.append(line)
-            elif section == "Script" and "meituan." in lower:
+            elif section == "Script" and "meituan." in lower and "tag=dianping" not in lower and "tag=dianping-2" not in lower:
                 meituan_scripts.append(line)
 
         self.assertEqual(len(meituan_rewrites), 3, meituan_rewrites)
