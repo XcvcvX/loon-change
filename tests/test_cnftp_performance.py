@@ -3,7 +3,7 @@ import subprocess
 import unittest
 from pathlib import Path
 
-from optimize_cnftp import FILTER_MARKER, LOCAL_URL, REMOTE_URL, SOURCE_MARKER, YOUKU_HOME_QUERY_HELPER_MARKER, YOUKU_HOME_QUERY_BRANCH_MARKER, YOUKU_HOME_FEED_HELPER_MARKER, YOUKU_HOME_FEED_BRANCH_MARKER, YOUKU_HOME_FEED_ROUTE_LOCAL_MARKER, YOUKU_HOME_QUERY_ROUTE_LOCAL_MARKER, HOME_QUERY_BRANCH, ensure_youku_home_query_callback_free, ensure_youku_home_feed_callback_free, optimize_source, rewrite_plugin
+from optimize_cnftp import FILTER_MARKER, LOCAL_URL, REMOTE_URL, SOURCE_MARKER, YOUKU_HOME_QUERY_HELPER_MARKER, YOUKU_HOME_QUERY_BRANCH_MARKER, YOUKU_HOME_FEED_HELPER_MARKER, YOUKU_HOME_FEED_BRANCH_MARKER, YOUKU_HOME_FEED_ROUTE_LOCAL_MARKER, YOUKU_HOME_QUERY_ROUTE_LOCAL_MARKER, HOME_QUERY_BRANCH, IQIYI_HOME_CARDS_UPSTREAM_OLD, IQIYI_HOME_CALLBACK_FREE_MARKER, ensure_iqiyi_mango_compaction, IQIYI_HOME_ROUTE_LOCAL_MARKER, ensure_iqiyi_home_callback_free, ensure_youku_home_query_callback_free, ensure_youku_home_feed_callback_free, optimize_source, rewrite_plugin
 
 ROOT = Path(__file__).parent
 SOURCE_PATH = ROOT / "scripts" / "cnftp" / "cnftp.js"
@@ -219,6 +219,74 @@ if (children.length !== 2 || children[0].id !== "keep-1" || children[1].id !== "
         fixture = "[Script]\n" + 'response if ${url} ~= /^https:\\/\\/example/ then script("%s")' % REMOTE_URL + "\n[MITM]\n"
         with self.assertRaisesRegex(ValueError, "trigger inventory changed"):
             rewrite_plugin(fixture)
+
+
+    def test_iqiyi_home_walker_is_callback_free_route_local_and_fails_closed(self):
+        source = SOURCE_PATH.read_text(encoding="utf-8")
+        start = source.index('  } else if (url.includes("/views_home/")) {')
+        end = source.index('  } else if (url.includes("/views_plt/")) {', start)
+        branch = source[start:end]
+
+        self.assertEqual(source.count(IQIYI_HOME_CALLBACK_FREE_MARKER), 1)
+        self.assertEqual(source.count(IQIYI_HOME_ROUTE_LOCAL_MARKER), 1)
+        self.assertIn(IQIYI_HOME_ROUTE_LOCAL_MARKER, branch)
+        self.assertIn(IQIYI_HOME_CALLBACK_FREE_MARKER, branch)
+        self.assertIn("function compactIqiyiHomeCards(cards, knownLength)", branch)
+        self.assertIn("const cardsLength = cards?.length || 0;", branch)
+        self.assertIn("const blocksLength = blocks?.length || 0;", branch)
+        self.assertIn("const buttons = block?.buttons;", branch)
+        self.assertIn("compactIqiyiHomeCards(cards, cardsLength);", branch)
+        self.assertIn("cards.length = write;", branch)
+        self.assertNotIn('setIfDifferent(cards, "length", write);', branch)
+        self.assertNotIn("compactInPlace(", branch)
+        self.assertNotIn("=>", branch)
+        self.assertNotIn("for (let item of", branch)
+        self.assertNotIn(".forEach(", branch)
+        self.assertEqual(optimize_source(source), source)
+
+        marker_start = source.index(IQIYI_HOME_ROUTE_LOCAL_MARKER)
+        marker_start = source.rfind("\n", 0, marker_start) + 1
+        branch_end = source.index('  } else if (url.includes("/views_plt/")) {', marker_start)
+        legacy_source = source[:marker_start] + """    if (obj?.cards?.length > 0) {
+      // loon-change: iQIYI home cards allocation-free traversal v1
+      compactInPlace(obj.cards, (card) => {
+        // ad_mobile_flow信息流广告 ad_trueview信息流广告 focus顶部横版广告 qy_home_vip_opr_banner会员营销banner
+        if ((card?.alias_name === "ad_mobile_flow" || card?.alias_name === "ad_trueview" || card?.alias_name === "focus" || card?.alias_name === "qy_home_vip_opr_banner")) return false;
+        if (card?.top_banner?.l_blocks?.length > 0) {
+          // 模块右边文字按钮
+          for (let item of card.top_banner.l_blocks) {
+            if (item?.buttons?.length > 0) {
+              // 移除按钮 娱乐资源
+              deleteIfPresent(item, "buttons");
+            }
+          }
+        }
+        return true;
+      });
+    }""" + "\n" + source[branch_end:]
+        migrated = ensure_iqiyi_home_callback_free(legacy_source)
+        self.assertIn(IQIYI_HOME_CALLBACK_FREE_MARKER, migrated)
+        self.assertEqual(ensure_iqiyi_home_callback_free(migrated), migrated)
+
+        # The daily upstream source still has the original outer cards-length guard.
+        # The full-block migration must replace that guard together with the old arrays.
+        upstream_source = source[:marker_start] + IQIYI_HOME_CARDS_UPSTREAM_OLD + "\n" + source[branch_end:]
+        upstream_migrated = ensure_iqiyi_home_callback_free(upstream_source)
+        upstream_start = upstream_migrated.index('  } else if (url.includes("/views_home/")) {')
+        upstream_end = upstream_migrated.index('  } else if (url.includes("/views_plt/")) {', upstream_start)
+        upstream_branch = upstream_migrated[upstream_start:upstream_end]
+        self.assertIn(IQIYI_HOME_CALLBACK_FREE_MARKER, upstream_branch)
+        self.assertNotIn("if (obj?.cards?.length > 0)", upstream_branch)
+        self.assertIn("cards.length = write;", upstream_branch)
+        self.assertEqual(upstream_branch.count("const cardsLength = cards?.length || 0;"), 1)
+
+        damaged = source.replace(
+            "const blocks = topBanner?.l_blocks;",
+            "const blocks = topBanner?.items;",
+            1,
+        )
+        with self.assertRaisesRegex(ValueError, "iQIYI home callback-free marker/structure drift"):
+            ensure_iqiyi_home_callback_free(damaged)
 
 
     def test_youku_walkers_are_initialized_only_in_their_target_route(self):
@@ -585,7 +653,7 @@ if(ml.length!==3||ml[0].data.length!==1||ml[1].data.length!==1||ml[1].data[0].ti
         source = SOURCE_PATH.read_text(encoding="utf-8")
         for marker in (
             "iQIYI personal menus nested stable in-place compaction v1",
-            "iQIYI home cards allocation-free traversal v1",
+            "iQIYI home cards callback-free compaction v1",
             "Mango player modules stable in-place compaction v1",
         ):
             self.assertIn(marker, source)
@@ -883,6 +951,111 @@ if(nodeArrayReads.length<4||nodeArrayReads.some(([,count])=>count!==1)) throw ne
             capture_output=True, text=True, check=False, timeout=10,
         )
         self.assertEqual(result.returncode, 0, result.stderr or result.stdout)
+
+    def test_node_runtime_iqiyi_home_walker_uses_indexed_single_pass_and_lazy_serialization(self):
+        node = shutil.which("node")
+        if not node:
+            self.skipTest("Node.js is required for CNFTP runtime tests")
+        harness = r"""
+const fs = require("fs"), vm = require("vm"), source = fs.readFileSync(process.argv[1], "utf8");
+const J = JSON;
+const cases = [
+  {
+    name: "clean",
+    body: { cards: [{ id: "keep", alias_name: "normal", top_banner: {
+      l_blocks: [{ id: "empty", buttons: [] }, { id: "plain" }]
+    }}]}
+  },
+  {
+    name: "dirty",
+    body: { cards: [
+      { id: "ad-a", alias_name: "ad_mobile_flow" },
+      { id: "keep-a", alias_name: "normal", top_banner: { l_blocks: [
+        { id: "remove-buttons", buttons: [1, 2] },
+        { id: "keep-empty", buttons: [] },
+        { id: "keep-null", buttons: null }
+      ]}},
+      { id: "ad-b", alias_name: "focus" },
+      { id: "keep-b", alias_name: "normal" }
+    ]}
+  }
+];
+const results = [];
+for (const item of cases) {
+  let tracking = false, doneCalls = 0, doneResult;
+  const counts = { parse: 0, stringify: 0 };
+  const lengthReads = {};
+  function wrap(value, path) {
+    if (Array.isArray(value)) {
+      const entries = [];
+      for (let i = 0; i < value.length; i++) entries.push(wrap(value[i], path + "[" + i + "]"));
+      return new Proxy(entries, {
+        get(target, key, receiver) {
+          if (tracking && key === "length") lengthReads[path] = (lengthReads[path] || 0) + 1;
+          return Reflect.get(target, key, receiver);
+        }
+      });
+    }
+    if (value && typeof value === "object") {
+      for (const key of Object.keys(value)) value[key] = wrap(value[key], path + "." + key);
+    }
+    return value;
+  }
+  const rawBody = J.stringify(item.body);
+  const trackedJSON = {
+    parse(raw) { counts.parse++; const value = wrap(J.parse(raw), "root"); tracking = true; return value; },
+    stringify(value) { tracking = false; counts.stringify++; return J.stringify(value); }
+  };
+  const context = {
+    JSON: trackedJSON,
+    $request: { url: "https://iface2.iqiyi.com/views_home/" },
+    $response: { body: rawBody },
+    $done(value) { doneCalls++; doneResult = value; },
+    console: { log() {}, warn() {}, error() {} }
+  };
+  vm.runInNewContext(
+    "Array.prototype.filter = Array.prototype.map = Array.prototype.forEach = function() { throw new Error('callback array method used'); };",
+    context
+  );
+  vm.runInNewContext(source, context, { timeout: 5000 });
+  if (doneCalls !== 1 || counts.parse !== 1) throw new Error(item.name + ": response must complete and parse exactly once");
+  if (lengthReads["root.cards"] !== 1) throw new Error(item.name + ": cards length must be read once: " + J.stringify(lengthReads));
+  if (item.name === "clean") {
+    if (counts.stringify !== 0 || !doneResult || Object.keys(doneResult).length !== 0) {
+      throw new Error("clean response must pass through without serialization");
+    }
+    if (lengthReads["root.cards[0].top_banner.l_blocks"] !== 1 ||
+        lengthReads["root.cards[0].top_banner.l_blocks[0].buttons"] !== 1) {
+      throw new Error("clean nested arrays must have one length read: " + J.stringify(lengthReads));
+    }
+  } else {
+    if (counts.stringify !== 1 || !doneResult || typeof doneResult.body !== "string") {
+      throw new Error("changed response must serialize exactly once");
+    }
+    const output = J.parse(doneResult.body);
+    if (output.cards.length !== 2 || output.cards[0].id !== "keep-a" || output.cards[1].id !== "keep-b") {
+      throw new Error("home card filtering/order changed");
+    }
+    const blocks = output.cards[0].top_banner.l_blocks;
+    if (Object.prototype.hasOwnProperty.call(blocks[0], "buttons")) throw new Error("non-empty action buttons were not removed");
+    if (!Array.isArray(blocks[1].buttons) || blocks[1].buttons.length !== 0) throw new Error("empty button arrays must be preserved");
+    if (blocks[2].buttons !== null) throw new Error("null button property must be preserved");
+    if (lengthReads["root.cards[1].top_banner.l_blocks"] !== 1 ||
+        lengthReads["root.cards[1].top_banner.l_blocks[0].buttons"] !== 1 ||
+        lengthReads["root.cards[1].top_banner.l_blocks[1].buttons"] !== 1) {
+      throw new Error("dirty nested property lengths must be cached: " + J.stringify(lengthReads));
+    }
+  }
+  results.push({ name: item.name, counts, doneCalls, lengthReads });
+}
+process.stdout.write(J.stringify(results));
+"""
+        result = subprocess.run(
+            [node, "-e", harness, str(SOURCE_PATH)],
+            capture_output=True, text=True, check=False, timeout=15,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr or result.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()
