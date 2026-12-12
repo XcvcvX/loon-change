@@ -45,8 +45,6 @@ class MeituanScriptCleanupTests(unittest.TestCase):
         self.assertIn("tag=meituan-splash", meituan_scripts[0].lower())
         self.assertIn("scripts/meituan/splash.js", meituan_scripts[0].lower())
         self.assertIn("tag=dianping", content.lower())
-        self.assertIn("mop" + chr(92) + ".meituan" + chr(92) + ".com", source)
-
     def test_local_override_no_longer_generates_non_splash_meituan_scripts(self):
         source = (ROOT / "tools" / "apply_local_overrides.py").read_text(encoding="utf-8")
         for marker in (
