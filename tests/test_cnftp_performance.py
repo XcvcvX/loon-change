@@ -236,6 +236,8 @@ if (children.length !== 2 || children[0].id !== "keep-1" || children[1].id !== "
         self.assertIn("const blocksLength = blocks?.length || 0;", branch)
         self.assertIn("const buttons = block?.buttons;", branch)
         self.assertIn("compactIqiyiHomeCards(cards, cardsLength);", branch)
+        self.assertIn("cards.length = write;", branch)
+        self.assertNotIn('setIfDifferent(cards, "length", write);', branch)
         self.assertNotIn("compactInPlace(", branch)
         self.assertNotIn("=>", branch)
         self.assertNotIn("for (let item of", branch)
