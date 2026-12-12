@@ -53,21 +53,22 @@ def _narrow_allowed_splash_rewrite(line: str) -> str | None:
 
 
 def _insert_splash_script(output: list[str]) -> None:
-    section = ""
-    script_end = None
     mitm_start = None
     for index, raw in enumerate(output):
         stripped = raw.strip()
-        if stripped.startswith("[") and stripped.endswith("]"):
-            section = stripped[1:-1]
-            if section == "MITM" and mitm_start is None:
-                mitm_start = index
-        elif section == "Script":
-            script_end = index + 1
+        if stripped == "[Script]":
+            insert_at = index + 1
+            while insert_at < len(output):
+                candidate = output[insert_at].strip()
+                if candidate.startswith("[") and candidate.endswith("]"):
+                    break
+                insert_at += 1
+            output.insert(insert_at, MEITUAN_SPLASH_SCRIPT_TRIGGER)
+            return
+        if stripped == "[MITM]" and mitm_start is None:
+            mitm_start = index
 
-    if script_end is not None:
-        output.insert(script_end, MEITUAN_SPLASH_SCRIPT_TRIGGER)
-    elif mitm_start is not None:
+    if mitm_start is not None:
         output[mitm_start:mitm_start] = ["[Script]", MEITUAN_SPLASH_SCRIPT_TRIGGER]
     else:
         output.extend(["[Script]", MEITUAN_SPLASH_SCRIPT_TRIGGER])
