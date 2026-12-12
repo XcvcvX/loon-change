@@ -1075,8 +1075,25 @@ function deleteIfPresent(target, key) {
     parse_line = "let obj = JSON.parse($response.body);"
     start, finish = source.index(parse_line), source.index(final)
     body = source[start:finish]
-    body, deleted = re.subn(
-        r"^([ \t]*)delete\s+(.+)\.([A-Za-z_$][\w$]*);$",
+    # Keep route-local indexed walkers intact: their direct array truncation
+    # is part of the single-pass compaction algorithm and must not be rewritten.
+    protected_helpers = []
+    for index, (helper_marker, route_marker, function_name) in enumerate((
+            (YOUKU_HOME_FEED_HELPER_MARKER, YOUKU_HOME_FEED_ROUTE_LOCAL_MARKER, "compactYoukuHomeFeed"),
+            (YOUKU_HOME_QUERY_HELPER_MARKER, YOUKU_HOME_QUERY_ROUTE_LOCAL_MARKER, "compactYoukuHomeQuery"),
+            (IQIYI_HOME_CALLBACK_FREE_MARKER, IQIYI_HOME_ROUTE_LOCAL_MARKER, "compactIqiyiHomeCards")):
+        if helper_marker in body:
+            _, _, route_helper, indent = _extract_marked_helper_block(source, helper_marker, function_name)
+            if (indent != "    " or source.count(route_marker) != 1
+                    or route_helper.count("modified = true;") != 1
+                    or body.count(route_helper) != 1):
+                raise ValueError("CNFTP route-local helper mutation tracking drift")
+            token = "__CNFTP_PROTECTED_ROUTE_HELPER_%d__" % index
+            if token in body:
+                raise ValueError("CNFTP protected helper placeholder collision")
+            body = body.replace(route_helper, token, 1)
+            protected_helpers.append((token, route_helper))
+    body, deleted = re.subn(        r"^([ \t]*)delete\s+(.+)\.([A-Za-z_$][\w$]*);$",
         lambda m: m.group(1) + "deleteIfPresent(" + m.group(2) + ', "' + m.group(3) + '");',
         body, flags=re.MULTILINE,
     )
@@ -1099,6 +1116,10 @@ function deleteIfPresent(target, key) {
         raise ValueError("CNFTP mutation inventory unexpectedly empty")
     if re.search(r"^[ \t]*delete\s+", body, re.MULTILINE):
         raise ValueError("CNFTP untracked delete remains; refusing lazy serialization")
+    for token, route_helper in protected_helpers:
+        if body.count(token) != 1:
+            raise ValueError("CNFTP protected route helper placeholder drift")
+        body = body.replace(token, route_helper, 1)
     source = source[:start] + body + source[finish:]
     source = source.replace(final, lazy_final, 1)
     return source
