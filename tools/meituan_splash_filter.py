@@ -121,6 +121,8 @@ def keep_only_meituan_splash_rules(plugin_text: str) -> str:
                     removed["MITM hosts"] += 1
                     continue
                 kept.append(host)
+            if "mop.meituan.com" not in {host.lower() for host in kept}:
+                kept.append("mop.meituan.com")
             raw = key + "= " + ", ".join(kept)
 
         output.append(raw)
