@@ -6372,6 +6372,11 @@ class MeituanMitmNarrowingTests(unittest.TestCase):
             self.assertNotIn(host, mitm)
         for rule in MEITUAN_SPLASH_REWRITE_RULES:
             self.assertIn(rule, rewrite)
+        meituan_rewrites = [
+            line for line in rewrite.splitlines()
+            if "meituan." in line.replace("\\", "")
+        ]
+        self.assertEqual(len(meituan_rewrites), 3, meituan_rewrites)
         self.assertIn("img.meituan.net", mitm)
         self.assertIn("ddplus.meituan.net", mitm)
 
