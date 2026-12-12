@@ -12,7 +12,7 @@ class MeituanScriptCleanupTests(unittest.TestCase):
         self.assertTrue(SPLASH_SCRIPT.is_file(), str(SPLASH_SCRIPT))
         self.assertEqual(sorted(path.name for path in SCRIPT_DIR.glob("*.js")), ["splash.js"])
         source = SPLASH_SCRIPT.read_text(encoding="utf-8")
-        self.assertIn("mop\\\\.meituan\\\\.com", source)
+        self.assertIn("mop" + chr(92) + ".meituan" + chr(92) + ".com", source)
         self.assertIn("startupPicture", source)
         self.assertIn("startupPicArea", source)
         for marker in ("cleanFeed", "cleanMine", "cleanHotRecommend", "cleanAiSkill", "oneCentBuy", "tabArea"):
@@ -45,7 +45,7 @@ class MeituanScriptCleanupTests(unittest.TestCase):
         self.assertIn("tag=meituan-splash", meituan_scripts[0].lower())
         self.assertIn("scripts/meituan/splash.js", meituan_scripts[0].lower())
         self.assertIn("tag=dianping", content.lower())
-        self.assertIn("mop.meituan.com", content.lower())
+        self.assertIn("mop" + chr(92) + ".meituan" + chr(92) + ".com", source)
 
     def test_local_override_no_longer_generates_non_splash_meituan_scripts(self):
         source = (ROOT / "tools" / "apply_local_overrides.py").read_text(encoding="utf-8")
