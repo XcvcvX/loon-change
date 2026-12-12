@@ -1,16 +1,39 @@
-"""Keep only the three explicitly approved Meituan splash-ad blockers.
+"""Keep only explicitly approved Meituan splash-ad blockers and one splash script.
 
 This runs after source merging and all local optimizers, so upstream refreshes
 cannot silently restore Meituan/waimai non-splash rules or response scripts.
-Dianping handlers are intentionally preserved: they belong to a separate app.
+Dianping handlers are separate-app handlers and are intentionally preserved.
 """
 from __future__ import annotations
 
 import re
 
 
+MEITUAN_SPLASH_SCRIPT_TRIGGER = (
+    "http-response ^https?:\\/\\/mop\\.meituan\\.com\\/api\\/entryModule"
+    "\\/startupPicture(?:\\?|$) script-path=https://raw.githubusercontent.com/"
+    "XcvcvX/loon-change/main/scripts/meituan/splash.js,tag=MEITUAN-SPLASH,requires-body=true"
+)
+
+
 def _normalize(line: str) -> str:
-    return re.sub(r"\\+", "", line).strip().lower()
+    return re.sub(r"\\\\+", "", line).strip().lower()
+
+
+def _is_dianping(line: str) -> bool:
+    normalized = _normalize(line)
+    return "tag=dianping" in normalized or "tag=dianping-2" in normalized
+
+
+def _is_meituan_runtime(line: str) -> bool:
+    normalized = _normalize(line)
+    return (
+        "meituan." in normalized
+        or "tag=mt" in normalized
+        or "tag=meituan-" in normalized
+        or "scripts/meituan/" in normalized
+        or "zenmofeishi_mt.js" in normalized
+    )
 
 
 def _narrow_allowed_splash_rewrite(line: str) -> str | None:
@@ -18,7 +41,7 @@ def _narrow_allowed_splash_rewrite(line: str) -> str | None:
     if "wmapi.meituan.com" in value:
         if "/api/v" not in value or not ("openscreen" in value or "startpicture" in value):
             return None
-        narrowed = re.sub(r"loadInfo\|", "", line, flags=re.IGNORECASE)
+        narrowed = re.sub(r"loadInfo\\|", "", line, flags=re.IGNORECASE)
         if "loadinfo" in _normalize(narrowed):
             return None
         return narrowed
@@ -29,10 +52,32 @@ def _narrow_allowed_splash_rewrite(line: str) -> str | None:
     return None
 
 
+def _insert_splash_script(output: list[str]) -> None:
+    section = ""
+    script_end = None
+    mitm_start = None
+    for index, raw in enumerate(output):
+        stripped = raw.strip()
+        if stripped.startswith("[") and stripped.endswith("]"):
+            section = stripped[1:-1]
+            if section == "MITM" and mitm_start is None:
+                mitm_start = index
+        elif section == "Script":
+            script_end = index + 1
+
+    if script_end is not None:
+        output.insert(script_end, MEITUAN_SPLASH_SCRIPT_TRIGGER)
+    elif mitm_start is not None:
+        output[mitm_start:mitm_start] = ["[Script]", MEITUAN_SPLASH_SCRIPT_TRIGGER]
+    else:
+        output.extend(["[Script]", MEITUAN_SPLASH_SCRIPT_TRIGGER])
+
+
 def keep_only_meituan_splash_rules(plugin_text: str) -> str:
-    """Remove Meituan app rules/scripts except the three splash endpoints."""
+    """Remove Meituan app rules/scripts except splash blockers and one splash handler."""
     output: list[str] = []
     section = ""
+    splash_script_kept = False
     removed = {"Rule": 0, "Rewrite": 0, "Script": 0, "MITM hosts": 0}
 
     for raw in plugin_text.splitlines():
@@ -55,28 +100,23 @@ def keep_only_meituan_splash_rules(plugin_text: str) -> str:
             continue
 
         if section == "Script":
-            normalized = _normalize(raw)
-            is_dianping = "tag=dianping" in normalized or "tag=dianping-2" in normalized
-            is_meituan_runtime = (
-                "meituan." in normalized or
-                "tag=mt" in normalized or
-                "tag=meituan-" in normalized or
-                "scripts/meituan/" in normalized or
-                "zenmofeishi_mt.js" in normalized
-            )
-            if is_meituan_runtime and not is_dianping:
-                removed["Script"] += 1
+            if _is_meituan_runtime(raw) and not _is_dianping(raw):
+                if _normalize(raw) == _normalize(MEITUAN_SPLASH_SCRIPT_TRIGGER) and not splash_script_kept:
+                    output.append(MEITUAN_SPLASH_SCRIPT_TRIGGER)
+                    splash_script_kept = True
+                else:
+                    removed["Script"] += 1
                 continue
 
         if section == "MITM" and stripped.lower().startswith("hostname") and "=" in raw:
             key, value = raw.split("=", 1)
             hosts = [host.strip() for host in value.split(",") if host.strip()]
-            # These two hosts are shared with the separate Dianping handlers.
-            keep_shared_dianping = {"img.meituan.net", "ddplus.meituan.net"}
+            # These hosts are required by the splash handler or separate Dianping handlers.
+            keep_shared = {"img.meituan.net", "ddplus.meituan.net", "mop.meituan.com"}
             kept = []
             for host in hosts:
                 lower = host.lower()
-                if "meituan." in lower and lower not in keep_shared_dianping:
+                if "meituan." in lower and lower not in keep_shared:
                     removed["MITM hosts"] += 1
                     continue
                 kept.append(host)
@@ -84,8 +124,10 @@ def keep_only_meituan_splash_rules(plugin_text: str) -> str:
 
         output.append(raw)
 
-    result = "\n".join(output)
-    # Guard against accidental upstream additions or a typo in the allowlist.
+    if not splash_script_kept:
+        _insert_splash_script(output)
+
+    result = "\\n".join(output)
     residual = []
     section = ""
     for raw in result.splitlines():
@@ -96,21 +138,19 @@ def keep_only_meituan_splash_rules(plugin_text: str) -> str:
         normalized = _normalize(raw)
         if section == "Rewrite" and "meituan." in normalized and _narrow_allowed_splash_rewrite(raw) != raw:
             residual.append(raw)
-        elif section == "Script" and (
-            "tag=mt" in normalized or "tag=meituan-" in normalized or
-            "scripts/meituan/" in normalized or "zenmofeishi_mt.js" in normalized
-        ):
-            residual.append(raw)
+        elif section == "Script" and _is_meituan_runtime(raw) and not _is_dianping(raw):
+            if normalized != _normalize(MEITUAN_SPLASH_SCRIPT_TRIGGER):
+                residual.append(raw)
     if residual:
         raise ValueError("non-splash Meituan rule/script survived filtering: " + residual[0])
-    return result + ("\n" if plugin_text.endswith("\n") and not result.endswith("\n") else "")
+    return result + ("\\n" if plugin_text.endswith("\\n") and not result.endswith("\\n") else "")
 
 
 def main() -> None:
     import argparse
     from pathlib import Path
 
-    parser = argparse.ArgumentParser(description="Keep only approved Meituan splash rules in a built Loon plugin.")
+    parser = argparse.ArgumentParser(description="Keep only approved Meituan splash rules and script in a built Loon plugin.")
     parser.add_argument("--plugin", required=True)
     args = parser.parse_args()
     path = Path(args.plugin)
