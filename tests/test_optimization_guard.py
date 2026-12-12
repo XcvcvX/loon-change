@@ -148,6 +148,15 @@ class OptimizationGuardTests(unittest.TestCase):
         # final-output invariants.
         fixture = Path(__file__).with_name("allAdRewrite.plugin").read_text(encoding="utf-8")
         fixture = consolidate_amap_youtube_ownership(fixture)
+        from apply_local_overrides import (
+            narrow_meituan_mitm_hosts, remove_meituan_legacy_httpdns_ip_rules,
+        )
+        from meituan_splash_filter import keep_only_meituan_splash_rules
+        fixture = keep_only_meituan_splash_rules(fixture)
+        fixture_lines = fixture.splitlines()
+        fixture_lines, _ = remove_meituan_legacy_httpdns_ip_rules(fixture_lines)
+        fixture_lines, _ = narrow_meituan_mitm_hosts(fixture_lines)
+        fixture = "\n".join(fixture_lines)
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             (root / "allAdRewrite.plugin").write_text(fixture, encoding="utf-8")

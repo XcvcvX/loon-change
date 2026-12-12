@@ -7165,17 +7165,34 @@ MEITUAN_MITM_EXPLICIT_DIANPING_HOSTS = (
     "catfront.dianping.com",
     "m.dianping.com",
 )
-# Temporary 3.5.4.1028 isolation: these shared app API hosts are MITM'd even
-# when no Rewrite matches. Keep the splash Rewrite entries, but bypass TLS
-# interception on the three Meituan app hosts while validating cancellations.
-MEITUAN_APP_SPLASH_MITM_HOSTS = {
-    "wmapi.meituan.com",
-    "peisongapi.meituan.com",
-    "mall.meituan.com",
+# Temporary 3.5.4.1028 checkout isolation: MITM is hostname-scoped, so every
+MEITUAN_LEGACY_HTTPDNS_IP_RULES = {
+    "IP-CIDR,202.90.108.13/32,REJECT,no-resolve",
+    "IP-CIDR,202.90.110.46/32,REJECT,no-resolve",
 }
 
+
+def remove_meituan_legacy_httpdns_ip_rules(lines):
+    """Remove legacy Meituan HTTPDNS IP blocks during checkout isolation."""
+    output = []
+    section = ""
+    removed = 0
+    for line in lines:
+        stripped = line.strip()
+        if stripped.startswith("[") and stripped.endswith("]"):
+            section = stripped[1:-1]
+            output.append(line)
+        elif section == "Rule" and stripped in MEITUAN_LEGACY_HTTPDNS_IP_RULES:
+            removed += 1
+        else:
+            output.append(line)
+    return output, removed
+
+
+# Meituan-owned hostname (including shared image/CDN hosts) must be excluded.
+# Dianping's wildcard is narrowed to its known first-party hosts independently.
 def narrow_meituan_mitm_hosts(lines):
-    """Remove Meituan app MITM hosts for the 3.5.4.1028 isolation test."""
+    """Remove every Meituan hostname from MITM during checkout isolation."""
     output = list(lines)
     section = ""
     indexes = []
@@ -7186,23 +7203,25 @@ def narrow_meituan_mitm_hosts(lines):
         elif section == "MITM" and stripped.startswith("hostname = "):
             indexes.append(index)
     if len(indexes) > 1:
-        raise ValueError("multiple MITM hostname declarations; refusing Meituan narrowing")
+        raise ValueError("multiple MITM hostname declarations; refusing Meituan isolation")
     if not indexes:
         return output, 0
     index = indexes[0]
     prefix, raw_hosts = output[index].split("=", 1)
     hosts = [host.strip() for host in raw_hosts.split(",") if host.strip()]
-    if hosts.count("*.dianping.com") > 1 or hosts.count("mop.meituan.com") > 1:
-        raise ValueError("duplicate Meituan/Dianping MITM host; refusing ambiguous cleanup")
-    for host in MEITUAN_APP_SPLASH_MITM_HOSTS:
-        if hosts.count(host) > 1:
-            raise ValueError("duplicate Meituan app MITM host; refusing ambiguous cleanup: " + host)
+    if hosts.count("*.dianping.com") > 1:
+        raise ValueError("duplicate Dianping MITM wildcard; refusing ambiguous cleanup")
+    meituan_hosts = [host for host in hosts if "meituan." in host.lower()]
+    duplicates = sorted({host for host in meituan_hosts if meituan_hosts.count(host) > 1})
+    if duplicates:
+        raise ValueError("duplicate Meituan MITM host: " + duplicates[0])
     rewritten = []
     changed = 0
     for host in hosts:
-        if host == "mop.meituan.com" or host in MEITUAN_APP_SPLASH_MITM_HOSTS:
+        lower = host.lower()
+        if "meituan." in lower:
             changed += 1
-        elif host == "*.dianping.com":
+        elif lower == "*.dianping.com":
             rewritten.extend(MEITUAN_MITM_EXPLICIT_DIANPING_HOSTS)
             changed += 1
         else:
@@ -7475,6 +7494,7 @@ def apply(text: str) -> str:
     result_lines, _ = consolidate_pdd_homepage_native_response(result_lines)
     result_lines, _ = narrow_pdd_philo_hub_response_rules(result_lines)
     result_lines, _ = apply_didi_script_and_homepage_cleanup(result_lines)
+    result_lines, _ = remove_meituan_legacy_httpdns_ip_rules(result_lines)
     result_lines, _ = narrow_meituan_mitm_hosts(result_lines)
     result_lines, _ = migrate_didiads_common_v5_to_local(result_lines)
     result = "\n".join(result_lines)
