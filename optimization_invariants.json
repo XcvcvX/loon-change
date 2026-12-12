@@ -1330,84 +1330,6 @@
       ]
     },
     {
-      "path": "scripts/meituan/meituan.js",
-      "required": [
-        "// loon-change: Meituan allocation-light response cleanup v1",
-        "const tabs = resource.tabArea;",
-        "tabs.length = write;",
-        "const segments = data.segmentsV2;",
-        "hotwords.length = hotwordWrite;",
-        "defaultWord.defaultWordItems.length = 0;",
-        "response.HotWordInfos.length = 0;",
-        "// loon-change: Meituan area array property single-read cache v1",
-        "const mappedArea = resourcesMap[key];",
-        "const directArea = resource[key];",
-        "mappedArea.length = 0;",
-        "directArea.length = 0;",
-        "const shouldProcess =",
-        "if (!shouldProcess) {",
-        "url.includes(\"/api/miniprogram/\")",
-        "// loon-change: Meituan cached route dispatch v1",
-        "const shouldProcess = route !== \"\";",
-        "if (route === \"miniProgram\")",
-        "if (route === \"tabArea\")",
-        "else if (route === \"hotRecommend\")",
-        "// loon-change: Meituan AI-skill single-hit reset v1",
-        "const skills = data.skills;",
-        "data.skills = {};",
-        "// loon-change: Meituan lazy helper extractAfterAt v1",
-        "// loon-change: Meituan lazy helper compareDimensions v1",
-        "// loon-change: Meituan lazy helper cleanLinglongImage v1",
-        "// loon-change: Meituan lazy helper isObj v1",
-        "// loon-change: Meituan lazy helper cleanTabArea v1",
-        "// loon-change: Meituan lazy helper cleanFeed v1",
-        "// loon-change: Meituan lazy helper cleanMine v1",
-        "// loon-change: Meituan lazy helper cleanDefaultWord v1",
-        "// loon-change: Meituan lazy helper cleanHotRecommend v1",
-        "// loon-change: Meituan lazy helper cleanAiSkill v1",
-        "// loon-change: Meituan lazy helper clearArea v1",
-        "// loon-change: Meituan lazy helper cleanMiniProgram v1",
-        "const extractAfterAt = function extractAfterAt(",
-        "const compareDimensions = function compareDimensions(",
-        "const cleanLinglongImage = function cleanLinglongImage(",
-        "const isObj = function isObj(",
-        "const cleanTabArea = function cleanTabArea(",
-        "const cleanFeed = function cleanFeed(",
-        "const cleanMine = function cleanMine(",
-        "const cleanDefaultWord = function cleanDefaultWord(",
-        "const cleanHotRecommend = function cleanHotRecommend(",
-        "const cleanAiSkill = function cleanAiSkill(",
-        "const clearArea = function clearArea(",
-        "const cleanMiniProgram = function cleanMiniProgram(",
-        "if (route === \"shoppingCart\" || route === \"startupPicture\")"
-      ],
-      "forbidden": [
-        ".filter(",
-        ".map(",
-        ".forEach(",
-        "Object.keys(data.skills)",
-        "const kept = [];",
-        "compactInPlace(",
-        "resourcesMap[key].length",
-        "resource[key].length",
-        "delete data.skills[key]",
-        "for (const key in data.skills)",
-        "delete data.skills[key];",
-        "\n  function extractAfterAt(",
-        "\n  function compareDimensions(",
-        "\n  function cleanLinglongImage(",
-        "\n  function isObj(",
-        "\n  function cleanTabArea(",
-        "\n  function cleanFeed(",
-        "\n  function cleanMine(",
-        "\n  function cleanDefaultWord(",
-        "\n  function cleanHotRecommend(",
-        "\n  function cleanAiSkill(",
-        "\n  function clearArea(",
-        "\n  function cleanMiniProgram("
-      ]
-    },
-    {
       "path": "scripts/bilibili/bilibili-json.js",
       "required": [
         "// loon-change: Bilibili hot-loop scalar membership v1",
@@ -1795,6 +1717,23 @@
         "Object.keys(data.dataSourceResult).forEach",
         "o.splice(i, 1);",
         "Object.keys(o).forEach"
+      ]
+    },
+    {
+      "path": "scripts/meituan/splash.js",
+      "required": [
+        "// Meituan splash-only response cleanup.",
+        "startupPicture",
+        "startupPicArea",
+        "$done(changed ? { body: JSON.stringify(data) } : {});"
+      ],
+      "forbidden": [
+        "cleanFeed",
+        "cleanMine",
+        "cleanHotRecommend",
+        "cleanAiSkill",
+        "oneCentBuy",
+        "tabArea"
       ]
     }
   ]

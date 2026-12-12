@@ -3,11 +3,9 @@
 import unittest
 from optimize_cross_app_triggers import (
     AMAP_CANONICAL_RULE, AMAP_NATIVE_JQ_PATHS, AMAP_YOUTUBE_MARKER,
-    MEITUAN_MARKER, PDD_MARKER, PDD_RULE, PDD_DEDUP_MARKER, PDD_LEGACY_NARROW_RULE, optimize, validate_amap_ownership,
+    PDD_MARKER, PDD_RULE, PDD_DEDUP_MARKER, PDD_LEGACY_NARROW_RULE, optimize, validate_amap_ownership,
 )
-from apply_local_overrides import MEITUAN_IMAGE_TRIGGER, MEITUAN_CANONICAL_TRIGGER
 
-SCRIPT = "https://raw.githubusercontent.com/ifflagged/Romeo/1a724bb3c7ae08b3852a9ab94210d7f7fcb2e3a7/Modules/JavaScript/ZenmoFeiShi/MT/ZenmoFeiShi_MT.js"
 ISHOWSHU = "https://raw.githubusercontent.com/ifflagged/Romeo/1a724bb3c7ae08b3852a9ab94210d7f7fcb2e3a7/Modules/JavaScript/ishowshu/amap/ishowshu_amap.js"
 RUCU6 = "https://raw.githubusercontent.com/XcvcvX/loon-change/main/sources/amap/rucu6_amap.js"
 AMAP_LOCAL = "https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/amap/amap.js"
@@ -15,9 +13,6 @@ YOUTUBE_RSTORE = "https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Sc
 YOUTUBE_ENHANCED = "https://raw.githubusercontent.com/devchristian1337/loon-plugins/refs/heads/main/Scripts/YouTube/response.min.js"
 
 def fixture():
-    legacy = []
-    for i in range(8):
-        legacy.append('response if ${url} ~= /^https:\\/\\/api%d\\.meituan\\.com\\/path/i then script("%s") with tag="MT", timeout=60, requires_body=true' % (i, SCRIPT))
     amap_local = [
         r'http-response ^https?:\/\/m\d\.amap\.com\/ws\/aos\/perception\/publicTravel\/beforeNavi\? script-path=' + AMAP_LOCAL,
         r'http-response ^https?:\/\/m\d\.amap\.com\/ws\/bus\/plan\/integrate\? script-path=' + AMAP_LOCAL,
@@ -63,10 +58,7 @@ def fixture():
         r'response if ${url} ~= /^https:\/\/m5\.amap\.com\/ws\/shield\/search_business\/process\/marketingOperationStructured\?/i then response.json.delete("data.tipsOperationLocation")',
         r'response if ${url} ~= /^https:\/\/m5-zb\.amap\.com\/ws\/sharedtrip\/taxi\/order_detail_car_tips\?/i then response.json.delete("data.carTips.data.popupInfo")',
     ]
-    scripts = legacy + [
-        MEITUAN_IMAGE_TRIGGER,
-        MEITUAN_CANONICAL_TRIGGER,
-    ] + amap_local + ishowshu + rucu6 + [
+    scripts = amap_local + ishowshu + rucu6 + [
         r'http-response ^https?:\/\/youtubei\.googleapis\.com\/(youtubei\/v\d\/(browse|next|player|search|reel\/reel_watch_sequence|get_watch))(\?(.*))?$ script-path=' + YOUTUBE_RSTORE + ',tag=YOUTUBE,requires-body=true,binary-body-mode=true',
         r'http-response ^https:\/\/youtubei\.googleapis\.com\/youtubei\/v1\/(browse|next|search)(\?[^#]*)?$ script-path=' + YOUTUBE_ENHANCED,
         r'http-response ^https:\/\/youtubei\.googleapis\.com\/youtubei\/v1\/(player|get_watch)(\?[^#]*)?$ script-path=' + YOUTUBE_ENHANCED,
@@ -75,55 +67,6 @@ def fixture():
 
 
 class CrossAppTriggerTests(unittest.TestCase):
-    def assert_meituan_split_handlers(self, result):
-        self.assertEqual(result.count(MEITUAN_IMAGE_TRIGGER), 1)
-        self.assertEqual(result.count(MEITUAN_CANONICAL_TRIGGER), 1)
-        self.assertNotIn("requires-body", MEITUAN_IMAGE_TRIGGER)
-        self.assertNotIn("requires_body", MEITUAN_IMAGE_TRIGGER)
-        self.assertIn("requires-body=true", MEITUAN_CANONICAL_TRIGGER)
-        self.assertLess(result.index(MEITUAN_IMAGE_TRIGGER), result.index(MEITUAN_CANONICAL_TRIGGER))
-
-    def test_meituan_eight_triggers_removed_only_with_two_staged_canonical_handlers(self):
-        source = fixture()
-        result, _, _ = optimize(source)
-        self.assertEqual(result.count(MEITUAN_MARKER), 1)
-        self.assertEqual(result.count(SCRIPT), 0)
-        self.assert_meituan_split_handlers(result)
-
-    def test_meituan_upstream_removed_legacy_triggers_keeps_two_canonical_handlers(self):
-        source = "\n".join(
-            line for line in fixture().splitlines()
-            if SCRIPT not in line
-        ) + "\\n"
-        result, _, _ = optimize(source)
-        self.assertEqual(result.count(MEITUAN_MARKER), 1)
-        self.assert_meituan_split_handlers(result)
-        self.assertEqual(result.count(SCRIPT), 0)
-        self.assertEqual(optimize(result)[0], result)
-
-    def test_meituan_partial_legacy_inventory_still_fails_closed(self):
-        lines = fixture().splitlines()
-        legacy = [line for line in lines if SCRIPT in line]
-        self.assertEqual(len(legacy), 8)
-        source = "\n".join(line for line in lines if line != legacy[0]) + "\n"
-        with self.assertRaisesRegex(ValueError, "either 8 legacy Meituan triggers or none"):
-            optimize(source)
-
-    def test_meituan_drift_fails_closed(self):
-        source = fixture().replace('tag="MT"', 'tag="OTHER"', 1)
-        with self.assertRaisesRegex(ValueError, "either 8 legacy Meituan triggers or none"):
-            optimize(source)
-
-    def test_missing_canonical_meituan_handler_fails_closed(self):
-        source = fixture().replace("tag=MEITUAN-API", "tag=MEITUAN-OTHER")
-        with self.assertRaisesRegex(ValueError, "canonical split Meituan"):
-            optimize(source)
-
-    def test_meituan_partial_canonical_set_fails_closed(self):
-        source = fixture().replace(MEITUAN_IMAGE_TRIGGER + "\n", "")
-        with self.assertRaisesRegex(ValueError, "canonical split Meituan"):
-            optimize(source)
-
     def test_pinduoduo_mrk_rules_merge_to_one_matcher(self):
         result, _, _ = optimize(fixture())
         self.assertEqual(result.count(PDD_MARKER), 1)
@@ -135,18 +78,6 @@ class CrossAppTriggerTests(unittest.TestCase):
     def test_idempotence(self):
         result, _, _ = optimize(fixture())
         self.assertEqual(optimize(result)[0], result)
-
-    def test_meituan_drift_fails_closed(self):
-        source = fixture().replace('tag="MT"', 'tag="OTHER"', 1)
-        with self.assertRaisesRegex(ValueError, "either 8 legacy Meituan triggers or none"):
-            optimize(source)
-
-    def test_missing_canonical_meituan_api_handler_fails_closed(self):
-        source = fixture().replace("tag=MEITUAN-API", "tag=MEITUAN-OTHER")
-        with self.assertRaisesRegex(ValueError, "canonical split Meituan"):
-            optimize(source)
-
-
 
     def test_amap_three_sources_consolidate_to_one_canonical_handler(self):
         result, _, _ = optimize(fixture())

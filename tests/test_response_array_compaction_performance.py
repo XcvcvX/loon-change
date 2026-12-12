@@ -61,20 +61,6 @@ process.stdout.write(JSON.stringify({ output, passThrough, parseCount: context._
         self.assertEqual([x["id"] for x in result["output"]["data"]["sections"]], ["a", "b"])
         self.assertEqual(result["output"]["data"]["homeTopList"], [])
 
-    def test_meituan_mine_compacts_without_array_filter(self):
-        body = {"children": [
-            {"name": "mine_cross_recommend"},
-            {"name": "orders"},
-            {"name": "settings"},
-        ]}
-        result = self.run_script(
-            "scripts/meituan/meituan.js",
-            "https://mt-personalcenter.meituan.com/usercenter/display",
-            body,
-        )
-        self.assert_single_parse(result)
-        self.assertEqual([x["name"] for x in result["output"]["children"]], ["orders", "settings"])
-
     def test_jd_welcome_home_uses_one_compaction_pass(self):
         body = {
             "floorList": [
@@ -145,49 +131,3 @@ process.stdout.write(JSON.stringify({ output, passThrough, parseCount: context._
         self.assertEqual(matching, [PDD_HOMEPAGE_NATIVE_JQ_RULE.replace(chr(92), "")])
         self.assertNotIn("pdd-homepage.js", plugin)
 
-    def test_meituan_linglong_image_scans_headers_without_key_array(self):
-        source = ROOT / "scripts" / "meituan" / "meituan.js"
-        runner = r"""
-const fs = require("fs");
-const vm = require("vm");
-const source = fs.readFileSync(process.argv[1], "utf8");
-const payload = JSON.parse(fs.readFileSync(0, "utf8"));
-let result;
-const headers = Object.create(payload.inherited ? { ai: "inherited" } : null);
-Object.assign(headers, payload.headers || {});
-const context = {
-  $request: { url: "https://p1.meituan.net/linglong/test.jpg", headers },
-  $response: {},
-  $done(value) { result = value; },
-  console: { log() {} }
-};
-vm.createContext(context);
-vm.runInContext(
-  "Object.keys = function() { throw new Error('Object.keys allocated on Meituan image hot path'); };",
-  context
-);
-vm.runInContext(source, context, { timeout: 5000 });
-process.stdout.write(JSON.stringify(result || {}));
-"""
-        def run(headers=None, inherited=False):
-            completed = subprocess.run(
-                [NODE, "-e", runner, str(source)],
-                input=json.dumps({"headers": headers or {}, "inherited": inherited}),
-                capture_output=True, text=True, check=True, timeout=10,
-            )
-            return json.loads(completed.stdout)
-
-        blocked = run({"Ai": "trace"})
-        self.assertEqual(blocked.get("status"), "HTTP/1.1 204 No Content")
-        self.assertEqual(blocked.get("body"), "")
-        self.assertEqual(blocked.get("headers"), "")
-
-        unmarked = run({"User-Agent": "Meituan"})
-        self.assertEqual(unmarked, {})
-
-        inherited = run({}, inherited=True)
-        self.assertEqual(inherited, {})
-
-
-if __name__ == "__main__":
-    unittest.main()

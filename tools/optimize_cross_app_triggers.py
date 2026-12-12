@@ -4,62 +4,11 @@
 import argparse
 from pathlib import Path
 
-MEITUAN_SCRIPT = "https://raw.githubusercontent.com/ifflagged/Romeo/1a724bb3c7ae08b3852a9ab94210d7f7fcb2e3a7/Modules/JavaScript/ZenmoFeiShi/MT/ZenmoFeiShi_MT.js"
-MEITUAN_TAG = 'tag="MT"'
-MEITUAN_MARKER = "# loon-change: Meituan legacy trigger consolidation v1"
 PDD_MARKER = "# loon-change: Pinduoduo mrk matcher consolidation v1"
 PDD_RULE = r'request if ${url} ~= /^https:\/\/(?:t-dsp\.pinduoduo\.com\/dspcb\/i\/mrk_|images\.pinduoduo\.com\/(?:mrk|marketing_api)\/)/i then reject(404)'
 PDD_DEDUP_MARKER = "# loon-change: Pinduoduo duplicate mrk matcher removal v1"
 PDD_LEGACY_NARROW_RULE = r'request if ${url} ~= /^https?:\/\/images\.pinduoduo\.com\/(mrk|marketing_api)\// then reject(404)'
 
-def _meituan_legacy(line):
-    return MEITUAN_SCRIPT in line and MEITUAN_TAG in line and line.lstrip().startswith(("response if ", "http-response "))
-
-def consolidate_meituan(text):
-    from apply_local_overrides import MEITUAN_IMAGE_TRIGGER, MEITUAN_CANONICAL_TRIGGER
-
-    lines = text.splitlines()
-    legacy = [line for line in lines if _meituan_legacy(line)]
-    canonical_image = [
-        line for line in lines
-        if "scripts/meituan/meituan.js" in line and "tag=MEITUAN-IMAGE" in line
-    ]
-    canonical_api = [
-        line for line in lines
-        if "scripts/meituan/meituan.js" in line and "tag=MEITUAN-API" in line
-    ]
-    if (len(canonical_image) != 1 or canonical_image[0].strip() != MEITUAN_IMAGE_TRIGGER
-            or "requires-body" in canonical_image[0] or "requires_body" in canonical_image[0]
-            or len(canonical_api) != 1 or canonical_api[0].strip() != MEITUAN_CANONICAL_TRIGGER
-            or "requires-body=true" not in canonical_api[0]):
-        raise ValueError("canonical split Meituan image/API handlers missing, duplicated or mis-staged")
-
-    if MEITUAN_MARKER in text:
-        if text.count(MEITUAN_MARKER) != 1 or legacy:
-            raise ValueError("Meituan consolidation marker/inventory drift")
-        return text
-
-    # Romeo removed the former eight per-endpoint triggers upstream. Accept
-    # that state only when both local handlers exist: image cleanup is
-    # header-stage, while the API handler remains Body-enabled.
-    if len(legacy) not in (0, 8):
-        raise ValueError("expected either 8 legacy Meituan triggers or none after upstream removal; refusing cleanup (found %d)" % len(legacy))
-
-    output = []
-    inserted = False
-    for line in lines:
-        if _meituan_legacy(line):
-            if not inserted:
-                output.append(MEITUAN_MARKER)
-                inserted = True
-            continue
-        if not legacy and not inserted and line.strip() == canonical_image[0].strip():
-            output.append(MEITUAN_MARKER)
-            inserted = True
-        output.append(line)
-    if not inserted:
-        raise ValueError("unable to anchor Meituan consolidation marker")
-    return "\n".join(output) + ("\n" if text.endswith("\n") else "")
 def consolidate_pinduoduo_mrk(text):
     lines = text.splitlines()
     old = [
@@ -241,7 +190,6 @@ def validate_youtube_ownership(text):
     return len(youtube)
 
 def optimize(text):
-    text = consolidate_meituan(text)
     text = consolidate_pinduoduo_mrk(text)
     text = consolidate_amap_youtube_ownership(text)
     amap_count = validate_amap_ownership(text)
@@ -256,7 +204,7 @@ def main():
     original = path.read_text(encoding="utf-8-sig")
     updated, amap_count, youtube_count = optimize(original)
     path.write_text(updated, encoding="utf-8")
-    print("[cross-app-trigger-optimizer] PASS: Meituan triggers consolidated; Pinduoduo mrk merged; Amap three-source ownership consolidated and YouTube version split applied; Amap=%d YouTube=%d handlers checked" % (amap_count, youtube_count))
+    print("[cross-app-trigger-optimizer] PASS: Pinduoduo mrk merged; Amap three-source ownership consolidated and YouTube version split applied; Amap=%d YouTube=%d handlers checked" % (amap_count, youtube_count))
 
 if __name__ == "__main__":
     main()
