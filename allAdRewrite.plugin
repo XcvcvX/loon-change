@@ -1188,16 +1188,11 @@ request if ${url} ~= /^https?:\/\/open\.fitdays\.cn\/uploads\/ad\// then reject(
 request if ${url} ~= /^https?:\/\/app\.flymodem\.com\.cn\/Appapi\/Public\/welecome/ then reject(404)
 request if ${url} ~= /^https?:\/\/.+\.pstatp\.com\/(obj|img)\/ad/ then reject(404)
 request if ${url} ~= /^https?:\/\/.+\.pstatp\.com\/(obj|img)\/web\.business\.image\/.+/ then reject(404)
-request if ${url} ~= /^https?:\/\/gurd\.snssdk\.com\/src\/server\/v\d\/package/ then reject(404)
-request if ${url} ~= /^https?:\/\/.+\.byteimg.com\/tos-cn-i-1yzifmftcy\/(.+)-jpeg\.jpeg/ then reject(404)
 request if ${url} ~= /^https?:\/\/.+\.pstatp\.com\/obj\/mosaic-legacy\/.+\?from\=ad/ then reject(404)
-request if ${url} ~= /^https?:\/\/.+\.pstatp\.com\/bytecom\/resource\/track_log\/src\/.+/ then reject(404)
-request if ${url} ~= /^https?:\/\/.+\.snssdk\.com\/video\/play\/1\/toutiao\/.+\/mp4/ then reject(404)
 request if ${url} ~= /^https?:\/\/.+\.snssdk.com\/api\/ad\/.+/ then reject(404)
 request if ${url} ~= /^https?:\/\/.+\.byteimg\.com\/ad-app-package/ then reject(404)
 request if ${url} ~= /^https?:\/\/.+\.byteimg\.com\/web\.business\.image/ then reject(404)
 request if ${url} ~= /^https?:\/\/lf-cdn-tos\.bytescm\.com\/obj\/static\/ad/ then reject(404)
-request if ${url} ~= /^https?:\/\/tnc3-alisc1\.zijieapi\.com\/get_domains/ then reject(404)
 request if ${url} ~= /^https?:\/\/api\.futunn\.com\/v\d\/ad/ then reject(404)
 request if ${url} ~= /^https?:\/\/api\d?\.futunn\.com\/ad/ then reject(404)
 request if ${url} ~= /^https?:\/\/api\.futunn\.com\/treasure-chest\/box-data/ then reject(404)
@@ -1426,7 +1421,6 @@ request if ${url} ~= /^https?:\/\/sytgate\.jslife\.com\.cn\/base-gateway\/config
 request if ${url} ~= /^https?:\/\/sytgate\.jslife\.com\.cn\/data-report-gateway\/syt-data-report\/receive/ then reject(404)
 ^https?:\/\/ios\.jjwxc\.com\/appAdIos reject-dict
 ^https?:\/\/ios\.jjwxc\.com\/app\.jjwxc\/ios\/reading\/WapAdvertises reject-dict
-request if ${url} ~= /^https?:\/\/p(b)?\d\.pstatp.com\/origin/ then reject(404)
 ^https?:\/\/download1\.bankcomm\.com\/chngweb\/CHNRCSP\/media reject-200
 request if ${url} ~= /^https?:\/\/download1\.bankcomm\.com\/mobs6-inner\/offline\/static\/releaseConf/ then reject(404)
 request if ${url} ~= /^https?:\/\/download1\.bankcomm\.com\/_cdn\/mobs\/home\/oss\/pub\/file\/file\/public\/config\/pageConfig/ then reject(404)
