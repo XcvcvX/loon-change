@@ -104,3 +104,21 @@ def keep_only_meituan_splash_rules(plugin_text: str) -> str:
     if residual:
         raise ValueError("non-splash Meituan rule/script survived filtering: " + residual[0])
     return result + ("\n" if plugin_text.endswith("\n") and not result.endswith("\n") else "")
+
+
+def main() -> None:
+    import argparse
+    from pathlib import Path
+
+    parser = argparse.ArgumentParser(description="Keep only approved Meituan splash rules in a built Loon plugin.")
+    parser.add_argument("--plugin", required=True)
+    args = parser.parse_args()
+    path = Path(args.plugin)
+    original = path.read_text(encoding="utf-8-sig")
+    filtered = keep_only_meituan_splash_rules(original)
+    path.write_text(filtered, encoding="utf-8")
+    print("Meituan splash-only filter applied: " + str(path))
+
+
+if __name__ == "__main__":
+    main()
