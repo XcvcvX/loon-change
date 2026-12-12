@@ -4,13 +4,12 @@ from meituan_splash_filter import keep_only_meituan_splash_rules
 
 
 class MeituanSplashOnlyTests(unittest.TestCase):
-    def test_keeps_splash_rewrites_without_meituan_script_and_keeps_dianping(self):
+    def test_removes_untriggerable_meituan_rewrites_and_scripts_but_keeps_dianping(self):
         plugin = """[Rule]
 DOMAIN,shark-mt.meituan.com,REJECT
 DOMAIN,example.com,REJECT
 [Rewrite]
 request if ${url} ~= /^https?:\\/\\/wmapi\\.meituan\\.com\\/api\\/v1\\/(?:loadInfo|openscreen|startpicture)/ then reject(404)
-^https?:\\/\\/peisongapi\\.meituan\\.com\\/client\\/getInitiateImage reject-200
 ^https?:\\/\\/mall\\.meituan\\.com\\/api\\/c\\/homepage\\/splash reject-dict
 request if ${url} ~= /^https?:\\/\\/apimobile\\.meituan\\.com\\/group\\/v1\\/recommend/ then reject(404)
 [Script]
@@ -23,14 +22,8 @@ hostname = api.meituan.com, mop.meituan.com, img.meituan.net, ddplus.meituan.net
 """
         result = keep_only_meituan_splash_rules(plugin)
         self.assertNotIn("shark-mt.meituan.com", result)
-        self.assertNotIn("loadInfo", result)
-        self.assertIn("wmapi", result)
-        self.assertIn("openscreen|startpicture", result)
-        self.assertIn("peisongapi", result)
-        self.assertIn("getInitiateImage", result)
-        self.assertIn("mall", result)
-        self.assertIn("homepage", result)
-        self.assertIn("splash", result)
+        rewrite = result.split("[Rewrite]", 1)[1].split("[Script]", 1)[0]
+        self.assertNotIn("meituan.", rewrite.lower())
         self.assertNotIn("apimobile", result)
         self.assertNotIn("MEITUAN-IMAGE", result)
         self.assertNotIn("ZenmoFeiShi_MT.js", result)
