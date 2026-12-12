@@ -17,7 +17,7 @@ MEITUAN_SPLASH_SCRIPT_TRIGGER = (
 
 
 def _normalize(line: str) -> str:
-    return re.sub(r"\\\\+", "", line).strip().lower()
+    return re.sub(r"\\+", "", line).strip().lower()
 
 
 def _is_dianping(line: str) -> bool:
