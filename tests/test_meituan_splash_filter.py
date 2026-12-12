@@ -1,10 +1,10 @@
 import unittest
 
-from meituan_splash_filter import MEITUAN_SPLASH_SCRIPT_TRIGGER, keep_only_meituan_splash_rules
+from meituan_splash_filter import keep_only_meituan_splash_rules
 
 
 class MeituanSplashOnlyTests(unittest.TestCase):
-    def test_keeps_only_splash_rewrites_and_one_splash_script_but_keeps_dianping(self):
+    def test_keeps_splash_rewrites_without_meituan_script_and_keeps_dianping(self):
         plugin = """[Rule]
 DOMAIN,shark-mt.meituan.com,REJECT
 DOMAIN,example.com,REJECT
@@ -34,27 +34,27 @@ hostname = api.meituan.com, mop.meituan.com, img.meituan.net, ddplus.meituan.net
         self.assertNotIn("apimobile", result)
         self.assertNotIn("MEITUAN-IMAGE", result)
         self.assertNotIn("ZenmoFeiShi_MT.js", result)
-        self.assertIn("tag=MEITUAN-SPLASH", result)
-        self.assertIn("scripts/meituan/splash.js", result)
-        self.assertEqual(result.count("tag=MEITUAN-SPLASH"), 1)
+        self.assertNotIn("MEITUAN-STARTUP", result)
+        self.assertNotIn("startup.js", result)
+        self.assertNotIn("mop.meituan.com", result.split("[MITM]",1)[1])
         self.assertIn("tag=DIANPING", result)
         self.assertIn("img.meituan.net", result)
         self.assertIn("ddplus.meituan.net", result)
-        self.assertIn("mop.meituan.com", result)
         self.assertIn("example.com", result)
 
-    def test_inserts_splash_script_when_missing_and_is_idempotent(self):
+    def test_filter_is_idempotent_and_does_not_inject_script(self):
         plugin = """[Rule]
 DOMAIN,shark-mt.meituan.com,REJECT
 [Rewrite]
 ^https?:\\/\\/peisongapi\\.meituan\\.com\\/client\\/getInitiateImage reject-200
 [Script]
 [MITM]
-hostname = api.meituan.com, example.com
+hostname = api.meituan.com, mop.meituan.com, example.com
 """
         once = keep_only_meituan_splash_rules(plugin)
-        self.assertIn(MEITUAN_SPLASH_SCRIPT_TRIGGER, once)
-        self.assertIn("mop.meituan.com", once)
+        self.assertNotIn("MEITUAN-SPLASH", once)
+        self.assertNotIn("scripts/meituan/splash.js", once)
+        self.assertNotIn("mop.meituan.com", once)
         self.assertEqual(keep_only_meituan_splash_rules(once), once)
 
 
