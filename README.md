@@ -71,7 +71,7 @@
 |---|---:|
 | [Argument] | 21 |
 | [Rule] | 723 |
-| [Rewrite] | 2315 |
+| [Rewrite] | 2314 |
 | [Script] | 326 |
 | [MITM] hostname 条目 | 1210 |
 | 唯一远程脚本 URL | 136 |
