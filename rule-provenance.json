@@ -52450,6 +52450,17 @@
           "transform_stage": "local_overrides"
         }
       ]
+    },
+    {
+      "output_line": "http-response ^https?:\\/\\/mop\\.meituan\\.com\\/api\\/entryModule\\/startupPicture(?:\\?|$) script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/meituan/splash.js,tag=MEITUAN-SPLASH,requires-body=true",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
     }
   ],
   "source_catalog": {
@@ -52507,7 +52518,7 @@
     "rule_safety_excluded_events": 3,
     "rule_scope_adjustments": 0,
     "rule_source_events": 847,
-    "script_output_entries": 316
+    "script_output_entries": 317
   },
   "upstream_revisions": {
     "AlipayAdBlock": {
