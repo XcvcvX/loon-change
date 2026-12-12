@@ -4976,6 +4976,54 @@ class RewriteOverlapCleanupTests(unittest.TestCase):
         self.assertEqual(apply(result), result)
 
 
+class DouyinNonSplashRewriteCleanupTests(unittest.TestCase):
+    def test_removes_only_reviewed_non_ad_routes_and_preserves_shared_ad_rules(self):
+        from apply_local_overrides import remove_douyin_non_splash_rewrite_rules
+        non_ad = [
+            r"request if ${url} ~= /^https?:\\/\\/gurd\\.snssdk\\.com\\/src\\/server\\/v\\d\\/package/ then reject(404)",
+            r"request if ${url} ~= /^https?:\\/\\/.+\\.byteimg\\.com\\/tos-cn-i-1yzifmftcy\\/(.+)-jpeg\\.jpeg/ then reject(404)",
+            r"request if ${url} ~= /^https?:\\/\\/.+\\.pstatp\\.com\\/bytecom\\/resource\\/track_log\\/src\\/.+/ then reject(404)",
+            r"request if ${url} ~= /^https?:\\/\\/.+\\.snssdk\\.com\\/video\\/play\\/1\\/toutiao\\/.+\\/mp4/ then reject(404)",
+            r"request if ${url} ~= /^https?:\\/\\/tnc3-alisc1\\.zijieapi\\.com\\/get_domains/ then reject(404)",
+            r"request if ${url} ~= /^https?:\\/\\/p(b)?\\d\\.pstatp\\.com\\/origin/ then reject(404)",
+        ]
+        shared_ads = [
+            r"request if ${url} ~= /^https?:\\/\\/.+\\.snssdk\\.com\\/api\\/ad\\/.+/ then reject(404)",
+            r"request if ${url} ~= /^https?:\\/\\/.+\\.byteimg\\.com\\/ad-app-package/ then reject(404)",
+            "DOMAIN-SUFFIX,pangolin-sdk-toutiao.com,REJECT",
+        ]
+        fixture = ["[Rewrite]", *non_ad, *shared_ads, "[Rule]", "DOMAIN-SUFFIX,pangolin-sdk-toutiao.com,REJECT", "[Script]"]
+        result, removed = remove_douyin_non_splash_rewrite_rules(fixture)
+        self.assertEqual(removed, len(non_ad))
+        for rule in non_ad:
+            self.assertNotIn(rule, result)
+        for rule in shared_ads:
+            self.assertIn(rule, result)
+        self.assertEqual(remove_douyin_non_splash_rewrite_rules(result), (result, 0))
+
+    def test_checked_in_plugin_has_no_douyin_non_ad_routes_and_keeps_shared_ads(self):
+        from pathlib import Path
+        from apply_local_overrides import apply
+        plugin = Path(__file__).with_name("allAdRewrite.plugin").read_text(encoding="utf-8")
+        result = apply(plugin)
+        normalized = result.replace(chr(92), "").lower()
+        for marker in (
+            "gurd.snssdk.com/src/server/v",
+            "byteimg.com/tos-cn-i-1yzifmftcy/",
+            "pstatp.com/bytecom/resource/track_log/src/",
+            "snssdk.com/video/play/1/toutiao/",
+            "tnc3-alisc1.zijieapi.com/get_domains",
+            "pstatp.com/origin",
+        ):
+            self.assertNotIn(marker, normalized)
+        self.assertIn("snssdk.com/api/ad/", normalized)
+        self.assertIn("byteimg.com/ad-app-package", normalized)
+        self.assertIn("pangolin-sdk-toutiao.com", normalized)
+        self.assertIn("tag=bytedance", normalized)
+        self.assertIn("tag=bytedance-2", normalized)
+        self.assertEqual(apply(result), result)
+
+
 if __name__ == "__main__":
     unittest.main()
 
