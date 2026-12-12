@@ -70,10 +70,10 @@
 | 区块 | 条目数 |
 |---|---:|
 | [Argument] | 21 |
-| [Rule] | 706 |
-| [Rewrite] | 2272 |
+| [Rule] | 704 |
+| [Rewrite] | 2269 |
 | [Script] | 316 |
-| [MITM] hostname 条目 | 1189 |
+| [MITM] hostname 条目 | 1187 |
 | 唯一远程脚本 URL | 134 |
 <!-- AUTO_PLUGIN_STATS:END -->
 
