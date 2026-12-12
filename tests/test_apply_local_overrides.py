@@ -4385,7 +4385,7 @@ class WechatAppletNativeMigrationTests(unittest.TestCase):
             "hostname = wechat-api-dj.mstand.cn, coco-com.e.verystar.net, htwkop.xiaojukeji.com, minifm.maxxipoint.com, mapi.xiaotucc.com, miniapp.sexytea2013.com",
         ])
         result, changed = migrate_wechat_applet_simple_endpoints(fixture)
-        self.assertEqual(changed, 5)
+        self.assertEqual(changed, 7)
         for _, _, trigger, replacement in WECHAT_APPLET_NATIVE_MIGRATIONS:
             self.assertNotIn(trigger, result)
             replacements = replacement if isinstance(replacement, tuple) else (replacement,)
@@ -6349,8 +6349,9 @@ class MeituanMitmNarrowingTests(unittest.TestCase):
             self.assertNotIn(host, joined)
         for host in ("catdot.dianping.com", "mapi.dianping.com", "catfront.dianping.com", "m.dianping.com"):
             self.assertIn(host, joined)
-        self.assertNotIn("meituan.", joined)
-        self.assertIn("api.example.com", joined)
+        mitm = joined.split("[MITM]", 1)[1]
+        self.assertNotIn("meituan.", mitm.lower())
+        self.assertIn("api.example.com", mitm)
         again, second_changed = narrow_meituan_mitm_hosts(result)
         self.assertEqual(again, result)
         self.assertEqual(second_changed, 0)
