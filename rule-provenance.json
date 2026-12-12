@@ -10128,278 +10128,6 @@
       "trace_status": "mapped"
     },
     {
-      "canonical_key": "('guarded', '^https?://apimobile\\\\.meituan\\\\.com/appupdate', ('REJECT', 'reject', 'reject(404)'))",
-      "output_entry_index": 600,
-      "output_line": "request if ${url} ~= /^https?:\\/\\/apimobile\\.meituan\\.com\\/appupdate/ then reject(404)",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "request if ${url} ~= /^https?:\\/\\/apimobile\\.meituan\\.com\\/appupdate/ then reject(404)",
-          "input_section": "Rewrite",
-          "priority": 4,
-          "source": "base",
-          "source_entry_index": 600
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https?://apimobile\\\\.meituan\\\\.com/group/v\\\\d/recommend/unity/recommends', ('REJECT', 'reject', 'reject(404)'))",
-      "output_entry_index": 601,
-      "output_line": "request if ${url} ~= /^https?:\\/\\/apimobile\\.meituan\\.com\\/group\\/v\\d\\/recommend\\/unity\\/recommends/ then reject(404)",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "request if ${url} ~= /^https?:\\/\\/apimobile\\.meituan\\.com\\/group\\/v\\d\\/recommend\\/unity\\/recommends/ then reject(404)",
-          "input_section": "Rewrite",
-          "priority": 4,
-          "source": "base",
-          "source_entry_index": 601
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https?://img\\\\.meituan\\\\.net/(adunion|display|midas)/.+\\\\.(gif|jpg)\\\\.webp$', ('REJECT', 'reject_img', 'reject_img(200)'))",
-      "output_entry_index": 602,
-      "output_line": "^https?:\\/\\/img\\.meituan\\.net\\/(adunion|display|midas)\\/.+\\.(gif|jpg)\\.webp$ reject-img",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "^https?:\\/\\/img\\.meituan\\.net\\/(adunion|display|midas)\\/.+\\.(gif|jpg)\\.webp$ reject-img",
-          "input_section": "Rewrite",
-          "priority": 4,
-          "source": "base",
-          "source_entry_index": 602
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https?://img\\\\.meituan\\\\.net/groceryimages/\\\\w+\\\\.gif', ('REJECT', 'reject_img', 'reject_img(200)'))",
-      "output_entry_index": 603,
-      "output_line": "^https?:\\/\\/img\\.meituan\\.net\\/groceryimages\\/\\w+\\.gif reject-img",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "^https?:\\/\\/img\\.meituan\\.net\\/groceryimages\\/\\w+\\.gif reject-img",
-          "input_section": "Rewrite",
-          "priority": 4,
-          "source": "base",
-          "source_entry_index": 603
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https?://img\\\\.meituan\\\\.net/groceryimages/\\\\w+\\\\.png@220w_220h_1e_1l', ('REJECT', 'reject_img', 'reject_img(200)'))",
-      "output_entry_index": 604,
-      "output_line": "^https?:\\/\\/img\\.meituan\\.net\\/groceryimages\\/\\w+\\.png@220w_220h_1e_1l reject-img",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "^https?:\\/\\/img\\.meituan\\.net\\/groceryimages\\/\\w+\\.png@220w_220h_1e_1l reject-img",
-          "input_section": "Rewrite",
-          "priority": 4,
-          "source": "base",
-          "source_entry_index": 604
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https?://p\\\\d\\\\.meituan\\\\.net/movie/.+?\\\\.jpg\\\\?may_covertWebp', ('REJECT', 'reject_img', 'reject_img(200)'))",
-      "output_entry_index": 605,
-      "output_line": "^https?:\\/\\/p\\d\\.meituan\\.net\\/movie\\/.+?\\.jpg\\?may_covertWebp reject-img",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "^https?:\\/\\/p\\d\\.meituan\\.net\\/movie\\/.+?\\.jpg\\?may_covertWebp reject-img",
-          "input_section": "Rewrite",
-          "priority": 4,
-          "source": "base",
-          "source_entry_index": 605
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https?://p\\\\d\\\\.meituan\\\\.net/travelcube/(?!1d4a663|52e9bfc|29a6227|412c4ac|6ee35c4|13bf0bf|ab8692e|6858b1d).+@100w_100h', ('REJECT', 'reject_img', 'reject_img(200)'))",
-      "output_entry_index": 606,
-      "output_line": "^https?:\\/\\/p\\d\\.meituan\\.net\\/travelcube\\/(?!1d4a663|52e9bfc|29a6227|412c4ac|6ee35c4|13bf0bf|ab8692e|6858b1d).+@100w_100h reject-img",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "^https?:\\/\\/p\\d\\.meituan\\.net\\/travelcube\\/(?!1d4a663|52e9bfc|29a6227|412c4ac|6ee35c4|13bf0bf|ab8692e|6858b1d).+@100w_100h reject-img",
-          "input_section": "Rewrite",
-          "priority": 4,
-          "source": "base",
-          "source_entry_index": 606
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https?://p\\\\d\\\\.meituan\\\\.net/(\\\\d+\\\\.\\\\d+\\\\.\\\\d+/)?wmbanner/(?!fb51b9d|4e9d3c4).+\\\\.gif', ('REJECT', 'reject_img', 'reject_img(200)'))",
-      "output_entry_index": 607,
-      "output_line": "^https?:\\/\\/p\\d\\.meituan\\.net\\/(\\d+\\.\\d+\\.\\d+\\/)?wmbanner\\/(?!fb51b9d|4e9d3c4).+\\.gif reject-img",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "^https?:\\/\\/p\\d\\.meituan\\.net\\/(\\d+\\.\\d+\\.\\d+\\/)?wmbanner\\/(?!fb51b9d|4e9d3c4).+\\.gif reject-img",
-          "input_section": "Rewrite",
-          "priority": 4,
-          "source": "base",
-          "source_entry_index": 607
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https?://p\\\\d\\\\.meituan\\\\.net/(display|mmc)/', ('REJECT', 'reject', 'reject(404)'))",
-      "output_entry_index": 608,
-      "output_line": "request if ${url} ~= /^https?:\\/\\/p\\d\\.meituan\\.net\\/(display|mmc)\\// then reject(404)",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "request if ${url} ~= /^https?:\\/\\/p\\d\\.meituan\\.net\\/(display|mmc)\\// then reject(404)",
-          "input_section": "Rewrite",
-          "priority": 4,
-          "source": "base",
-          "source_entry_index": 608
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https?://www\\\\.meituan\\\\.com/api/v\\\\d/appstatus\\\\?', ('REJECT', 'reject', 'reject(404)'))",
-      "output_entry_index": 609,
-      "output_line": "request if ${url} ~= /^https?:\\/\\/www\\.meituan\\.com\\/api\\/v\\d\\/appstatus\\?/ then reject(404)",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "request if ${url} ~= /^https?:\\/\\/www\\.meituan\\.com\\/api\\/v\\d\\/appstatus\\?/ then reject(404)",
-          "input_section": "Rewrite",
-          "priority": 4,
-          "source": "base",
-          "source_entry_index": 609
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https?://(s3plus|flowplus)\\\\.meituan\\\\.net/v\\\\d/\\\\w+/linglong/.+\\\\.(?:gif|jpg|mp4)', ('REJECT', 'reject_img', 'reject_img(200)'))",
-      "output_entry_index": 610,
-      "output_line": "^https?:\\/\\/(s3plus|flowplus)\\.meituan\\.net\\/v\\d\\/\\w+\\/linglong\\/.+\\.(?:gif|jpg|mp4) reject-img",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "^https?:\\/\\/(s3plus|flowplus)\\.meituan\\.net\\/v\\d\\/\\w+\\/linglong\\/.+\\.(?:gif|jpg|mp4) reject-img",
-          "input_section": "Rewrite",
-          "priority": 4,
-          "source": "base",
-          "source_entry_index": 610
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https?://s3plus\\\\.meituan\\\\.net/v\\\\d/mss_\\\\w+/waimai-alita/\\\\w+\\\\.zip$', ('REJECT', 'reject', 'reject(404)'))",
-      "output_entry_index": 611,
-      "output_line": "request if ${url} ~= /^https?:\\/\\/s3plus\\.meituan\\.net\\/v\\d\\/mss_\\w+\\/waimai-alita\\/\\w+\\.zip$/ then reject(404)",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "request if ${url} ~= /^https?:\\/\\/s3plus\\.meituan\\.net\\/v\\d\\/mss_\\w+\\/waimai-alita\\/\\w+\\.zip$/ then reject(404)",
-          "input_section": "Rewrite",
-          "priority": 4,
-          "source": "base",
-          "source_entry_index": 611
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https?://s3plus\\\\.meituan\\\\.net/v\\\\d/mss_\\\\w+/brandcpt', ('REJECT', 'reject', 'reject(404)'))",
-      "output_entry_index": 612,
-      "output_line": "request if ${url} ~= /^https?:\\/\\/s3plus\\.meituan\\.net\\/v\\d\\/mss_\\w+\\/brandcpt/ then reject(404)",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "request if ${url} ~= /^https?:\\/\\/s3plus\\.meituan\\.net\\/v\\d\\/mss_\\w+\\/brandcpt/ then reject(404)",
-          "input_section": "Rewrite",
-          "priority": 4,
-          "source": "base",
-          "source_entry_index": 612
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https?://w\\\\.meituan\\\\.net/v\\\\d/mss_\\\\w+/waimai-mach/\\\\d+/\\\\d+/pt-im-(?:guider|coupon-card-stateful)', ('REJECT', 'reject', 'reject(404)'))",
-      "output_entry_index": 613,
-      "output_line": "request if ${url} ~= /^https?:\\/\\/w\\.meituan\\.net\\/v\\d\\/mss_\\w+\\/waimai-mach\\/\\d+\\/\\d+\\/pt-im-(?:guider|coupon-card-stateful)/ then reject(404)",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "request if ${url} ~= /^https?:\\/\\/w\\.meituan\\.net\\/v\\d\\/mss_\\w+\\/waimai-mach\\/\\d+\\/\\d+\\/pt-im-(?:guider|coupon-card-stateful)/ then reject(404)",
-          "input_section": "Rewrite",
-          "priority": 4,
-          "source": "base",
-          "source_entry_index": 613
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https?://portal-portm\\\\.meituan\\\\.com/horn_ios', ('REJECT', 'reject_dict', 'reject_dict(200)'))",
-      "output_entry_index": 614,
-      "output_line": "^https?:\\/\\/portal-portm\\.meituan\\.com\\/horn_ios reject-dict",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "^https?:\\/\\/portal-portm\\.meituan\\.com\\/horn_ios reject-dict",
-          "input_section": "Rewrite",
-          "priority": 4,
-          "source": "base",
-          "source_entry_index": 614
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https?://sqt\\\\.meituan\\\\.com/s/gateway/mweb/api/marketingResource/show', ('REJECT', 'reject', 'reject(404)'))",
-      "output_entry_index": 615,
-      "output_line": "request if ${url} ~= /^https?:\\/\\/sqt\\.meituan\\.com\\/s\\/gateway\\/mweb\\/api\\/marketingResource\\/show/ then reject(404)",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "request if ${url} ~= /^https?:\\/\\/sqt\\.meituan\\.com\\/s\\/gateway\\/mweb\\/api\\/marketingResource\\/show/ then reject(404)",
-          "input_section": "Rewrite",
-          "priority": 4,
-          "source": "base",
-          "source_entry_index": 615
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
       "canonical_key": "('guarded', '^https?://cdn\\\\.moji\\\\.com/(adoss|adlink)/', ('REJECT', 'reject', 'reject(200)'))",
       "output_entry_index": 616,
       "output_line": "^https?:\\/\\/cdn\\.moji\\.com\\/(adoss|adlink)\\/ reject-200",
@@ -10672,38 +10400,15 @@
       "trace_status": "mapped"
     },
     {
-      "canonical_key": "('guarded', '^https?://wmapi\\\\.meituan\\\\.com/api/v\\\\d+/(?:loadInfo|openscreen|startpicture)', ('REJECT', 'reject', 'reject(404)'))",
-      "output_entry_index": 632,
-      "output_line": "request if ${url} ~= /^https?:\\/\\/wmapi\\.meituan\\.com\\/api\\/v\\d+\\/(?:loadInfo|openscreen|startpicture)/ then reject(404)",
-      "section": "Rewrite",
+      "output_line": "request if ${url} ~= /^https?:\\/\\/wmapi\\.meituan\\.com\\/api\\/v\\d+\\/(?:openscreen|startpicture)/ then reject(404)",
+      "provenance_kind": "post_merge_transform",
       "sources": [
         {
-          "disposition": "selected",
-          "input_line": "request if ${url} ~= /^https?:\\/\\/wmapi\\.meituan\\.com\\/api\\/v\\d+\\/(?:loadInfo|openscreen|startpicture)/ then reject(404)",
-          "input_section": "Rewrite",
-          "priority": 4,
-          "source": "base",
-          "source_entry_index": 632
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
         }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https?://s3plus\\\\.meituan\\\\.net/v\\\\d/mss_\\\\w+/goku/(?:lottie|lucency)', ('REJECT', 'reject_img', 'reject_img(200)'))",
-      "output_entry_index": 634,
-      "output_line": "^https?:\\/\\/s3plus\\.meituan\\.net\\/v\\d\\/mss_\\w+\\/goku\\/(?:lottie|lucency) reject-img",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "^https?:\\/\\/s3plus\\.meituan\\.net\\/v\\d\\/mss_\\w+\\/goku\\/(?:lottie|lucency) reject-img",
-          "input_section": "Rewrite",
-          "priority": 4,
-          "source": "base",
-          "source_entry_index": 634
-        }
-      ],
-      "trace_status": "mapped"
+      ]
     },
     {
       "canonical_key": "('guarded', '^https?://api\\\\.taou\\\\.com/sdk/global/splash_ad', ('REJECT', 'reject', 'reject(404)'))",
@@ -14492,40 +14197,6 @@
       "trace_status": "mapped"
     },
     {
-      "canonical_key": "('guarded', '^https?://p\\\\.meituan\\\\.com/api/privacy/config', ('REJECT', 'reject', 'reject(404)'))",
-      "output_entry_index": 860,
-      "output_line": "request if ${url} ~= /^https?:\\/\\/p\\.meituan\\.com\\/api\\/privacy\\/config/ then reject(404)",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "request if ${url} ~= /^https?:\\/\\/p\\.meituan\\.com\\/api\\/privacy\\/config/ then reject(404)",
-          "input_section": "Rewrite",
-          "priority": 4,
-          "source": "base",
-          "source_entry_index": 861
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https?://rms\\\\.meituan\\\\.com/api/v\\\\d/rmsmina/c/queryWechatAdvertisement', ('REJECT', 'reject_dict', 'reject_dict(200)'))",
-      "output_entry_index": 861,
-      "output_line": "^https?:\\/\\/rms\\.meituan\\.com\\/api\\/v\\d\\/rmsmina\\/c\\/queryWechatAdvertisement reject-dict",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "^https?:\\/\\/rms\\.meituan\\.com\\/api\\/v\\d\\/rmsmina\\/c\\/queryWechatAdvertisement reject-dict",
-          "input_section": "Rewrite",
-          "priority": 4,
-          "source": "base",
-          "source_entry_index": 862
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
       "canonical_key": "('guarded', '^https?://www\\\\.dpfile\\\\.com/app/fecommonservice-lottie/ugc-write-done/media', ('REJECT', 'reject', 'reject(404)'))",
       "output_entry_index": 862,
       "output_line": "request if ${url} ~= /^https?:\\/\\/www\\.dpfile\\.com\\/app\\/fecommonservice-lottie\\/ugc-write-done\\/media/ then reject(404)",
@@ -14589,91 +14260,6 @@
           "priority": 4,
           "source": "base",
           "source_entry_index": 866
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https?://awp-assets\\\\.meituan\\\\.net/hfe/fep/\\\\w+\\\\.json', ('REJECT', 'reject', 'reject(404)'))",
-      "output_entry_index": 866,
-      "output_line": "request if ${url} ~= /^https?:\\/\\/awp-assets\\.meituan\\.net\\/hfe\\/fep\\/\\w+\\.json/ then reject(404)",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "request if ${url} ~= /^https?:\\/\\/awp-assets\\.meituan\\.net\\/hfe\\/fep\\/\\w+\\.json/ then reject(404)",
-          "input_section": "Rewrite",
-          "priority": 4,
-          "source": "base",
-          "source_entry_index": 867
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https?://s3plus\\\\.meituan\\\\.net/ocean-blk-index/index/blk_conf', ('REJECT', 'reject', 'reject(404)'))",
-      "output_entry_index": 867,
-      "output_line": "request if ${url} ~= /^https?:\\/\\/s3plus\\.meituan\\.net\\/ocean-blk-index\\/index\\/blk_conf/ then reject(404)",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "request if ${url} ~= /^https?:\\/\\/s3plus\\.meituan\\.net\\/ocean-blk-index\\/index\\/blk_conf/ then reject(404)",
-          "input_section": "Rewrite",
-          "priority": 4,
-          "source": "base",
-          "source_entry_index": 868
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https?://p\\\\d\\\\.meituan\\\\.net/nrpresourcevenus/\\\\w+\\\\.gif', ('REJECT', 'reject_img', 'reject_img(200)'))",
-      "output_entry_index": 868,
-      "output_line": "^https?:\\/\\/p\\d\\.meituan\\.net\\/nrpresourcevenus\\/\\w+\\.gif reject-img",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "^https?:\\/\\/p\\d\\.meituan\\.net\\/nrpresourcevenus\\/\\w+\\.gif reject-img",
-          "input_section": "Rewrite",
-          "priority": 4,
-          "source": "base",
-          "source_entry_index": 869
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https?://p\\\\d\\\\.meituan\\\\.net/travelcube/(?!c129a661)\\\\w+\\\\.gif', ('REJECT', 'reject_img', 'reject_img(200)'))",
-      "output_entry_index": 869,
-      "output_line": "^https?:\\/\\/p\\d\\.meituan\\.net\\/travelcube\\/(?!c129a661)\\w+\\.gif reject-img",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "^https?:\\/\\/p\\d\\.meituan\\.net\\/travelcube\\/(?!c129a661)\\w+\\.gif reject-img",
-          "input_section": "Rewrite",
-          "priority": 4,
-          "source": "base",
-          "source_entry_index": 870
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https?://ddplus\\\\.meituan\\\\.net/v\\\\d/mss_\\\\w+/(?:ehc|titansx|ddblue|edfu)/', ('REJECT', 'reject', 'reject(404)'))",
-      "output_entry_index": 870,
-      "output_line": "request if ${url} ~= /^https?:\\/\\/ddplus\\.meituan\\.net\\/v\\d\\/mss_\\w+\\/(?:ehc|titansx|ddblue|edfu)\\// then reject(404)",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "request if ${url} ~= /^https?:\\/\\/ddplus\\.meituan\\.net\\/v\\d\\/mss_\\w+\\/(?:ehc|titansx|ddblue|edfu)\\// then reject(404)",
-          "input_section": "Rewrite",
-          "priority": 4,
-          "source": "base",
-          "source_entry_index": 871
         }
       ],
       "trace_status": "mapped"
@@ -16629,23 +16215,6 @@
           "priority": 4,
           "source": "base",
           "source_entry_index": 989
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https?://mall\\\\.meituan\\\\.com/api/c/homepage/bubble/operate/info', ('REJECT', 'reject_dict', 'reject_dict(200)'))",
-      "output_entry_index": 988,
-      "output_line": "^https?:\\/\\/mall\\.meituan\\.com\\/api\\/c\\/homepage\\/bubble\\/operate\\/info reject-dict",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "^https?:\\/\\/mall\\.meituan\\.com\\/api\\/c\\/homepage\\/bubble\\/operate\\/info reject-dict",
-          "input_section": "Rewrite",
-          "priority": 4,
-          "source": "base",
-          "source_entry_index": 990
         }
       ],
       "trace_status": "mapped"
@@ -27713,40 +27282,6 @@
       "trace_status": "mapped"
     },
     {
-      "canonical_key": "('guarded', '^https?://rms\\\\.meituan\\\\.com/api/v\\\\d/rmsmina/c/selectpopuptoshow', ('REJECT', 'reject_dict', 'reject_dict(200)'))",
-      "output_entry_index": 1639,
-      "output_line": "^https?:\\/\\/rms\\.meituan\\.com\\/api\\/v\\d\\/rmsmina\\/c\\/selectpopuptoshow reject-dict",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "^https?:\\/\\/rms\\.meituan\\.com\\/api\\/v\\d\\/rmsmina\\/c\\/selectpopuptoshow reject-dict",
-          "input_section": "Rewrite",
-          "priority": 4,
-          "source": "base",
-          "source_entry_index": 1650
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https?://rms\\\\.meituan\\\\.com/api/v\\\\d/rmsmina/c/queryPortalInfo', ('response.json.jq', 'response.json.jq(`.data.modules |= map(select(.data.advType != true and .name != \"float-window\"))`)'))",
-      "output_entry_index": 1640,
-      "output_line": "response if ${url} ~= /^https?:\\/\\/rms\\.meituan\\.com\\/api\\/v\\d\\/rmsmina\\/c\\/queryPortalInfo/ then response.json.jq(`.data.modules |= map(select(.data.advType != true and .name != \"float-window\"))`)",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "response if ${url} ~= /^https?:\\/\\/rms\\.meituan\\.com\\/api\\/v\\d\\/rmsmina\\/c\\/queryPortalInfo/ then response.json.jq(`.data.modules |= map(select(.data.advType != true and .name != \"float-window\"))`)",
-          "input_section": "Rewrite",
-          "priority": 4,
-          "source": "base",
-          "source_entry_index": 1651
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
       "canonical_key": "('guarded', '^https?://meal\\\\.2dfire\\\\.com/shop/dialog/get_dialog_info_list', ('REJECT', 'reject_dict', 'reject_dict(200)'))",
       "output_entry_index": 1641,
       "output_line": "^https?:\\/\\/meal\\.2dfire\\.com\\/shop\\/dialog\\/get_dialog_info_list reject-dict",
@@ -27968,40 +27503,6 @@
       "trace_status": "mapped"
     },
     {
-      "canonical_key": "('guarded', '^https?://web\\\\.meituan\\\\.com/api/miniprogram/index/aggregate', ('response.body.mock_file', 'response.body.mock_file(\"json\", \"https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Data/mt_aggregate.json\", 200)'))",
-      "output_entry_index": 1654,
-      "output_line": "response if ${url} ~= /^https?:\\/\\/web\\.meituan\\.com\\/api\\/miniprogram\\/index\\/aggregate/ then response.body.mock_file(\"json\", \"https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Data/mt_aggregate.json\", 200)",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "response if ${url} ~= /^https?:\\/\\/web\\.meituan\\.com\\/api\\/miniprogram\\/index\\/aggregate/ then response.body.mock_file(\"json\", \"https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Data/mt_aggregate.json\", 200)",
-          "input_section": "Rewrite",
-          "priority": 4,
-          "source": "base",
-          "source_entry_index": 1665
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https?://cdb\\\\.meituan\\\\.com/marketing/source/getPageSlotList', ('REJECT', 'reject_dict', 'reject_dict(200)'))",
-      "output_entry_index": 1655,
-      "output_line": "^https?:\\/\\/cdb\\.meituan\\.com\\/marketing\\/source\\/getPageSlotList reject-dict",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "^https?:\\/\\/cdb\\.meituan\\.com\\/marketing\\/source\\/getPageSlotList reject-dict",
-          "input_section": "Rewrite",
-          "priority": 4,
-          "source": "base",
-          "source_entry_index": 1666
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
       "canonical_key": "('guarded', '^https?://www\\\\.msccruises\\\\.com\\\\.cn/checkinapi/common/getPopUp', ('REJECT', 'reject', 'reject(200)'))",
       "output_entry_index": 1656,
       "output_line": "^https?:\\/\\/www\\.msccruises\\.com\\.cn\\/checkinapi\\/common\\/getPopUp reject-200",
@@ -28206,74 +27707,6 @@
       "trace_status": "mapped"
     },
     {
-      "canonical_key": "('guarded', '^https?://npay\\\\.meituan\\\\.com/conch/flow/mypage-wallet-info', ('REJECT', 'reject_dict', 'reject_dict(200)'))",
-      "output_entry_index": 1668,
-      "output_line": "^https?:\\/\\/npay\\.meituan\\.com\\/conch\\/flow\\/mypage-wallet-info reject-dict",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "^https?:\\/\\/npay\\.meituan\\.com\\/conch\\/flow\\/mypage-wallet-info reject-dict",
-          "input_section": "Rewrite",
-          "priority": 4,
-          "source": "base",
-          "source_entry_index": 1679
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https?://npay\\\\.meituan\\\\.com/conch/walletv\\\\d/wechat-pop-window', ('REJECT', 'reject_dict', 'reject_dict(200)'))",
-      "output_entry_index": 1669,
-      "output_line": "^https?:\\/\\/npay\\.meituan\\.com\\/conch\\/walletv\\d\\/wechat-pop-window reject-dict",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "^https?:\\/\\/npay\\.meituan\\.com\\/conch\\/walletv\\d\\/wechat-pop-window reject-dict",
-          "input_section": "Rewrite",
-          "priority": 4,
-          "source": "base",
-          "source_entry_index": 1680
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https?://web\\\\.meituan\\\\.com/newUser/returnMoney/popWindow', ('REJECT', 'reject_dict', 'reject_dict(200)'))",
-      "output_entry_index": 1670,
-      "output_line": "^https?:\\/\\/web\\.meituan\\.com\\/newUser\\/returnMoney\\/popWindow reject-dict",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "^https?:\\/\\/web\\.meituan\\.com\\/newUser\\/returnMoney\\/popWindow reject-dict",
-          "input_section": "Rewrite",
-          "priority": 4,
-          "source": "base",
-          "source_entry_index": 1681
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https?://web\\\\.meituan\\\\.com/api/miniprogram/my/(?:novelZone|resources)', ('REJECT', 'reject_dict', 'reject_dict(200)'))",
-      "output_entry_index": 1671,
-      "output_line": "^https?:\\/\\/web\\.meituan\\.com\\/api\\/miniprogram\\/my\\/(?:novelZone|resources) reject-dict",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "^https?:\\/\\/web\\.meituan\\.com\\/api\\/miniprogram\\/my\\/(?:novelZone|resources) reject-dict",
-          "input_section": "Rewrite",
-          "priority": 4,
-          "source": "base",
-          "source_entry_index": 1682
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
       "canonical_key": "('guarded', '^https?://interface\\\\.mcake\\\\.com/api/popup/', ('REJECT', 'reject_dict', 'reject_dict(200)'))",
       "output_entry_index": 1672,
       "output_line": "^https?:\\/\\/interface\\.mcake\\.com\\/api\\/popup\\/ reject-dict",
@@ -28286,23 +27719,6 @@
           "priority": 4,
           "source": "base",
           "source_entry_index": 1683
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https?://peppermall\\\\.meituan\\\\.com/user/popup/list', ('REJECT', 'reject_dict', 'reject_dict(200)'))",
-      "output_entry_index": 1673,
-      "output_line": "^https?:\\/\\/peppermall\\.meituan\\.com\\/user\\/popup\\/list reject-dict",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "^https?:\\/\\/peppermall\\.meituan\\.com\\/user\\/popup\\/list reject-dict",
-          "input_section": "Rewrite",
-          "priority": 4,
-          "source": "base",
-          "source_entry_index": 1684
         }
       ],
       "trace_status": "mapped"
@@ -34038,27 +33454,6 @@
       "trace_status": "mapped"
     },
     {
-      "canonical_key": "('guarded', '^https://rms\\\\.meituan\\\\.com/api/v1/rmsmina/c/queryShopPortalInfo\\\\?', ('response.json.delete', 'response.json.delete(\"data.popUpWindows\")'))",
-      "output_entry_index": 1996,
-      "output_line": "response if ${url} ~= /^https:\\/\\/rms\\.meituan\\.com\\/api\\/v1\\/rmsmina\\/c\\/queryShopPortalInfo\\?/i then response.json.delete(\"data.popUpWindows\")",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "response if ${url} ~= /^https:\\/\\/rms\\.meituan\\.com\\/api\\/v1\\/rmsmina\\/c\\/queryShopPortalInfo\\?/i then response.json.delete(\"data.popUpWindows\")",
-          "input_section": "Rewrite",
-          "priority": 2,
-          "source": "aoomee",
-          "source_entry_index": 132,
-          "source_file": "plugins/WexinMiniPrograms_Remove_ads.lpx",
-          "source_line_number": 204,
-          "source_original_section": "Rewrite",
-          "source_raw_line": "response if ${url} ~= /^https:\\/\\/rms\\.meituan\\.com\\/api\\/v1\\/rmsmina\\/c\\/queryShopPortalInfo\\?/i then response.json.delete(\"data.popUpWindows\")"
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
       "canonical_key": "('guarded', '^https://chong\\\\.qq\\\\.com/tws/wxmobile/GetProduct4App\\\\?', ('response.json.jq', 'response.json.jq(\"del(.respInfo.reserveProductList) | .respInfo.shortcut |= map(select(.name != \\\\\"充流量\\\\\" and .name != \\\\\"领话费券\\\\\"))\")'))",
       "output_entry_index": 1997,
       "output_line": "response if ${url} ~= /^https:\\/\\/chong\\.qq\\.com\\/tws\\/wxmobile\\/GetProduct4App\\?/i then response.json.jq(\"del(.respInfo.reserveProductList) | .respInfo.shortcut |= map(select(.name != \\\"充流量\\\" and .name != \\\"领话费券\\\"))\")",
@@ -36470,27 +35865,6 @@
           "source_line_number": 39,
           "source_original_section": "Rewrite",
           "source_raw_line": "request if ${url} ~= /^https:\\/\\/app-gateway\\.leisuapi\\.com\\/v1\\/app\\/mobile\\/ads/i then reject_dict(200)"
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https?://(httpdns|httpdnsvip|httpdnsmultiapi|httpdnsmultiapivip)\\\\.meituan\\\\.com/', ('REJECT', 'reject', 'reject(200)'))",
-      "output_entry_index": 2117,
-      "output_line": "request if ${url} ~= /^https?:\\/\\/(httpdns|httpdnsvip|httpdnsmultiapi|httpdnsmultiapivip)\\.meituan\\.com\\//i then reject(200)",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "request if ${url} ~= /^https?:\\/\\/(httpdns|httpdnsvip|httpdnsmultiapi|httpdnsmultiapivip)\\.meituan\\.com\\//i then reject(200)",
-          "input_section": "Rewrite",
-          "priority": 2,
-          "source": "aoomee",
-          "source_entry_index": 256,
-          "source_file": "plugins/meituan.lpx",
-          "source_line_number": 57,
-          "source_original_section": "Rewrite",
-          "source_raw_line": "request if ${url} ~= /^https?:\\/\\/(httpdns|httpdnsvip|httpdnsmultiapi|httpdnsmultiapivip)\\.meituan\\.com\\//i then reject(200)"
         }
       ],
       "trace_status": "mapped"
@@ -43273,42 +42647,6 @@
       "status": "included"
     },
     {
-      "normalized_line": "DOMAIN,shark-mt.meituan.com,REJECT",
-      "original_input_line": "DOMAIN,shark-mt.meituan.com,REJECT",
-      "output_entry_index": 137,
-      "output_line": "DOMAIN,shark-mt.meituan.com,REJECT",
-      "source": "aoomee",
-      "source_entry_index": 127,
-      "status": "included"
-    },
-    {
-      "normalized_line": "DOMAIN,shark-default.meituan.com,REJECT",
-      "original_input_line": "DOMAIN,shark-default.meituan.com,REJECT",
-      "output_entry_index": 138,
-      "output_line": "DOMAIN,shark-default.meituan.com,REJECT",
-      "source": "aoomee",
-      "source_entry_index": 128,
-      "status": "included"
-    },
-    {
-      "normalized_line": "DOMAIN,shark-dp.meituan.com,REJECT",
-      "original_input_line": "DOMAIN,shark-dp.meituan.com,REJECT",
-      "output_entry_index": 139,
-      "output_line": "DOMAIN,shark-dp.meituan.com,REJECT",
-      "source": "aoomee",
-      "source_entry_index": 129,
-      "status": "included"
-    },
-    {
-      "normalized_line": "DOMAIN,shark-ps.meituan.com,REJECT",
-      "original_input_line": "DOMAIN,shark-ps.meituan.com,REJECT",
-      "output_entry_index": 140,
-      "output_line": "DOMAIN,shark-ps.meituan.com,REJECT",
-      "source": "aoomee",
-      "source_entry_index": 130,
-      "status": "included"
-    },
-    {
       "normalized_line": "DOMAIN,shark-wm.sankuai.com,REJECT",
       "original_input_line": "DOMAIN,shark-wm.sankuai.com,REJECT",
       "output_entry_index": 141,
@@ -43324,69 +42662,6 @@
       "output_line": "DOMAIN,shark.dianping.com,REJECT",
       "source": "aoomee",
       "source_entry_index": 132,
-      "status": "included"
-    },
-    {
-      "normalized_line": "DOMAIN-WILDCARD,mquic-*.meituan.com,REJECT",
-      "original_input_line": "DOMAIN-WILDCARD,mquic-*.meituan.com,REJECT",
-      "output_entry_index": 143,
-      "output_line": "DOMAIN-WILDCARD,mquic-*.meituan.com,REJECT",
-      "source": "aoomee",
-      "source_entry_index": 133,
-      "status": "included"
-    },
-    {
-      "normalized_line": "DOMAIN,httpdnsmultiapi.meituan.com,REJECT",
-      "original_input_line": "DOMAIN,httpdnsmultiapi.meituan.com,REJECT",
-      "output_entry_index": 144,
-      "output_line": "DOMAIN,httpdnsmultiapi.meituan.com,REJECT",
-      "source": "aoomee",
-      "source_entry_index": 134,
-      "status": "included"
-    },
-    {
-      "normalized_line": "DOMAIN,httpdnsmultiapivip.meituan.com,REJECT",
-      "original_input_line": "DOMAIN,httpdnsmultiapivip.meituan.com,REJECT",
-      "output_entry_index": 145,
-      "output_line": "DOMAIN,httpdnsmultiapivip.meituan.com,REJECT",
-      "source": "aoomee",
-      "source_entry_index": 135,
-      "status": "included"
-    },
-    {
-      "normalized_line": "DOMAIN,httpdns.meituan.com,REJECT",
-      "original_input_line": "DOMAIN,httpdns.meituan.com,REJECT",
-      "output_entry_index": 146,
-      "output_line": "DOMAIN,httpdns.meituan.com,REJECT",
-      "source": "aoomee",
-      "source_entry_index": 136,
-      "status": "included"
-    },
-    {
-      "normalized_line": "DOMAIN,httpdnsvip.meituan.com,REJECT",
-      "original_input_line": "DOMAIN,httpdnsvip.meituan.com,REJECT",
-      "output_entry_index": 147,
-      "output_line": "DOMAIN,httpdnsvip.meituan.com,REJECT",
-      "source": "aoomee",
-      "source_entry_index": 137,
-      "status": "included"
-    },
-    {
-      "normalized_line": "DOMAIN,dnspod.meituan.httpdns.qcloud.com,REJECT",
-      "original_input_line": "DOMAIN,dnspod.meituan.httpdns.qcloud.com,REJECT",
-      "output_entry_index": 148,
-      "output_line": "DOMAIN,dnspod.meituan.httpdns.qcloud.com,REJECT",
-      "source": "aoomee",
-      "source_entry_index": 138,
-      "status": "included"
-    },
-    {
-      "normalized_line": "DOMAIN,dnspod.meituan.httpdns.start.qcloud.com,REJECT",
-      "original_input_line": "DOMAIN,dnspod.meituan.httpdns.start.qcloud.com,REJECT",
-      "output_entry_index": 149,
-      "output_line": "DOMAIN,dnspod.meituan.httpdns.start.qcloud.com,REJECT",
-      "source": "aoomee",
-      "source_entry_index": 139,
       "status": "included"
     },
     {
@@ -44539,15 +43814,6 @@
       "output_line": "DOMAIN,ad-r.soulapp.cn,REJECT",
       "source": "aoomee",
       "source_entry_index": 273,
-      "status": "included"
-    },
-    {
-      "normalized_line": "DOMAIN,impdsp.meituan.com,REJECT",
-      "original_input_line": "DOMAIN,impdsp.meituan.com,REJECT",
-      "output_entry_index": 278,
-      "output_line": "DOMAIN,impdsp.meituan.com,REJECT",
-      "source": "aoomee",
-      "source_entry_index": 275,
       "status": "included"
     },
     {
@@ -47278,51 +46544,6 @@
       "status": "included"
     },
     {
-      "normalized_line": "DOMAIN,al-log.d.meituan.net,REJECT",
-      "original_input_line": "DOMAIN, al-log.d.meituan.net, REJECT",
-      "output_entry_index": 583,
-      "output_line": "DOMAIN,al-log.d.meituan.net,REJECT",
-      "source": "zmjgen",
-      "source_entry_index": 375,
-      "status": "included"
-    },
-    {
-      "normalized_line": "DOMAIN,babel-statistics-android.d.meituan.net,REJECT",
-      "original_input_line": "DOMAIN, babel-statistics-android.d.meituan.net, REJECT",
-      "output_entry_index": 584,
-      "output_line": "DOMAIN,babel-statistics-android.d.meituan.net,REJECT",
-      "source": "zmjgen",
-      "source_entry_index": 376,
-      "status": "included"
-    },
-    {
-      "normalized_line": "DOMAIN,maplocatesdksnapshot.d.meituan.net,REJECT",
-      "original_input_line": "DOMAIN, maplocatesdksnapshot.d.meituan.net, REJECT",
-      "output_entry_index": 585,
-      "output_line": "DOMAIN,maplocatesdksnapshot.d.meituan.net,REJECT",
-      "source": "zmjgen",
-      "source_entry_index": 377,
-      "status": "included"
-    },
-    {
-      "normalized_line": "DOMAIN,metrics-picture.d.meituan.net,REJECT",
-      "original_input_line": "DOMAIN, metrics-picture.d.meituan.net, REJECT",
-      "output_entry_index": 586,
-      "output_line": "DOMAIN,metrics-picture.d.meituan.net,REJECT",
-      "source": "zmjgen",
-      "source_entry_index": 378,
-      "status": "included"
-    },
-    {
-      "normalized_line": "DOMAIN,route-stats.d.meituan.net,REJECT",
-      "original_input_line": "DOMAIN, route-stats.d.meituan.net, REJECT",
-      "output_entry_index": 587,
-      "output_line": "DOMAIN,route-stats.d.meituan.net,REJECT",
-      "source": "zmjgen",
-      "source_entry_index": 379,
-      "status": "included"
-    },
-    {
       "normalized_line": "DOMAIN,dsp-x.jd.com,REJECT",
       "original_input_line": "DOMAIN, dsp-x.jd.com, REJECT",
       "output_entry_index": 588,
@@ -49907,28 +49128,6 @@
         }
       ],
       "trace_status": "mapped"
-    },
-    {
-      "output_line": "http-response ^https?:\\/\\/p\\d\\.meituan\\.net\\/linglong\\/ script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/meituan/meituan.js,tag=MEITUAN-IMAGE",
-      "provenance_kind": "post_merge_transform",
-      "sources": [
-        {
-          "source": "local_overrides",
-          "source_file": "apply_local_overrides.py",
-          "transform_stage": "local_overrides"
-        }
-      ]
-    },
-    {
-      "output_line": "http-response ^https?:\\/\\/(?:web\\.meituan\\.com\\/api\\/miniprogram\\/(?:tabbar\\/all\\/query|index\\/aggregate)|apimobile\\.meituan\\.com\\/(?:aggroup\\/indexTab|group\\/v1\\/deal\\/searchpage\\/(?:defaultword|hotword\\/city\\/divide\\/hotrecommend\\/))|feedguess\\.meituan\\.com\\/lycoris\\/scene\\/(?:gwc_feed1_2265|personalcenter_2154)(?:\\?|$)|mt-personalcenter\\.meituan\\.com\\/usercenter\\/display|assistify\\.meituan\\.com\\/assistant\\/getAppClientHornConfig|mop\\.meituan\\.com\\/(?:mop\\/entry\\/shoppingCartEntry|api\\/entryModule\\/startupPicture)) script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/meituan/meituan.js,tag=MEITUAN-API,requires-body=true",
-      "provenance_kind": "post_merge_transform",
-      "sources": [
-        {
-          "source": "local_overrides",
-          "source_file": "apply_local_overrides.py",
-          "transform_stage": "local_overrides"
-        }
-      ]
     },
     {
       "output_line": "http-response ^https?:\\/\\/me\\.bz\\.mgtv\\.com\\/v\\d\\/module\\/list\\? script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/cntv/cntv.js,tag=MGTV,requires-body=true",
@@ -52716,142 +51915,6 @@
       "trace_status": "mapped"
     },
     {
-      "canonical_key": "('guarded', '^https?://apimobile\\\\.meituan\\\\.com/aggroup/indexTab', ('script', 'script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/ZenmoFeiShi/MT/ZenmoFeiShi_MT.js\") with tag=\"MT\", timeout=60, requires_body=true'))",
-      "output_entry_index": 354,
-      "output_line": "response if ${url} ~= /^https?:\\/\\/apimobile\\.meituan\\.com\\/aggroup\\/indexTab/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/ZenmoFeiShi/MT/ZenmoFeiShi_MT.js\") with tag=\"MT\", timeout=60, requires_body=true",
-      "section": "Script",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "response if ${url} ~= /^https?:\\/\\/apimobile\\.meituan\\.com\\/aggroup\\/indexTab/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/ZenmoFeiShi/MT/ZenmoFeiShi_MT.js\") with tag=\"MT\", timeout=60, requires_body=true",
-          "input_section": "Script",
-          "priority": 2,
-          "source": "aoomee",
-          "source_entry_index": 44
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https?://feedguess\\\\.meituan\\\\.com/lycoris/scene/(gwc_feed1_2265|personalcenter_2154)(\\\\?|$)', ('script', 'script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/ZenmoFeiShi/MT/ZenmoFeiShi_MT.js\") with tag=\"MT\", timeout=60, requires_body=true'))",
-      "output_entry_index": 355,
-      "output_line": "response if ${url} ~= /^https?:\\/\\/feedguess\\.meituan\\.com\\/lycoris\\/scene\\/(gwc_feed1_2265|personalcenter_2154)(\\?|$)/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/ZenmoFeiShi/MT/ZenmoFeiShi_MT.js\") with tag=\"MT\", timeout=60, requires_body=true",
-      "section": "Script",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "response if ${url} ~= /^https?:\\/\\/feedguess\\.meituan\\.com\\/lycoris\\/scene\\/(gwc_feed1_2265|personalcenter_2154)(\\?|$)/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/ZenmoFeiShi/MT/ZenmoFeiShi_MT.js\") with tag=\"MT\", timeout=60, requires_body=true",
-          "input_section": "Script",
-          "priority": 2,
-          "source": "aoomee",
-          "source_entry_index": 45
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https?://mt-personalcenter\\\\.meituan\\\\.com/usercenter/display', ('script', 'script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/ZenmoFeiShi/MT/ZenmoFeiShi_MT.js\") with tag=\"MT\", timeout=60, requires_body=true'))",
-      "output_entry_index": 356,
-      "output_line": "response if ${url} ~= /^https?:\\/\\/mt-personalcenter\\.meituan\\.com\\/usercenter\\/display/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/ZenmoFeiShi/MT/ZenmoFeiShi_MT.js\") with tag=\"MT\", timeout=60, requires_body=true",
-      "section": "Script",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "response if ${url} ~= /^https?:\\/\\/mt-personalcenter\\.meituan\\.com\\/usercenter\\/display/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/ZenmoFeiShi/MT/ZenmoFeiShi_MT.js\") with tag=\"MT\", timeout=60, requires_body=true",
-          "input_section": "Script",
-          "priority": 2,
-          "source": "aoomee",
-          "source_entry_index": 46
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https?://apimobile\\\\.meituan\\\\.com/group/v1/deal/searchpage/defaultword', ('script', 'script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/ZenmoFeiShi/MT/ZenmoFeiShi_MT.js\") with tag=\"MT\", timeout=60, requires_body=true'))",
-      "output_entry_index": 357,
-      "output_line": "response if ${url} ~= /^https?:\\/\\/apimobile\\.meituan\\.com\\/group\\/v1\\/deal\\/searchpage\\/defaultword/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/ZenmoFeiShi/MT/ZenmoFeiShi_MT.js\") with tag=\"MT\", timeout=60, requires_body=true",
-      "section": "Script",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "response if ${url} ~= /^https?:\\/\\/apimobile\\.meituan\\.com\\/group\\/v1\\/deal\\/searchpage\\/defaultword/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/ZenmoFeiShi/MT/ZenmoFeiShi_MT.js\") with tag=\"MT\", timeout=60, requires_body=true",
-          "input_section": "Script",
-          "priority": 2,
-          "source": "aoomee",
-          "source_entry_index": 47
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https?://apimobile\\\\.meituan\\\\.com/group/v1/deal/searchpage/hotword/city/divide/hotrecommend/', ('script', 'script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/ZenmoFeiShi/MT/ZenmoFeiShi_MT.js\") with tag=\"MT\", timeout=60, requires_body=true'))",
-      "output_entry_index": 358,
-      "output_line": "response if ${url} ~= /^https?:\\/\\/apimobile\\.meituan\\.com\\/group\\/v1\\/deal\\/searchpage\\/hotword\\/city\\/divide\\/hotrecommend\\//i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/ZenmoFeiShi/MT/ZenmoFeiShi_MT.js\") with tag=\"MT\", timeout=60, requires_body=true",
-      "section": "Script",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "response if ${url} ~= /^https?:\\/\\/apimobile\\.meituan\\.com\\/group\\/v1\\/deal\\/searchpage\\/hotword\\/city\\/divide\\/hotrecommend\\//i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/ZenmoFeiShi/MT/ZenmoFeiShi_MT.js\") with tag=\"MT\", timeout=60, requires_body=true",
-          "input_section": "Script",
-          "priority": 2,
-          "source": "aoomee",
-          "source_entry_index": 48
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https?://assistify\\\\.meituan\\\\.com/assistant/getAppClientHornConfig', ('script', 'script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/ZenmoFeiShi/MT/ZenmoFeiShi_MT.js\") with tag=\"MT\", timeout=60, requires_body=true'))",
-      "output_entry_index": 359,
-      "output_line": "response if ${url} ~= /^https?:\\/\\/assistify\\.meituan\\.com\\/assistant\\/getAppClientHornConfig/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/ZenmoFeiShi/MT/ZenmoFeiShi_MT.js\") with tag=\"MT\", timeout=60, requires_body=true",
-      "section": "Script",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "response if ${url} ~= /^https?:\\/\\/assistify\\.meituan\\.com\\/assistant\\/getAppClientHornConfig/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/ZenmoFeiShi/MT/ZenmoFeiShi_MT.js\") with tag=\"MT\", timeout=60, requires_body=true",
-          "input_section": "Script",
-          "priority": 2,
-          "source": "aoomee",
-          "source_entry_index": 49
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https?://mop\\\\.meituan\\\\.com/mop/entry/shoppingCartEntry', ('script', 'script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/ZenmoFeiShi/MT/ZenmoFeiShi_MT.js\") with tag=\"MT\", timeout=60, requires_body=true'))",
-      "output_entry_index": 360,
-      "output_line": "response if ${url} ~= /^https?:\\/\\/mop\\.meituan\\.com\\/mop\\/entry\\/shoppingCartEntry/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/ZenmoFeiShi/MT/ZenmoFeiShi_MT.js\") with tag=\"MT\", timeout=60, requires_body=true",
-      "section": "Script",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "response if ${url} ~= /^https?:\\/\\/mop\\.meituan\\.com\\/mop\\/entry\\/shoppingCartEntry/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/ZenmoFeiShi/MT/ZenmoFeiShi_MT.js\") with tag=\"MT\", timeout=60, requires_body=true",
-          "input_section": "Script",
-          "priority": 2,
-          "source": "aoomee",
-          "source_entry_index": 50
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https?://mop\\\\.meituan\\\\.com/api/entryModule/startupPicture', ('script', 'script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/ZenmoFeiShi/MT/ZenmoFeiShi_MT.js\") with tag=\"MT\", timeout=60, requires_body=true'))",
-      "output_entry_index": 361,
-      "output_line": "response if ${url} ~= /^https?:\\/\\/mop\\.meituan\\.com\\/api\\/entryModule\\/startupPicture/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/ZenmoFeiShi/MT/ZenmoFeiShi_MT.js\") with tag=\"MT\", timeout=60, requires_body=true",
-      "section": "Script",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "response if ${url} ~= /^https?:\\/\\/mop\\.meituan\\.com\\/api\\/entryModule\\/startupPicture/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/ZenmoFeiShi/MT/ZenmoFeiShi_MT.js\") with tag=\"MT\", timeout=60, requires_body=true",
-          "input_section": "Script",
-          "priority": 2,
-          "source": "aoomee",
-          "source_entry_index": 51
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
       "canonical_key": "('guarded', '^https://j1\\\\.pupuapi\\\\.com/client/marketing/advertisement/v1', ('script', 'script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/ishowshu/pupu/ishowshu_pp.js\") with tag=\"pp\", timeout=60, requires_body=true'))",
       "output_entry_index": 363,
       "output_line": "response if ${url} ~= /^https:\\/\\/j1\\.pupuapi\\.com\\/client\\/marketing\\/advertisement\\/v1/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2fecbfbc66326923767f2c69f6aae42f8d6e4f2e/Modules/JavaScript/ishowshu/pupu/ishowshu_pp.js\") with tag=\"pp\", timeout=60, requires_body=true",
@@ -53437,14 +52500,14 @@
       "included": 0
     },
     "post_transform_reconciled": true,
-    "rewrite_output_entries": 2314,
+    "rewrite_output_entries": 2278,
     "rule_covered_or_duplicate_events": 121,
     "rule_included_events": 723,
-    "rule_output_entries": 723,
+    "rule_output_entries": 706,
     "rule_safety_excluded_events": 3,
     "rule_scope_adjustments": 0,
     "rule_source_events": 847,
-    "script_output_entries": 326
+    "script_output_entries": 316
   },
   "upstream_revisions": {
     "AlipayAdBlock": {
