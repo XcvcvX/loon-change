@@ -1388,7 +1388,6 @@ request if ${url} ~= /^https?:\/\/p0\.pipi\.cn\/(adAdmin|mediaplus\/maoyantong_a
 ^https?:\/\/mobile\.api\.mgtv\.com\/v\d\/mobile\/checkUpdate\? reject-dict
 ^https?:\/\/mobileso\.bz\.mgtv\.com\/spotlight\/search\/v\d\? reject-dict
 request if ${url} ~= /^https?:\/\/wmapi\.meituan\.com\/api\/v\d+\/(?:loadInfo|openscreen|startpicture)/ then reject(404)
-request if ${url} ~= /^https?:\/\/p\d\.meituan\.net\/cell/ then reject(404)
 ^https?:\/\/s3plus\.meituan\.net\/v\d\/mss_\w+\/goku\/(?:lottie|lucency) reject-img
 request if ${url} ~= /^https?:\/\/api\.taou\.com\/sdk\/global\/splash_ad/ then reject(404)
 request if ${url} ~= /^https?:\/\/(h3\.)?open\.taou\.com\/maimai\/(?:launch_ad|ad?)/ then reject(404)
