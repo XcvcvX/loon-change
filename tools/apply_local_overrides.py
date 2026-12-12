@@ -3133,6 +3133,52 @@ def remove_douyin_content_cdn_overblocks(lines):
     return output, sum(counts.values())
 
 
+# Douyin app-specific feature routes are not ad endpoints. Keep shared
+# ByteDance/Pangle ad SDK and path-scoped ad filters, but drop these broad
+# content/runtime/telemetry routes from the merged plugin.
+DOUYIN_NON_SPLASH_REWRITE_RULES = {
+    "gurd.snssdk.com/src/server/v",
+    "byteimg.com/tos-cn-i-1yzifmftcy/",
+    "pstatp.com/bytecom/resource/track_log/src/",
+    "snssdk.com/video/play/1/toutiao/",
+    "tnc3-alisc1.zijieapi.com/get_domains",
+    "pstatp.com/origin",
+}
+DOUYIN_NON_SPLASH_RULE_MARKERS = (
+    "gurd.snssdk.com/src/server/v",
+    "byteimg.com/tos-cn-i-1yzifmftcy/",
+    "pstatp.com/bytecom/resource/track_log/src/",
+    "snssdk.com/video/play/1/toutiao/",
+    "tnc3-alisc1.zijieapi.com/get_domains",
+    "pstatp.com/origin",
+)
+
+
+def remove_douyin_non_splash_rewrite_rules(lines):
+    """Remove only reviewed non-ad Douyin/ByteDance routes; retain shared ad rules."""
+    section = ""
+    output = []
+    counts = {marker: 0 for marker in DOUYIN_NON_SPLASH_REWRITE_RULES}
+    for line in lines:
+        if line.startswith("[") and line.endswith("]"):
+            section = line[1:-1]
+            output.append(line)
+            continue
+        normalized = line.strip().replace(chr(92), "").lower()
+        matched = [marker for marker in DOUYIN_NON_SPLASH_REWRITE_RULES
+                   if marker in normalized] if section == "Rewrite" else []
+        if matched:
+            if len(matched) != 1 or "reject(404)" not in normalized:
+                raise ValueError("Douyin non-splash Rewrite changed; refusing unreviewed removal: " + line.strip())
+            marker = matched[0]
+            counts[marker] += 1
+            if counts[marker] > 1:
+                raise ValueError("duplicate Douyin non-splash Rewrite: " + marker)
+            continue
+        output.append(line)
+    return output, sum(counts.values())
+
+
 
 # The merged plugin contains broad HTTP+HTTPS Kugou matchers plus HTTPS-only
 # copies of the same paths. The latter are strict subsets and cannot add coverage.
@@ -7230,6 +7276,7 @@ def apply(text: str) -> str:
     lines, _ = scope_pdd_image_cdn_ad_rules(lines)
     lines, _ = remove_douyin_tnc_conflicting_rejects(lines)
     lines, _ = remove_douyin_content_cdn_overblocks(lines)
+    lines, _ = remove_douyin_non_splash_rewrite_rules(lines)
     lines, _ = remove_douyin_non_ad_service_host_blocks(lines)
     lines, _ = remove_bilibili_core_service_overblocks(lines)
     lines, _ = normalize_bilibili_non_ad_feature_overrides(lines)
