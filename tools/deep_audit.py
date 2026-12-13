@@ -933,6 +933,7 @@ def audit_rule_mitm_interactions(rule_rows, mitm_rows):
 def audit_deep(path):
     text = Path(path).read_text(encoding='utf-8-sig')
     sec = parse_sections(text)
+    rule = rows(sec.get('Rule', []))
     rewrite = rows(sec.get('Rewrite', []))
     script = rows(sec.get('Script', []))
     mitm = rows(sec.get('MITM', []))
@@ -1099,6 +1100,7 @@ def audit_deep(path):
     repeated = [{'url': u, 'count': c} for u, c in sorted(url_counts.items()) if c > 1]
     coverage_report = audit_mitm_script_coverage(rewrite, script, mitm)
     necessity_report = audit_mitm_necessity(mitm, coverage_report, rewrite, script)
+    rule_mitm_report = audit_rule_mitm_interactions(rule, mitm)
 
     report = {
         'plugin': str(path),
