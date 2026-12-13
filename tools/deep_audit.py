@@ -854,6 +854,566 @@ def audit_duplicate_json_delete_paths(rewrite_rows):
     return findings
 
 
+def audit_rule_mitm_interactions(rule_rows, mitm_rows):
+    """Find domain REJECT rules that can pre-empt HTTPS MITM coverage.
+
+    Only simple, explicit domain rule forms are considered. Compound AND/OR,
+    URL-REGEX, IP-CIDR and keyword-only cases are deliberately excluded or
+    reported as lower-confidence candidates; this is a static review aid.
+    """
+    positive, negative = set(), set()
+    for _number, line in mitm_rows:
+        match = re.match(r'^\\s*hostname\\s*=\\s*(.*)
+    text = Path(path).read_text(encoding='utf-8-sig')
+    sec = parse_sections(text)
+    rule = rows(sec.get('Rule', []))
+    rewrite = rows(sec.get('Rewrite', []))
+    script = rows(sec.get('Script', []))
+    mitm = rows(sec.get('MITM', []))
+
+    groups, broad, unknown = defaultdict(list), [], []
+    scope_counts, scope_candidates = Counter(), []
+    action_family_counts, action_review_candidates, unknown_action_candidates = Counter(), [], []
+    for n, line in rewrite:
+        parsed = parse_rewrite_details(line)
+        if not parsed:
+            unknown.append({'line': n, 'entry': line[:220]})
+            continue
+        phase, matcher, flags, action = parsed
+        groups[(phase, matcher, flags)].append({'line': n, 'action': action})
+        action_info = classify_rewrite_action(action)
+        families = action_info['families']
+        for family in families:
+            action_family_counts[family] += 1
+        priority = action_review_priority(families)
+        if priority != 'no_special_review':
+            action_review_candidates.append({
+                'line': n, 'phase': phase, 'pattern': matcher, 'flags': flags, 'action': action,
+                'action_families': families, 'operations': action_info['operations'],
+                'review_priority': priority,
+                'reasons': action_review_reasons(families)
+            })
+        if 'unknown' in families:
+            unknown_action_candidates.append({
+                'line': n, 'phase': phase, 'pattern': matcher, 'flags': flags, 'action': action
+            })
+        scope = classify_rewrite_scope(matcher)
+        scope_counts[scope] += 1
+        if scope != 'domain_scoped':
+            scope_candidates.append({'line': n, 'phase': phase, 'pattern': matcher,
+                                     'flags': flags, 'action': action, 'scope': scope})
+        reasons = broad_reasons(matcher)
+        if reasons:
+            broad.append({'line': n, 'phase': phase, 'pattern': matcher,
+                          'flags': flags, 'action': action, 'reasons': reasons, 'scope': scope})
+    overlap_report = audit_rewrite_overlaps(rewrite)
+    duplicate_json_delete_paths = audit_duplicate_json_delete_paths(rewrite)
+
+    duplicates, conflicts, exact_action_duplicates = [], [], []
+    block_action_variant_groups, same_family_multi_operation_groups = [], []
+    cross_layer_composable_groups, cross_family_conflicts, unclassified_multi_action_groups = [], [], []
+    for (phase, matcher, flags), entries in sorted(groups.items()):
+        action_counts = Counter(x['action'] for x in entries)
+        actions = sorted(action_counts)
+        families = sorted({
+            family
+            for entry in entries
+            for family in classify_rewrite_action(entry['action'])['families']
+        })
+        detail = [
+            {
+                'line': entry['line'],
+                'flags': flags,
+                'action': entry['action'],
+                'action_families': classify_rewrite_action(entry['action'])['families'],
+                'operations': classify_rewrite_action(entry['action'])['operations']
+            }
+            for entry in entries
+        ]
+        if len(entries) > 1:
+            duplicates.append({
+                'phase': phase, 'pattern': matcher, 'flags': flags, 'actions': actions,
+                'lines': [x['line'] for x in entries], 'entries': detail,
+                'exact_duplicate_actions': sorted(
+                    action for action, count in action_counts.items() if count > 1
+                ),
+                'action_families': families
+            })
+        if any(count > 1 for count in action_counts.values()):
+            exact_action_duplicates.append({
+                'phase': phase, 'pattern': matcher, 'flags': flags,
+                'actions': sorted(action for action, count in action_counts.items() if count > 1),
+                'lines': [x['line'] for x in entries]
+            })
+        if len(actions) > 1:
+            group = {
+                'phase': phase, 'pattern': matcher, 'flags': flags, 'actions': actions,
+                'lines': [x['line'] for x in entries], 'entries': detail,
+                'action_families': families
+            }
+            conflicts.append(group)
+            operations = {operation for entry in detail for operation in entry['operations']}
+            if families == ['block']:
+                block_action_variant_groups.append({
+                    **group, 'classification': 'blocking_action_variant_review'
+                })
+            elif families == ['response_json_rewrite']:
+                same_family_multi_operation_groups.append({
+                    **group, 'classification': 'same_layer_order_sensitive_review'
+                })
+            elif (
+                families == ['header_rewrite', 'response_json_rewrite']
+                and operations == {'response-body-json-jq', 'response-header-del'}
+            ):
+                cross_layer_composable_groups.append({
+                    **group,
+                    'classification': 'complementary_response_body_and_header',
+                    'reason': '同一响应匹配器分别修改 JSON 正文与响应头，属于不同响应层操作；审计不将其判定为互斥冲突。'
+                })
+            elif len(families) > 1:
+                cross_family_conflicts.append({
+                    **group, 'classification': 'cross_family_conflict_review'
+                })
+            else:
+                unclassified_multi_action_groups.append({
+                    **group, 'classification': 'unclassified_multi_action_review'
+                })
+
+    positive, negative = set(), []
+    for n, line in mitm:
+        if re.match(r'^hostname\s*=', line, re.I):
+            for value in line.split('=', 1)[1].split(','):
+                host = value.strip().lower().rstrip('.')
+                if host.startswith('-'):
+                    negative.append({'host': host[1:], 'line': n})
+                elif host:
+                    positive.add(host)
+    wild = sorted(x for x in positive if is_hostname_wildcard(x))
+    exact = sorted(x for x in positive if not is_hostname_wildcard(x))
+    overlaps = sorted(h for h in exact if any(fnmatch.fnmatchcase(h, w) for w in wild))
+    apex_missing = sorted(w[2:] for w in wild
+                          if w.startswith('*.') and w[2:] not in exact)
+
+    guard_text = '\n'.join(x for _, x in rewrite + script).replace(r'\.', '.')
+    literal_hosts = set(re.findall(
+        r'(?<![A-Za-z0-9_-])(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,}(?![A-Za-z0-9_-])',
+        guard_text, re.I
+    ))
+    unreferenced = sorted(h for h in positive if not (
+        any(fnmatch.fnmatchcase(ref.lower(), h) for ref in literal_hosts)
+        if is_hostname_wildcard(h) else
+        any(ref == h or ref.endswith('.' + h) or h.endswith('.' + ref)
+            for ref in literal_hosts)
+    ))
+
+    url_counts, trigger_types = Counter(), Counter()
+    no_url, generic, conditional = [], [], []
+    manual_generic, scheduled = [], []
+    for n, line in script:
+        m = re.search(r'script-path\s*=\s*(https?://[^,\s]+)', line, re.I)
+        if not m:
+            m = re.search(r'''script\(\s*(["'])(https?://.*?)\1''', line, re.I)
+        if m:
+            url = m.group(1) if m.lastindex == 1 else m.group(2)
+            url_counts[url.rstrip(',')] += 1
+        else:
+            no_url.append({'line': n, 'entry': line[:200]})
+        t = re.match(r'^(http-request|http-response|cron|generic|request\s+if|response\s+if)\b', line, re.I)
+        kind = re.sub(r'\s+', ' ', t.group(1).lower()) if t else 'unclassified'
+        trigger_types[kind] += 1
+        candidate = {'line': n, 'type': kind, 'entry': line[:200]}
+        if kind in {'generic', 'cron'}:
+            generic.append(candidate)
+            if kind == 'generic':
+                manual_generic.append(candidate)
+            else:
+                scheduled.append(candidate)
+        elif kind in {'request if', 'response if'}:
+            conditional.append(candidate)
+    repeated = [{'url': u, 'count': c} for u, c in sorted(url_counts.items()) if c > 1]
+    coverage_report = audit_mitm_script_coverage(rewrite, script, mitm)
+    necessity_report = audit_mitm_necessity(mitm, coverage_report, rewrite, script)
+    rule_mitm_report = audit_rule_mitm_interactions(rule, mitm)
+
+    report = {
+        'plugin': str(path),
+        'summary': {
+            'rewrite_entries': len(rewrite),
+            'rewrite_unparsed': len(unknown),
+            'rewrite_broad_candidates': len(broad),
+            'rewrite_scope_counts': dict(sorted(scope_counts.items())),
+            'rewrite_scope_review_candidates': len(scope_candidates),
+            'rewrite_duplicate_matcher_groups': len(duplicates),
+            'rewrite_json_delete_duplicate_paths': len(duplicate_json_delete_paths),
+            'rewrite_action_conflict_groups': len(conflicts),
+            'rewrite_exact_duplicate_action_groups': len(exact_action_duplicates),
+            'rewrite_block_action_variant_groups': len(block_action_variant_groups),
+            'rewrite_same_family_multi_operation_groups': len(same_family_multi_operation_groups),
+            'rewrite_cross_layer_composable_groups': len(cross_layer_composable_groups),
+            'rewrite_cross_family_conflict_groups': len(cross_family_conflicts),
+            'rewrite_unclassified_multi_action_groups': len(unclassified_multi_action_groups),
+            'rewrite_action_family_counts': dict(sorted(action_family_counts.items())),
+            'rewrite_action_semantic_review_candidates': len(action_review_candidates),
+            'rewrite_unknown_action_candidates': len(unknown_action_candidates),
+            'rewrite_overlap_sampled_rules': overlap_report['rewrite_overlap_sampled_rules'],
+            'rewrite_overlap_sampled_urls': overlap_report['rewrite_overlap_sampled_urls'],
+            'rewrite_overlap_candidate_groups': len(overlap_report['rewrite_overlap_candidate_groups']),
+            'rewrite_case_sensitivity_overlap_groups': sum(
+                x['overlap_type'] == 'case_sensitivity_scope_overlap'
+                for x in overlap_report['rewrite_overlap_candidate_groups']
+            ),
+            'rewrite_overlap_manual_review_candidates': len(overlap_report['rewrite_overlap_manual_review_candidates']),
+            'rewrite_overlap_skipped_rules': overlap_report['rewrite_overlap_skipped_rules'],
+            'rule_entries': len(rule),
+            **rule_mitm_report['rule_mitm_interaction_summary'],
+            'mitm_positive_unique_hosts': len(positive),
+            'mitm_wildcards': len(wild),
+            'mitm_exact_hosts_covered_by_wildcards': len(overlaps),
+            'mitm_wildcard_apex_not_explicit': len(apex_missing),
+            'mitm_without_obvious_literal_guard': len(unreferenced),
+            'script_entries': len(script),
+            'script_unique_remote_urls': len(url_counts),
+            'script_urls_reused': len(repeated),
+            'script_entries_without_detected_url': len(no_url),
+            'script_generic_trigger_candidates': len(generic),
+            'script_manual_generic_triggers': len(manual_generic),
+            'script_scheduled_triggers': len(scheduled),
+            'script_conditional_trigger_candidates': len(conditional),
+            **coverage_report['mitm_script_coverage_summary'],
+            **necessity_report['mitm_necessity_summary']
+        },
+        'rewrite_broad_candidates': broad,
+        'rewrite_scope_review_candidates': scope_candidates,
+        'rewrite_duplicate_matcher_groups': duplicates,
+        'rewrite_json_delete_duplicate_paths': duplicate_json_delete_paths,
+        'rewrite_action_conflict_groups': conflicts,
+        'rewrite_exact_duplicate_action_groups': exact_action_duplicates,
+        'rewrite_block_action_variant_groups': block_action_variant_groups,
+        'rewrite_same_family_multi_operation_groups': same_family_multi_operation_groups,
+        'rewrite_cross_layer_composable_groups': cross_layer_composable_groups,
+        'rewrite_cross_family_conflict_groups': cross_family_conflicts,
+        'rewrite_unclassified_multi_action_groups': unclassified_multi_action_groups,
+        'rewrite_action_semantic_review_candidates': action_review_candidates,
+        'rewrite_unknown_action_candidates': unknown_action_candidates,
+        'rewrite_overlap_candidate_groups': overlap_report['rewrite_overlap_candidate_groups'],
+        'rewrite_overlap_manual_review_candidates': overlap_report['rewrite_overlap_manual_review_candidates'],
+        'rewrite_overlap_sample_cap': overlap_report['rewrite_overlap_sample_cap'],
+        'rewrite_overlap_sampled_rules': overlap_report['rewrite_overlap_sampled_rules'],
+        'rewrite_overlap_sampled_urls': overlap_report['rewrite_overlap_sampled_urls'],
+        'rewrite_overlap_skipped_rules': overlap_report['rewrite_overlap_skipped_rules'],
+        'rewrite_unparsed_entries': unknown,
+        'rule_mitm_interaction_candidates': rule_mitm_report['rule_mitm_interaction_candidates'],
+        'rule_mitm_interaction_scope_note': rule_mitm_report['rule_mitm_interaction_scope_note'],
+        'mitm_wildcard_overlap_candidates': overlaps,
+        'mitm_wildcard_apex_not_explicit': apex_missing,
+        'mitm_without_obvious_literal_guard': unreferenced,
+        'mitm_negative_exclusions': negative,
+        'script_trigger_types': dict(sorted(trigger_types.items())),
+        'script_repeated_remote_urls': repeated,
+        'script_entries_without_detected_url': no_url,
+        'script_generic_trigger_candidates': generic,
+        'script_manual_generic_triggers': manual_generic,
+        'script_scheduled_triggers': scheduled,
+        'script_conditional_trigger_candidates': conditional,
+        'mitm_missing_rewrite_script_coverage': coverage_report['mitm_missing_rewrite_script_coverage'],
+        'mitm_intentionally_skipped_references': coverage_report['mitm_intentionally_skipped_references'],
+        'mitm_negative_excluded_rewrite_script_coverage': coverage_report['mitm_negative_excluded_rewrite_script_coverage'],
+        'mitm_http_only_no_mitm_references': coverage_report['mitm_http_only_no_mitm_references'],
+        'mitm_ip_literal_not_for_mitm_references': coverage_report['mitm_ip_literal_not_for_mitm_references'],
+        'mitm_ambiguous_rewrite_script_references': coverage_report['mitm_ambiguous_rewrite_script_references'],
+        'mitm_unreferenced_positive_candidates': coverage_report['mitm_unreferenced_positive_candidates'],
+        'mitm_literal_rewrite_script_host_references': coverage_report['mitm_literal_rewrite_script_host_references'],
+        'mitm_necessity_classifications': necessity_report['mitm_necessity_classifications'],
+        'mitm_missing_necessity_classifications': necessity_report['mitm_missing_necessity_classifications'],
+        'mitm_intentionally_skipped_classifications': necessity_report['mitm_intentionally_skipped_classifications'],
+        'mitm_generic_script_trigger_context': necessity_report['mitm_generic_script_trigger_context'],
+        'mitm_necessity_safety_note': necessity_report['mitm_necessity_safety_note'],
+        'safety_notes': [
+            '本报告只读，不会删除、改写或禁用任何规则。',
+            '宽泛正则、同匹配器多动作和未发现字面守卫均为自动诊断候选，不等于错误。',
+            '同匹配器多动作可能是互斥动作、同层顺序处理或正文/响应头互补操作；分类仅用于自动化风险分层，不推断 Loon 执行顺序，也不自动删除规则。',
+            'MITM 可能由复杂正则、变量或间接脚本引用；未发现字面域名不代表无用。',
+            'MITM 必要性分级只区分证据强弱；未发现字面引用不等于冗余，绝不自动删除或补入 hostname。',
+            '证书绑定/已知不兼容域由共享 MITM 跳过策略标记为 intentional skip，不应作为漏配直接补入。',
+            '重复脚本 URL 不等于重复执行有害；需结合触发频率和 Loon 日志。',
+            '静态审计无法测量真实耗电、温度或延迟，也不能替代 iPhone 真机回归。',
+            '远程脚本 HEAD 失败可能是 CDN 不支持或限流，不应据此直接删除脚本。'
+        ]
+    }
+    report['automated_diagnostics'] = build_automated_diagnostics(report)
+    return report
+
+
+def automated_diagnostics_handling():
+    """Single source of truth for the no-user-action, fail-safe diagnostic contract."""
+    return {
+        'mode': 'informational_only',
+        'user_action_required': False,
+        'automatic_rule_changes': False,
+        'uncertain_rules': 'preserve_original'
+    }
+
+
+def render_automated_diagnostics_handling():
+    """Render the same machine-readable handling contract in the Markdown report."""
+    handling = automated_diagnostics_handling()
+    return [
+        '',
+        '## 自动诊断处理契约',
+        '',
+        '- 处理模式：`%s`' % handling['mode'],
+        '- 是否要求用户操作：%s' % ('是' if handling['user_action_required'] else '否'),
+        '- 是否允许自动修改规则：%s' % ('是' if handling['automatic_rule_changes'] else '否'),
+        '- 不确定规则的处理：`%s`' % handling['uncertain_rules'],
+        '- 处理原则：仅提供诊断信息；不生成用户待办、不自动修改规则；无法可靠判断时保留原规则。',
+    ]
+
+
+def build_automated_diagnostics(report):
+    """Expose stable, user-facing diagnostic names without breaking legacy JSON consumers."""
+    summary = report['summary']
+    candidate_sources = {
+        'rewrite_scope': 'rewrite_scope_review_candidates',
+        'rewrite_action_semantics': 'rewrite_action_semantic_review_candidates',
+        'rewrite_overlap_skipped_or_ambiguous': 'rewrite_overlap_manual_review_candidates',
+        'rewrite_block_action_variants': 'rewrite_block_action_variant_groups',
+        'rewrite_same_family_multi_operation': 'rewrite_same_family_multi_operation_groups',
+        'rewrite_unclassified_multi_action': 'rewrite_unclassified_multi_action_groups'
+    }
+    summary_sources = {
+        'rewrite_scope_diagnostics': 'rewrite_scope_review_candidates',
+        'rewrite_action_semantic_diagnostics': 'rewrite_action_semantic_review_candidates',
+        'rewrite_overlap_skipped_or_ambiguous_diagnostics': 'rewrite_overlap_manual_review_candidates'
+    }
+    return {
+        'schema_version': 1,
+        'summary': {
+            display_key: summary.get(source_key, 0)
+            for display_key, source_key in summary_sources.items()
+        },
+        'candidates': {
+            display_key: markdown_diagnostic_item(report.get(source_key, []))
+            for display_key, source_key in candidate_sources.items()
+        },
+        'handling': automated_diagnostics_handling(),
+        'compatibility': (
+            'Additive automated-diagnostics view. Legacy top-level fields and values '
+            'remain unchanged for existing consumers.'
+        )
+    }
+
+
+def markdown_diagnostic_item(value):
+    """Render legacy-compatible audit data with user-facing automated-diagnostic labels."""
+    if isinstance(value, list):
+        return [markdown_diagnostic_item(item) for item in value]
+    if isinstance(value, dict):
+        result = {}
+        for key, item in value.items():
+            display_key = 'diagnostic_priority' if key == 'review_priority' else key
+            if key == 'review_priority':
+                item = {
+                    'high_review': 'high',
+                    'medium_review': 'medium',
+                    'automated_warning': 'warning',
+                    'no_special_review': 'none'
+                }.get(item, item)
+            if key == 'classification' and isinstance(item, str):
+                item = item.replace('_review', '_diagnostic')
+            result[display_key] = markdown_diagnostic_item(item)
+        return result
+    return value
+
+
+def render_markdown(report):
+    labels = {
+        'rewrite_entries':'Rewrite 条目','rewrite_unparsed':'未解析 Rewrite',
+        'rewrite_broad_candidates':'宽泛匹配候选',
+        'rewrite_duplicate_matcher_groups':'重复匹配器组',
+        'rewrite_json_delete_duplicate_paths':'JSON 删除数组重复字段路径',
+        'rewrite_action_conflict_groups':'同匹配器多操作组',
+        'rewrite_exact_duplicate_action_groups':'同匹配器完全重复动作组',
+        'rewrite_block_action_variant_groups':'同匹配器拦截动作变体组',
+        'rewrite_same_family_multi_operation_groups':'同动作类别多操作自动诊断组',
+        'rewrite_cross_layer_composable_groups':'响应正文与响应头互补操作组',
+        'rewrite_cross_family_conflict_groups':'同匹配器跨动作类别潜在冲突组',
+        'rewrite_unclassified_multi_action_groups':'未分类多动作自动诊断组',
+        'rewrite_action_semantic_review_candidates':'动作语义自动诊断候选',
+        'rewrite_unknown_action_candidates':'未分类动作候选',
+        'rewrite_overlap_candidate_groups':'交叉命中候选组',
+        'rewrite_case_sensitivity_overlap_groups':'大小写匹配范围不同的交叉命中组',
+        'rewrite_overlap_manual_review_candidates':'跳过/自动诊断警告候选',
+        'mitm_positive_unique_hosts':'MITM 正向唯一主机',
+        'mitm_wildcards':'MITM 通配主机',
+        'mitm_exact_hosts_covered_by_wildcards':'被通配覆盖的精确主机候选',
+        'mitm_wildcard_apex_not_explicit':'未显式包含 apex 的通配域',
+        'mitm_without_obvious_literal_guard':'未发现明显字面守卫的 MITM 候选',
+        'script_entries':'Script 条目','script_unique_remote_urls':'唯一远程脚本 URL',
+        'script_urls_reused':'被多个触发器复用的脚本 URL',
+        'script_entries_without_detected_url':'未识别远程 URL 的 Script 条目',
+        'script_generic_trigger_candidates':'通用/定时触发器候选（兼容汇总）',
+        'script_manual_generic_triggers':'手动 Generic 触发器',
+        'script_scheduled_triggers':'Cron 定时触发器',
+        'literal_references':'MITM 关联字面主机引用',
+        'covered_references':'MITM 已覆盖引用',
+        'http_only_references':'纯 HTTP 无需 MITM 的引用',
+        'ip_literal_references':'裸 IPv4 不建议加入 MITM 的引用',
+        'dynamic_suffix_references':'动态主机后缀候选',
+        'missing_rewrite_references':'Rewrite 未覆盖引用',
+        'missing_script_trigger_references':'Script 触发器未覆盖引用',
+        'missing_mitm_references':'未解释的 MITM 未覆盖引用',
+        'intentionally_skipped_references':'按证书绑定策略主动跳过的引用',
+        'negative_excluded_references':'被负向 MITM 排除的引用',
+        'ambiguous_references':'无法静态识别的主机引用',
+        'ambiguous_rewrite_references':'无法识别主机的 Rewrite',
+        'ambiguous_script_trigger_references':'无法识别主机的 Script 触发器',
+        'unreferenced_positive_entries':'未关联到字面触发器的 MITM 正向项候选'
+    }
+    lines = ['# Loon 插件深度只读审计报告', '',
+             '本报告提供自动诊断线索与兼容性警告；不会要求用户人工处理，也不会自动修改任何规则。']
+    lines += render_automated_diagnostics_handling()
+    lines += ['', '| 检查项 | 数量 |', '|---|---:|']
+    for key, label in labels.items():
+        lines.append('| %s | %s |' % (label, report['summary'].get(key, 0)))
+    for key, title in [
+        ('rewrite_json_delete_duplicate_paths','JSON 删除数组重复字段路径诊断'),
+        ('rewrite_broad_candidates','宽泛 Rewrite 候选'),
+        ('rewrite_action_conflict_groups','同匹配器多操作诊断（包含互补操作，不等同真实冲突）'),
+        ('rewrite_block_action_variant_groups','同匹配器拦截动作变体诊断'),
+        ('rewrite_same_family_multi_operation_groups','同动作类别多操作诊断'),
+        ('rewrite_cross_layer_composable_groups','响应正文与响应头互补操作'),
+        ('rewrite_cross_family_conflict_groups','跨动作类别潜在冲突'),
+        ('rewrite_unclassified_multi_action_groups','未分类多动作自动诊断'),
+        ('rewrite_action_semantic_review_candidates','Rewrite 动作语义自动诊断候选'),
+        ('rewrite_unknown_action_candidates','未分类 Rewrite 动作候选'),
+        ('rewrite_overlap_candidate_groups','Rewrite 样本交叉命中候选'),
+        ('rewrite_overlap_manual_review_candidates','Rewrite 交叉审计跳过/自动诊断警告候选'),
+        ('mitm_without_obvious_literal_guard','未发现明显字面守卫的 MITM 候选'),
+        ('script_repeated_remote_urls','重复使用的远程脚本 URL'),
+        ('script_generic_trigger_candidates','通用/条件触发器候选'),
+        ('mitm_missing_rewrite_script_coverage','未解释的 MITM 未覆盖 Rewrite/Script 触发器'),
+        ('mitm_intentionally_skipped_references','按证书绑定策略主动跳过的 Rewrite/Script 触发器'),
+        ('mitm_negative_excluded_rewrite_script_coverage','被负向 MITM 排除的 Rewrite/Script 触发器'),
+        ('mitm_http_only_no_mitm_references','纯 HTTP 引用（无需 MITM）'),
+        ('mitm_ip_literal_not_for_mitm_references','裸 IPv4 引用（不建议加入 MITM）'),
+        ('mitm_ambiguous_rewrite_script_references','无法静态识别主机的 Rewrite/Script 引用'),
+        ('mitm_unreferenced_positive_candidates','未关联到字面触发器的 MITM 正向项候选')
+    ]:
+        lines += ['', '## ' + title, '']
+        values = report.get(key, [])
+        lines += ['- ' + json.dumps(markdown_diagnostic_item(x), ensure_ascii=False) for x in values[:100]] if values else ['未发现。']
+        if len(values) > 100:
+            lines.append('其余 %d 项见 JSON 报告。' % (len(values) - 100))
+    lines += ['', '## Rewrite 交叉命中审计说明', '',
+              '本节基于有限代表性 URL 样本；不是正则交集的数学证明。仅对受限安全子集执行匹配，复杂表达式跳过并记录为自动诊断警告，不要求用户人工处理。请求与响应阶段分开标记；同 URL 命中不代表 Loon 执行顺序或真实冲突。', '',
+              '| 指标 | 数量 |', '|---|---:|',
+              '| 可采样规则 | %s |' % report['rewrite_overlap_sampled_rules'],
+              '| 唯一样本 URL | %s |' % report['rewrite_overlap_sampled_urls'],
+              '| 命中候选组 | %s |' % report['summary']['rewrite_overlap_candidate_groups'],
+              '| 跳过/自动诊断警告规则 | %s |' % report['rewrite_overlap_skipped_rules']]
+    lines += ['', '## Rewrite 动作语义分类', '',
+              '| 动作类别 | 条目数 |', '|---|---:|']
+    for family, count in report['summary']['rewrite_action_family_counts'].items():
+        lines.append('| %s | %s |' % (family, count))
+    lines += ['', '## Rewrite 匹配范围分类', '',
+              '| 分类 | 数量 |', '|---|---:|']
+    for scope, count in report['summary']['rewrite_scope_counts'].items():
+        lines.append('| %s | %s |' % (scope, count))
+    lines += ['', '## Rewrite 匹配范围自动诊断候选（前 100 项）', '']
+    candidates = report['rewrite_scope_review_candidates']
+    lines += ['- ' + json.dumps(markdown_diagnostic_item(x), ensure_ascii=False) for x in candidates[:100]] if candidates else ['未发现匹配范围自动诊断候选。']
+    if len(candidates) > 100:
+        lines.append('其余 %d 项见 JSON 报告。' % (len(candidates) - 100))
+    lines += ['', '## 安全边界', ''] + ['- ' + x for x in report['safety_notes']]
+    return '\n'.join(lines) + '\n'
+
+
+def main():
+    p = argparse.ArgumentParser(description='Read-only deep Loon plugin audit')
+    p.add_argument('plugin')
+    p.add_argument('--json', dest='json_path')
+    p.add_argument('--markdown')
+    p.add_argument('--summary-only', action='store_true')
+    a = p.parse_args()
+    report = audit_deep(a.plugin)
+    if a.json_path:
+        Path(a.json_path).write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    if a.markdown:
+        Path(a.markdown).write_text(render_markdown(report), encoding='utf-8')
+    print(json.dumps(report['summary'], ensure_ascii=False, indent=2) if a.summary_only
+          else render_markdown(report))
+
+
+if __name__ == '__main__':
+    main()
+, line, re.I)
+        if not match:
+            continue
+        for raw in match.group(1).split(','):
+            host = raw.strip().lower().rstrip('.')
+            if not host:
+                continue
+            (negative if host.startswith('-') else positive).add(
+                host[1:] if host.startswith('-') else host
+            )
+
+    findings, ambiguous = [], []
+    for number, line in rule_rows:
+        match = re.match(
+            r'^\\s*(DOMAIN|DOMAIN-SUFFIX|DOMAIN-KEYWORD|DOMAIN-WILDCARD)\\s*,\\s*([^,]+)\\s*,\\s*([A-Za-z0-9_-]+)',
+            line, re.I
+        )
+        if not match:
+            continue
+        kind, value, action = match.group(1).upper(), match.group(2).strip().lower(), match.group(3).upper()
+        if not (action.startswith('REJECT') or action == 'DROP'):
+            continue
+        matches = []
+        confidence = 'explicit'
+        for entry in sorted(positive):
+            if kind == 'DOMAIN':
+                hit = (
+                    entry == value or entry.endswith('.' + value)
+                    or (entry.startswith('*.') and fnmatch.fnmatchcase(value, entry))
+                )
+            elif kind == 'DOMAIN-SUFFIX':
+                suffix = entry[2:] if entry.startswith('*.') else entry
+                hit = suffix == value or suffix.endswith('.' + value) or value.endswith('.' + suffix)
+            elif kind == 'DOMAIN-WILDCARD':
+                hit = fnmatch.fnmatchcase(entry, value) or fnmatch.fnmatchcase(value, entry)
+            else:
+                hit = value in entry
+                confidence = 'keyword_candidate'
+            if hit:
+                matches.append(entry)
+        if matches:
+            excluded_matches = [
+                item for item in negative
+                if any(
+                    host == item or host.endswith('.' + item)
+                    or fnmatch.fnmatchcase(host, item)
+                    for host in matches
+                )
+            ]
+            findings.append({
+                'line': number, 'rule': line, 'rule_type': kind,
+                'pattern': value, 'action': action,
+                'overlapping_mitm_hosts': matches,
+                'negative_exclusions_also_present': sorted(excluded_matches),
+                'confidence': confidence,
+                'classification': 'reject_rule_overlaps_mitm_host',
+                'reason': '同一域名可能同时被流量 REJECT 规则拦截与 MITM hostname 覆盖；若依赖 MITM 进行响应处理，REJECT 可能使其无法到达。',
+            })
+    return {
+        'rule_mitm_interaction_summary': {
+            'domain_reject_rules_overlapping_mitm': len(findings),
+            'keyword_based_candidates': sum(x['confidence'] == 'keyword_candidate' for x in findings),
+        },
+        'rule_mitm_interaction_candidates': findings,
+        'rule_mitm_interaction_scope_note': '仅覆盖可静态识别的简单 DOMAIN/DOMAIN-SUFFIX/DOMAIN-KEYWORD/DOMAIN-WILDCARD REJECT 规则；复合 AND、URL-REGEX、IP-CIDR 与动态规则不据此判定。'
+    }
+
+
 def audit_deep(path):
     text = Path(path).read_text(encoding='utf-8-sig')
     sec = parse_sections(text)
