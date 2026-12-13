@@ -6591,6 +6591,7 @@ class JDPureAllAdIntegrationTests(unittest.TestCase):
         from pathlib import Path
         from apply_local_overrides import (
             RRTV_SCRIPT_URL, RRTV_EXPECTED_TAG_PATHS, RRTV_NOOP_TAGS,
+            RRTV_WATCH_SUPPORTED_PATH, RRTV_WATCH_BROAD_PATH,
             remove_noop_rrtv_response_triggers,
         )
         plugin = (Path(__file__).resolve().parents[1] / "allAdRewrite.plugin").read_text(encoding="utf-8")
