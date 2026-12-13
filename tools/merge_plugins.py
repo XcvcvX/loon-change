@@ -2867,7 +2867,7 @@ merged_rw = [
 # ---------------- Argument：blockAdsV2 + Romeo/兼容快照（YouTube 增强）----------------
 arg_items = dedup_keep_order(real_lines(extra_sec.get('Argument', [])))
 if args.aoomee:
-    for fname, s in iter_aoomee(args.aoomee):
+    for fname, s, _source_text in iter_aoomee(args.aoomee):
         arg_items += real_lines(s.get('Argument', []))
 arg_items = dedup_keep_order(arg_items)
 
