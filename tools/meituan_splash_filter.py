@@ -53,7 +53,7 @@ def _is_dianping(line: str) -> bool:
 def _is_meituan_runtime(line: str) -> bool:
     normalized = _normalize(line)
     return (
-        _contains_meituan(raw)
+        _contains_meituan(line)
         or "tag=mt" in normalized
         or "tag=meituan-" in normalized
         or "scripts/meituan/" in normalized
