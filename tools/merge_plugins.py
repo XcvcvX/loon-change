@@ -2446,7 +2446,7 @@ thelong_rw, thelong_sc = [], []
 thelong_rw_origins = []
 thelong_rule, thelong_mitm = [], []
 thelong_rule_generated = []
-rule_scope_adjustments = list(aoomee_rule_exclusions)
+rule_scope_adjustments = []
 thelong_duplicate_exclusions = []
 if args.apps:
     for fname, atext in iter_app_plugins(args.apps):
@@ -2657,6 +2657,7 @@ if args.aoomee:
                 ao_mitm += [x.strip() for x in l.split('=', 1)[1].split(',') if x.strip()]
 ao_rw, ao_rw_origins, aoomee_duplicate_exclusions = exclude_audited_semantic_duplicates(
     ao_rw, ao_rw_origins, 'aoomee')
+rule_scope_adjustments.extend(aoomee_rule_exclusions)
 # ---------------- Romeo manifest 映射的历史 zmjde 合并槽 ----------------
 # 文件清单由 romeo_resource_map.json 单一维护；此处只保留既有合并优先级。
 _ZMJ_APP = ZMJDE_APP_PLUGINS
