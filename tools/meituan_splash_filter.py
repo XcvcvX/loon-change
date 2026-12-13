@@ -16,6 +16,7 @@ MEITUAN_WAIMAI_REWRITE_RULES = (
     r'request if ${url} ~= /^https?:\\/\\/wmapi\\.meituan\\.com\\/api\\/v7\\/(loadInfo|openscreen|startpicture)\\?/i then reject_dict(200)',
     r'request if ${url} ~= /^https?:\\/\\/(s3plus|flowplus)\\.meituan\\.net\\/v\\d\\/\\w+\\/linglong\\/\\w+\\.(gif|jpg|mp4)/i then reject_img(200)',
     r'request if ${url} ~= /^https?:\\/\\/img\\.meituan\\.net\\/bizad\\/bizad_brandCpt_\\d+\\.jpg/i then reject_img(200)',
+    r'request if ${url} ~= /^https?:\\/\\/img\\.meituan\\.net\\/(adunion|display|midas)\\/\\w+\\.(gif|jpg|jpg\\.webp)$/i then reject_img(200)',
     r'request if ${url} ~= /^https?:\\/\\/s3plus\\.meituan\\.net\\/ocean-blk-index\\/index\\/blk_conf_73\\.json/i then reject_dict(200)',
     r'request if ${url} ~= /^https?:\\/\\/s3plus\\.meituan\\.net\\/v1\\/mss_\\w+\\/(brandcpt-vedio|waimai-alita)\\/\\w+\\.zip$/i then reject_dict(200)',
 )
@@ -98,7 +99,7 @@ def keep_only_meituan_splash_rules(plugin_text: str) -> str:
 
         output.append(raw)
 
-    # Ensure the five source-backed rules are present exactly once.
+    # Ensure the six source-backed rules are present exactly once.
     # Never widen these path matchers into host-wide image or CDN rejects.
     rewrite_indexes = [i for i, line in enumerate(output) if line.strip() == "[Rewrite]"]
     if len(rewrite_indexes) != 1:
