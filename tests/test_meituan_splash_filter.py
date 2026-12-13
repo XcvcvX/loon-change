@@ -82,7 +82,7 @@ hostname = img.meituan.net, s3plus.meituan.net, flowplus.meituan.net, mop.meitua
 
         normal_url = "https://img.meituan.net/171.0.100/wmbanner/8da9af33a1d35a267fab349d34e82b484639.png.webp"
         ad_matcher = re.compile(
-            r"^https?://img\\.meituan\\.net/bizad/bizad_brandCpt_\\d+\\.jpg",
+            r"^https?://img\.meituan\.net/bizad/bizad_brandCpt_\d+\.jpg",
             re.IGNORECASE,
         )
         self.assertIsNone(ad_matcher.match(normal_url))
