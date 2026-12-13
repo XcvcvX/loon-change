@@ -17,7 +17,7 @@
         "youtubei\\/v1\\/(player|get_watch)",
         "AMAP-CONSOLIDATED",
         "wmapi\\\\.meituan\\\\.com\\\\/api\\\\/v7",
-        "bizad_brandCpt_\\\\d+\\\\.jpg",
+        "bizad_brandCpt_\\d+\\.jpg",
         "\\\\/linglong\\\\/",
         "blk_conf_73",
         "waimai-alita",
