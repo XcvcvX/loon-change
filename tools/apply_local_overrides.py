@@ -7189,10 +7189,17 @@ def remove_meituan_legacy_httpdns_ip_rules(lines):
     return output, removed
 
 
-# Meituan-owned hostname (including shared image/CDN hosts) must be excluded.
-# Dianping's wildcard is narrowed to its known first-party hosts independently.
+# Keep only shared image/CDN hosts required by reviewed path-scoped Waimai filters.
+# App API, HTTPDNS, and unrelated Meituan hosts remain excluded.
+MEITUAN_WAIMAI_MITM_HOSTS = {
+    "img.meituan.net",
+    "s3plus.meituan.net",
+    "flowplus.meituan.net",
+}
+
+
 def narrow_meituan_mitm_hosts(lines):
-    """Remove every Meituan hostname from MITM during checkout isolation."""
+    """Keep only the three path-filtered Waimai image hosts in MITM."""
     output = list(lines)
     section = ""
     indexes = []
@@ -7220,7 +7227,10 @@ def narrow_meituan_mitm_hosts(lines):
     for host in hosts:
         lower = host.lower()
         if "meituan." in lower:
-            changed += 1
+            if lower in MEITUAN_WAIMAI_MITM_HOSTS:
+                rewritten.append(host)
+            else:
+                changed += 1
         elif lower == "*.dianping.com":
             rewritten.extend(MEITUAN_MITM_EXPLICIT_DIANPING_HOSTS)
             changed += 1
