@@ -120,10 +120,10 @@ class FinalizeProvenanceTests(unittest.TestCase):
             before, after, final, provenance = [root / name for name in (
                 "before.plugin", "after.plugin", "final.plugin", "provenance.json"
             )]
-            source = "[Rule]\\n" + "\\n".join([meituan_108, meituan_110, retained]) + "\\n"
+            source = "[Rule]\n" + "\n".join([meituan_108, meituan_110, retained]) + "\n"
             before.write_text(source, encoding="utf-8")
             after.write_text(source, encoding="utf-8")
-            final.write_text("[Rule]\\n" + retained + "\\n", encoding="utf-8")
+            final.write_text("[Rule]\n" + retained + "\n", encoding="utf-8")
             provenance.write_text(json.dumps({
                 "rewrite": [],
                 "script": [],
@@ -182,10 +182,10 @@ class FinalizeProvenanceTests(unittest.TestCase):
             before, after, final, provenance = [root / name for name in (
                 "before.plugin", "after.plugin", "final.plugin", "provenance.json"
             )]
-            source = "[Rule]\\n" + removed + "\\n"
+            source = "[Rule]\n" + removed + "\n"
             before.write_text(source, encoding="utf-8")
             after.write_text(source, encoding="utf-8")
-            final.write_text("[Rule]\\n", encoding="utf-8")
+            final.write_text("[Rule]\n", encoding="utf-8")
             provenance.write_text(json.dumps({
                 "rewrite": [], "script": [],
                 "rule_events": [{
