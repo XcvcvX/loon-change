@@ -53,6 +53,40 @@ class IpCidrOverlapAuditTests(unittest.TestCase):
         self.assertEqual(report["parsed_events"], 2)
         self.assertEqual(report["cross_source_exact_collision_count"], 0)
 
+    def test_containment_and_cross_source_action_conflict_are_reported(self):
+        provenance = {
+            "rule_events": [
+                {
+                    "normalized_line": "IP-CIDR,203.0.113.0/24,REJECT,no-resolve",
+                    "source_file": "general/httpdns.lpx",
+                    "status": "included",
+                },
+                {
+                    "normalized_line": "IP-CIDR,203.0.113.7/32,DIRECT,no-resolve",
+                    "source_file": "plugins/app.lpx",
+                    "status": "included",
+                },
+            ]
+        }
+        report = build_report(provenance)
+        self.assertEqual(report["cross_source_range_overlap_count"], 1)
+        overlap = report["cross_source_range_overlaps"][0]
+        self.assertEqual(overlap["relationship"], "contains")
+        self.assertTrue(overlap["action_conflict"])
+        self.assertEqual(report["cross_source_range_action_conflict_count"], 1)
+
+    def test_partial_overlap_without_action_conflict_is_reported(self):
+        provenance = {
+            "rule_events": [
+                {"normalized_line": "IP-CIDR,198.51.100.0/25,REJECT,no-resolve", "source_file": "a.lpx", "status": "included"},
+                {"normalized_line": "IP-CIDR,198.51.100.64/26,REJECT,no-resolve", "source_file": "b.lpx", "status": "included"},
+            ]
+        }
+        report = build_report(provenance)
+        self.assertEqual(report["cross_source_range_overlap_count"], 1)
+        self.assertEqual(report["cross_source_range_overlaps"][0]["relationship"], "contains")
+        self.assertFalse(report["cross_source_range_overlaps"][0]["action_conflict"])
+
     def test_markdown_keeps_scope_and_limitations_visible(self):
         report = build_report({"rule_events": []})
         markdown = render_markdown(report)
