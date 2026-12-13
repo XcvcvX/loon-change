@@ -37,7 +37,7 @@ class MeituanScriptCleanupTests(unittest.TestCase):
         self.assertNotIn("/homepage/splash", joined)
         self.assertEqual(meituan_scripts, [])
         self.assertIn("tag=dianping", content.lower())
-        mitm = content.split("[MITM]", 1)[1].splitlines()[0].lower()
+        mitm = next(line for line in content.split("[MITM]", 1)[1].splitlines() if line.strip().lower().startswith("hostname =")).lower()
         for host in ("img.meituan.net", "s3plus.meituan.net", "flowplus.meituan.net"):
             self.assertIn(host, mitm)
         for host in ("mop.meituan.com", "wmapi.meituan.com", "peisongapi.meituan.com", "mall.meituan.com", "ddplus.meituan.net"):
