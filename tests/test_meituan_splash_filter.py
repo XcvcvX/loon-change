@@ -33,13 +33,13 @@ hostname = api.meituan.com, mop.meituan.com, img.meituan.net, ddplus.meituan.net
         self.assertNotIn("MEITUAN-STARTUP", result)
         self.assertIn("tag=DIANPING", result)
         rewrite = result.split("[Rewrite]", 1)[1].split("[Script]", 1)[0]
-        meituan_rewrites = [line for line in rewrite.splitlines() if "meituan." in line.lower()]
+        meituan_rewrites = [line for line in rewrite.splitlines() if "meituan." in line.lower().replace(chr(92), "")]
         self.assertEqual(len(meituan_rewrites), len(MEITUAN_WAIMAI_REWRITE_RULES))
         for rule in MEITUAN_WAIMAI_REWRITE_RULES:
             self.assertIn(rule, meituan_rewrites)
         self.assertNotIn("goodsawardpic", rewrite.lower())
         self.assertNotIn("getinitiateimage", rewrite.lower())
-        mitm = result.split("[MITM]", 1)[1].splitlines()[0].lower()
+        mitm = next(line for line in result.split("[MITM]", 1)[1].splitlines() if line.strip().lower().startswith("hostname =")).lower()
         for host in MEITUAN_WAIMAI_MITM_HOSTS:
             self.assertIn(host, mitm)
         for host in ("api.meituan.com", "mop.meituan.com", "ddplus.meituan.net"):
@@ -56,7 +56,7 @@ DOMAIN,shark-mt.meituan.com,REJECT
 hostname = img.meituan.net, s3plus.meituan.net, flowplus.meituan.net, mop.meituan.com
 """
         once = keep_only_meituan_splash_rules(plugin)
-        self.assertEqual(sum(1 for line in once.splitlines() if "meituan." in line.lower() and line.strip().startswith("request if")), 5)
+        self.assertEqual(sum(1 for line in once.splitlines() if "meituan." in line.lower().replace(chr(92), "") and line.strip().startswith("request if")), 5)
         self.assertEqual(keep_only_meituan_splash_rules(once), once)
 
     def test_no_broad_domain_reject_or_legacy_httpdns_ip_is_injected(self):
