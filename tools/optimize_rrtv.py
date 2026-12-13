@@ -8,7 +8,7 @@ from pathlib import Path
 
 REMOTE = "https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/rrtv.js"
 LOCAL = "https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/rrtv/rrtv.js"
-EXPECTED_TRIGGERS = 9
+EXPECTED_TRIGGERS = 6
 MARKER = "// loon-change: RRTV lightweight runtime and response fast paths v1; upstream zirawell/R-Store@"
 HOME_SECTIONS_MARKER = "// loon-change: RRTV homepage callback-free section compaction v1"
 AD_LIST_IN_PLACE_MARKER = "// loon-change: RRTV ad-list in-place clearing v1"
