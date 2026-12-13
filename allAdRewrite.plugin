@@ -182,7 +182,6 @@ IP-CIDR,101.50.8.64/32,REJECT,no-resolve
 IP-CIDR,103.63.160.64/32,REJECT,no-resolve
 IP-CIDR,103.63.160.69/32,REJECT,no-resolve
 IP-CIDR,103.37.155.77/32,REJECT,no-resolve
-IP-CIDR,103.37.155.60/32,REJECT,no-resolve
 IP-CIDR,111.230.0.200/32,REJECT,no-resolve
 IP-CIDR,139.9.47.231/32,REJECT,no-resolve
 IP-CIDR,121.37.4.167/32,REJECT,no-resolve
@@ -385,7 +384,6 @@ DOMAIN,cdndns.kwd.inkuai.com,REJECT
 DOMAIN,hdns.k-dyn.com,REJECT
 DOMAIN,apidns.kwd.inkuai.com,REJECT
 DOMAIN,apidns-js.kwd.inkuai.com,REJECT
-URL-REGEX, "^http:\/\/103\.37\.155\.60\/fetch", REJECT
 IP-CIDR,59.111.239.61/32,REJECT,no-resolve
 IP-CIDR,59.111.239.62/32,REJECT,no-resolve
 IP-CIDR,115.236.121.51/32,REJECT,no-resolve
@@ -742,7 +740,7 @@ DOMAIN-SUFFIX,s-gm.mmstat.com,REJECT
 # Deliberately omit goodsawardpic to avoid overlapping Dianping's image response handler.
 request if ${url} ~= /^https?:\/\/wmapi\.meituan\.com\/api\/v7\/(loadInfo|openscreen|startpicture)\?/i then reject(404)
 request if ${url} ~= /^https?:\/\/(s3plus|flowplus)\.meituan\.net\/v\d\/\w+\/linglong\/\w+\.(gif|jpg|mp4)/i then reject_img(200)
-request if ${url} ~= /^https?:\/\/img\.meituan\.net\/bizad\/bizad_brandCpt_\d+\.jpg/i then reject_img(200)
+request if ${url} ~= /^https?:\/\/img\.meituan\.net\/bizad\/bizad_brandCpt_\d+\.jpg/i then reject(404)
 request if ${url} ~= /^https?:\/\/img\.meituan\.net\/(adunion|display|midas)\/\w+\.(gif|jpg|jpg\.webp)$/i then reject_img(200)
 request if ${url} ~= /^https?:\/\/s3plus\.meituan\.net\/ocean-blk-index\/index\/blk_conf_73\.json/i then reject_dict(200)
 request if ${url} ~= /^https?:\/\/s3plus\.meituan\.net\/v1\/mss_\w+\/(brandcpt-vedio|waimai-alita)\/\w+\.zip$/i then reject_dict(200)
@@ -1567,7 +1565,6 @@ request if ${url} ~= /^https?:\/\/dq\.dxy\.cn\/api\.php\?action=getpostbanners/ 
 request if ${url} ~= /^https?:\/\/app\.dewu\.com\/api\/v\d\/app\/advertisement(?!\/new\/activity\/receiveCoupon)/ then reject(404)
 ^https?:\/\/cdn\.poizon\.com\/node-common\/.*.jpg reject-200
 request if ${url} ~= /^https?:\/\/ssp\.dzh\.com\.cn\/v2api\/adgroupjson/ then reject(404)
-request if ${url} ~= /^https?:\/\/103\.37\.155\.60\/fetch/ then reject(404)
 request if ${url} ~= /^https?:\/\/catdot\.dianping\.com\/broker-service\/hijack/ then reject(404)
 request if ${url} ~= /^https?:\/\/mapi\.dianping\.com\/mapi\/operating\/(?:indexopsmodules|loadsplashconfig)/ then reject(404)
 ^https?:\/\/mapi\.dianping\.com\/mapi\/intelliindex reject-dict
@@ -2786,7 +2783,6 @@ request if ${url} ~= /^https:\/\/api\.gotokeep\.com\/anno\/v1\/upgrade\/check$/i
 request if ${url} ~= /^https:\/\/api\.gotokeep\.com\/guide-webapp\/v1\/popup\/getPopUp/i then reject_dict(200)
 request if ${url} ~= /^https:\/\/img1\.360buyimg\.com\/pop\/jfs\/t1/i then reject_dict(200)
 request if ${url} ~= /^https:\/\/app-gateway\.leisuapi\.com\/v1\/app\/mobile\/ads/i then reject_dict(200)
-request if ${url} ~= /^http:\/\/103\.37\.155\.60\/fetch/i then reject(200)
 response if ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/philo\/personal\/hub\/?$/i then response.json.jq("del(.personal_banner, .personal_center_style_v2_vo.third_personal_icons_v2) | .monthly_card_entrance.display = false")
 response if ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/growth\/nagato\/app\/index\/gather/i then response.json.jq("del(.newer_index_banner.data)")
 # loon-change: Pinduoduo redundant query matcher consolidation v1
