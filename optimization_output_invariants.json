@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "description": "Fail-closed invariants for the final generated plugin. Meituan splash Rewrite entries and legacy HTTPDNS IP rejects are intentionally removed during the 3.5.4.1028 checkout isolation build.",
+  "description": "Fail-closed invariants for the generated plugin. Keep only five source-backed Meituan Waimai path filters and three shared image MITM hosts; never restore whole-domain image blocking or the two checkout-breaking legacy HTTPDNS IP rejects.",
   "artifacts": [
     {
       "path": "allAdRewrite.plugin",
@@ -15,7 +15,15 @@
         "youtubei\\/v[2-9]\\/(browse|next|player|search|reel\\/reel_watch_sequence|get_watch)",
         "youtubei\\/v1\\/(browse|next|search)",
         "youtubei\\/v1\\/(player|get_watch)",
-        "AMAP-CONSOLIDATED"
+        "AMAP-CONSOLIDATED",
+        "wmapi\\\\.meituan\\\\.com\\\\/api\\\\/v7",
+        "bizad_brandCpt_\\\\d+\\\\.jpg",
+        "\\\\/linglong\\\\/",
+        "blk_conf_73",
+        "waimai-alita",
+        "img.meituan.net",
+        "s3plus.meituan.net",
+        "flowplus.meituan.net"
       ],
       "forbidden": [
         "pdd-homepage.js",
@@ -32,7 +40,11 @@
         "peisongapi\\.meituan\\.com",
         "mall\\.meituan\\.com",
         "IP-CIDR,202.90.108.13/32,REJECT,no-resolve",
-        "IP-CIDR,202.90.110.46/32,REJECT,no-resolve"
+        "IP-CIDR,202.90.110.46/32,REJECT,no-resolve",
+        "DOMAIN,img.meituan.net,REJECT-IMG-NO-DROP",
+        "DOMAIN-SUFFIX,s3plus.meituan.net,REJECT",
+        "DOMAIN-SUFFIX,flowplus.meituan.net,REJECT",
+        "request if ${url} ~= /^https?:\\\\/\\\\/img\\\\.meituan\\\\.net\\\\/goodsawardpic"
       ]
     }
   ]
