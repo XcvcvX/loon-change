@@ -126,25 +126,25 @@ class MergeIntegrationTests(unittest.TestCase):
         general_name = next(iter(manifest["slots"]["zmjde_general_compat"]["plugins"]))
         aoomee_files = {
             "00-meituan.lpx": (
-                "#!name=fixture\\n[Rule]\\n"
-                "IP-CIDR,202.90.108.13/32,REJECT,no-resolve\\n"
+                "#!name=fixture\n[Rule]\n"
+                "IP-CIDR,202.90.108.13/32,REJECT,no-resolve\n"
             ),
             "01-didi.plugin": (
-                "#!name=fixture\\n[Rule]\\n"
-                "IP-CIDR,203.76.217.51/32,REJECT,no-resolve\\n"
+                "#!name=fixture\n[Rule]\n"
+                "IP-CIDR,203.76.217.51/32,REJECT,no-resolve\n"
             ),
         }
         zmjde_files = {
             app_name: (
-                "#!name=fixture\\n[Rule]\\n"
-                "IP-CIDR,120.241.10.1/32,REJECT,no-resolve\\n"
+                "#!name=fixture\n[Rule]\n"
+                "IP-CIDR,120.241.10.1/32,REJECT,no-resolve\n"
             ),
             general_name: (
-                "#!name=fixture\\n[Rule]\\n"
-                "IP-CIDR,120.241.10.2/32,REJECT,no-resolve\\n"
+                "#!name=fixture\n[Rule]\n"
+                "IP-CIDR,120.241.10.2/32,REJECT,no-resolve\n"
             ),
         }
-        base = "[Rewrite]\\n[MITM]\\nhostname = \\n"
+        base = "[Rewrite]\n[MITM]\nhostname = \n"
         output, provenance = self.run_merge(
             base, base, aoomee_files=aoomee_files, zmjde_files=zmjde_files,
             return_provenance=True,
