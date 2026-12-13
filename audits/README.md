@@ -18,6 +18,7 @@
 
 ## 其他审计与维护记录
 
+- [Manhuaren splash MITM coverage 2026-12-13](manhuaren-splash-mitm-coverage-2026-12-13.md)
 - [amap rstore runtime optimization](amap-rstore-runtime-optimization.md)
 - [dushu365 runtime optimization](dushu365-runtime-optimization.md)
 - [redundancy audit 2026 11 26](redundancy-audit-2026-11-26.md)

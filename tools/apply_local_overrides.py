@@ -36,6 +36,13 @@ REQUIRED_BANKCOMM_MITM_HOSTS = {
     "creditcardapp.bankcomm.cn", "creditcardapp.bankcomm.com",
 }
 
+# Source-backed splash endpoints whose request-stage Rewrite was inactive without MITM.
+# Keep exact observed hosts; do not import the upstream broad *mangaapi.manhuaren.* wildcard.
+REQUIRED_MANHUAREN_SPLASH_MITM_HOSTS = {
+    "mangaapi.manhuaren.com",
+    "tel.mangaapi.manhuaren.com",
+}
+
 def remove_mitm_hosts_covered_by_wildcards(hosts, preserve=REQUIRED_BANKCOMM_MITM_HOSTS):
     """Drop only positive MITM entries fully subsumed by an existing wildcard."""
     import fnmatch
@@ -7443,6 +7450,8 @@ def apply(text: str) -> str:
             # This local script is retained independently of the removed MyBlockAds feed.
             # Restore only its four exact HTTPS hosts instead of relying on an upstream feed.
             hosts.extend(sorted(REQUIRED_BANKCOMM_MITM_HOSTS - set(hosts)))
+            # Enable the existing path-scoped Manhuaren splash request matcher.
+            hosts.extend(sorted(REQUIRED_MANHUAREN_SPLASH_MITM_HOSTS - set(hosts)))
             hosts, _ = remove_mitm_hosts_covered_by_wildcards(hosts)
             # Defer legacy HelloBike host removal until all surviving Rewrite/Script
             # references are known. Some hosts are also used by unrelated base rules.
