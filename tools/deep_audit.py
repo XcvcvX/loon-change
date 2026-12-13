@@ -854,9 +854,86 @@ def audit_duplicate_json_delete_paths(rewrite_rows):
     return findings
 
 
+def audit_rule_mitm_interactions(rule_rows, mitm_rows):
+    """Find simple domain REJECT rules overlapping positive MITM hostnames."""
+    positive, negative = set(), set()
+    for _number, line in mitm_rows:
+        match = re.match(r'^\s*hostname\s*=\s*(.*)$', line, re.I)
+        if not match:
+            continue
+        for raw in match.group(1).split(','):
+            host = raw.strip().lower().rstrip('.')
+            if host:
+                if host.startswith('-'):
+                    negative.add(host[1:])
+                else:
+                    positive.add(host)
+
+    findings = []
+    for number, line in rule_rows:
+        match = re.match(
+            r'^\s*(DOMAIN|DOMAIN-SUFFIX|DOMAIN-KEYWORD|DOMAIN-WILDCARD)\s*,\s*([^,]+)\s*,\s*([A-Za-z0-9_-]+)',
+            line, re.I
+        )
+        if not match:
+            continue
+        kind = match.group(1).upper()
+        value = match.group(2).strip().lower()
+        action = match.group(3).upper()
+        if not (action.startswith('REJECT') or action == 'DROP'):
+            continue
+
+        overlapping = []
+        confidence = 'explicit'
+        for entry in sorted(positive):
+            if kind == 'DOMAIN':
+                hit = entry == value or (entry.startswith('*.') and fnmatch.fnmatchcase(value, entry))
+            elif kind == 'DOMAIN-SUFFIX':
+                suffix = entry[2:] if entry.startswith('*.') else entry
+                hit = suffix == value or suffix.endswith('.' + value) or value.endswith('.' + suffix)
+            elif kind == 'DOMAIN-WILDCARD':
+                hit = fnmatch.fnmatchcase(entry, value) or fnmatch.fnmatchcase(value, entry)
+            else:
+                hit = value in entry
+                confidence = 'keyword_candidate'
+            if hit:
+                overlapping.append(entry)
+
+        if overlapping:
+            excluded = sorted(
+                item for item in negative
+                if any(
+                    host == item or host.endswith('.' + item) or fnmatch.fnmatchcase(host, item)
+                    for host in overlapping
+                )
+            )
+            findings.append({
+                'line': number,
+                'rule': line,
+                'rule_type': kind,
+                'pattern': value,
+                'action': action,
+                'overlapping_mitm_hosts': overlapping,
+                'negative_exclusions_also_present': excluded,
+                'confidence': confidence,
+                'classification': 'reject_rule_overlaps_mitm_host',
+                'reason': '同一域名可能同时被流量 REJECT 规则拦截与 MITM hostname 覆盖；若依赖 MITM 进行响应处理，REJECT 可能使其无法到达。'
+            })
+
+    return {
+        'rule_mitm_interaction_summary': {
+            'domain_reject_rules_overlapping_mitm': len(findings),
+            'keyword_based_candidates': sum(x['confidence'] == 'keyword_candidate' for x in findings)
+        },
+        'rule_mitm_interaction_candidates': findings,
+        'rule_mitm_interaction_scope_note': '仅覆盖可静态识别的简单 DOMAIN/DOMAIN-SUFFIX/DOMAIN-KEYWORD/DOMAIN-WILDCARD REJECT 规则；复合 AND、URL-REGEX、IP-CIDR 与动态规则不据此判定。'
+    }
+
+
 def audit_deep(path):
     text = Path(path).read_text(encoding='utf-8-sig')
     sec = parse_sections(text)
+    rule = rows(sec.get('Rule', []))
     rewrite = rows(sec.get('Rewrite', []))
     script = rows(sec.get('Script', []))
     mitm = rows(sec.get('MITM', []))
@@ -1023,6 +1100,7 @@ def audit_deep(path):
     repeated = [{'url': u, 'count': c} for u, c in sorted(url_counts.items()) if c > 1]
     coverage_report = audit_mitm_script_coverage(rewrite, script, mitm)
     necessity_report = audit_mitm_necessity(mitm, coverage_report, rewrite, script)
+    rule_mitm_report = audit_rule_mitm_interactions(rule, mitm)
 
     report = {
         'plugin': str(path),

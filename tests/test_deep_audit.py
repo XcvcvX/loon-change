@@ -8,6 +8,36 @@ from deep_audit import audit_deep, broad_reasons, parse_rewrite, parse_rewrite_d
 
 
 class DeepAuditTests(unittest.TestCase):
+    def test_rule_reject_overlapping_mitm_is_reported(self):
+        from deep_audit import audit_rule_mitm_interactions
+        rules = [
+            (4, "DOMAIN,api.example.com,REJECT"),
+            (5, "DOMAIN-SUFFIX,example.net,REJECT"),
+            (6, "DOMAIN-KEYWORD,ads,REJECT"),
+            (7, "AND, ((DOMAIN, api.example.com), (PROTOCOL, QUIC)), REJECT"),
+        ]
+        mitm = [
+            (20, "hostname = api.example.com, *.example.net, ads-cdn.example.org"),
+            (21, "hostname = -pinned.example.net"),
+        ]
+        report = audit_rule_mitm_interactions(rules, mitm)
+        findings = report["rule_mitm_interaction_candidates"]
+        self.assertEqual(len(findings), 3)
+        self.assertEqual(findings[0]["rule_type"], "DOMAIN")
+        self.assertEqual(findings[0]["overlapping_mitm_hosts"], ["api.example.com"])
+        self.assertEqual(findings[1]["rule_type"], "DOMAIN-SUFFIX")
+        self.assertEqual(findings[2]["confidence"], "keyword_candidate")
+        self.assertEqual(report["rule_mitm_interaction_summary"]["keyword_based_candidates"], 1)
+
+    def test_rule_mitm_audit_does_not_flag_direct_or_quic_only_rules(self):
+        from deep_audit import audit_rule_mitm_interactions
+        report = audit_rule_mitm_interactions(
+            [(1, "DOMAIN,api.example.com,DIRECT"),
+             (2, "AND, ((DOMAIN, api.example.com), (PROTOCOL, QUIC)), REJECT")],
+            [(3, "hostname = api.example.com")]
+        )
+        self.assertEqual(report["rule_mitm_interaction_candidates"], [])
+
     def test_modern_rewrite_and_conflicting_actions(self):
         line = r'request if ${url} ~= /^https:\/\/api\.example\.com\/ad/ then reject'
         self.assertEqual(parse_rewrite(line)[0], 'request')
