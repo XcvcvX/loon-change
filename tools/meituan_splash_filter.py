@@ -18,7 +18,7 @@ import re
 MEITUAN_WAIMAI_REWRITE_RULES = (
     r'request if ${url} ~= /^https?:\/\/wmapi\.meituan\.com\/api\/v7\/(loadInfo|openscreen|startpicture)\?/i then reject(404)',
     r'request if ${url} ~= /^https?:\/\/(s3plus|flowplus)\.meituan\.net\/v\d\/\w+\/linglong\/\w+\.(gif|jpg|mp4)/i then reject_img(200)',
-    r'request if ${url} ~= /^https?:\/\/img\.meituan\.net\/bizad\/bizad_brandCpt_\d+\.jpg/i then reject_img(200)',
+    r'request if ${url} ~= /^https?:\/\/img\.meituan\.net\/bizad\/bizad_brandCpt_\d+\.jpg/i then reject(404)',
     r'request if ${url} ~= /^https?:\/\/img\.meituan\.net\/(adunion|display|midas)\/\w+\.(gif|jpg|jpg\.webp)$/i then reject_img(200)',
     r'request if ${url} ~= /^https?:\/\/s3plus\.meituan\.net\/ocean-blk-index\/index\/blk_conf_73\.json/i then reject_dict(200)',
     r'request if ${url} ~= /^https?:\/\/s3plus\.meituan\.net\/v1\/mss_\w+\/(brandcpt-vedio|waimai-alita)\/\w+\.zip$/i then reject_dict(200)',
@@ -47,6 +47,23 @@ def _normalize(line: str) -> str:
 def _contains_meituan(line: str) -> bool:
     # Host detection is separate: regex-escaped dots must still identify the domain.
     return "meituan." in line.lower().replace("\\", "")
+
+
+
+def _is_legacy_httpdns_block(line: str) -> bool:
+    """Match legacy HTTPDNS blocks despite equivalent regex escaping variants."""
+    normalized = line.strip().lower()
+    compact = normalized.replace("\\", "")
+    if compact.startswith("ip-cidr,103.37.155.60/32,"):
+        return True
+    return (
+        "103.37.155.60" in compact
+        and "/fetch" in compact
+        and (
+            normalized.startswith("url-regex,")
+            or normalized.startswith("request if \${url}")
+        )
+    )
 
 
 def _allowed_rewrite(line: str) -> bool:
@@ -79,7 +96,7 @@ def keep_only_meituan_splash_rules(plugin_text: str) -> str:
 
     for raw in plugin_text.splitlines():
         stripped = raw.strip()
-        if stripped in MEITUAN_HTTPDNS_BLOCK_RULES:
+        if _is_legacy_httpdns_block(stripped):
             continue
         if stripped.startswith("[") and stripped.endswith("]"):
             section = stripped[1:-1]
@@ -190,7 +207,7 @@ def keep_only_meituan_splash_rules(plugin_text: str) -> str:
                 residual.append(raw)
     if residual:
         raise ValueError("unapproved Meituan rule/script/host survived filtering: " + residual[0])
-    if any(rule in result.splitlines() for rule in MEITUAN_HTTPDNS_BLOCK_RULES):
+    if any(_is_legacy_httpdns_block(line) for line in result.splitlines()):
         raise ValueError("legacy Meituan HTTPDNS block survived filtering")
     if not set(MEITUAN_WAIMAI_MITM_HOSTS).issubset(set(mitm_hosts)):
         raise ValueError("required Waimai image MITM hosts are missing")
