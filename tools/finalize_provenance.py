@@ -29,6 +29,20 @@ def _take(records, line):
 
 # Exact, reviewed local-override removals. These entries are not generic regex
 # inference: every retained matcher is checked against the final plugin output.
+# Exact Rule rows intentionally removed by the reviewed Meituan checkout-isolation
+# override. Keep this explicit so final reconciliation never silently drops them.
+VERIFIED_LOCAL_RULE_EXCLUSIONS = {
+    "IP-CIDR,202.90.108.13/32,REJECT,no-resolve": {
+        "reason": "Temporarily excluded by the reviewed Meituan 3.5.4.1028 checkout-isolation override; this is a deliberate policy exclusion, not an upstream omission.",
+        "source_file": "tools/apply_local_overrides.py",
+    },
+    "IP-CIDR,202.90.110.46/32,REJECT,no-resolve": {
+        "reason": "Temporarily excluded by the reviewed Meituan 3.5.4.1028 checkout-isolation override; this is a deliberate policy exclusion, not an upstream omission.",
+        "source_file": "tools/apply_local_overrides.py",
+    },
+}
+
+
 VERIFIED_LOCAL_REWRITE_COVERAGE = {
     "^https:\\/\\/ep\\.kugou\\.com\\/v\\d\\/album_shop\\/get_entrance_info reject-dict": {
         "status": "excluded_semantic_duplicate",
@@ -199,6 +213,29 @@ def reconcile(before, after_spotify, final, provenance_path, after_fliggy=None):
                 "transform_stage": stage,
             }
         retained_events.append(event)
+
+    # Do not silently discard merge-time included rows removed by later stages.
+    # Record reviewed exact exclusions explicitly; preserve unknown removals as
+    # unclassified evidence so the next audit can detect policy drift.
+    for removed_line, queue in existing_events.items():
+        for event in queue:
+            event = dict(event)
+            metadata = VERIFIED_LOCAL_RULE_EXCLUSIONS.get(removed_line)
+            event.pop("output_entry_index", None)
+            event.pop("output_line", None)
+            event["excluded_after_merge_line"] = removed_line
+            event["transform_stage"] = "local_overrides"
+            if metadata:
+                event["status"] = "excluded_local_override"
+                event["reason"] = metadata["reason"]
+                event["exclusion_source_file"] = metadata["source_file"]
+            else:
+                event["status"] = "excluded_post_merge_unclassified"
+                event["reason"] = (
+                    "This merge-time Rule entry is absent from the final plugin; "
+                    "no exact reviewed exclusion contract matched it."
+                )
+            retained_events.append(event)
     report["rule_events"] = retained_events
 
 
@@ -233,13 +270,21 @@ def reconcile(before, after_spotify, final, provenance_path, after_fliggy=None):
         "script_output_entries": len(output["Script"]),
         "rule_output_entries": len(output["Rule"]),
         "post_transform_reconciled": True,
+        "excluded_local_override_rule_entries": sum(
+            event.get("status") == "excluded_local_override"
+            for event in report.get("rule_events", [])
+        ),
+        "unclassified_removed_rule_entries": sum(
+            event.get("status") == "excluded_post_merge_unclassified"
+            for event in report.get("rule_events", [])
+        ),
     })
     report["post_transform_reconciliation"] = {
         "final_plugin": str(final),
         "stages": ["merge", "spotify_integration", "fliggy_integration", "local_overrides"],
         "removed_stale_entries": True,
         "unmatched_final_entries": 0,
-        "note": "Entries introduced after merge are attributed to the transformation stage, not falsely assigned to an upstream feed.",
+        "note": "Entries introduced after merge are attributed to the transformation stage; merge-time Rule entries removed later are retained as explicit exclusions instead of being silently discarded.",
     }
     Path(provenance_path).write_text(
         json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True) + "\n",

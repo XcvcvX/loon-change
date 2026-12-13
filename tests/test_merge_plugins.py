@@ -168,13 +168,15 @@ class MergeIntegrationTests(unittest.TestCase):
         app_name = next(iter(manifest["slots"]["zmjde_app_compat"]["plugins"]))
         general_name = next(iter(manifest["slots"]["zmjde_general_compat"]["plugins"]))
         aoomee_files = {
-            "00-meituan.lpx": (
+            "00-didi.lpx": (
+                "#!name=fixture\n[Rule]\n"
+                "DOMAIN,as.xiaojukeji.com,REJECT\n"
+                "IP-CIDR,203.76.217.51/32,REJECT,no-resolve\n"
+            ),
+            "01-meituan.lpx": (
                 "#!name=fixture\n[Rule]\n"
                 "IP-CIDR,202.90.108.13/32,REJECT,no-resolve\n"
-            ),
-            "01-didi.plugin": (
-                "#!name=fixture\n[Rule]\n"
-                "IP-CIDR,203.76.217.51/32,REJECT,no-resolve\n"
+                "IP-CIDR,202.90.110.46/32,REJECT,no-resolve\n"
             ),
         }
         zmjde_files = {
@@ -194,10 +196,13 @@ class MergeIntegrationTests(unittest.TestCase):
         )
         expected = {
             "IP-CIDR,202.90.108.13/32,REJECT,no-resolve": (
-                "aoomee", "plugins/00-meituan.lpx", 3
+                "aoomee", "plugins/01-meituan.lpx", 3
+            ),
+            "IP-CIDR,202.90.110.46/32,REJECT,no-resolve": (
+                "aoomee", "plugins/01-meituan.lpx", 4
             ),
             "IP-CIDR,203.76.217.51/32,REJECT,no-resolve": (
-                "aoomee", "plugins/01-didi.plugin", 3
+                "aoomee", "plugins/00-didi.lpx", 4
             ),
             "IP-CIDR,120.241.10.1/32,REJECT,no-resolve": (
                 "zmjapp", "Plugin/" + app_name, 3
