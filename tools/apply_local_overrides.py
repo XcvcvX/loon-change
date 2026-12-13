@@ -4359,6 +4359,15 @@ def remove_identical_script_response_duplicates(lines):
             continue
 
         target_seen = True
+        # The RRTV native cleanup now intentionally retains only the source
+        # watch/v4 hook. Let that exact upstream handler pass through this
+        # legacy duplicate-script inventory; the later RRTV route validator
+        # verifies its tag, script source, and supported path.
+        if (source_mode and "api.rr.tv" in normalized and "/watch/v4" in normalized
+                and "scripts/antiad/rrtv.js" in normalized and "tag=RRTV-7" in line):
+            output.append(line)
+            continue
+
         if line in localized_counts:
             localized_counts[line] += 1
             if localized_counts[line] > 1:
