@@ -88,6 +88,8 @@ hostname = img.meituan.net, s3plus.meituan.net, flowplus.meituan.net, mop.meitua
             re.IGNORECASE,
         )
         rule = next(rule for rule in MEITUAN_WAIMAI_REWRITE_RULES if "bizad_brandCpt_" in rule)
+        for rule in MEITUAN_WAIMAI_REWRITE_RULES:
+            self.assertNotRegex(rule, r"\\\\")
         self.assertIn(r"bizad_brandCpt_\\d+\\.jpg", rule)
         self.assertNotIn(r"\\.jpg$", rule)
         for url in observed_urls:
