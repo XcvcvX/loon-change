@@ -99,6 +99,7 @@ def keep_only_meituan_splash_rules(plugin_text: str) -> str:
         output.append(raw)
 
     # Ensure the five source-backed rules are present exactly once.
+    # Never widen these path matchers into host-wide image or CDN rejects.
     rewrite_indexes = [i for i, line in enumerate(output) if line.strip() == "[Rewrite]"]
     if len(rewrite_indexes) != 1:
         raise ValueError("expected exactly one [Rewrite] section")
