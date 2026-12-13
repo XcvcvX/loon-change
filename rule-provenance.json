@@ -14014,23 +14014,6 @@
       "trace_status": "mapped"
     },
     {
-      "canonical_key": "('guarded', '^https?://103\\\\.37\\\\.155\\\\.60/fetch', ('REJECT', 'reject', 'reject(404)'))",
-      "output_entry_index": 854,
-      "output_line": "request if ${url} ~= /^https?:\\/\\/103\\.37\\.155\\.60\\/fetch/ then reject(404)",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "request if ${url} ~= /^https?:\\/\\/103\\.37\\.155\\.60\\/fetch/ then reject(404)",
-          "input_section": "Rewrite",
-          "priority": 4,
-          "source": "base",
-          "source_entry_index": 855
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
       "canonical_key": "('guarded', '^https?://catdot\\\\.dianping\\\\.com/broker-service/hijack', ('REJECT', 'reject', 'reject(404)'))",
       "output_entry_index": 855,
       "output_line": "request if ${url} ~= /^https?:\\/\\/catdot\\.dianping\\.com\\/broker-service\\/hijack/ then reject(404)",
@@ -35743,27 +35726,6 @@
       "trace_status": "mapped"
     },
     {
-      "canonical_key": "('guarded', '^http://103\\\\.37\\\\.155\\\\.60/fetch', ('REJECT', 'reject', 'reject(200)'))",
-      "output_entry_index": 2118,
-      "output_line": "request if ${url} ~= /^http:\\/\\/103\\.37\\.155\\.60\\/fetch/i then reject(200)",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "request if ${url} ~= /^http:\\/\\/103\\.37\\.155\\.60\\/fetch/i then reject(200)",
-          "input_section": "Rewrite",
-          "priority": 2,
-          "source": "aoomee",
-          "source_entry_index": 257,
-          "source_file": "plugins/meituan.lpx",
-          "source_line_number": 58,
-          "source_original_section": "Rewrite",
-          "source_raw_line": "request if ${url} ~= /^http:\\/\\/103\\.37\\.155\\.60\\/fetch/i then reject(200)"
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
       "output_line": "response if ${url} ~= /^https:\\/\\/api\\.pinduoduo\\.com\\/api\\/philo\\/personal\\/hub\\/?$/i then response.json.jq(\"del(.personal_banner, .personal_center_style_v2_vo.third_personal_icons_v2) | .monthly_card_entrance.display = false\")",
       "provenance_kind": "post_merge_transform",
       "sources": [
@@ -43625,19 +43587,6 @@
       "status": "included"
     },
     {
-      "normalized_line": "IP-CIDR,103.37.155.60/32,REJECT,no-resolve",
-      "original_input_line": "IP-CIDR,103.37.155.60/32,REJECT,no-resolve",
-      "output_entry_index": 169,
-      "output_line": "IP-CIDR,103.37.155.60/32,REJECT,no-resolve",
-      "source": "aoomee",
-      "source_entry_index": 159,
-      "source_file": "plugins/meituan.lpx",
-      "source_line_number": 42,
-      "source_original_section": "Rule",
-      "source_raw_line": "IP-CIDR,103.37.155.60/32,REJECT,no-resolve",
-      "status": "included"
-    },
-    {
       "normalized_line": "IP-CIDR,111.230.0.200/32,REJECT,no-resolve",
       "original_input_line": "IP-CIDR,111.230.0.200/32,REJECT,no-resolve",
       "output_entry_index": 170,
@@ -46261,19 +46210,6 @@
       "source_line_number": 166,
       "source_original_section": "Rule",
       "source_raw_line": "DOMAIN, apidns-js.kwd.inkuai.com, REJECT",
-      "status": "included"
-    },
-    {
-      "normalized_line": "URL-REGEX, \"^http:\\/\\/103\\.37\\.155\\.60\\/fetch\", REJECT",
-      "original_input_line": "URL-REGEX, \"^http:\\/\\/103\\.37\\.155\\.60\\/fetch\", REJECT",
-      "output_entry_index": 373,
-      "output_line": "URL-REGEX, \"^http:\\/\\/103\\.37\\.155\\.60\\/fetch\", REJECT",
-      "source": "zmjgen",
-      "source_entry_index": 123,
-      "source_file": "Plugin/Block_HTTPDNS.lpx",
-      "source_line_number": 171,
-      "source_original_section": "Rule",
-      "source_raw_line": "URL-REGEX, \"^http:\\/\\/103\\.37\\.155\\.60\\/fetch\", REJECT",
       "status": "included"
     },
     {
@@ -50998,6 +50934,20 @@
       "transform_stage": "local_overrides"
     },
     {
+      "excluded_after_merge_line": "IP-CIDR,103.37.155.60/32,REJECT,no-resolve",
+      "normalized_line": "IP-CIDR,103.37.155.60/32,REJECT,no-resolve",
+      "original_input_line": "IP-CIDR,103.37.155.60/32,REJECT,no-resolve",
+      "reason": "This merge-time Rule entry is absent from the final plugin; no exact reviewed exclusion contract matched it.",
+      "source": "aoomee",
+      "source_entry_index": 159,
+      "source_file": "plugins/meituan.lpx",
+      "source_line_number": 42,
+      "source_original_section": "Rule",
+      "source_raw_line": "IP-CIDR,103.37.155.60/32,REJECT,no-resolve",
+      "status": "excluded_post_merge_unclassified",
+      "transform_stage": "local_overrides"
+    },
+    {
       "excluded_after_merge_line": "DOMAIN,impdsp.meituan.com,REJECT",
       "normalized_line": "DOMAIN,impdsp.meituan.com,REJECT",
       "original_input_line": "DOMAIN,impdsp.meituan.com,REJECT",
@@ -51008,6 +50958,20 @@
       "source_line_number": 18,
       "source_original_section": "Rule",
       "source_raw_line": "DOMAIN,impdsp.meituan.com,REJECT",
+      "status": "excluded_post_merge_unclassified",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "excluded_after_merge_line": "URL-REGEX, \"^http:\\/\\/103\\.37\\.155\\.60\\/fetch\", REJECT",
+      "normalized_line": "URL-REGEX, \"^http:\\/\\/103\\.37\\.155\\.60\\/fetch\", REJECT",
+      "original_input_line": "URL-REGEX, \"^http:\\/\\/103\\.37\\.155\\.60\\/fetch\", REJECT",
+      "reason": "This merge-time Rule entry is absent from the final plugin; no exact reviewed exclusion contract matched it.",
+      "source": "zmjgen",
+      "source_entry_index": 123,
+      "source_file": "Plugin/Block_HTTPDNS.lpx",
+      "source_line_number": 171,
+      "source_original_section": "Rule",
+      "source_raw_line": "URL-REGEX, \"^http:\\/\\/103\\.37\\.155\\.60\\/fetch\", REJECT",
       "status": "excluded_post_merge_unclassified",
       "transform_stage": "local_overrides"
     },
@@ -55784,15 +55748,15 @@
       "included": 0
     },
     "post_transform_reconciled": true,
-    "rewrite_output_entries": 2270,
+    "rewrite_output_entries": 2268,
     "rule_covered_or_duplicate_events": 121,
     "rule_included_events": 722,
-    "rule_output_entries": 703,
+    "rule_output_entries": 701,
     "rule_safety_excluded_events": 4,
     "rule_scope_adjustments": 0,
     "rule_source_events": 847,
     "script_output_entries": 313,
-    "unclassified_removed_rule_entries": 23
+    "unclassified_removed_rule_entries": 25
   },
   "upstream_revisions": {
     "AlipayAdBlock": {
