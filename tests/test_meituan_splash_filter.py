@@ -86,6 +86,7 @@ hostname = example.com
 """
         result = keep_only_meituan_splash_rules(plugin)
         result_lines = result.splitlines()
+        self.assertFalse(any("103.37.155.60" in line.replace("\\\\", "") for line in result_lines))
         for rule in MEITUAN_HTTPDNS_BLOCK_RULES:
             self.assertNotIn(rule, result_lines)
         self.assertIn("DOMAIN,example.com,REJECT", result_lines)
@@ -96,6 +97,9 @@ hostname = example.com
         normalized_rule = rule.replace("\\", "")
         self.assertIn("/api/v7/(loadInfo|openscreen|startpicture)", normalized_rule)
         self.assertIn("then reject(404)", rule)
+        brandcpt_rule = next(candidate for candidate in MEITUAN_WAIMAI_REWRITE_RULES if "bizad_brandCpt_" in candidate)
+        self.assertIn("then reject(404)", brandcpt_rule)
+        self.assertNotIn("reject_img(200)", brandcpt_rule)
         self.assertNotIn("reject_dict(200)", rule)
 
     def test_normal_img_meituan_wmbanner_asset_is_not_in_splash_matcher(self):
