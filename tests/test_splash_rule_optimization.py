@@ -17,7 +17,7 @@ class SplashRuleOptimizationTests(unittest.TestCase):
             "[Rewrite]\n"
             + "\n".join(PDD_LEGACY) + "\n"
             + "\n".join(QUNAR_LEGACY) + "\n"
-            + r"^https?:\\/\\/cdke\\.youdao\\.com\\/course\\d\\/recommend\\/dict\\/startup reject-dict" + "\n"
+            + r"^https?:\/\/cdke\.youdao\.com\/course\d\/recommend\/dict\/startup reject-dict" + "\n"
             + "[MITM]\nhostname = example.com\n"
         )
 
@@ -42,7 +42,7 @@ class SplashRuleOptimizationTests(unittest.TestCase):
     def test_unrelated_startup_rule_and_business_rules_are_preserved(self):
         fixture = self.fixture()
         result = optimize_plugin(fixture)
-        self.assertIn("course\\\\d", result)
+        self.assertIn("course\\d", result)
         self.assertIn("DOMAIN,example.com,REJECT", result)
         self.assertIn("[MITM]", result)
 
