@@ -1597,7 +1597,8 @@ request if ${url} ~= /^https?:\/\/cupid\.51job(app)?\.com\/open\/index\/recommen
 ^https?:\/\/mobile-consumer-sapp\.chery\.cn\/web\/position\/getShowList\?displayPlatform=1&tabType=0& reject-dict
 ^https?:\/\/y\.gtimg\.cn\/music\/common\/\/upload\/kg_ad\/.+?\d{3,4}x\d{4} reject-200
 ^https?:\/\/qde\.qunar\.com\/preload reject-200
-^https?:\/\/homefront\.qunar\.com\/front\/splash\/ad reject-dict
+# loon-change: canonical Qunar splash endpoint block v1
+^https?:\/\/homefront\.qunar\.com\/front\/splash\/ad(?:\?.*)?$ reject-dict
 request if ${url} ~= /^https?:\/\/client\.qunar\.com\/pitcher-proxy\?qrt=p_splashAd/ then reject(404)
 ^https?:\/\/slugger\.qunar\.com\/slugger-proxy\?qrt=content_api_common_desert_damo_getPostList reject-200
 request if ${url} ~= /^https?:\/\/slugger\.qunar\.com\/slugger-proxy\?qrt=home_notice_banner/ then reject(404)
@@ -2105,7 +2106,8 @@ request if ${url} ~= /^https?:\/\/lban\.spdb\.com\.cn\/mspmk-web-component\/pref
 request if ${url} ~= /^https?:\/\/wap\.spdb\.com\.cn\/mspmk-web-homeassist\/OpenScreenAdv\.ah$/ then reject(404)
 request if ${url} ~= /^https?:\/\/j1\.pupuapi\.com\/client\/marketing\/banner\/v\d\?position/ then reject(404)
 ^https?:\/\/j1\.pupuapi\.com\/client\/marketing\/advertisement\/ reject-dict
-request if ${url} ~= /^https?:\/\/api\.(pinduoduo|yangkeduo)\.com\/api\/cappuccino\/splash/ then reject(404)
+# loon-change: canonical Pinduoduo splash endpoint block v1
+request if ${url} ~= /^https?:\/\/api\.(?:pinduoduo|yangkeduo)\.com\/api\/cappuccino\/splash/i then reject(404)
 request if ${url} ~= /^https?:\/\/mobile\.yangkeduo\.com\/layer\/app_upgrade_popup/ then reject(404)
 ^https?:\/\/api\.pinduoduo\.com\/api\/aquarius\/hungary\/global\/app_popup reject-dict
 ^https?:\/\/api\.pinduoduo\.com\/api\/flow\/hungary\/window\/global reject-dict
@@ -2503,7 +2505,6 @@ request if ${url} ~= /^http:\/\/img\.allahall\.com\/img\/6\/90585d9e96c73dd49644
 request if ${url} ~= /^http:\/\/img\.allahall\.com\/img\/5\/6cb2aa237ce1f65944aa1ecb29fbdeef\.jpg/i then reject(404)
 request if ${url} ~= /^http:\/\/img\.allahall\.com\/img\/59\/6a13a75dfe46ebfdac96bd27ef098885\.jpg/i then reject(404)
 request if ${url} ~= /^http:\/\/app\.zhoudamozi\.com\/ad\/.+/i then reject(200)
-request if ${url} ~= /^https:\/\/api\.(pinduoduo|yangkeduo)\.com\/api\/cappuccino\/splash/i then reject(404)
 request if ${url} ~= /^https:\/\/gw\.alicdn\.com\/tfs\/.+\d{3,4}-\d{4}/i then reject(404)
 request if ${url} ~= /^https:\/\/gw\.alicdn\.com\/tps\/.+\d{3,4}-\d{4}/i then reject(404)
 request if ${url} ~= /^https:\/\/m\.qianbao\.qq\.com\/services\/walletHome\/getQQshopData\?/i then reject_dict(200)
@@ -2788,7 +2789,6 @@ request if ${url} ~= /^https:\/\/app-gateway\.leisuapi\.com\/v1\/app\/mobile\/ad
 request if ${url} ~= /^http:\/\/103\.37\.155\.60\/fetch/i then reject(200)
 response if ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/philo\/personal\/hub\/?$/i then response.json.jq("del(.personal_banner, .personal_center_style_v2_vo.third_personal_icons_v2) | .monthly_card_entrance.display = false")
 response if ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/growth\/nagato\/app\/index\/gather/i then response.json.jq("del(.newer_index_banner.data)")
-request if ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/cappuccino\/splash/i then reject_dict(200)
 # loon-change: Pinduoduo redundant query matcher consolidation v1
 # loon-change: Pinduoduo query endpoint matcher alternation consolidation v1
 request if ${url} ~= /^https:\/\/api\.pinduoduo\.com(?:\/search_hotquery|\/api\/(?:zaire_biz\/chat\/resource\/get_list_data|alexa\/goods\/back_up|caterham\/v3\/query\/(?:new_chat_group|personal|my_order_group|likes)))/i then reject_dict(200)
@@ -2809,9 +2809,7 @@ request if ${url} ~= /^https:\/\/j1\.pupuapi\.com\/client\/assets\/discount\/ord
 request if ${url} ~= /^https:\/\/j1\.pupuapi\.com\/client\/marketing\/channel\/global_redeem\/top_tip\/v2/i then reject_dict(200)
 request if ${url} ~= /^https:\/\/j1\.pupuapi\.com\/client\/recommendation\/hub\/interests\/products\/v2/i then reject_dict(200)
 request if ${url} ~= /^https:\/\/j1\.pupuapi\.com\/client\/member_card\/premium\/user_center/i then reject_dict(200)
-^https?:\/\/homefront\.qunar\.com\/front\/splash\/ad(?:\?|$) reject
 ^https?:\/\/qde\.qunar\.com\/preload(?:\?|$) reject
-response if ${url} ~= /^https:\/\/homefront\.qunar\.com\/front\/splash\/ad(?:\?.*)?$/ then response.body.mock("json", `{"bstatus":{"code":0,"des":"成功"},"data":{"sdkAdSwitch":false,"programmaticAd":false,"shakeSwitch":false,"maxShowTimes":0,"sdkMaxShowTimes":0}}`, 200)
 response if ${url} ~= /^https:\/\/chat-live\.soulapp\.cn\/live\/queryFollowRoomList/i then response.json.jq(".data.recUserFeedList = []")
 response if ${url} ~= /^https:\/\/chat-live\.soulapp\.cn\/square\/relation\/guideUserList/i then response.json.jq(".data.userDTOList = []")
 response if ${url} ~= /^https:\/\/api-user\.soulapp\.cn\/v6\/planet\/config/i then response.json.jq(".data.showRedMind = false | .data.showLuckyBag = false | .data.coreCards |= map(select(.type != 27))")
