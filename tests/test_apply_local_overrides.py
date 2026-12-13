@@ -6588,45 +6588,47 @@ class JDPureAllAdIntegrationTests(unittest.TestCase):
 
 
     def test_removes_only_rrtv_triggers_without_matching_local_routes_and_narrows_watch_v4(self):
+        from pathlib import Path
         from apply_local_overrides import (
             RRTV_SCRIPT_URL, RRTV_EXPECTED_TAG_PATHS, RRTV_NOOP_TAGS,
             remove_noop_rrtv_response_triggers,
         )
-        fixture = ["[Script]"]
-        for tag, path in RRTV_EXPECTED_TAG_PATHS.items():
-            if tag == "RRTV-7":
-                matcher = r"^https?:\\/\\/api\\.rr\\.tv\\/watch\\/v\\d"
-            else:
-                matcher = "^https?:\\\\/\\\\/api\\\\.rr\\\\.tv" + path.replace("/", r"\\/")
-            fixture.append(
-                "http-response " + matcher + " script-path=" + RRTV_SCRIPT_URL
-                + ",tag=" + tag + ",requires-body=true"
-            )
-        fixture.append("[MITM]")
+        plugin = (Path(__file__).resolve().parents[1] / "allAdRewrite.plugin").read_text(encoding="utf-8")
+        lines = plugin.splitlines()
+        current = [line for line in lines if "rrtv.js" in line and "tag=RRTV" in line]
+        self.assertEqual(len(current), 6)
+        # Reconstruct the exact pre-cleanup inventory to exercise the transformation.
+        fixture = list(lines)
+        script_index = fixture.index("[Script]") + 1
+        fixture[script_index:script_index] = [
+            r"http-response ^https?:\\/\\/api\\.rr\\.tv\\/drama\\/app\\/get_combined_drama_detail script-path=" + RRTV_SCRIPT_URL + ",tag=RRTV-6,requires-body=true",
+            r"http-response ^https?:\\/\\/api\\.rr\\.tv\\/user\\/privilege\\/list script-path=" + RRTV_SCRIPT_URL + ",tag=RRTV-8,requires-body=true",
+            r"http-response ^https?:\\/\\/api\\.rr\\.tv\\/user\\/profile script-path=" + RRTV_SCRIPT_URL + ",tag=RRTV-9,requires-body=true",
+        ]
+        fixture = [
+            line.replace(RRTV_WATCH_SUPPORTED_PATH, RRTV_WATCH_BROAD_PATH)
+            if "tag=RRTV-7" in line else line
+            for line in fixture
+        ]
         result, changed = remove_noop_rrtv_response_triggers(fixture)
-        script = "\\n".join(result)
         self.assertEqual(changed, 4)
+        output = "\\n".join(result)
         for tag in RRTV_NOOP_TAGS:
-            self.assertNotIn("tag=" + tag, script)
-        self.assertIn(r"watch\\/v4", script)
-        self.assertNotIn(r"watch\\/v\\d", script)
-        self.assertIn("tag=RRTV-5", script)
+            self.assertNotIn("tag=" + tag, output)
+        self.assertIn("tag=RRTV-7", output)
+        self.assertIn("watch\\\\/v4", output)
+        self.assertNotIn("watch\\\\/v\\\\d", output)
         self.assertEqual(remove_noop_rrtv_response_triggers(result), (result, 0))
 
     def test_rrtv_trigger_cleanup_fails_closed_on_partial_or_duplicate_inventory(self):
-        from apply_local_overrides import (
-            RRTV_SCRIPT_URL, RRTV_EXPECTED_TAG_PATHS,
-            remove_noop_rrtv_response_triggers,
-        )
-        one = "http-response ^https?:\\\\/\\\\/api\\\\.rr\\\\.tv\\\\/level\\\\/info script-path=" + RRTV_SCRIPT_URL + ",tag=RRTV,requires-body=true"
+        from pathlib import Path
+        from apply_local_overrides import remove_noop_rrtv_response_triggers
+        plugin = (Path(__file__).resolve().parents[1] / "allAdRewrite.plugin").read_text(encoding="utf-8")
+        lines = plugin.splitlines()
+        current = [line for line in lines if "rrtv.js" in line and "tag=RRTV" in line]
         with self.assertRaisesRegex(ValueError, "trigger inventory changed"):
-            remove_noop_rrtv_response_triggers(["[Script]", one, "[MITM]"])
-        fixture = ["[Script]", one, one]
-        for tag, path in list(RRTV_EXPECTED_TAG_PATHS.items())[1:]:
-            if tag == "RRTV-7":
-                matcher = r"^https?:\\/\\/api\\.rr\\.tv\\/watch\\/v\\d"
-            else:
-                matcher = "^https?:\\\\/\\\\/api\\\\.rr\\\\.tv" + path.replace("/", r"\\/")
-            fixture.append("http-response " + matcher + " script-path=" + RRTV_SCRIPT_URL + ",tag=" + tag + ",requires-body=true")
+            remove_noop_rrtv_response_triggers(["[Script]", current[0], "[MITM]"])
+        fixture = ["[Script]", current[0], current[0], *current[1:], "[MITM]"]
         with self.assertRaisesRegex(ValueError, "duplicate RRTV response trigger"):
             remove_noop_rrtv_response_triggers(fixture)
+
