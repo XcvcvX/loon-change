@@ -49,6 +49,23 @@ def _contains_meituan(line: str) -> bool:
     return "meituan." in line.lower().replace("\\", "")
 
 
+
+def _is_legacy_httpdns_block(line: str) -> bool:
+    """Match legacy HTTPDNS blocks despite equivalent regex escaping variants."""
+    normalized = line.strip().lower()
+    compact = normalized.replace("\\", "")
+    if compact.startswith("ip-cidr,103.37.155.60/32,"):
+        return True
+    return (
+        "103.37.155.60" in compact
+        and "/fetch" in compact
+        and (
+            normalized.startswith("url-regex,")
+            or normalized.startswith("request if \${url}")
+        )
+    )
+
+
 def _allowed_rewrite(line: str) -> bool:
     normalized = _normalize(line)
     return normalized in {_normalize(rule) for rule in MEITUAN_WAIMAI_REWRITE_RULES}
@@ -79,7 +96,7 @@ def keep_only_meituan_splash_rules(plugin_text: str) -> str:
 
     for raw in plugin_text.splitlines():
         stripped = raw.strip()
-        if stripped in MEITUAN_HTTPDNS_BLOCK_RULES:
+        if _is_legacy_httpdns_block(stripped):
             continue
         if stripped.startswith("[") and stripped.endswith("]"):
             section = stripped[1:-1]
@@ -190,7 +207,7 @@ def keep_only_meituan_splash_rules(plugin_text: str) -> str:
                 residual.append(raw)
     if residual:
         raise ValueError("unapproved Meituan rule/script/host survived filtering: " + residual[0])
-    if any(rule in result.splitlines() for rule in MEITUAN_HTTPDNS_BLOCK_RULES):
+    if any(_is_legacy_httpdns_block(line) for line in result.splitlines()):
         raise ValueError("legacy Meituan HTTPDNS block survived filtering")
     if not set(MEITUAN_WAIMAI_MITM_HOSTS).issubset(set(mitm_hosts)):
         raise ValueError("required Waimai image MITM hosts are missing")
