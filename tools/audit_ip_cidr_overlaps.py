@@ -29,6 +29,8 @@ def build_report(provenance):
     grouped = defaultdict(list)
     parsed_events = 0
     for event in provenance.get("rule_events", []):
+        line = event.get("normalized_line") or event.get("output_line") or event.get("original_input_line") or ""
+        fields = [part.strip() for part in line.split(",")]
         network = _network_from_event(event)
         if network is None:
             continue
@@ -110,7 +112,7 @@ def build_report(provenance):
 
     return {
         "schema_version": 1,
-        "scope": "exact normalized IP-CIDR/IP-CIDR6 network equality across provenance source files",
+        "scope": "exact normalized IP-CIDR/IP-CIDR6 equality plus cross-source containment/overlap and third-field action comparison",
         "parsed_events": parsed_events,
         "unique_networks": len(grouped),
         "status_counts": dict(sorted(status_counts.items())),
@@ -158,7 +160,7 @@ def render_markdown(report):
                 f"- 动作冲突：{'是' if item['action_conflict'] else '否'}",
                 "",
                 "| 来源文件 | 行号 | 状态 | 动作 | 原始规则 |",
-                "|---|---:|---|---|",
+                "|---|---:|---|---|---|",
             ])
             for event in item["events"]:
                 file_name = event["source_file"] or event["source"]
@@ -181,6 +183,7 @@ def render_markdown(report):
                 f"| {'是' if item['action_conflict'] else '否'} |"
             )
     lines.extend([
+        "",
         "## 状态统计",
         "",
         "| 状态 | 事件数 |",
