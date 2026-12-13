@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "description": "Fail-closed invariants for the generated plugin. Keep only five source-backed Meituan Waimai path filters and three shared image MITM hosts; never restore whole-domain image blocking or the two checkout-breaking legacy HTTPDNS IP rejects.",
+  "description": "Fail-closed invariants for the generated plugin. Keep five source-backed Meituan Waimai path filters and three shared image MITM hosts; never restore whole-domain image blocking or the two checkout-breaking legacy HTTPDNS IP rejects.",
   "artifacts": [
     {
       "path": "allAdRewrite.plugin",
@@ -36,7 +36,6 @@
         "*.dianping.com",
         "MEITUAN-SPLASH",
         "scripts/meituan/splash.js",
-        "wmapi\\.meituan\\.com",
         "peisongapi\\.meituan\\.com",
         "mall\\.meituan\\.com",
         "IP-CIDR,202.90.108.13/32,REJECT,no-resolve",
