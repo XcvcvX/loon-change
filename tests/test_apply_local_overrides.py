@@ -6616,8 +6616,8 @@ class JDPureAllAdIntegrationTests(unittest.TestCase):
         for tag in RRTV_NOOP_TAGS:
             self.assertNotIn("tag=" + tag, output)
         self.assertIn("tag=RRTV-7", output)
-        self.assertIn("watch\\\\/v4", output)
-        self.assertNotIn("watch\\\\/v\\\\d", output)
+        self.assertIn("watch\\/v4", output)
+        self.assertNotIn("watch\\/v\\d", output)
         self.assertEqual(remove_noop_rrtv_response_triggers(result), (result, 0))
 
     def test_rrtv_trigger_cleanup_fails_closed_on_partial_or_duplicate_inventory(self):
