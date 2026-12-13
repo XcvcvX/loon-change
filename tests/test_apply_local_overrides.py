@@ -6367,7 +6367,7 @@ class MeituanMitmNarrowingTests(unittest.TestCase):
             "hostname = mop.meituan.com, wmapi.meituan.com, peisongapi.meituan.com, mall.meituan.com, img.meituan.net, ddplus.meituan.net, s3plus.meituan.net, flowplus.meituan.net, *.dianping.com, api.example.com",
         ]
         result, changed = narrow_meituan_mitm_hosts(fixture)
-        joined = "\\n".join(result)
+        joined = "\n".join(result)
         self.assertEqual(changed, 6)
         for host in ("mop.meituan.com", "wmapi.meituan.com", "peisongapi.meituan.com", "mall.meituan.com", "ddplus.meituan.net", "*.dianping.com"):
             self.assertNotIn(host, joined)
