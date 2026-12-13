@@ -1389,7 +1389,12 @@ class CNTVYoukuPlayAppInfoLazySerializationTests(unittest.TestCase):
     }
 ''' + source[finish:]
         self.assertEqual(optimize_youku_play_appinfo_lazy_serialization(legacy), source)
-        damaged = source.replace("          modified = true;", "          // mutation flag missing", 1)
+        damaged_branch = branch.replace(
+            "          modified = true;",
+            "          // mutation flag missing",
+            1,
+        )
+        damaged = source[:begin] + damaged_branch + source[finish:]
         with self.assertRaisesRegex(ValueError, "structure drift"):
             optimize_youku_play_appinfo_lazy_serialization(damaged)
 
