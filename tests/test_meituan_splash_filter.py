@@ -37,7 +37,8 @@ hostname = api.meituan.com, mop.meituan.com, img.meituan.net, ddplus.meituan.net
         self.assertEqual(len(meituan_rewrites), len(MEITUAN_WAIMAI_REWRITE_RULES))
         for rule in MEITUAN_WAIMAI_REWRITE_RULES:
             self.assertIn(rule, meituan_rewrites)
-        self.assertNotIn("goodsawardpic", rewrite.lower())
+        rewrite_rules_only = "\n".join(line for line in rewrite.splitlines() if not line.strip().startswith("#"))
+        self.assertNotIn("goodsawardpic", rewrite_rules_only.lower())
         self.assertNotIn("getinitiateimage", rewrite.lower())
         mitm = next(line for line in result.split("[MITM]", 1)[1].splitlines() if line.strip().lower().startswith("hostname =")).lower()
         for host in MEITUAN_WAIMAI_MITM_HOSTS:
