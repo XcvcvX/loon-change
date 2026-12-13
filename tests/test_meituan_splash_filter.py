@@ -73,7 +73,8 @@ hostname = img.meituan.net, s3plus.meituan.net, flowplus.meituan.net, mop.meitua
 
     def test_wmapi_splash_endpoints_are_hard_rejected_not_empty_dict(self):
         rule = next(candidate for candidate in MEITUAN_WAIMAI_REWRITE_RULES if "wmapi" in candidate)
-        self.assertIn("/api/v7/(loadInfo|openscreen|startpicture)", rule)
+        normalized_rule = rule.replace("\\\\", "")
+        self.assertIn("/api/v7/(loadInfo|openscreen|startpicture)", normalized_rule)
         self.assertIn("then reject(404)", rule)
         self.assertNotIn("reject_dict(200)", rule)
 
