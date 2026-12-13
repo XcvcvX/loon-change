@@ -4304,6 +4304,7 @@ LOCALIZED_RESPONSE_HANDLER_LINES = frozenset((
     "http-response ^https?:\\/\\/api\\.rr\\.tv\\/ad\\/getAll script-path=https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/rrtv.js,tag=RRTV-4,requires-body=true",
     "http-response ^https?:\\/\\/api\\.rr\\.tv\\/app\\/config\\/h5NativeBar script-path=https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/rrtv.js,tag=RRTV-5,requires-body=true",
     "http-response ^https?:\\/\\/api\\.rr\\.tv\\/watch\\/v\\d script-path=https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/rrtv.js,tag=RRTV-7,requires-body=true",
+    "http-response ^https?:\\/\\/api\\.rr\\.tv\\/watch\\/v4 script-path=https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/rrtv.js,tag=RRTV-7,requires-body=true",
     "http-response ^https?:\\/\\/api\\.rr\\.tv\\/drama\\/app\\/get_combined_drama_detail script-path=https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/rrtv.js,tag=RRTV-6,requires-body=true",
     "http-response ^https?:\\/\\/api\\.rr\\.tv\\/user\\/privilege\\/list script-path=https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/rrtv.js,tag=RRTV-8,requires-body=true",
     "http-response ^https?:\\/\\/api\\.rr\\.tv\\/user\\/profile script-path=https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/rrtv.js,tag=RRTV-9,requires-body=true",
@@ -7146,7 +7147,10 @@ def remove_noop_rrtv_response_triggers(lines):
     for tag, line in candidates.items():
         normalized = line.replace("\\", "")
         expected_path = RRTV_EXPECTED_TAG_PATHS[tag]
-        if expected_path not in normalized:
+        if tag == "RRTV-7":
+            if "/watch/vd" not in normalized and "/watch/v4" not in normalized:
+                raise ValueError("RRTV watch route changed; refusing cleanup: " + line.strip())
+        elif expected_path not in normalized:
             raise ValueError("RRTV response trigger path changed; refusing cleanup: " + line.strip())
 
     result = []
@@ -7167,12 +7171,13 @@ def remove_noop_rrtv_response_triggers(lines):
             changed += 1
             continue
         if tag == "RRTV-7":
-            if RRTV_WATCH_BROAD_PATH not in line:
+            if RRTV_WATCH_BROAD_PATH in line:
+                line = line.replace(RRTV_WATCH_BROAD_PATH, RRTV_WATCH_SUPPORTED_PATH)
+                changed += 1
+            elif RRTV_WATCH_SUPPORTED_PATH not in line:
                 raise ValueError("RRTV watch trigger matcher changed; refusing unsupported narrowing")
-            line = line.replace(RRTV_WATCH_BROAD_PATH, RRTV_WATCH_SUPPORTED_PATH)
-            changed += line != stripped
         result.append(line)
-    if changed != len(RRTV_NOOP_TAGS) + 1:
+    if changed not in (len(RRTV_NOOP_TAGS), len(RRTV_NOOP_TAGS) + 1):
         raise ValueError("RRTV trigger cleanup count mismatch")
     return result, changed
 
