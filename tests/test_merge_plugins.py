@@ -104,7 +104,7 @@ class MergeIntegrationTests(unittest.TestCase):
             plugins = zmjde / "Plugin"
             plugins.mkdir(parents=True)
             for filename in names:
-                content = zmjde_files.get(filename, "#!name=fixture\\n[Rule]\\n")
+                content = zmjde_files.get(filename, "#!name=fixture\n[Rule]\n")
                 (plugins / filename).write_text(content, encoding="utf-8")
             command += ["--zmjde", str(zmjde)]
         result = subprocess.run(
