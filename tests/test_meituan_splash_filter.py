@@ -39,7 +39,7 @@ hostname = api.meituan.com, mop.meituan.com, img.meituan.net, ddplus.meituan.net
             self.assertIn(rule, meituan_rewrites)
         self.assertNotIn("goodsawardpic", rewrite.lower())
         self.assertNotIn("getinitiateimage", rewrite.lower())
-        mitm = result.split("[MITM]", 1)[1].splitlines()[1].lower()
+        mitm = result.split("[MITM]", 1)[1].splitlines()[0].lower()
         for host in MEITUAN_WAIMAI_MITM_HOSTS:
             self.assertIn(host, mitm)
         for host in ("api.meituan.com", "mop.meituan.com", "ddplus.meituan.net"):
