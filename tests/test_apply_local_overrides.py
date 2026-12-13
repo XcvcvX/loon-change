@@ -1,5 +1,6 @@
 import unittest
-from apply_local_overrides import apply, RULE, HELLOBIKE_ADDED_MITM_HOSTS
+from apply_local_overrides import (apply, RULE, HELLOBIKE_ADDED_MITM_HOSTS,
+                                   REQUIRED_MANHUAREN_SPLASH_MITM_HOSTS)
 
 BASE = """#!name=test
 #!sources=existing+ZenmoFeiShi-Qx-HelloBike(ScriptHub-Loon)
@@ -717,6 +718,23 @@ hostname = creditcard.bankcomm.cn, creditcard.bankcomm.com, creditcardapp.bankco
         mitm = result.split("[MITM]", 1)[1]
         for host in ("creditcard.bankcomm.cn", "creditcard.bankcomm.com",
                      "creditcardapp.bankcomm.cn", "creditcardapp.bankcomm.com"):
+            self.assertIn(host, mitm)
+
+    def test_restores_exact_manhuaren_splash_mitm_hosts_without_wildcard(self):
+        result = apply(BASE)
+        mitm = result.split("[MITM]", 1)[1]
+        for host in REQUIRED_MANHUAREN_SPLASH_MITM_HOSTS:
+            self.assertIn(host, mitm)
+        self.assertNotIn("*mangaapi.manhuaren.*", mitm)
+        self.assertEqual(apply(result), result)
+
+    def test_checked_in_plugin_keeps_manhuaren_splash_rule_and_mitm_coverage(self):
+        from pathlib import Path
+        plugin = (Path(__file__).resolve().parents[1] / "allAdRewrite.plugin").read_text(encoding="utf-8")
+        rewrite = plugin.split("[Rewrite]", 1)[1].split("[Script]", 1)[0]
+        mitm = plugin.split("[MITM]", 1)[1]
+        self.assertIn("mangaapi", rewrite)
+        for host in REQUIRED_MANHUAREN_SPLASH_MITM_HOSTS:
             self.assertIn(host, mitm)
 
 
