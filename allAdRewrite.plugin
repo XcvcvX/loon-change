@@ -740,7 +740,7 @@ DOMAIN-SUFFIX,s-gm.mmstat.com,REJECT
 [Rewrite]
 # Meituan Waimai: path-scoped splash filters; source fmz200/wool_scripts @ 0cf9c3c5167584d3a4103acc715d7d17963e7abb
 # Deliberately omit goodsawardpic to avoid overlapping Dianping's image response handler.
-request if ${url} ~= /^https?:\/\/wmapi\.meituan\.com\/api\/v7\/(loadInfo|openscreen|startpicture)\?/i then reject_dict(200)
+request if ${url} ~= /^https?:\/\/wmapi\.meituan\.com\/api\/v7\/(loadInfo|openscreen|startpicture)\?/i then reject(404)
 request if ${url} ~= /^https?:\/\/(s3plus|flowplus)\.meituan\.net\/v\d\/\w+\/linglong\/\w+\.(gif|jpg|mp4)/i then reject_img(200)
 request if ${url} ~= /^https?:\/\/img\.meituan\.net\/bizad\/bizad_brandCpt_\d+\.jpg/i then reject_img(200)
 request if ${url} ~= /^https?:\/\/img\.meituan\.net\/(adunion|display|midas)\/\w+\.(gif|jpg|jpg\.webp)$/i then reject_img(200)

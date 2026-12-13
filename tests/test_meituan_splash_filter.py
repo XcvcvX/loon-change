@@ -71,6 +71,25 @@ hostname = img.meituan.net, s3plus.meituan.net, flowplus.meituan.net, mop.meitua
         self.assertNotIn("DOMAIN-SUFFIX,flowplus.meituan.net,REJECT", result)
 
 
+    def test_wmapi_splash_endpoints_are_hard_rejected_not_empty_dict(self):
+        rule = next(candidate for candidate in MEITUAN_WAIMAI_REWRITE_RULES if "wmapi" in candidate)
+        normalized_rule = rule.replace("\\", "")
+        self.assertIn("/api/v7/(loadInfo|openscreen|startpicture)", normalized_rule)
+        self.assertIn("then reject(404)", rule)
+        self.assertNotIn("reject_dict(200)", rule)
+
+    def test_normal_img_meituan_wmbanner_asset_is_not_in_splash_matcher(self):
+        import re
+
+        normal_url = "https://img.meituan.net/171.0.100/wmbanner/8da9af33a1d35a267fab349d34e82b484639.png.webp"
+        ad_matcher = re.compile(
+            r"^https?://img\.meituan\.net/bizad/bizad_brandCpt_\d+\.jpg",
+            re.IGNORECASE,
+        )
+        self.assertIsNone(ad_matcher.match(normal_url))
+        brandcpt_rule = next(rule for rule in MEITUAN_WAIMAI_REWRITE_RULES if "bizad_brandCpt_" in rule)
+        self.assertNotIn("wmbanner", brandcpt_rule)
+
     def test_observed_brandcpt_webp_splash_images_match_existing_rewrite(self):
         import re
 
