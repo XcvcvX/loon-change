@@ -54,7 +54,7 @@ class RRTVOptimizerTests(unittest.TestCase):
         self.assertIn("if (Array.isArray(adList)) adList.length = 0;", source)
         self.assertLess(len(source), 18000)
 
-    def test_nine_triggers_migrate_and_fail_closed(self):
+    def test_six_retained_triggers_migrate_and_fail_closed(self):
         fixture = "[Script]\n" + "\n".join(
             "http-response ^https://api.rr.tv/%d script-path=%s" % (i, REMOTE)
             for i in range(EXPECTED_TRIGGERS)
@@ -62,7 +62,7 @@ class RRTVOptimizerTests(unittest.TestCase):
         migrated = rewrite_plugin(fixture)
         self.assertEqual(migrated.count(LOCAL), EXPECTED_TRIGGERS)
         self.assertEqual(rewrite_plugin(migrated), migrated)
-        with self.assertRaisesRegex(ValueError, "expected 9"):
+        with self.assertRaisesRegex(ValueError, "expected %d" % EXPECTED_TRIGGERS):
             rewrite_plugin(fixture.rsplit("\n", 1)[0])
         mixed = fixture + "\nhttp-response ^https://api.rr.tv/local script-path=" + LOCAL
         with self.assertRaisesRegex(ValueError, "mixed local and remote"):

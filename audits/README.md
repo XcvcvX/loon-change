@@ -23,5 +23,6 @@
 - [dushu365 runtime optimization](dushu365-runtime-optimization.md)
 - [redundancy audit 2026 11 26](redundancy-audit-2026-11-26.md)
 - [repository structure and workflow maintenance 2026-12-03](repository-maintenance-2026-12-03.md)
+- [RRTV response trigger audit 2026-12-13](rrtv-response-trigger-audit-2026-12-13.md)
 - [IP-CIDR hard-block audit 2026-12-13](ip-cidr-hardblock-audit-2026-12-13.md)
 - [IP-CIDR cross-source overlap audit 2026-12-13](ip-cidr-cross-source-overlap-2026-12-13.md)
