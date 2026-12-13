@@ -4364,7 +4364,7 @@ def remove_identical_script_response_duplicates(lines):
         # legacy duplicate-script inventory; the later RRTV route validator
         # verifies its tag, script source, and supported path.
         if (source_mode and "api.rr.tv" in normalized and "/watch/v4" in normalized
-                and "scripts/antiad/rrtv.js" in normalized and "tag=RRTV-7" in line):
+                and "scripts/antiad/rrtv.js" in normalized.lower() and "tag=RRTV-7" in line):
             output.append(line)
             continue
 
