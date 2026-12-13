@@ -14524,21 +14524,15 @@
       "trace_status": "mapped"
     },
     {
-      "canonical_key": "('guarded', '^https?://homefront\\\\.qunar\\\\.com/front/splash/ad', ('REJECT', 'reject_dict', 'reject_dict(200)'))",
-      "output_entry_index": 892,
-      "output_line": "^https?:\\/\\/homefront\\.qunar\\.com\\/front\\/splash\\/ad reject-dict",
-      "section": "Rewrite",
+      "output_line": "^https?:\\/\\/homefront\\.qunar\\.com\\/front\\/splash\\/ad(?:\\?.*)?$ reject-dict",
+      "provenance_kind": "post_merge_transform",
       "sources": [
         {
-          "disposition": "selected",
-          "input_line": "^https?:\\/\\/homefront\\.qunar\\.com\\/front\\/splash\\/ad reject-dict",
-          "input_section": "Rewrite",
-          "priority": 4,
-          "source": "base",
-          "source_entry_index": 893
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
         }
-      ],
-      "trace_status": "mapped"
+      ]
     },
     {
       "canonical_key": "('guarded', '^https?://client\\\\.qunar\\\\.com/pitcher-proxy\\\\?qrt=p_splashAd', ('REJECT', 'reject', 'reject(404)'))",
@@ -23172,21 +23166,15 @@
       "trace_status": "mapped"
     },
     {
-      "canonical_key": "('guarded', '^https?://api\\\\.(pinduoduo|yangkeduo)\\\\.com/api/cappuccino/splash', ('REJECT', 'reject', 'reject(404)'))",
-      "output_entry_index": 1402,
-      "output_line": "request if ${url} ~= /^https?:\\/\\/api\\.(pinduoduo|yangkeduo)\\.com\\/api\\/cappuccino\\/splash/ then reject(404)",
-      "section": "Rewrite",
+      "output_line": "request if ${url} ~= /^https?:\\/\\/api\\.(?:pinduoduo|yangkeduo)\\.com\\/api\\/cappuccino\\/splash/i then reject(404)",
+      "provenance_kind": "post_merge_transform",
       "sources": [
         {
-          "disposition": "selected",
-          "input_line": "request if ${url} ~= /^https?:\\/\\/api\\.(pinduoduo|yangkeduo)\\.com\\/api\\/cappuccino\\/splash/ then reject(404)",
-          "input_section": "Rewrite",
-          "priority": 4,
-          "source": "base",
-          "source_entry_index": 1409
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
         }
-      ],
-      "trace_status": "mapped"
+      ]
     },
     {
       "canonical_key": "('guarded', '^https?://mobile\\\\.yangkeduo\\\\.com/layer/app_upgrade_popup', ('REJECT', 'reject', 'reject(404)'))",
@@ -29938,23 +29926,6 @@
       "trace_status": "mapped"
     },
     {
-      "canonical_key": "('guarded', '^https://api\\\\.(pinduoduo|yangkeduo)\\\\.com/api/cappuccino/splash', ('REJECT', 'reject', 'reject(404)'))",
-      "output_entry_index": 1816,
-      "output_line": "request if ${url} ~= /^https:\\/\\/api\\.(pinduoduo|yangkeduo)\\.com\\/api\\/cappuccino\\/splash/i then reject(404)",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "request if ${url} ~= /^https:\\/\\/api\\.(pinduoduo|yangkeduo)\\.com\\/api\\/cappuccino\\/splash/i then reject(404)",
-          "input_section": "Rewrite",
-          "priority": 6,
-          "source": "zmjgen",
-          "source_entry_index": 40
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
       "canonical_key": "('guarded', '^https://gw\\\\.alicdn\\\\.com/tfs/.+\\\\d{3,4}-\\\\d{4}', ('REJECT', 'reject', 'reject(404)'))",
       "output_entry_index": 1818,
       "output_line": "request if ${url} ~= /^https:\\/\\/gw\\.alicdn\\.com\\/tfs\\/.+\\d{3,4}-\\d{4}/i then reject(404)",
@@ -35825,27 +35796,6 @@
       "trace_status": "mapped"
     },
     {
-      "canonical_key": "('guarded', '^https://api\\\\.pinduoduo\\\\.com/api/cappuccino/splash', ('REJECT', 'reject_dict', 'reject_dict(200)'))",
-      "output_entry_index": 2122,
-      "output_line": "request if ${url} ~= /^https:\\/\\/api\\.pinduoduo\\.com\\/api\\/cappuccino\\/splash/i then reject_dict(200)",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "request if ${url} ~= /^https:\\/\\/api\\.pinduoduo\\.com\\/api\\/cappuccino\\/splash/i then reject_dict(200)",
-          "input_section": "Rewrite",
-          "priority": 2,
-          "source": "aoomee",
-          "source_entry_index": 261,
-          "source_file": "plugins/pdd-rewrite.lpx",
-          "source_line_number": 11,
-          "source_original_section": "Rewrite",
-          "source_raw_line": "request if ${url} ~= /^https:\\/\\/api\\.pinduoduo\\.com\\/api\\/cappuccino\\/splash/i then reject_dict(200)"
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
       "output_line": "request if ${url} ~= /^https:\\/\\/api\\.pinduoduo\\.com(?:\\/search_hotquery|\\/api\\/(?:zaire_biz\\/chat\\/resource\\/get_list_data|alexa\\/goods\\/back_up|caterham\\/v3\\/query\\/(?:new_chat_group|personal|my_order_group|likes)))/i then reject_dict(200)",
       "provenance_kind": "post_merge_transform",
       "sources": [
@@ -36226,27 +36176,6 @@
       "trace_status": "mapped"
     },
     {
-      "canonical_key": "('guarded', '^https?://homefront\\\\.qunar\\\\.com/front/splash/ad(?:\\\\?|$)', ('REJECT', 'reject', 'reject(404)'))",
-      "output_entry_index": 2148,
-      "output_line": "^https?:\\/\\/homefront\\.qunar\\.com\\/front\\/splash\\/ad(?:\\?|$) reject",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "^https?:\\/\\/homefront\\.qunar\\.com\\/front\\/splash\\/ad(?:\\?|$) reject",
-          "input_section": "Rewrite",
-          "priority": 2,
-          "source": "aoomee",
-          "source_entry_index": 287,
-          "source_file": "plugins/qunar-legacy.plugin",
-          "source_line_number": 8,
-          "source_original_section": "URL Rewrite",
-          "source_raw_line": "^https?:\\/\\/homefront\\.qunar\\.com\\/front\\/splash\\/ad(?:\\?|$) reject"
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
       "canonical_key": "('guarded', '^https?://qde\\\\.qunar\\\\.com/preload(?:\\\\?|$)', ('REJECT', 'reject', 'reject(404)'))",
       "output_entry_index": 2149,
       "output_line": "^https?:\\/\\/qde\\.qunar\\.com\\/preload(?:\\?|$) reject",
@@ -36263,27 +36192,6 @@
           "source_line_number": 9,
           "source_original_section": "URL Rewrite",
           "source_raw_line": "^https?:\\/\\/qde\\.qunar\\.com\\/preload(?:\\?|$) reject"
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https://homefront\\\\.qunar\\\\.com/front/splash/ad(?:\\\\?.*)?$', ('response.body.mock', 'response.body.mock(\"json\", `{\"bstatus\":{\"code\":0,\"des\":\"成功\"},\"data\":{\"sdkAdSwitch\":false,\"programmaticAd\":false,\"shakeSwitch\":false,\"maxShowTimes\":0,\"sdkMaxShowTimes\":0}}`, 200)'))",
-      "output_entry_index": 2150,
-      "output_line": "response if ${url} ~= /^https:\\/\\/homefront\\.qunar\\.com\\/front\\/splash\\/ad(?:\\?.*)?$/ then response.body.mock(\"json\", `{\"bstatus\":{\"code\":0,\"des\":\"成功\"},\"data\":{\"sdkAdSwitch\":false,\"programmaticAd\":false,\"shakeSwitch\":false,\"maxShowTimes\":0,\"sdkMaxShowTimes\":0}}`, 200)",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "response if ${url} ~= /^https:\\/\\/homefront\\.qunar\\.com\\/front\\/splash\\/ad(?:\\?.*)?$/ then response.body.mock(\"json\", `{\"bstatus\":{\"code\":0,\"des\":\"成功\"},\"data\":{\"sdkAdSwitch\":false,\"programmaticAd\":false,\"shakeSwitch\":false,\"maxShowTimes\":0,\"sdkMaxShowTimes\":0}}`, 200)",
-          "input_section": "Rewrite",
-          "priority": 2,
-          "source": "aoomee",
-          "source_entry_index": 289,
-          "source_file": "plugins/qunar.plugin",
-          "source_line_number": 10,
-          "source_original_section": "Rewrite",
-          "source_raw_line": "response if ${url} ~= /^https:\\/\\/homefront\\.qunar\\.com\\/front\\/splash\\/ad(?:\\?.*)?$/ then response.body.mock(\"json\", `{\"bstatus\":{\"code\":0,\"des\":\"成功\"},\"data\":{\"sdkAdSwitch\":false,\"programmaticAd\":false,\"shakeSwitch\":false,\"maxShowTimes\":0,\"sdkMaxShowTimes\":0}}`, 200)"
         }
       ],
       "trace_status": "mapped"
@@ -55556,7 +55464,7 @@
       "included": 0
     },
     "post_transform_reconciled": true,
-    "rewrite_output_entries": 2274,
+    "rewrite_output_entries": 2270,
     "rule_covered_or_duplicate_events": 121,
     "rule_included_events": 722,
     "rule_output_entries": 703,
