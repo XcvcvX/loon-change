@@ -13,14 +13,14 @@ class MeituanWaimaiPathFilterTests(unittest.TestCase):
 DOMAIN,shark-mt.meituan.com,REJECT
 DOMAIN,example.com,REJECT
 [Rewrite]
-request if ${url} ~= /^https?:\\/\\/wmapi\\.meituan\\.com\\/api\\/v1\\/(?:loadInfo|openscreen|startpicture)/ then reject(404)
-^https?:\\/\\/mall\\.meituan\\.com\\/api\\/c\\/homepage\\/splash reject-dict
-request if ${url} ~= /^https?:\\/\\/apimobile\\.meituan\\.com\\/group\\/v1\\/recommend/ then reject(404)
+request if ${url} ~= /^https?:\\/\\/wmapi\.meituan\.com\\/api\\/v1\\/(?:loadInfo|openscreen|startpicture)/ then reject(404)
+^https?:\\/\\/mall\.meituan\.com\\/api\\/c\\/homepage\\/splash reject-dict
+request if ${url} ~= /^https?:\\/\\/apimobile\.meituan\.com\\/group\\/v1\\/recommend/ then reject(404)
 [Script]
-http-response ^https?:\\/\\/p\\d\\.meituan\\.net\\/linglong\\/ script-path=https://example.test/meituan.js,tag=MEITUAN-IMAGE
-response if ${url} ~= /^https?:\\/\\/apimobile\\.meituan\\.com\\/aggroup\\/indexTab/ then script("https://example.test/ZenmoFeiShi_MT.js") with tag="MT", requires_body=true
-http-response ^https?:\\/\\/mop\\.meituan\\.com\\/api\\/entryModule\\/startupPicture script-path=https://example.test/startup.js,tag=MEITUAN-STARTUP,requires-body=true
-http-response ^https?:\\/\\/img\\.meituan\\.net\\/dpmobile\\/ script-path=https://example.test/dianping.js,tag=DIANPING
+http-response ^https?:\\/\\/p\d\.meituan\.net\\/linglong\\/ script-path=https://example.test/meituan.js,tag=MEITUAN-IMAGE
+response if ${url} ~= /^https?:\\/\\/apimobile\.meituan\.com\\/aggroup\\/indexTab/ then script("https://example.test/ZenmoFeiShi_MT.js") with tag="MT", requires_body=true
+http-response ^https?:\\/\\/mop\.meituan\.com\\/api\\/entryModule\\/startupPicture script-path=https://example.test/startup.js,tag=MEITUAN-STARTUP,requires-body=true
+http-response ^https?:\\/\\/img\.meituan\.net\\/dpmobile\\/ script-path=https://example.test/dianping.js,tag=DIANPING
 [MITM]
 hostname = api.meituan.com, mop.meituan.com, img.meituan.net, ddplus.meituan.net, example.com
 """
@@ -84,12 +84,12 @@ hostname = img.meituan.net, s3plus.meituan.net, flowplus.meituan.net, mop.meitua
         # The production matcher intentionally stops at ".jpg" (no end anchor),
         # so Meituan's ".jpg.webp@<transform>" image variants are also covered.
         matcher = re.compile(
-            r"^https?://img\\.meituan\\.net/bizad/bizad_brandCpt_\\d+\\.jpg",
+            r"^https?://img\.meituan\.net/bizad/bizad_brandCpt_\d+\.jpg",
             re.IGNORECASE,
         )
         rule = next(rule for rule in MEITUAN_WAIMAI_REWRITE_RULES if "bizad_brandCpt_" in rule)
-        self.assertIn(r"bizad_brandCpt_\\d+\\.jpg", rule)
-        self.assertNotIn(r"\\.jpg$", rule)
+        self.assertIn(r"bizad_brandCpt_\d+\.jpg", rule)
+        self.assertNotIn(r"\.jpg$", rule)
         for url in observed_urls:
             with self.subTest(url=url):
                 self.assertIsNotNone(matcher.match(url))
