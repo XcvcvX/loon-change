@@ -120,6 +120,49 @@ class MergeIntegrationTests(unittest.TestCase):
         return (output, result.stdout) if return_stdout else output
 
 
+    def test_didi_broad_as_host_reject_is_excluded_when_mitm_response_rewrite_is_retained(self):
+        aoomee_files = {
+            "didi.lpx": (
+                "#!name=滴滴\n[Rule]\n"
+                "DOMAIN,as.xiaojukeji.com,REJECT\n"
+                "DOMAIN,gwp.xiaojukeji.com,REJECT\n"
+            ),
+            "DiDi_remove_ads.lpx": (
+                "#!name=滴滴去广告\n[Rewrite]\n"
+                r'response if ${url} ~= /^https:\/\/as\.xiaojukeji\.com\/ep\/as\/toggles\?/i then response.json.jq(".data |= map(select(.name != \\"isUseNetConnectivity\\"))")'
+                "\n[MITM]\nhostname = as.xiaojukeji.com\n"
+            ),
+        }
+        base = "[Rewrite]\n[MITM]\nhostname = \n"
+        output, provenance = self.run_merge(
+            base, base, aoomee_files=aoomee_files, return_provenance=True
+        )
+        rules = output.split("[Rule]", 1)[1].split("[", 1)[0]
+        self.assertNotIn("DOMAIN,as.xiaojukeji.com,REJECT", rules)
+        self.assertIn("DOMAIN,gwp.xiaojukeji.com,REJECT", rules)
+        self.assertIn("as.xiaojukeji.com", output.split("[MITM]", 1)[1])
+        self.assertIn("response.json.jq", output)
+        excluded = [
+            event for event in provenance["rule_events"]
+            if event.get("exclusion_classification") == "excluded_cross_layer_conflict"
+        ]
+        self.assertEqual(len(excluded), 1)
+        self.assertEqual(excluded[0]["source_file"], "plugins/didi.lpx")
+        self.assertEqual(excluded[0]["source_line_number"], 3)
+        self.assertEqual(excluded[0]["status"], "excluded_safety_guard")
+
+    def test_didi_as_host_rule_change_fails_closed_for_review(self):
+        aoomee_files = {
+            "didi.lpx": (
+                "#!name=滴滴\n[Rule]\n"
+                "DOMAIN-SUFFIX,as.xiaojukeji.com,REJECT\n"
+            ),
+        }
+        base = "[Rewrite]\n[MITM]\nhostname = \n"
+        self.run_merge(
+            base, base, aoomee_files=aoomee_files, expect_failure=True
+        )
+
     def test_romeo_ip_rule_events_include_exact_source_file_and_line(self):
         manifest = json.loads((MERGER.parents[1] / "romeo_resource_map.json").read_text(encoding="utf-8"))
         app_name = next(iter(manifest["slots"]["zmjde_app_compat"]["plugins"]))

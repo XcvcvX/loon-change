@@ -18,6 +18,40 @@ hostname = creditcard.bankcomm.cn, creditcard.bankcomm.com, creditcardapp.bankco
 
 class LocalOverrideTests(unittest.TestCase):
 
+    def test_didi_toggles_request_reject_is_removed_only_when_response_mitm_rewrite_exists(self):
+        from apply_local_overrides import (
+            DIDI_TOGGLES_REQUEST_REJECT,
+            remove_didi_toggles_request_rejects,
+        )
+        response = r'response if ${url} ~= /^https:\/\/as\.xiaojukeji\.com\/ep\/as\/toggles\?/i then response.json.jq(".data")'
+        fixture = ["[Rewrite]", DIDI_TOGGLES_REQUEST_REJECT, response, "[MITM]",
+                   "hostname = as.xiaojukeji.com"]
+        result, removed = remove_didi_toggles_request_rejects(fixture)
+        self.assertEqual(removed, 1)
+        self.assertNotIn(DIDI_TOGGLES_REQUEST_REJECT, result)
+        self.assertIn(response, result)
+        self.assertEqual(remove_didi_toggles_request_rejects(result), (result, 0))
+
+    def test_didi_toggles_request_reject_is_preserved_without_response_rewrite(self):
+        from apply_local_overrides import (
+            DIDI_TOGGLES_REQUEST_REJECT,
+            remove_didi_toggles_request_rejects,
+        )
+        fixture = ["[Rewrite]", DIDI_TOGGLES_REQUEST_REJECT, "[MITM]",
+                   "hostname = as.xiaojukeji.com"]
+        self.assertEqual(remove_didi_toggles_request_rejects(fixture), (fixture, 0))
+
+    def test_didi_toggles_reject_scope_drift_fails_closed(self):
+        from apply_local_overrides import remove_didi_toggles_request_rejects
+        fixture = [
+            "[Rewrite]",
+            r'^https?:\/\/as\.xiaojukeji\.com\/ep\/as\/toggles\/.* reject-dict',
+            r'response if ${url} ~= /^https:\/\/as\.xiaojukeji\.com\/ep\/as\/toggles\?/i then response.json.jq(".data")',
+            "[MITM]", "hostname = as.xiaojukeji.com"
+        ]
+        with self.assertRaisesRegex(ValueError, "Didi toggles request reject changed"):
+            remove_didi_toggles_request_rejects(fixture)
+
     def test_meituan_cell_cdn_broad_reject_is_removed_without_touching_narrow_filters(self):
         from apply_local_overrides import (
             MEITUAN_CELL_BROAD_REJECT_RULE,

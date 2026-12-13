@@ -187,7 +187,7 @@ def iter_aoomee(aoomee_dir):
                    if x.endswith('.plugin') or x.endswith('.lpx'))
     for n in names:
         text = open(os.path.join(pdir, n), encoding='utf-8').read()
-        yield n, parse_loose_sections(text)
+        yield n, parse_loose_sections(text), text
 
 
 def generic_script_url(line):
@@ -2599,8 +2599,9 @@ if _ttjj_response_rows:
 ao_rw, ao_sc, ao_rule, ao_mitm = [], [], [], []
 ao_rw_origins = []
 aoomee_duplicate_exclusions = []
+aoomee_rule_exclusions = []
 if args.aoomee:
-    for fname, s in iter_aoomee(args.aoomee):
+    for fname, s, source_text in iter_aoomee(args.aoomee):
         for _source_index, l in enumerate(real_lines(s.get('Rewrite', []))):
             ao_rw.append(convert_shadowrocket_line(l))
             ao_rw_origins.append((fname, 'Rewrite', _source_index, l))
@@ -2611,7 +2612,47 @@ if args.aoomee:
                 ao_rw_origins.append((fname, 'URL Rewrite', _source_index, l))
         ao_sc += [convert_shadowrocket_line(l)
                   for l in real_lines(s.get('Script', []))]
-        ao_rule += real_lines(s.get('Rule', []))
+        source_rules = real_lines(s.get('Rule', []))
+        if fname.lower() == 'didi.lpx':
+            as_host_reject = 'DOMAIN,as.xiaojukeji.com,REJECT'
+            as_host_candidates = [
+                line for line in source_rules
+                if 'as.xiaojukeji.com' in line.lower()
+            ]
+            if as_host_candidates and as_host_candidates != [as_host_reject]:
+                raise RuntimeError(
+                    'Romeo didi.lpx as.xiaojukeji.com rule changed; review cross-layer MITM compatibility: '
+                    + repr(as_host_candidates)
+                )
+            for source_index, line in enumerate(source_rules):
+                if line == as_host_reject:
+                    source_line = next(
+                        (number for number, raw in enumerate(source_text.splitlines(), 1)
+                         if raw.strip() == line),
+                        None,
+                    )
+                    aoomee_rule_exclusions.append({
+                        'source': 'aoomee',
+                        'source_file': 'plugins/' + fname,
+                        'source_line_number': source_line,
+                        'source_section': 'Rule',
+                        'source_section_entry_index': source_index,
+                        'source_raw_line': line,
+                        'input_line': line,
+                        'output_line': line,
+                        'reason': (
+                            'Removed the broad host-level REJECT because the retained '
+                            'Kelee Official DiDi plugin declares the same host in MITM '
+                            'and applies a response JSON rewrite to /ep/as/toggles; '
+                            'the broad reject pre-empts that response path and disables '
+                            'the intended MITM/response handling. Keep other Didi rules unchanged.'
+                        ),
+                        'status': 'excluded_cross_layer_conflict',
+                    })
+                else:
+                    ao_rule.append(line)
+        else:
+            ao_rule += source_rules
         for l in s.get('MITM', []):
             if '=' in l:
                 ao_mitm += [x.strip() for x in l.split('=', 1)[1].split(',') if x.strip()]
@@ -2826,7 +2867,7 @@ merged_rw = [
 # ---------------- Argument：blockAdsV2 + Romeo/兼容快照（YouTube 增强）----------------
 arg_items = dedup_keep_order(real_lines(extra_sec.get('Argument', [])))
 if args.aoomee:
-    for fname, s in iter_aoomee(args.aoomee):
+    for fname, s, _source_text in iter_aoomee(args.aoomee):
         arg_items += real_lines(s.get('Argument', []))
 arg_items = dedup_keep_order(arg_items)
 
@@ -3014,6 +3055,20 @@ if args.zmjde:
 if args.aoomee:
     for l in ao_rule:
         add_rule(l, 'aoomee')
+    for exclusion in aoomee_rule_exclusions:
+        rule_provenance_events.append({
+            'source': 'aoomee',
+            'source_entry_index': exclusion['source_section_entry_index'],
+            'original_input_line': exclusion['input_line'],
+            'normalized_line': exclusion['input_line'],
+            'source_file': exclusion['source_file'],
+            'source_line_number': exclusion['source_line_number'],
+            'source_raw_line': exclusion['source_raw_line'],
+            'source_original_section': exclusion['source_section'],
+            'status': 'excluded_safety_guard',
+            'reason': exclusion['reason'],
+            'exclusion_classification': exclusion['status'],
+        })
 if args.apps:
     for l in thelong_rule:
         add_rule(l, 'thelong')
