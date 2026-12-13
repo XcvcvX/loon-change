@@ -71,5 +71,29 @@ hostname = img.meituan.net, s3plus.meituan.net, flowplus.meituan.net, mop.meitua
         self.assertNotIn("DOMAIN-SUFFIX,flowplus.meituan.net,REJECT", result)
 
 
+    def test_observed_brandcpt_webp_splash_images_match_existing_rewrite(self):
+        import re
+
+        observed_urls = (
+            "https://img.meituan.net/bizad/bizad_brandCpt_1796969717437915.jpg.webp@1284w_1l",
+            "https://img.meituan.net/bizad/bizad_brandCpt_1796984768299925.jpg.webp@1284w_1l",
+            "https://img.meituan.net/bizad/bizad_brandCpt_1796722778266442.jpg.webp@1284w_1l",
+            "https://img.meituan.net/bizad/bizad_brandCpt_1796808131350306.jpg.webp@1284w_1l",
+            "https://img.meituan.net/bizad/bizad_brandCpt_1796720174095674.jpg.webp@1284w_1l",
+        )
+        # The production matcher intentionally stops at ".jpg" (no end anchor),
+        # so Meituan's ".jpg.webp@<transform>" image variants are also covered.
+        matcher = re.compile(
+            r"^https?://img\\.meituan\\.net/bizad/bizad_brandCpt_\\d+\\.jpg",
+            re.IGNORECASE,
+        )
+        rule = next(rule for rule in MEITUAN_WAIMAI_REWRITE_RULES if "bizad_brandCpt_" in rule)
+        self.assertIn(r"bizad_brandCpt_\\d+\\.jpg", rule)
+        self.assertNotIn(r"\\.jpg$", rule)
+        for url in observed_urls:
+            with self.subTest(url=url):
+                self.assertIsNotNone(matcher.match(url))
+
+
 if __name__ == "__main__":
     unittest.main()
