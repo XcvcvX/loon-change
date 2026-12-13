@@ -18,6 +18,13 @@ class MitmPolicyTests(unittest.TestCase):
             "elife.icbc.com.cn"
         )
 
+    def test_didi_and_meituan_business_hosts_are_intentionally_skipped(self):
+        for host in ("as.xiaojukeji.com", "wmapi.meituan.com", "ddplus.meituan.net"):
+            with self.subTest(host=host):
+                self.assertTrue(mitm_skip_host(host))
+                self.assertTrue(mitm_skip_host("api." + host))
+                self.assertIn(mitm_skip_match(host)[1], MITM_SKIP_REASONS.values())
+
     def test_unrelated_hosts_are_not_skipped(self):
         self.assertFalse(mitm_skip_host("ads.example.com"))
         self.assertIsNone(mitm_skip_match("example.com"))
