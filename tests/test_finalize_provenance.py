@@ -111,5 +111,95 @@ class FinalizeProvenanceTests(unittest.TestCase):
             self.assertEqual(report["summary"]["rewrite_output_entries"], 3)
 
 
+    def test_retains_verified_meituan_ip_exclusions_instead_of_dropping_them(self):
+        meituan_108 = "IP-CIDR,202.90.108.13/32,REJECT,no-resolve"
+        meituan_110 = "IP-CIDR,202.90.110.46/32,REJECT,no-resolve"
+        retained = "IP-CIDR,202.90.108.69/32,REJECT,no-resolve"
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            before, after, final, provenance = [root / name for name in (
+                "before.plugin", "after.plugin", "final.plugin", "provenance.json"
+            )]
+            source = "[Rule]\\n" + "\\n".join([meituan_108, meituan_110, retained]) + "\\n"
+            before.write_text(source, encoding="utf-8")
+            after.write_text(source, encoding="utf-8")
+            final.write_text("[Rule]\\n" + retained + "\\n", encoding="utf-8")
+            provenance.write_text(json.dumps({
+                "rewrite": [],
+                "script": [],
+                "rule_events": [
+                    {
+                        "status": "included",
+                        "source": "aoomee",
+                        "source_file": "plugins/meituan.lpx",
+                        "source_line_number": 22,
+                        "source_raw_line": meituan_108,
+                        "original_input_line": meituan_108,
+                        "normalized_line": meituan_108,
+                        "output_line": meituan_108,
+                    },
+                    {
+                        "status": "included",
+                        "source": "aoomee",
+                        "source_file": "plugins/meituan.lpx",
+                        "source_line_number": 23,
+                        "source_raw_line": meituan_110,
+                        "original_input_line": meituan_110,
+                        "normalized_line": meituan_110,
+                        "output_line": meituan_110,
+                    },
+                    {
+                        "status": "included",
+                        "source": "aoomee",
+                        "source_file": "plugins/meituan.lpx",
+                        "source_line_number": 24,
+                        "source_raw_line": retained,
+                        "original_input_line": retained,
+                        "normalized_line": retained,
+                        "output_line": retained,
+                    },
+                ],
+            }), encoding="utf-8")
+
+            report = reconcile(before, after, final, provenance)
+            events = {
+                event.get("excluded_after_merge_line"): event
+                for event in report["rule_events"]
+                if event.get("status") == "excluded_local_override"
+            }
+            self.assertEqual(set(events), {meituan_108, meituan_110})
+            for line in (meituan_108, meituan_110):
+                self.assertEqual(events[line]["source_file"], "plugins/meituan.lpx")
+                self.assertEqual(events[line]["source_raw_line"], line)
+                self.assertIn("checkout-isolation", events[line]["reason"])
+            self.assertEqual(report["summary"]["excluded_local_override_rule_entries"], 2)
+            self.assertEqual(report["summary"]["unclassified_removed_rule_entries"], 0)
+
+    def test_unreviewed_removed_rule_is_visible_as_unclassified(self):
+        removed = "DOMAIN,old.example,REJECT"
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            before, after, final, provenance = [root / name for name in (
+                "before.plugin", "after.plugin", "final.plugin", "provenance.json"
+            )]
+            source = "[Rule]\\n" + removed + "\\n"
+            before.write_text(source, encoding="utf-8")
+            after.write_text(source, encoding="utf-8")
+            final.write_text("[Rule]\\n", encoding="utf-8")
+            provenance.write_text(json.dumps({
+                "rewrite": [], "script": [],
+                "rule_events": [{
+                    "status": "included", "source": "fixture",
+                    "normalized_line": removed, "output_line": removed,
+                }],
+            }), encoding="utf-8")
+            report = reconcile(before, after, final, provenance)
+            excluded = [event for event in report["rule_events"]
+                        if event.get("status") == "excluded_post_merge_unclassified"]
+            self.assertEqual(len(excluded), 1)
+            self.assertEqual(excluded[0]["excluded_after_merge_line"], removed)
+            self.assertEqual(report["summary"]["unclassified_removed_rule_entries"], 1)
+
+
 if __name__ == "__main__":
     unittest.main()
