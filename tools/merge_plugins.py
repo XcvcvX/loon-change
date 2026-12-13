@@ -2639,6 +2639,7 @@ if args.aoomee:
                         'source_section_entry_index': source_index,
                         'source_raw_line': line,
                         'input_line': line,
+                        'output_line': line,
                         'reason': (
                             'Removed the broad host-level REJECT because the retained '
                             'Kelee Official DiDi plugin declares the same host in MITM '
