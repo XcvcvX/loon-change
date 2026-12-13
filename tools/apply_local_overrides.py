@@ -7363,6 +7363,40 @@ def remove_didi_toggles_request_rejects(lines):
     return output, removed
 
 
+def remove_orphan_didi_mitm_host(lines):
+    """Drop Didi's exact business hostname from MITM when no handler uses it."""
+    section = ""
+    has_handler = False
+    for line in lines:
+        if line.startswith("[") and line.endswith("]"):
+            section = line[1:-1]
+            continue
+        if section in {"Rewrite", "Script"} and "as.xiaojukeji.com" in re.sub(r"\\+", "", line).lower():
+            has_handler = True
+    if has_handler:
+        return list(lines), 0
+
+    output, removed = [], 0
+    section = ""
+    hostname_lines = 0
+    for line in lines:
+        if line.startswith("[") and line.endswith("]"):
+            section = line[1:-1]
+            output.append(line)
+            continue
+        if section == "MITM" and line.strip().lower().startswith("hostname") and "=" in line:
+            hostname_lines += 1
+            key, value = line.split("=", 1)
+            hosts = [host.strip() for host in value.split(",") if host.strip()]
+            kept = [host for host in hosts if host.lower() != "as.xiaojukeji.com"]
+            removed += len(hosts) - len(kept)
+            line = key + "= " + ", ".join(kept)
+        output.append(line)
+    if hostname_lines > 1:
+        raise ValueError("multiple MITM hostname declarations while checking orphan Didi host")
+    return output, removed
+
+
 def apply(text: str) -> str:
     if "[Script]" not in text or "[MITM]" not in text or "[Rewrite]" not in text:
         raise ValueError("plugin missing [Rewrite], [Script] or [MITM] section")
@@ -7434,6 +7468,7 @@ def apply(text: str) -> str:
     # intentionally applied both before and after that optimizer in production.
     lines, _ = remove_redundant_wechat_relatedsearch_rule(lines)
     lines, _ = remove_didi_toggles_request_rejects(lines)
+    lines, _ = remove_orphan_didi_mitm_host(lines)
 
     # Preserve a legacy-listed MITM host whenever a non-HelloBike Rewrite or
     # Script trigger still references it. Normalize regex escaping before lookup.
