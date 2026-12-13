@@ -854,8 +854,8 @@ def audit_duplicate_json_delete_paths(rewrite_rows):
     return findings
 
 
-def audit_rule_mitm_interactions(rule_rows, mitm_rows):
-    """Find simple domain REJECT rules overlapping positive MITM hostnames."""
+def audit_rule_mitm_interactions(rule_rows, mitm_rows, rewrite_rows=(), script_rows=()):
+    """Correlate domain REJECT rules, MITM hosts, and Rewrite/Script triggers."""
     positive, negative = set(), set()
     for _number, line in mitm_rows:
         match = re.match(r'^\s*hostname\s*=\s*(.*)$', line, re.I)
@@ -869,6 +869,41 @@ def audit_rule_mitm_interactions(rule_rows, mitm_rows):
                 else:
                     positive.add(host)
 
+    triggers = []
+    for source, entries in (('rewrite', rewrite_rows), ('script_trigger', script_rows)):
+        for number, line in entries:
+            if source == 'rewrite':
+                parsed = parse_rewrite(line)
+                if not parsed:
+                    continue
+                phase, matcher, action = parsed
+            else:
+                parts = line.split(None, 1)
+                if len(parts) < 2 or parts[0].lower() not in {
+                    'http-request', 'http-response', 'request', 'response'
+                }:
+                    continue
+                phase = parts[0].lower()
+                matcher = parts[1].split('script-path=', 1)[0].strip()
+                matcher = re.sub(r'\s+(?:tag|requires-body|timeout|argument)\s*=.*$', '', matcher, flags=re.I)
+                action = None
+            host, reason = extract_literal_matcher_host(matcher)
+            if not host or matcher_scheme_kind(matcher) == 'http_only' or is_ipv4_literal(host):
+                continue
+            triggers.append({
+                'source': source, 'line': number, 'phase': phase,
+                'host': host, 'matcher': matcher[:220], 'action': action
+            })
+
+    def rule_matches_host(kind, pattern, host):
+        if kind == 'DOMAIN':
+            return host == pattern
+        if kind == 'DOMAIN-SUFFIX':
+            return host == pattern or host.endswith('.' + pattern)
+        if kind == 'DOMAIN-WILDCARD':
+            return fnmatch.fnmatchcase(host, pattern)
+        return pattern in host
+
     findings = []
     for number, line in rule_rows:
         match = re.match(
@@ -878,7 +913,7 @@ def audit_rule_mitm_interactions(rule_rows, mitm_rows):
         if not match:
             continue
         kind = match.group(1).upper()
-        value = match.group(2).strip().lower()
+        value = match.group(2).strip().lower().strip('"\'')
         action = match.group(3).upper()
         if not (action.startswith('REJECT') or action == 'DROP'):
             continue
@@ -907,6 +942,15 @@ def audit_rule_mitm_interactions(rule_rows, mitm_rows):
                     for host in overlapping
                 )
             )
+            trigger_intersections = [
+                trigger for trigger in triggers
+                if rule_matches_host(kind, value, trigger['host'])
+                and any(
+                    fnmatch.fnmatchcase(trigger['host'], entry)
+                    if is_hostname_wildcard(entry) else trigger['host'] == entry
+                    for entry in overlapping
+                )
+            ]
             findings.append({
                 'line': number,
                 'rule': line,
@@ -915,18 +959,21 @@ def audit_rule_mitm_interactions(rule_rows, mitm_rows):
                 'action': action,
                 'overlapping_mitm_hosts': overlapping,
                 'negative_exclusions_also_present': excluded,
+                'rewrite_script_trigger_intersections': trigger_intersections,
+                'cross_layer_conflict_candidate': bool(trigger_intersections),
                 'confidence': confidence,
-                'classification': 'reject_rule_overlaps_mitm_host',
-                'reason': '同一域名可能同时被流量 REJECT 规则拦截与 MITM hostname 覆盖；若依赖 MITM 进行响应处理，REJECT 可能使其无法到达。'
+                'classification': 'reject_rule_overlaps_mitm_host_and_trigger' if trigger_intersections else 'reject_rule_overlaps_mitm_host',
+                'reason': '同一域名可能同时被流量 REJECT 规则拦截、MITM hostname 覆盖，并由 Rewrite/Script 触发器处理；若三层依赖同一请求，REJECT 可能使 MITM/响应处理无法到达。' if trigger_intersections else '同一域名同时出现在流量 REJECT 规则与 MITM hostname 中；需要确认是否为有意的广告端点屏蔽或历史冗余。'
             })
 
     return {
         'rule_mitm_interaction_summary': {
             'domain_reject_rules_overlapping_mitm': len(findings),
-            'keyword_based_candidates': sum(x['confidence'] == 'keyword_candidate' for x in findings)
+            'keyword_based_candidates': sum(x['confidence'] == 'keyword_candidate' for x in findings),
+            'cross_layer_rewrite_script_conflicts': sum(x['cross_layer_conflict_candidate'] for x in findings)
         },
         'rule_mitm_interaction_candidates': findings,
-        'rule_mitm_interaction_scope_note': '仅覆盖可静态识别的简单 DOMAIN/DOMAIN-SUFFIX/DOMAIN-KEYWORD/DOMAIN-WILDCARD REJECT 规则；复合 AND、URL-REGEX、IP-CIDR 与动态规则不据此判定。'
+        'rule_mitm_interaction_scope_note': '仅覆盖可静态识别的简单 DOMAIN/DOMAIN-SUFFIX/DOMAIN-KEYWORD/DOMAIN-WILDCARD REJECT 规则；复合 AND、URL-REGEX、IP-CIDR 与动态规则不据此判定。Rewrite/Script 仅采用可解析的字面 HTTPS/HTTP 主机。'
     }
 
 
@@ -1100,7 +1147,7 @@ def audit_deep(path):
     repeated = [{'url': u, 'count': c} for u, c in sorted(url_counts.items()) if c > 1]
     coverage_report = audit_mitm_script_coverage(rewrite, script, mitm)
     necessity_report = audit_mitm_necessity(mitm, coverage_report, rewrite, script)
-    rule_mitm_report = audit_rule_mitm_interactions(rule, mitm)
+    rule_mitm_report = audit_rule_mitm_interactions(rule, mitm, rewrite, script)
 
     report = {
         'plugin': str(path),
@@ -1136,6 +1183,8 @@ def audit_deep(path):
             'mitm_exact_hosts_covered_by_wildcards': len(overlaps),
             'mitm_wildcard_apex_not_explicit': len(apex_missing),
             'mitm_without_obvious_literal_guard': len(unreferenced),
+            'rule_entries': len(rule),
+            **rule_mitm_report['rule_mitm_interaction_summary'],
             'script_entries': len(script),
             'script_unique_remote_urls': len(url_counts),
             'script_urls_reused': len(repeated),
@@ -1167,6 +1216,8 @@ def audit_deep(path):
         'rewrite_overlap_sampled_urls': overlap_report['rewrite_overlap_sampled_urls'],
         'rewrite_overlap_skipped_rules': overlap_report['rewrite_overlap_skipped_rules'],
         'rewrite_unparsed_entries': unknown,
+        'rule_mitm_interaction_candidates': rule_mitm_report['rule_mitm_interaction_candidates'],
+        'rule_mitm_interaction_scope_note': rule_mitm_report['rule_mitm_interaction_scope_note'],
         'mitm_wildcard_overlap_candidates': overlaps,
         'mitm_wildcard_apex_not_explicit': apex_missing,
         'mitm_without_obvious_literal_guard': unreferenced,
@@ -1306,6 +1357,10 @@ def render_markdown(report):
         'rewrite_overlap_candidate_groups':'交叉命中候选组',
         'rewrite_case_sensitivity_overlap_groups':'大小写匹配范围不同的交叉命中组',
         'rewrite_overlap_manual_review_candidates':'跳过/自动诊断警告候选',
+        'rule_entries':'Rule 条目',
+        'domain_reject_rules_overlapping_mitm':'Rule REJECT 与 MITM 主机重叠候选',
+        'keyword_based_candidates':'关键词型重叠候选',
+        'cross_layer_rewrite_script_conflicts':'Rule + MITM + Rewrite/Script 三层交叉候选',
         'mitm_positive_unique_hosts':'MITM 正向唯一主机',
         'mitm_wildcards':'MITM 通配主机',
         'mitm_exact_hosts_covered_by_wildcards':'被通配覆盖的精确主机候选',
@@ -1351,6 +1406,7 @@ def render_markdown(report):
         ('rewrite_unknown_action_candidates','未分类 Rewrite 动作候选'),
         ('rewrite_overlap_candidate_groups','Rewrite 样本交叉命中候选'),
         ('rewrite_overlap_manual_review_candidates','Rewrite 交叉审计跳过/自动诊断警告候选'),
+        ('rule_mitm_interaction_candidates','Rule REJECT / MITM / Rewrite-Script 跨层交叉候选'),
         ('mitm_without_obvious_literal_guard','未发现明显字面守卫的 MITM 候选'),
         ('script_repeated_remote_urls','重复使用的远程脚本 URL'),
         ('script_generic_trigger_candidates','通用/条件触发器候选'),
