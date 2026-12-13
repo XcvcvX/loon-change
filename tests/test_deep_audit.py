@@ -8,6 +8,35 @@ from deep_audit import audit_deep, broad_reasons, parse_rewrite, parse_rewrite_d
 
 
 class DeepAuditTests(unittest.TestCase):
+    def test_rule_reject_overlapping_mitm_and_rewrite_trigger_is_cross_layer_candidate(self):
+        from deep_audit import audit_rule_mitm_interactions
+        rules = [(4, "DOMAIN,api.example.com,REJECT")]
+        mitm = [(20, "hostname = api.example.com")]
+        rewrite = [
+            (30, r'response if \${url} ~= /^https:\/\/api\.example\.com\/config/ then response.json.delete("data.ad")')
+        ]
+        report = audit_rule_mitm_interactions(rules, mitm, rewrite, [])
+        finding = report["rule_mitm_interaction_candidates"][0]
+        self.assertTrue(finding["cross_layer_conflict_candidate"])
+        self.assertEqual(finding["rewrite_script_trigger_intersections"][0]["host"], "api.example.com")
+        self.assertEqual(report["rule_mitm_interaction_summary"]["cross_layer_rewrite_script_conflicts"], 1)
+
+    def test_rule_mitm_audit_is_exposed_by_full_deep_audit_report(self):
+        fixture = """[Rule]
+DOMAIN,api.example.com,REJECT
+[Rewrite]
+response if \${url} ~= /^https:\\/\\/api\\.example\\.com\\/config/ then response.json.delete("data.ad")
+[MITM]
+hostname = api.example.com
+"""
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "rule-mitm.plugin"
+            path.write_text(fixture, encoding="utf-8")
+            report = audit_deep(path)
+        self.assertEqual(report["summary"]["domain_reject_rules_overlapping_mitm"], 1)
+        self.assertEqual(report["summary"]["cross_layer_rewrite_script_conflicts"], 1)
+        self.assertEqual(len(report["rule_mitm_interaction_candidates"]), 1)
+
     def test_rule_reject_overlapping_mitm_is_reported(self):
         from deep_audit import audit_rule_mitm_interactions
         rules = [
