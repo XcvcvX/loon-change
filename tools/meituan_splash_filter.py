@@ -23,6 +23,15 @@ MEITUAN_WAIMAI_REWRITE_RULES = (
     r'request if ${url} ~= /^https?:\/\/s3plus\.meituan\.net\/ocean-blk-index\/index\/blk_conf_73\.json/i then reject_dict(200)',
     r'request if ${url} ~= /^https?:\/\/s3plus\.meituan\.net\/v1\/mss_\w+\/(brandcpt-vedio|waimai-alita)\/\w+\.zip$/i then reject_dict(200)',
 )
+# Upstream currently reintroduces these legacy HTTPDNS blocks on every rebuild.
+# Keep the diagnostic bypass durable in the production generation pipeline.
+MEITUAN_HTTPDNS_BLOCK_RULES = (
+    "IP-CIDR,103.37.155.60/32,REJECT,no-resolve",
+    r'URL-REGEX, "^http:\\/\\/103\\.37\\.155\\.60\\/fetch", REJECT',
+    r'request if ${url} ~= /^https?:\\/\\/103\\.37\\.155\\.60\\/fetch/ then reject(404)',
+    r'request if ${url} ~= /^http:\\/\\/103\\.37\\.155\\.60\\/fetch/i then reject(200)',
+)
+
 MEITUAN_WAIMAI_MITM_HOSTS = (
     "img.meituan.net",
     "s3plus.meituan.net",
@@ -70,6 +79,8 @@ def keep_only_meituan_splash_rules(plugin_text: str) -> str:
 
     for raw in plugin_text.splitlines():
         stripped = raw.strip()
+        if stripped in MEITUAN_HTTPDNS_BLOCK_RULES:
+            continue
         if stripped.startswith("[") and stripped.endswith("]"):
             section = stripped[1:-1]
             output.append(raw)
@@ -179,6 +190,8 @@ def keep_only_meituan_splash_rules(plugin_text: str) -> str:
                 residual.append(raw)
     if residual:
         raise ValueError("unapproved Meituan rule/script/host survived filtering: " + residual[0])
+    if any(rule in result.splitlines() for rule in MEITUAN_HTTPDNS_BLOCK_RULES):
+        raise ValueError("legacy Meituan HTTPDNS block survived filtering")
     if not set(MEITUAN_WAIMAI_MITM_HOSTS).issubset(set(mitm_hosts)):
         raise ValueError("required Waimai image MITM hosts are missing")
     if sum(1 for line in result.splitlines() if _allowed_rewrite(line)) != len(MEITUAN_WAIMAI_REWRITE_RULES):
