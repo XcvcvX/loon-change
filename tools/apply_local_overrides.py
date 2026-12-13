@@ -7076,6 +7076,8 @@ def remove_github_website_compatibility_overrides(lines):
 # 配音秀 R-Store handler only changes the Film/GetConfigValue response.
 # The other four configured endpoints are parsed and serialized unchanged.
 RRTV_SCRIPT_URL = "https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/rrtv/rrtv.js"
+RRTV_SOURCE_SCRIPT_URL = "https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/rrtv.js"
+RRTV_SCRIPT_URLS = (RRTV_SCRIPT_URL, RRTV_SOURCE_SCRIPT_URL)
 RRTV_EXPECTED_TAG_PATHS = {
     "RRTV": "/level/info",
     "RRTV-2": "/v3plus/index/channel?pageNum=1&position=CHANNEL_MY",
@@ -7110,7 +7112,7 @@ def remove_noop_rrtv_response_triggers(lines):
         tag_match = re.search(r"(?:^|,)tag=(RRTV(?:-[2-9])?)(?:,|$)", stripped)
         normalized = stripped.replace("\\", "")
         if (not stripped.startswith("http-response ")
-                or RRTV_SCRIPT_URL not in stripped
+                or not any(url in stripped for url in RRTV_SCRIPT_URLS)
                 or not tag_match
                 or tag_match.group(1) not in RRTV_EXPECTED_TAG_PATHS
                 or "api.rr.tv" not in normalized
