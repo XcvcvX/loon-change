@@ -21,6 +21,18 @@ class DeepAuditTests(unittest.TestCase):
         self.assertEqual(finding["rewrite_script_trigger_intersections"][0]["host"], "api.example.com")
         self.assertEqual(report["rule_mitm_interaction_summary"]["cross_layer_rewrite_script_conflicts"], 1)
 
+    def test_rule_mitm_overlap_without_same_trigger_host_is_not_three_layer_conflict(self):
+        from deep_audit import audit_rule_mitm_interactions
+        rules = [(4, "DOMAIN-SUFFIX,example.com,REJECT")]
+        mitm = [(20, "hostname = api.example.com")]
+        rewrite = [
+            (30, r'response if \${url} ~= /^https:\/\/other.example.com\/config/ then reject')
+        ]
+        report = audit_rule_mitm_interactions(rules, mitm, rewrite, [])
+        finding = report["rule_mitm_interaction_candidates"][0]
+        self.assertFalse(finding["cross_layer_conflict_candidate"])
+        self.assertEqual(finding["rewrite_script_trigger_intersections"], [])
+
     def test_rule_mitm_audit_is_exposed_by_full_deep_audit_report(self):
         fixture = """[Rule]
 DOMAIN,api.example.com,REJECT
