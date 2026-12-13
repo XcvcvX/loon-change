@@ -6234,8 +6234,8 @@ class GitHubWebsiteCompatibilityOverrideTests(unittest.TestCase):
             r"^https?:\/\/github\.com\/ header-replace-regex Accept-Language ^.*$ en-us",
             r"^https?:\/\/example\.com\/ header-replace-regex Accept-Language ^.*$ en-us",
             "[Script]",
-            r'request if \${url} ~= /^https:\/\/github\.com\//i then script("https://raw.githubusercontent.com/example/replace-header.js") with tag="replaceHeader"',
-            r'request if \${url} ~= /^https:\/\/example\.com\//i then script("https://example.com/replace-header.js") with tag="replaceHeader"',
+            r'request if ${url} ~= /^https:\/\/github\.com\//i then script("https://raw.githubusercontent.com/example/replace-header.js") with tag="replaceHeader"',
+            r'request if ${url} ~= /^https:\/\/example\.com\//i then script("https://example.com/replace-header.js") with tag="replaceHeader"',
             "[MITM]",
             "hostname = github.com, api.github.com, raw.githubusercontent.com, gist.githubusercontent.com, example.com",
         ]
@@ -6356,47 +6356,51 @@ class MeituanLegacyHttpdnsIPRuleTests(unittest.TestCase):
 
 
 class MeituanMitmNarrowingTests(unittest.TestCase):
-    def test_bypasses_meituan_app_api_mitm_and_narrows_dianping_wildcard(self):
-        from apply_local_overrides import narrow_meituan_mitm_hosts
+    def test_keeps_only_path_scoped_waimai_image_hosts_and_narrows_dianping_wildcard(self):
+        from apply_local_overrides import narrow_meituan_mitm_hosts, MEITUAN_WAIMAI_MITM_HOSTS
 
         fixture = [
             "[Rewrite]",
-            "request if ${url} ~= /^https?:\\/\\/wmapi\\.meituan\\.com\\// then reject(404)",
-            "request if ${url} ~= /^https?:\\/\\/mapi\\.dianping\\.com\\// then reject(404)",
+            "request if ${url} ~= /^https?:\\\\/\\\\/wmapi\\\\.meituan\\\\.com\\\\// then reject(404)",
+            "request if ${url} ~= /^https?:\\\\/\\\\/mapi\\\\.dianping\\\\.com\\\\// then reject(404)",
             "[MITM]",
-            "hostname = mop.meituan.com, wmapi.meituan.com, peisongapi.meituan.com, mall.meituan.com, img.meituan.net, ddplus.meituan.net, *.dianping.com, api.example.com",
+            "hostname = mop.meituan.com, wmapi.meituan.com, peisongapi.meituan.com, mall.meituan.com, img.meituan.net, ddplus.meituan.net, s3plus.meituan.net, flowplus.meituan.net, *.dianping.com, api.example.com",
         ]
         result, changed = narrow_meituan_mitm_hosts(fixture)
         joined = "\n".join(result)
-        self.assertEqual(changed, 7)
-        for host in ("mop.meituan.com", "wmapi.meituan.com", "peisongapi.meituan.com", "mall.meituan.com", "img.meituan.net", "ddplus.meituan.net", "*.dianping.com"):
+        self.assertEqual(changed, 6)
+        for host in ("mop.meituan.com", "wmapi.meituan.com", "peisongapi.meituan.com", "mall.meituan.com", "ddplus.meituan.net", "*.dianping.com"):
             self.assertNotIn(host, joined)
+        for host in MEITUAN_WAIMAI_MITM_HOSTS:
+            self.assertIn(host, joined)
         for host in ("catdot.dianping.com", "mapi.dianping.com", "catfront.dianping.com", "m.dianping.com"):
             self.assertIn(host, joined)
-        mitm = joined.split("[MITM]", 1)[1]
-        self.assertNotIn("meituan.", mitm.lower())
-        self.assertIn("api.example.com", mitm)
+        self.assertIn("api.example.com", joined)
         again, second_changed = narrow_meituan_mitm_hosts(result)
         self.assertEqual(again, result)
         self.assertEqual(second_changed, 0)
 
-    def test_generated_plugin_bypasses_meituan_mitm_and_removes_splash_rewrites(self):
+    def test_generated_plugin_keeps_only_six_waimai_paths_and_three_shared_image_hosts(self):
         from pathlib import Path
-        from meituan_splash_filter import keep_only_meituan_splash_rules
+        from apply_local_overrides import apply, MEITUAN_WAIMAI_MITM_HOSTS
+        from meituan_splash_filter import keep_only_meituan_splash_rules, MEITUAN_WAIMAI_REWRITE_RULES
 
         plugin = Path(__file__).resolve().parents[1] / "allAdRewrite.plugin"
         original = plugin.read_text(encoding="utf-8")
         result = keep_only_meituan_splash_rules(apply(original))
-        mitm = result.split("[MITM]", 1)[1]
+        mitm = next(line for line in result.split("[MITM]", 1)[1].splitlines() if line.strip().lower().startswith("hostname =")).lower()
         rewrite = result.split("[Rewrite]", 1)[1].split("[Script]", 1)[0]
-        self.assertNotIn("meituan.", mitm.lower())
-        meituan_rewrites = [
-            line for line in rewrite.splitlines()
-            if "meituan." in line.replace("\\", "")
-        ]
-        self.assertEqual(meituan_rewrites, [])
-        self.assertNotIn("img.meituan.net", mitm)
-        self.assertNotIn("ddplus.meituan.net", mitm)
+        self.assertEqual(
+            {host for host in mitm.replace("hostname =", "").split(", ") if "meituan." in host},
+            set(MEITUAN_WAIMAI_MITM_HOSTS),
+        )
+        for rule in MEITUAN_WAIMAI_REWRITE_RULES:
+            self.assertIn(rule, rewrite)
+        rewrite_rules_only = "\n".join(line for line in rewrite.splitlines() if not line.strip().startswith("#"))
+        self.assertNotIn("goodsawardpic", rewrite_rules_only.lower())
+        self.assertNotIn("REJECT-IMG-NO-DROP", result)
+        self.assertNotIn("IP-CIDR,202.90.108.13/32,REJECT,no-resolve", result)
+        self.assertNotIn("IP-CIDR,202.90.110.46/32,REJECT,no-resolve", result)
 
     def test_noops_without_meituan_or_dianping_hosts(self):
         from apply_local_overrides import narrow_meituan_mitm_hosts
