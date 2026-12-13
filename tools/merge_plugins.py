@@ -3804,7 +3804,7 @@ if args.provenance_out:
         'rule_scope_adjustments': rule_scope_adjustments,
         'limitations': [
             'source_entry_index is the ordinal within the extracted source feed, not the original upstream file line number',
-            'exact source filename and 1-based line attribution is included for Thelongdarkorg, Romeo compatibility slots (historical aoomee/zmjde); other sources retain feed indices until their source mapping is added',
+            'exact source filename and 1-based line attribution is included for Thelongdarkorg and Romeo App/general Rule feeds (aoomee/zmjapp/zmjgen); other Rule sources and synthetic generated entries retain feed indices until mapped',
             'normalization and source conversion may mean input_line differs from upstream raw text',
             'MyBlockAds source_entry_index is the ordinal within its extracted section feed; source line numbers are not yet emitted because the online source may differ from the checked-in fallback cache',
             'MITM hostname provenance and Argument provenance are not included in this first batch',
