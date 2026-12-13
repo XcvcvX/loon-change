@@ -40,6 +40,7 @@ hostname = api.meituan.com, mop.meituan.com, img.meituan.net, ddplus.meituan.net
         rewrite_rules_only = "\n".join(line for line in rewrite.splitlines() if not line.strip().startswith("#"))
         self.assertNotIn("goodsawardpic", rewrite_rules_only.lower())
         self.assertNotIn("getinitiateimage", rewrite.lower())
+        self.assertNotIn("dpmobile", rewrite_rules_only.lower())
         mitm = next(line for line in result.split("[MITM]", 1)[1].splitlines() if line.strip().lower().startswith("hostname =")).lower()
         for host in MEITUAN_WAIMAI_MITM_HOSTS:
             self.assertIn(host, mitm)
@@ -57,7 +58,7 @@ DOMAIN,shark-mt.meituan.com,REJECT
 hostname = img.meituan.net, s3plus.meituan.net, flowplus.meituan.net, mop.meituan.com
 """
         once = keep_only_meituan_splash_rules(plugin)
-        self.assertEqual(sum(1 for line in once.splitlines() if "meituan." in line.lower().replace(chr(92), "") and line.strip().startswith("request if")), 5)
+        self.assertEqual(sum(1 for line in once.splitlines() if "meituan." in line.lower().replace(chr(92), "") and line.strip().startswith("request if")), 6)
         self.assertEqual(keep_only_meituan_splash_rules(once), once)
 
     def test_no_broad_domain_reject_or_legacy_httpdns_ip_is_injected(self):
