@@ -1,20 +1,24 @@
 import unittest
 
-from meituan_splash_filter import keep_only_meituan_splash_rules
+from meituan_splash_filter import (
+    MEITUAN_WAIMAI_MITM_HOSTS,
+    MEITUAN_WAIMAI_REWRITE_RULES,
+    keep_only_meituan_splash_rules,
+)
 
 
-class MeituanSplashOnlyTests(unittest.TestCase):
-    def test_removes_untriggerable_meituan_rewrites_and_scripts_but_keeps_dianping(self):
+class MeituanWaimaiPathFilterTests(unittest.TestCase):
+    def test_keeps_only_source_backed_waimai_paths_and_dianping_handler(self):
         plugin = """[Rule]
 DOMAIN,shark-mt.meituan.com,REJECT
 DOMAIN,example.com,REJECT
 [Rewrite]
-request if ${url} ~= /^https?:\\/\\/wmapi\\.meituan\\.com\\/api\\/v1\\/(?:loadInfo|openscreen|startpicture)/ then reject(404)
+request if \${url} ~= /^https?:\\/\\/wmapi\\.meituan\\.com\\/api\\/v1\\/(?:loadInfo|openscreen|startpicture)/ then reject(404)
 ^https?:\\/\\/mall\\.meituan\\.com\\/api\\/c\\/homepage\\/splash reject-dict
-request if ${url} ~= /^https?:\\/\\/apimobile\\.meituan\\.com\\/group\\/v1\\/recommend/ then reject(404)
+request if \${url} ~= /^https?:\\/\\/apimobile\\.meituan\\.com\\/group\\/v1\\/recommend/ then reject(404)
 [Script]
 http-response ^https?:\\/\\/p\\d\\.meituan\\.net\\/linglong\\/ script-path=https://example.test/meituan.js,tag=MEITUAN-IMAGE
-response if ${url} ~= /^https?:\\/\\/apimobile\\.meituan\\.com\\/aggroup\\/indexTab/ then script("https://example.test/ZenmoFeiShi_MT.js") with tag="MT", requires_body=true
+response if \${url} ~= /^https?:\\/\\/apimobile\\.meituan\\.com\\/aggroup\\/indexTab/ then script("https://example.test/ZenmoFeiShi_MT.js") with tag="MT", requires_body=true
 http-response ^https?:\\/\\/mop\\.meituan\\.com\\/api\\/entryModule\\/startupPicture script-path=https://example.test/startup.js,tag=MEITUAN-STARTUP,requires-body=true
 http-response ^https?:\\/\\/img\\.meituan\\.net\\/dpmobile\\/ script-path=https://example.test/dianping.js,tag=DIANPING
 [MITM]
@@ -22,53 +26,47 @@ hostname = api.meituan.com, mop.meituan.com, img.meituan.net, ddplus.meituan.net
 """
         result = keep_only_meituan_splash_rules(plugin)
         self.assertNotIn("shark-mt.meituan.com", result)
-        rewrite = result.split("[Rewrite]", 1)[1].split("[Script]", 1)[0]
-        self.assertNotIn("meituan.", rewrite.lower())
-        self.assertNotIn("apimobile", result)
+        self.assertNotIn("apimobile.meituan.com", result)
+        self.assertNotIn("mall.meituan.com", result)
         self.assertNotIn("MEITUAN-IMAGE", result)
         self.assertNotIn("ZenmoFeiShi_MT.js", result)
         self.assertNotIn("MEITUAN-STARTUP", result)
-        self.assertNotIn("startup.js", result)
-        self.assertNotIn("mop.meituan.com", result.split("[MITM]",1)[1])
         self.assertIn("tag=DIANPING", result)
-        mitm = result.split("[MITM]", 1)[1].lower()
-        self.assertNotIn("meituan.", mitm)
-        mitm = result.split("[MITM]",1)[1]
-        for host in ("wmapi.meituan.com", "peisongapi.meituan.com", "mall.meituan.com"):
+        rewrite = result.split("[Rewrite]", 1)[1].split("[Script]", 1)[0]
+        meituan_rewrites = [line for line in rewrite.splitlines() if "meituan." in line.lower()]
+        self.assertEqual(len(meituan_rewrites), len(MEITUAN_WAIMAI_REWRITE_RULES))
+        for rule in MEITUAN_WAIMAI_REWRITE_RULES:
+            self.assertIn(rule, meituan_rewrites)
+        self.assertNotIn("goodsawardpic", rewrite.lower())
+        self.assertNotIn("getinitiateimage", rewrite.lower())
+        mitm = result.split("[MITM]", 1)[1].splitlines()[1].lower()
+        for host in MEITUAN_WAIMAI_MITM_HOSTS:
+            self.assertIn(host, mitm)
+        for host in ("api.meituan.com", "mop.meituan.com", "ddplus.meituan.net"):
             self.assertNotIn(host, mitm)
-        self.assertIn("example.com", result)
+        self.assertIn("example.com", mitm)
 
-
-    def test_local_override_removes_all_meituan_hosts_including_shared_cdns(self):
-        from apply_local_overrides import narrow_meituan_mitm_hosts
-
-        lines = [
-            "[MITM]",
-            "hostname = api.example.com, wmapi.meituan.com, img.meituan.net, ddplus.meituan.net, *.dianping.com",
-        ]
-        result, removed = narrow_meituan_mitm_hosts(lines)
-        hostname_line = result[1].lower()
-        self.assertNotIn("meituan.", hostname_line)
-        self.assertIn("api.example.com", hostname_line)
-        self.assertIn("catdot.dianping.com", hostname_line)
-        self.assertEqual(removed, 4)
-
-    def test_filter_is_idempotent_and_does_not_inject_script(self):
+    def test_filter_is_idempotent_and_deduplicates_rules_and_hosts(self):
         plugin = """[Rule]
 DOMAIN,shark-mt.meituan.com,REJECT
 [Rewrite]
-^https?:\\/\\/peisongapi\\.meituan\\.com\\/client\\/getInitiateImage reject-200
+""" + "\n".join(MEITUAN_WAIMAI_REWRITE_RULES) + "\n" + MEITUAN_WAIMAI_REWRITE_RULES[0] + """
 [Script]
 [MITM]
-hostname = api.meituan.com, mop.meituan.com, example.com
+hostname = img.meituan.net, s3plus.meituan.net, flowplus.meituan.net, mop.meituan.com
 """
         once = keep_only_meituan_splash_rules(plugin)
-        self.assertNotIn("MEITUAN-SPLASH", once)
-        self.assertNotIn("scripts/meituan/splash.js", once)
-        self.assertNotIn("mop.meituan.com", once)
-        mitm = once.split("[MITM]",1)[1]
-        self.assertNotIn("peisongapi.meituan.com", mitm)
+        self.assertEqual(sum(1 for line in once.splitlines() if "meituan." in line.lower() and line.strip().startswith("request if")), 5)
         self.assertEqual(keep_only_meituan_splash_rules(once), once)
+
+    def test_no_broad_domain_reject_or_legacy_httpdns_ip_is_injected(self):
+        plugin = "[Rule]\nDOMAIN,example.com,REJECT\n[Rewrite]\n[Script]\n[MITM]\nhostname = example.com\n"
+        result = keep_only_meituan_splash_rules(plugin)
+        self.assertNotIn("REJECT-IMG-NO-DROP", result)
+        self.assertNotIn("IP-CIDR,202.90.108.13/32", result)
+        self.assertNotIn("IP-CIDR,202.90.110.46/32", result)
+        self.assertNotIn("DOMAIN-SUFFIX,s3plus.meituan.net,REJECT", result)
+        self.assertNotIn("DOMAIN-SUFFIX,flowplus.meituan.net,REJECT", result)
 
 
 if __name__ == "__main__":
