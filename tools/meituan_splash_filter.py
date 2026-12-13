@@ -31,7 +31,13 @@ MEITUAN_WAIMAI_MITM_HOSTS = (
 
 
 def _normalize(line: str) -> str:
+    # Exact rule identity must preserve regex escapes.
     return line.strip().lower()
+
+
+def _contains_meituan(line: str) -> bool:
+    # Host detection is separate: regex-escaped dots must still identify the domain.
+    return "meituan." in line.lower().replace("\\", "")
 
 
 def _allowed_rewrite(line: str) -> bool:
@@ -47,7 +53,7 @@ def _is_dianping(line: str) -> bool:
 def _is_meituan_runtime(line: str) -> bool:
     normalized = _normalize(line)
     return (
-        "meituan." in normalized
+        _contains_meituan(raw)
         or "tag=mt" in normalized
         or "tag=meituan-" in normalized
         or "scripts/meituan/" in normalized
@@ -69,11 +75,11 @@ def keep_only_meituan_splash_rules(plugin_text: str) -> str:
             output.append(raw)
             continue
 
-        if section == "Rule" and "meituan." in stripped.lower():
+        if section == "Rule" and _contains_meituan(stripped):
             removed["Rule"] += 1
             continue
 
-        if section == "Rewrite" and "meituan." in _normalize(raw):
+        if section == "Rewrite" and _contains_meituan(raw):
             if _allowed_rewrite(raw):
                 normalized = _normalize(raw)
                 if normalized not in seen_rewrites:
