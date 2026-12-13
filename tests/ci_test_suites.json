@@ -60,7 +60,8 @@
         "tests.test_jdpure_integration",
         "tests.test_ci_test_runner",
         "tests.test_convert_surge2loon",
-        "tests.test_meituan_splash_filter"
+        "tests.test_meituan_splash_filter",
+        "tests.test_ip_cidr_overlap_audit"
       ]
     },
     "sync-unit": {
@@ -120,7 +121,8 @@
         "tests.test_jdpure_integration",
         "tests.test_ci_test_runner",
         "tests.test_convert_surge2loon",
-        "tests.test_meituan_splash_filter"
+        "tests.test_meituan_splash_filter",
+        "tests.test_ip_cidr_overlap_audit"
       ]
     },
     "amap-upstream-smoke": {

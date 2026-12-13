@@ -51,6 +51,7 @@
 | `compare_rule_provenance.py` | 比较两次生成的规则来源差异 |
 | `finalize_provenance.py` | 汇总并校验最终插件的来源追溯 |
 | `rule_risk_history.py` | 维护规则变化风险与历史趋势 |
+| `audit_ip_cidr_overlaps.py` | 从规则来源追溯数据生成跨来源 IP-CIDR 精确重叠报告（只读） |
 
 ## CI 测试入口
 
