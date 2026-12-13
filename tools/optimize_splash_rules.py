@@ -12,24 +12,24 @@ from pathlib import Path
 
 PDD_MARKER = "# loon-change: canonical Pinduoduo splash endpoint block v1"
 PDD_CANONICAL = (
-    r"request if ${url} ~= /^https?:\\/\\/api\\.(?:pinduoduo|yangkeduo)\\.com"
-    r"\\/api\\/cappuccino\\/splash/i then reject(404)"
+    r"request if ${url} ~= /^https?:\/\/api\.(?:pinduoduo|yangkeduo)\.com"
+    r"\/api\/cappuccino\/splash/i then reject(404)"
 )
 PDD_LEGACY = (
-    r"request if ${url} ~= /^https?:\\/\\/api\\.(pinduoduo|yangkeduo)\\.com"
-    r"\\/api\\/cappuccino\\/splash/ then reject(404)",
-    r"request if ${url} ~= /^https:\\/\\/api\\.(pinduoduo|yangkeduo)\\.com"
-    r"\\/api\\/cappuccino\\/splash/i then reject(404)",
-    r"request if ${url} ~= /^https:\\/\\/api\\.pinduoduo\\.com"
-    r"\\/api\\/cappuccino\\/splash/i then reject_dict(200)",
+    r"request if ${url} ~= /^https?:\/\/api\.(pinduoduo|yangkeduo)\.com"
+    r"\/api\/cappuccino\/splash/ then reject(404)",
+    r"request if ${url} ~= /^https:\/\/api\.(pinduoduo|yangkeduo)\.com"
+    r"\/api\/cappuccino\/splash/i then reject(404)",
+    r"request if ${url} ~= /^https:\/\/api\.pinduoduo\.com"
+    r"\/api\/cappuccino\/splash/i then reject_dict(200)",
 )
 
 QUNAR_MARKER = "# loon-change: canonical Qunar splash endpoint block v1"
-QUNAR_CANONICAL = r"^https?:\\/\\/homefront\\.qunar\\.com\\/front\\/splash\\/ad(?:\\?.*)?$ reject-dict"
+QUNAR_CANONICAL = r"^https?:\/\/homefront\.qunar\.com\/front\/splash\/ad(?:\?.*)?$ reject-dict"
 QUNAR_LEGACY = (
-    r"^https?:\\/\\/homefront\\.qunar\\.com\\/front\\/splash\\/ad reject-dict",
-    r"^https?:\\/\\/homefront\\.qunar\\.com\\/front\\/splash\\/ad(?:\\?|$) reject",
-    'response if ${url} ~= /^https:\\/\\/homefront\\.qunar\\.com\\/front\\/splash\\/ad(?:\\?.*)?$/ then response.body.mock("json", `{"bstatus":{"code":0,"des":"成功"},"data":{"sdkAdSwitch":false,"programmaticAd":false,"shakeSwitch":false,"maxShowTimes":0,"sdkMaxShowTimes":0}}`, 200)',
+    r"^https?:\/\/homefront\.qunar\.com\/front\/splash\/ad reject-dict",
+    r"^https?:\/\/homefront\.qunar\.com\/front\/splash\/ad(?:\?|$) reject",
+    'response if ${url} ~= /^https:\/\/homefront\.qunar\.com\/front\/splash\/ad(?:\?.*)?$/ then response.body.mock("json", `{"bstatus":{"code":0,"des":"成功"},"data":{"sdkAdSwitch":false,"programmaticAd":false,"shakeSwitch":false,"maxShowTimes":0,"sdkMaxShowTimes":0}}`, 200)',
 )
 
 
