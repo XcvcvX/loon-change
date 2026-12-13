@@ -29,9 +29,9 @@ class MeituanScriptCleanupTests(unittest.TestCase):
             elif section == "Script" and "meituan." in lower and "tag=dianping" not in lower and "tag=dianping-2" not in lower:
                 meituan_scripts.append(line)
 
-        self.assertEqual(len(meituan_rewrites), 5, meituan_rewrites)
+        self.assertEqual(len(meituan_rewrites), 6, meituan_rewrites)
         joined = "".join(meituan_rewrites).lower().replace(chr(92), "")
-        for marker in ("openscreen", "startpicture", "linglong", "bizad_brandcpt", "blk_conf_73", "waimai-alita"):
+        for marker in ("openscreen", "startpicture", "linglong", "bizad_brandcpt", "adunion|display|midas", "blk_conf_73", "waimai-alita"):
             self.assertIn(marker, joined)
         self.assertNotIn("getinitiateimage", joined)
         self.assertNotIn("/homepage/splash", joined)
