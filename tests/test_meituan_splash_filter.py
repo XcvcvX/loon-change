@@ -1,6 +1,7 @@
 import unittest
 
 from meituan_splash_filter import (
+    MEITUAN_HTTPDNS_BLOCK_RULES,
     MEITUAN_WAIMAI_MITM_HOSTS,
     MEITUAN_WAIMAI_REWRITE_RULES,
     keep_only_meituan_splash_rules,
@@ -70,6 +71,25 @@ hostname = img.meituan.net, s3plus.meituan.net, flowplus.meituan.net, mop.meitua
         self.assertNotIn("DOMAIN-SUFFIX,s3plus.meituan.net,REJECT", result)
         self.assertNotIn("DOMAIN-SUFFIX,flowplus.meituan.net,REJECT", result)
 
+
+    def test_removes_all_legacy_httpdns_blocks_from_generated_plugin(self):
+        plugin = """[Rule]
+IP-CIDR,103.37.155.60/32,REJECT,no-resolve
+URL-REGEX, "^http:\/\/103\.37\.155\.60\/fetch", REJECT
+DOMAIN,example.com,REJECT
+[Rewrite]
+request if ${url} ~= /^https?:\/\/103\.37\.155\.60\/fetch/ then reject(404)
+request if ${url} ~= /^http:\/\/103\.37\.155\.60\/fetch/i then reject(200)
+[Script]
+[MITM]
+hostname = example.com
+"""
+        result = keep_only_meituan_splash_rules(plugin)
+        result_lines = result.splitlines()
+        for rule in MEITUAN_HTTPDNS_BLOCK_RULES:
+            self.assertNotIn(rule, result_lines)
+        self.assertIn("DOMAIN,example.com,REJECT", result_lines)
+        self.assertEqual(keep_only_meituan_splash_rules(result), result)
 
     def test_wmapi_splash_endpoints_are_hard_rejected_not_empty_dict(self):
         rule = next(candidate for candidate in MEITUAN_WAIMAI_REWRITE_RULES if "wmapi" in candidate)
