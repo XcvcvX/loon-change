@@ -7093,6 +7093,7 @@ RRTV_EXPECTED_TAG_PATHS = {
 RRTV_NOOP_TAGS = {"RRTV-6", "RRTV-8", "RRTV-9"}
 RRTV_WATCH_BROAD_PATH = r"watch\\/v\\d"
 RRTV_WATCH_SUPPORTED_PATH = r"watch\\/v4"
+RRTV_EXPECTED_FINAL_TAGS = set(RRTV_EXPECTED_TAG_PATHS) - RRTV_NOOP_TAGS
 
 
 def remove_noop_rrtv_response_triggers(lines):
@@ -7109,26 +7110,36 @@ def remove_noop_rrtv_response_triggers(lines):
         if section != "Script" or ("rrtv.js" not in stripped and "tag=RRTV" not in stripped):
             output.append(line)
             continue
-        tag_match = re.search(r"(?:^|[,\\s])tag=(RRTV(?:-[2-9])?)(?:[,\\s]|$)", stripped)
-        normalized = stripped.replace("\\\\", "")
+        tag_match = re.search(r"(?:^|,)tag=(RRTV(?:-[2-9])?)(?:,|$)", stripped)
+        normalized = stripped.replace("\\", "")
         if (not stripped.startswith("http-response ")
                 or RRTV_SCRIPT_URL not in stripped
                 or not tag_match
                 or tag_match.group(1) not in RRTV_EXPECTED_TAG_PATHS
                 or "api.rr.tv" not in normalized
-                or not re.search(r"requires-body\\s*=\\s*true", stripped, re.I)):
+                or ",requires-body=true" not in stripped):
             raise ValueError("RRTV response trigger changed; refusing unreviewed cleanup: " + stripped)
         tag = tag_match.group(1)
         if tag in candidates:
             raise ValueError("duplicate RRTV response trigger; refusing ambiguous cleanup: " + tag)
-        if RRTV_EXPECTED_TAG_PATHS[tag] not in normalized:
-            raise ValueError("RRTV response trigger path changed; refusing cleanup: " + stripped)
         candidates[tag] = line
 
     if not candidates:
         return list(lines), 0
-    if set(candidates) != set(RRTV_EXPECTED_TAG_PATHS):
-        raise ValueError("RRTV trigger inventory changed; expected nine reviewed routes: " + repr(sorted(candidates)))
+    inventory = set(candidates)
+    if inventory == RRTV_EXPECTED_FINAL_TAGS:
+        normalized_watch = candidates["RRTV-7"].replace("\\", "")
+        if "/watch/v4" not in normalized_watch:
+            raise ValueError("RRTV finalized watch route changed; refusing unreviewed cleanup")
+        return list(lines), 0
+    if inventory != set(RRTV_EXPECTED_TAG_PATHS):
+        raise ValueError("RRTV trigger inventory changed; expected full or finalized reviewed routes: " + repr(sorted(candidates)))
+
+    for tag, line in candidates.items():
+        normalized = line.replace("\\", "")
+        expected_path = RRTV_EXPECTED_TAG_PATHS[tag]
+        if expected_path not in normalized:
+            raise ValueError("RRTV response trigger path changed; refusing cleanup: " + line.strip())
 
     result = []
     section = ""
@@ -7142,19 +7153,19 @@ def remove_noop_rrtv_response_triggers(lines):
         if section != "Script" or "rrtv.js" not in stripped:
             result.append(line)
             continue
-        tag_match = re.search(r"(?:^|[,\\s])tag=(RRTV(?:-[2-9])?)(?:[,\\s]|$)", stripped)
+        tag_match = re.search(r"(?:^|,)tag=(RRTV(?:-[2-9])?)(?:,|$)", stripped)
         tag = tag_match.group(1) if tag_match else None
         if tag in RRTV_NOOP_TAGS:
             changed += 1
             continue
         if tag == "RRTV-7":
-            if not re.search(r"watch\\\\+/v\\\\+d", line):
+            if RRTV_WATCH_BROAD_PATH not in line:
                 raise ValueError("RRTV watch trigger matcher changed; refusing unsupported narrowing")
-            line = re.sub(r"watch\\\\+/v\\\\+d", RRTV_WATCH_SUPPORTED_PATH, line, count=1)
+            line = line.replace(RRTV_WATCH_BROAD_PATH, RRTV_WATCH_SUPPORTED_PATH)
             changed += line != stripped
         result.append(line)
-    if changed < len(RRTV_NOOP_TAGS):
-        raise ValueError("RRTV no-op trigger cleanup count mismatch")
+    if changed != len(RRTV_NOOP_TAGS) + 1:
+        raise ValueError("RRTV trigger cleanup count mismatch")
     return result, changed
 
 
