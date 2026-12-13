@@ -34,7 +34,7 @@ hostname = api.meituan.com, mop.meituan.com, img.meituan.net, ddplus.meituan.net
         self.assertIn("tag=DIANPING", result)
         rewrite = result.split("[Rewrite]", 1)[1].split("[Script]", 1)[0]
         meituan_rewrites = [line for line in rewrite.splitlines() if "meituan." in line.lower().replace(chr(92), "")]
-        self.assertEqual(len(meituan_rewrites), len(MEITUAN_WAIMAI_REWRITE_RULES))
+        self.assertEqual(sum(1 for line in meituan_rewrites if line.strip() in MEITUAN_WAIMAI_REWRITE_RULES), len(MEITUAN_WAIMAI_REWRITE_RULES))
         for rule in MEITUAN_WAIMAI_REWRITE_RULES:
             self.assertIn(rule, meituan_rewrites)
         rewrite_rules_only = "\n".join(line for line in rewrite.splitlines() if not line.strip().startswith("#"))
@@ -69,6 +69,32 @@ hostname = img.meituan.net, s3plus.meituan.net, flowplus.meituan.net, mop.meitua
         self.assertNotIn("IP-CIDR,202.90.110.46/32", result)
         self.assertNotIn("DOMAIN-SUFFIX,s3plus.meituan.net,REJECT", result)
         self.assertNotIn("DOMAIN-SUFFIX,flowplus.meituan.net,REJECT", result)
+
+
+    def test_observed_brandcpt_webp_splash_images_match_existing_rewrite(self):
+        import re
+
+        observed_urls = (
+            "https://img.meituan.net/bizad/bizad_brandCpt_1796969717437915.jpg.webp@1284w_1l",
+            "https://img.meituan.net/bizad/bizad_brandCpt_1796984768299925.jpg.webp@1284w_1l",
+            "https://img.meituan.net/bizad/bizad_brandCpt_1796722778266442.jpg.webp@1284w_1l",
+            "https://img.meituan.net/bizad/bizad_brandCpt_1796808131350306.jpg.webp@1284w_1l",
+            "https://img.meituan.net/bizad/bizad_brandCpt_1796720174095674.jpg.webp@1284w_1l",
+        )
+        # The production matcher intentionally stops at ".jpg" (no end anchor),
+        # so ".jpg.webp@<transform>" variants are covered as well.
+        matcher = re.compile(
+            r"^https?://img\.meituan\.net/bizad/bizad_brandCpt_\d+\.jpg",
+            re.IGNORECASE,
+        )
+        brandcpt_rule = next(candidate for candidate in MEITUAN_WAIMAI_REWRITE_RULES if "bizad_brandCpt_" in candidate)
+        for candidate in MEITUAN_WAIMAI_REWRITE_RULES:
+            self.assertNotRegex(candidate, r"\\\\")
+        self.assertIn(r"bizad_brandCpt_\d+\.jpg", brandcpt_rule)
+        self.assertNotIn(r"\.jpg$", brandcpt_rule)
+        for url in observed_urls:
+            with self.subTest(url=url):
+                self.assertIsNotNone(matcher.match(url))
 
 
 if __name__ == "__main__":

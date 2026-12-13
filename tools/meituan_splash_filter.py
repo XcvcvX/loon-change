@@ -16,12 +16,12 @@ from __future__ import annotations
 import re
 
 MEITUAN_WAIMAI_REWRITE_RULES = (
-    r'request if ${url} ~= /^https?:\\/\\/wmapi\\.meituan\\.com\\/api\\/v7\\/(loadInfo|openscreen|startpicture)\\?/i then reject_dict(200)',
-    r'request if ${url} ~= /^https?:\\/\\/(s3plus|flowplus)\\.meituan\\.net\\/v\\d\\/\\w+\\/linglong\\/\\w+\\.(gif|jpg|mp4)/i then reject_img(200)',
-    r'request if ${url} ~= /^https?:\\/\\/img\\.meituan\\.net\\/bizad\\/bizad_brandCpt_\\d+\\.jpg/i then reject_img(200)',
-    r'request if ${url} ~= /^https?:\\/\\/img\\.meituan\\.net\\/(adunion|display|midas)\\/\\w+\\.(gif|jpg|jpg\\.webp)$/i then reject_img(200)',
-    r'request if ${url} ~= /^https?:\\/\\/s3plus\\.meituan\\.net\\/ocean-blk-index\\/index\\/blk_conf_73\\.json/i then reject_dict(200)',
-    r'request if ${url} ~= /^https?:\\/\\/s3plus\\.meituan\\.net\\/v1\\/mss_\\w+\\/(brandcpt-vedio|waimai-alita)\\/\\w+\\.zip$/i then reject_dict(200)',
+    r'request if ${url} ~= /^https?:\/\/wmapi\.meituan\.com\/api\/v7\/(loadInfo|openscreen|startpicture)\?/i then reject_dict(200)',
+    r'request if ${url} ~= /^https?:\/\/(s3plus|flowplus)\.meituan\.net\/v\d\/\w+\/linglong\/\w+\.(gif|jpg|mp4)/i then reject_img(200)',
+    r'request if ${url} ~= /^https?:\/\/img\.meituan\.net\/bizad\/bizad_brandCpt_\d+\.jpg/i then reject_img(200)',
+    r'request if ${url} ~= /^https?:\/\/img\.meituan\.net\/(adunion|display|midas)\/\w+\.(gif|jpg|jpg\.webp)$/i then reject_img(200)',
+    r'request if ${url} ~= /^https?:\/\/s3plus\.meituan\.net\/ocean-blk-index\/index\/blk_conf_73\.json/i then reject_dict(200)',
+    r'request if ${url} ~= /^https?:\/\/s3plus\.meituan\.net\/v1\/mss_\w+\/(brandcpt-vedio|waimai-alita)\/\w+\.zip$/i then reject_dict(200)',
 )
 MEITUAN_WAIMAI_MITM_HOSTS = (
     "img.meituan.net",
@@ -31,7 +31,13 @@ MEITUAN_WAIMAI_MITM_HOSTS = (
 
 
 def _normalize(line: str) -> str:
-    return re.sub(r"\\+", "", line).strip().lower()
+    # Exact rule identity must preserve regex escapes.
+    return line.strip().lower()
+
+
+def _contains_meituan(line: str) -> bool:
+    # Host detection is separate: regex-escaped dots must still identify the domain.
+    return "meituan." in line.lower().replace("\\", "")
 
 
 def _allowed_rewrite(line: str) -> bool:
@@ -47,7 +53,7 @@ def _is_dianping(line: str) -> bool:
 def _is_meituan_runtime(line: str) -> bool:
     normalized = _normalize(line)
     return (
-        "meituan." in normalized
+        _contains_meituan(line)
         or "tag=mt" in normalized
         or "tag=meituan-" in normalized
         or "scripts/meituan/" in normalized
@@ -69,11 +75,11 @@ def keep_only_meituan_splash_rules(plugin_text: str) -> str:
             output.append(raw)
             continue
 
-        if section == "Rule" and "meituan." in stripped.lower():
+        if section == "Rule" and _contains_meituan(stripped):
             removed["Rule"] += 1
             continue
 
-        if section == "Rewrite" and "meituan." in _normalize(raw):
+        if section == "Rewrite" and _contains_meituan(raw):
             if _allowed_rewrite(raw):
                 normalized = _normalize(raw)
                 if normalized not in seen_rewrites:
@@ -160,9 +166,9 @@ def keep_only_meituan_splash_rules(plugin_text: str) -> str:
             section = stripped[1:-1]
             continue
         normalized = _normalize(raw)
-        if section == "Rule" and "meituan." in normalized:
+        if section == "Rule" and _contains_meituan(raw):
             residual.append(raw)
-        elif section == "Rewrite" and "meituan." in normalized and not _allowed_rewrite(raw):
+        elif section == "Rewrite" and _contains_meituan(raw) and not _allowed_rewrite(raw):
             residual.append(raw)
         elif section == "Script" and _is_meituan_runtime(raw) and not _is_dianping(raw):
             residual.append(raw)
