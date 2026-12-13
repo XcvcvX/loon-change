@@ -2,7 +2,7 @@
 #!desc=综合规则仅使用 R-Store base；保留 Romeo 独立 App 插件、高德、Spotify、瓜子影视与支付宝专项规则；单插件自包含
 #!author=R-Store / Romeo / RuCu6（Amap）/ zirawell / ddgksf2013（本仓库自动构建）
 #!homepage=https://github.com/XcvcvX/loon-change
-#!merged-at=2026-12-13 17:40 UTC
+#!merged-at=2026-12-13 17:56 UTC
 #!note=综合规则只取 R-Store base；独立 App 专项规则单独保留；高德独立规则优先级最高；脚本/JQ 依赖本仓库镜像。
 #!sources=R-Store-base(QuanX->Loon)+Romeo-independent-App+Romeo-Spotify+RuCu6-Amap+zirawell-AlipayAdBlock+ddgksf2013/GuaZiVideoAds+xingjiu29-Fliggy
 
@@ -182,6 +182,7 @@ IP-CIDR,101.50.8.64/32,REJECT,no-resolve
 IP-CIDR,103.63.160.64/32,REJECT,no-resolve
 IP-CIDR,103.63.160.69/32,REJECT,no-resolve
 IP-CIDR,103.37.155.77/32,REJECT,no-resolve
+IP-CIDR,103.37.155.60/32,REJECT,no-resolve
 IP-CIDR,111.230.0.200/32,REJECT,no-resolve
 IP-CIDR,139.9.47.231/32,REJECT,no-resolve
 IP-CIDR,121.37.4.167/32,REJECT,no-resolve
@@ -384,6 +385,7 @@ DOMAIN,cdndns.kwd.inkuai.com,REJECT
 DOMAIN,hdns.k-dyn.com,REJECT
 DOMAIN,apidns.kwd.inkuai.com,REJECT
 DOMAIN,apidns-js.kwd.inkuai.com,REJECT
+URL-REGEX, "^http:\/\/103\.37\.155\.60\/fetch", REJECT
 IP-CIDR,59.111.239.61/32,REJECT,no-resolve
 IP-CIDR,59.111.239.62/32,REJECT,no-resolve
 IP-CIDR,115.236.121.51/32,REJECT,no-resolve
@@ -1565,6 +1567,7 @@ request if ${url} ~= /^https?:\/\/dq\.dxy\.cn\/api\.php\?action=getpostbanners/ 
 request if ${url} ~= /^https?:\/\/app\.dewu\.com\/api\/v\d\/app\/advertisement(?!\/new\/activity\/receiveCoupon)/ then reject(404)
 ^https?:\/\/cdn\.poizon\.com\/node-common\/.*.jpg reject-200
 request if ${url} ~= /^https?:\/\/ssp\.dzh\.com\.cn\/v2api\/adgroupjson/ then reject(404)
+request if ${url} ~= /^https?:\/\/103\.37\.155\.60\/fetch/ then reject(404)
 request if ${url} ~= /^https?:\/\/catdot\.dianping\.com\/broker-service\/hijack/ then reject(404)
 request if ${url} ~= /^https?:\/\/mapi\.dianping\.com\/mapi\/operating\/(?:indexopsmodules|loadsplashconfig)/ then reject(404)
 ^https?:\/\/mapi\.dianping\.com\/mapi\/intelliindex reject-dict
@@ -2783,6 +2786,7 @@ request if ${url} ~= /^https:\/\/api\.gotokeep\.com\/anno\/v1\/upgrade\/check$/i
 request if ${url} ~= /^https:\/\/api\.gotokeep\.com\/guide-webapp\/v1\/popup\/getPopUp/i then reject_dict(200)
 request if ${url} ~= /^https:\/\/img1\.360buyimg\.com\/pop\/jfs\/t1/i then reject_dict(200)
 request if ${url} ~= /^https:\/\/app-gateway\.leisuapi\.com\/v1\/app\/mobile\/ads/i then reject_dict(200)
+request if ${url} ~= /^http:\/\/103\.37\.155\.60\/fetch/i then reject(200)
 response if ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/philo\/personal\/hub\/?$/i then response.json.jq("del(.personal_banner, .personal_center_style_v2_vo.third_personal_icons_v2) | .monthly_card_entrance.display = false")
 response if ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/growth\/nagato\/app\/index\/gather/i then response.json.jq("del(.newer_index_banner.data)")
 # loon-change: Pinduoduo redundant query matcher consolidation v1
