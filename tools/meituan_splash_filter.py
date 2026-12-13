@@ -61,7 +61,7 @@ def _is_legacy_httpdns_block(line: str) -> bool:
         and "/fetch" in compact
         and (
             normalized.startswith("url-regex,")
-            or normalized.startswith("request if \${url}")
+            or normalized.startswith("request if ${url}")
         )
     )
 
