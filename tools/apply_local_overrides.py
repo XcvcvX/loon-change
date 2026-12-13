@@ -7307,6 +7307,62 @@ def remove_redundant_wechat_relatedsearch_rule(lines):
     return output, 1
 
 
+DIDI_TOGGLES_REQUEST_REJECT = r"^https?:\/\/as\.xiaojukeji\.com\/ep\/as\/toggles reject-dict"
+DIDI_TOGGLES_RESPONSE_MARKER = "response.json.jq"
+
+
+def remove_didi_toggles_request_rejects(lines):
+    """Keep the response-side Didi toggles MITM rewrite reachable."""
+    section = ""
+    has_response_rewrite = False
+    for line in lines:
+        if line.startswith("[") and line.endswith("]"):
+            section = line[1:-1]
+        elif (
+            section == "Rewrite"
+            and line.strip().startswith("response if ${url}")
+            and "as.xiaojukeji.com" in re.sub(r"\\+", "", line).lower()
+            and "/ep/as/toggles" in re.sub(r"\\+", "", line).lower()
+            and DIDI_TOGGLES_RESPONSE_MARKER in line
+        ):
+            has_response_rewrite = True
+    if not has_response_rewrite:
+        return list(lines), 0
+
+    expected = re.sub(r"\\+", "", DIDI_TOGGLES_REQUEST_REJECT).lower()
+    output, removed, unexpected = [], 0, []
+    section = ""
+    for line in lines:
+        if line.startswith("[") and line.endswith("]"):
+            section = line[1:-1]
+            output.append(line)
+            continue
+        normalized = re.sub(r"\\+", "", line).strip().lower()
+        is_candidate = (
+            section == "Rewrite"
+            and "as.xiaojukeji.com" in normalized
+            and "/ep/as/toggles" in normalized
+            and "reject" in normalized
+            and not line.strip().startswith("response if ${url}")
+        )
+        if not is_candidate:
+            output.append(line)
+            continue
+        if normalized != expected:
+            unexpected.append(line)
+            output.append(line)
+            continue
+        removed += 1
+    if unexpected:
+        raise ValueError(
+            "Didi toggles request reject changed; refusing an unreviewed scope change: "
+            + repr(unexpected)
+        )
+    if removed > 1:
+        raise ValueError("duplicate Didi toggles request reject; refusing ambiguous cleanup")
+    return output, removed
+
+
 def apply(text: str) -> str:
     if "[Script]" not in text or "[MITM]" not in text or "[Rewrite]" not in text:
         raise ValueError("plugin missing [Rewrite], [Script] or [MITM] section")
@@ -7377,6 +7433,7 @@ def apply(text: str) -> str:
     # Preserve the matcher emitted by optimize_pinduoduo. This override is
     # intentionally applied both before and after that optimizer in production.
     lines, _ = remove_redundant_wechat_relatedsearch_rule(lines)
+    lines, _ = remove_didi_toggles_request_rejects(lines)
 
     # Preserve a legacy-listed MITM host whenever a non-HelloBike Rewrite or
     # Script trigger still references it. Normalize regex escaping before lookup.
