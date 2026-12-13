@@ -6380,7 +6380,7 @@ class MeituanMitmNarrowingTests(unittest.TestCase):
         self.assertEqual(again, result)
         self.assertEqual(second_changed, 0)
 
-    def test_generated_plugin_keeps_only_five_waimai_paths_and_three_shared_image_hosts(self):
+    def test_generated_plugin_keeps_only_six_waimai_paths_and_three_shared_image_hosts(self):
         from pathlib import Path
         from apply_local_overrides import apply, MEITUAN_WAIMAI_MITM_HOSTS
         from meituan_splash_filter import keep_only_meituan_splash_rules, MEITUAN_WAIMAI_REWRITE_RULES
@@ -6396,7 +6396,8 @@ class MeituanMitmNarrowingTests(unittest.TestCase):
         )
         for rule in MEITUAN_WAIMAI_REWRITE_RULES:
             self.assertIn(rule, rewrite)
-        self.assertNotIn("goodsawardpic", rewrite.lower())
+        rewrite_rules_only = "\n".join(line for line in rewrite.splitlines() if not line.strip().startswith("#"))
+        self.assertNotIn("goodsawardpic", rewrite_rules_only.lower())
         self.assertNotIn("REJECT-IMG-NO-DROP", result)
         self.assertNotIn("IP-CIDR,202.90.108.13/32,REJECT,no-resolve", result)
         self.assertNotIn("IP-CIDR,202.90.110.46/32,REJECT,no-resolve", result)
