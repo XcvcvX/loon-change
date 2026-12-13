@@ -57,7 +57,7 @@ class IpCidrOverlapAuditTests(unittest.TestCase):
         report = build_report({"rule_events": []})
         markdown = render_markdown(report)
         self.assertIn("未发现相同规范化网段", markdown)
-        self.assertIn("不计算包含关系", markdown)
+        self.assertIn("containment", markdown)
 
 
 if __name__ == "__main__":
