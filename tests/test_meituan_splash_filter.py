@@ -78,8 +78,8 @@ IP-CIDR,103.37.155.60/32,REJECT,no-resolve
 URL-REGEX, "^http:\/\/103\.37\.155\.60\/fetch", REJECT
 DOMAIN,example.com,REJECT
 [Rewrite]
-request if \${url} ~= /^https?:\/\/103\.37\.155\.60\/fetch/ then reject(404)
-request if \${url} ~= /^http:\/\/103\.37\.155\.60\/fetch/i then reject(200)
+request if ${url} ~= /^https?:\/\/103\.37\.155\.60\/fetch/ then reject(404)
+request if ${url} ~= /^http:\/\/103\.37\.155\.60\/fetch/i then reject(200)
 [Script]
 [MITM]
 hostname = example.com
