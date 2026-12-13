@@ -514,6 +514,7 @@ def optimize_youku_profile_comment_arrays(source):
 
 
 YOUKU_COMMENT_LAZY_SERIALIZATION_MARKER = "// loon-change: CNTV Youku comment-list lazy serialization v1"
+YOUKU_PLAY_APPINFO_LAZY_SERIALIZATION_MARKER = "// loon-change: CNTV Youku play appinfo lazy serialization v1"
 
 
 def optimize_youku_comment_lazy_serialization(source):
@@ -583,6 +584,58 @@ def optimize_youku_comment_lazy_serialization(source):
     return source
 
 
+
+
+def optimize_youku_play_appinfo_lazy_serialization(source):
+    """Skip JSON serialization when the Youku playback response has no ad fields."""
+    route_start = '  } else if (url.includes("play.ups.appinfo.get/")) {'
+    route_end = '  } else if (url.includes("soku.yksearch/")) {'
+    marker = YOUKU_PLAY_APPINFO_LAZY_SERIALIZATION_MARKER
+    old_branch = '''  } else if (url.includes("play.ups.appinfo.get/")) {
+    // 优酷 开屏广告 播放广告
+    if (obj?.data?.data) {
+      const items = ["ad", "watermark", "ykad"];
+      for (let i of items) {
+        delete obj.data.data[i];
+      }
+    }
+'''
+    new_branch = '''  } else if (url.includes("play.ups.appinfo.get/")) {
+    // loon-change: CNTV Youku play appinfo lazy serialization v1
+    modified = false;
+    // 优酷 播放信息中的广告字段：仅实际删除时重建响应。
+    const appInfo = obj?.data?.data;
+    if (appInfo) {
+      const items = ["ad", "watermark", "ykad"];
+      for (let i = 0; i < items.length; i++) {
+        const key = items[i];
+        if (Object.prototype.hasOwnProperty.call(appInfo, key)) {
+          delete appInfo[key];
+          modified = true;
+        }
+      }
+    }
+'''
+    if source.count(route_start) != 1 or source.count(route_end) != 1:
+        raise ValueError("CNTV Youku play appinfo route boundary drift")
+    start = source.index(route_start)
+    end = source.index(route_end, start + len(route_start))
+    branch = source[start:end]
+    if marker in source:
+        if source.count(marker) != 1 or branch.count(marker) != 1:
+            raise ValueError("CNTV Youku play appinfo marker count drift")
+        if "    modified = false;" not in branch or "modified = true;" not in branch:
+            raise ValueError("CNTV Youku play appinfo lazy-serialization structure drift")
+        if "for (let i of items)" in branch or "delete obj.data.data[i]" in branch:
+            raise ValueError("CNTV Youku play appinfo legacy deletion loop remains")
+        return source
+    if "    modified = false;" in branch or "modified = true;" in branch:
+        raise ValueError("CNTV Youku play appinfo partial lazy-serialization state")
+    if branch != old_branch:
+        raise ValueError("CNTV Youku play appinfo mutation inventory drift")
+    if source.count("let modified = true;") != 1 or "$done(modified ? {body: JSON.stringify(obj)} : {});" not in source:
+        raise ValueError("CNTV Youku play appinfo shared dirty-state boundary missing")
+    return source[:start] + new_branch + source[end:]
 
 def optimize_iqiyi_feed_arrays(source):
     """Compact iQIYI feed/search arrays in place instead of allocating replacement arrays."""
@@ -1423,6 +1476,7 @@ def optimize_source(source, commit="unknown"):
             optimize_mgtv_arrays,
             optimize_pre_parse_route_guard,
             optimize_youku_comment_lazy_serialization,
+            optimize_youku_play_appinfo_lazy_serialization,
             optimize_static_filter_arrays,
             optimize_iqiyi_home_feed_callback_free,
             optimize_iqiyi_player_detail_switch_compaction,
