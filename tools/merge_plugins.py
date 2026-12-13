@@ -3677,6 +3677,13 @@ if args.provenance_out:
             for section, line_number, raw_line in _raw_rows(path):
                 if section != 'Rule':
                     continue
+                # ao_rule intentionally omits this one broad Didi host REJECT
+                # because it pre-empts the retained MITM response rewrite.
+                # The provenance index must omit the same row or every later
+                # Romeo App rule is attributed to the preceding source line.
+                if (filename.lower() == 'didi.lpx'
+                        and raw_line == 'DOMAIN,as.xiaojukeji.com,REJECT'):
+                    continue
                 _record_origin(
                     'aoomee', 'Rule', feed_index,
                     ('plugins/' if pdir.endswith('/plugins') else '') + filename,
@@ -3808,7 +3815,11 @@ if args.provenance_out:
                 )
     rule_output_index = {line: index for index, line in enumerate(rule_items, 1)}
     for event in rule_provenance_events:
-        origin = source_origins.get((event.get('source'), 'Rule', event.get('source_entry_index')))
+        # Explicitly excluded rows carry their own file/line metadata. Their
+        # source_entry_index is local to the source file, not the flattened feed.
+        origin = None
+        if not event.get('source_file'):
+            origin = source_origins.get((event.get('source'), 'Rule', event.get('source_entry_index')))
         if origin:
             event.update(origin)
         if (event.get('source') in ('aoomee', 'zmjapp', 'zmjgen')
