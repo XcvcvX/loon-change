@@ -7078,6 +7078,86 @@ def remove_github_website_compatibility_overrides(lines):
 
 # 配音秀 R-Store handler only changes the Film/GetConfigValue response.
 # The other four configured endpoints are parsed and serialized unchanged.
+RRTV_SCRIPT_URL = "https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/rrtv/rrtv.js"
+RRTV_EXPECTED_TAG_PATHS = {
+    "RRTV": "/level/info",
+    "RRTV-2": "/v3plus/index/channel?pageNum=1&position=CHANNEL_MY",
+    "RRTV-3": "/v3plus/index/channel?pageNum=1&position=CHANNEL_INDEX",
+    "RRTV-4": "/ad/getAll",
+    "RRTV-5": "/app/config/h5NativeBar",
+    "RRTV-6": "/drama/app/get_combined_drama_detail",
+    "RRTV-7": "/watch/vd",
+    "RRTV-8": "/user/privilege/list",
+    "RRTV-9": "/user/profile",
+}
+RRTV_NOOP_TAGS = {"RRTV-6", "RRTV-8", "RRTV-9"}
+RRTV_WATCH_BROAD_PATH = r"watch\\/v\\d"
+RRTV_WATCH_SUPPORTED_PATH = r"watch\\/v4"
+
+
+def remove_noop_rrtv_response_triggers(lines):
+    """Remove only RRTV hooks absent from the local handler and narrow watch to its supported v4 route."""
+    output = []
+    section = ""
+    candidates = {}
+    for line in lines:
+        stripped = line.strip()
+        if stripped.startswith("[") and stripped.endswith("]"):
+            section = stripped[1:-1]
+            output.append(line)
+            continue
+        if section != "Script" or ("rrtv.js" not in stripped and "tag=RRTV" not in stripped):
+            output.append(line)
+            continue
+        tag_match = re.search(r"(?:^|[,\\s])tag=(RRTV(?:-[2-9])?)(?:[,\\s]|$)", stripped)
+        normalized = stripped.replace("\\\\", "")
+        if (not stripped.startswith("http-response ")
+                or RRTV_SCRIPT_URL not in stripped
+                or not tag_match
+                or tag_match.group(1) not in RRTV_EXPECTED_TAG_PATHS
+                or "api.rr.tv" not in normalized
+                or not re.search(r"requires-body\\s*=\\s*true", stripped, re.I)):
+            raise ValueError("RRTV response trigger changed; refusing unreviewed cleanup: " + stripped)
+        tag = tag_match.group(1)
+        if tag in candidates:
+            raise ValueError("duplicate RRTV response trigger; refusing ambiguous cleanup: " + tag)
+        if RRTV_EXPECTED_TAG_PATHS[tag] not in normalized:
+            raise ValueError("RRTV response trigger path changed; refusing cleanup: " + stripped)
+        candidates[tag] = line
+
+    if not candidates:
+        return list(lines), 0
+    if set(candidates) != set(RRTV_EXPECTED_TAG_PATHS):
+        raise ValueError("RRTV trigger inventory changed; expected nine reviewed routes: " + repr(sorted(candidates)))
+
+    result = []
+    section = ""
+    changed = 0
+    for line in lines:
+        stripped = line.strip()
+        if stripped.startswith("[") and stripped.endswith("]"):
+            section = stripped[1:-1]
+            result.append(line)
+            continue
+        if section != "Script" or "rrtv.js" not in stripped:
+            result.append(line)
+            continue
+        tag_match = re.search(r"(?:^|[,\\s])tag=(RRTV(?:-[2-9])?)(?:[,\\s]|$)", stripped)
+        tag = tag_match.group(1) if tag_match else None
+        if tag in RRTV_NOOP_TAGS:
+            changed += 1
+            continue
+        if tag == "RRTV-7":
+            if not re.search(r"watch\\\\+/v\\\\+d", line):
+                raise ValueError("RRTV watch trigger matcher changed; refusing unsupported narrowing")
+            line = re.sub(r"watch\\\\+/v\\\\+d", RRTV_WATCH_SUPPORTED_PATH, line, count=1)
+            changed += line != stripped
+        result.append(line)
+    if changed < len(RRTV_NOOP_TAGS):
+        raise ValueError("RRTV no-op trigger cleanup count mismatch")
+    return result, changed
+
+
 PEIYINXIU_SCRIPT_URL = "https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/peiyinxiu.js"
 PEIYINXIU_TRIGGER_PATHS = {
     "PEIYINXIU": "/Api/Film/GetConfigValue",
@@ -7558,6 +7638,7 @@ def apply(text: str) -> str:
     lines, _ = migrate_bilibili_json_script_to_local(lines)
     lines, _ = migrate_cntv_script_to_local(lines)
     lines, _ = remove_noop_peiyinxiu_response_triggers(lines)
+    lines, _ = remove_noop_rrtv_response_triggers(lines)
 
     def finalize_rewrite_lines(rewrite_lines):
         """Apply the canonical ordered Rewrite-only cleanup pipeline."""
