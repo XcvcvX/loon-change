@@ -16,12 +16,12 @@ from __future__ import annotations
 import re
 
 MEITUAN_WAIMAI_REWRITE_RULES = (
-    r'request if ${url} ~= /^https?:\\/\\/wmapi\\.meituan\\.com\\/api\\/v7\\/(loadInfo|openscreen|startpicture)\\?/i then reject_dict(200)',
-    r'request if ${url} ~= /^https?:\\/\\/(s3plus|flowplus)\\.meituan\\.net\\/v\\d\\/\\w+\\/linglong\\/\\w+\\.(gif|jpg|mp4)/i then reject_img(200)',
-    r'request if ${url} ~= /^https?:\\/\\/img\\.meituan\\.net\\/bizad\\/bizad_brandCpt_\\d+\\.jpg/i then reject_img(200)',
-    r'request if ${url} ~= /^https?:\\/\\/img\\.meituan\\.net\\/(adunion|display|midas)\\/\\w+\\.(gif|jpg|jpg\\.webp)$/i then reject_img(200)',
-    r'request if ${url} ~= /^https?:\\/\\/s3plus\\.meituan\\.net\\/ocean-blk-index\\/index\\/blk_conf_73\\.json/i then reject_dict(200)',
-    r'request if ${url} ~= /^https?:\\/\\/s3plus\\.meituan\\.net\\/v1\\/mss_\\w+\\/(brandcpt-vedio|waimai-alita)\\/\\w+\\.zip$/i then reject_dict(200)',
+    r'request if ${url} ~= /^https?:\/\/wmapi\.meituan\.com\/api\/v7\/(loadInfo|openscreen|startpicture)\?/i then reject_dict(200)',
+    r'request if ${url} ~= /^https?:\/\/(s3plus|flowplus)\.meituan\.net\/v\d\/\w+\/linglong\/\w+\.(gif|jpg|mp4)/i then reject_img(200)',
+    r'request if ${url} ~= /^https?:\/\/img\.meituan\.net\/bizad\/bizad_brandCpt_\d+\.jpg/i then reject_img(200)',
+    r'request if ${url} ~= /^https?:\/\/img\.meituan\.net\/(adunion|display|midas)\/\w+\.(gif|jpg|jpg\.webp)$/i then reject_img(200)',
+    r'request if ${url} ~= /^https?:\/\/s3plus\.meituan\.net\/ocean-blk-index\/index\/blk_conf_73\.json/i then reject_dict(200)',
+    r'request if ${url} ~= /^https?:\/\/s3plus\.meituan\.net\/v1\/mss_\w+\/(brandcpt-vedio|waimai-alita)\/\w+\.zip$/i then reject_dict(200)',
 )
 MEITUAN_WAIMAI_MITM_HOSTS = (
     "img.meituan.net",
@@ -31,7 +31,7 @@ MEITUAN_WAIMAI_MITM_HOSTS = (
 
 
 def _normalize(line: str) -> str:
-    return re.sub(r"\\+", "", line).strip().lower()
+    return line.strip().lower()
 
 
 def _allowed_rewrite(line: str) -> bool:
