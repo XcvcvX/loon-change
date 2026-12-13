@@ -2,7 +2,7 @@
 #!desc=综合规则仅使用 R-Store base；保留 Romeo 独立 App 插件、高德、Spotify、瓜子影视与支付宝专项规则；单插件自包含
 #!author=R-Store / Romeo / RuCu6（Amap）/ zirawell / ddgksf2013（本仓库自动构建）
 #!homepage=https://github.com/XcvcvX/loon-change
-#!merged-at=2026-12-13 04:38 UTC
+#!merged-at=2026-12-13 04:50 UTC
 #!note=综合规则只取 R-Store base；独立 App 专项规则单独保留；高德独立规则优先级最高；脚本/JQ 依赖本仓库镜像。
 #!sources=R-Store-base(QuanX->Loon)+Romeo-independent-App+Romeo-Spotify+RuCu6-Amap+zirawell-AlipayAdBlock+ddgksf2013/GuaZiVideoAds+xingjiu29-Fliggy
 
@@ -108,7 +108,6 @@ DOMAIN,gungnir.xiaojukeji.com,REJECT
 DOMAIN,orzonera.yingt.fun,REJECT
 DOMAIN,ali-stats.jpush.cn,REJECT
 DOMAIN,gd-stats.jpush.cn,REJECT
-DOMAIN,as.xiaojukeji.com,REJECT
 IP-CIDR,139.199.244.6/32,REJECT,no-resolve
 IP-CIDR,139.199.244.7/32,REJECT,no-resolve
 IP-CIDR,139.199.240.84/32,REJECT,no-resolve
@@ -1539,7 +1538,6 @@ request if ${url} ~= /^https?:\/\/gw\.api\.ddxq\.mobi\/vip-app-service\/vip\/my\
 ^https?:\/\/ct\.xiaojukeji\.com\/agent\/v\d\/feeds reject-dict
 ^https?:\/\/omgup\d?\.xiaojukeji\.com\/api reject-200
 ^https?:\/\/res\.xiaojukeji\.com\/resapi\/activity\/(?:m|xp)get reject-dict
-^https?:\/\/as\.xiaojukeji\.com\/ep\/as\/toggles reject-dict
 ^https?:\/\/as\.xiaojukeji\.com\/ep\/as\/conf\?ns=daijia-front&name= reject-dict
 ^https?:\/\/freight\.xiaojukeji\.com\/gateway(?!\?api=freight\.p\.personal\.center) reject-dict
 request if ${url} ~= /^https?:\/\/ut\.xiaojukeji\.com\/ut\/kappa\/api\/owner\/index\/dialog/ then reject(404)
