@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Shared MITM exclusions for certificate-pinned or known MITM-incompatible hosts.
+"""Shared MITM exclusions for certificate pinning and app-function risk.
 
 This policy is consumed by both the merge pipeline and the read-only deep audit.
-Keep reasons explicit so intentionally skipped HTTPS coverage is not misreported
-as an accidental missing-MITM configuration.
+Some hosts are intentionally left on normal TLS because intercepting the whole
+business/API/CDN host is riskier than the narrow path-level ad rule it would enable.
+Keep reasons explicit so these are not misreported as accidental missing coverage.
 """
 
 MITM_SKIP_REASONS = {
@@ -17,6 +18,8 @@ MITM_SKIP_REASONS = {
     "res.cc.cmbimg.com": "招商银行响应体替换守卫可能导致功能不可用，按证书绑定风险跳过",
     "wcmp.189.cn": "中国电信广告项响应体替换可能导致功能不可用，按证书绑定风险跳过",
     "m.ctrip.com": "携程上游提示该域可能无法 MITM，启用时可能造成图片或功能异常",
+    "wmapi.meituan.com": "美团外卖业务 API；现有开屏规则只匹配少量路径，但启用 MITM 会解密整个主机，未完成设备侧验证前保留正常 TLS。",
+    "ddplus.meituan.net": "点评共享内容/CDN 主机；响应脚本需要读取正文，但主机承载其他内容流量，未验证前不做全主机 MITM。",
 }
 
 
