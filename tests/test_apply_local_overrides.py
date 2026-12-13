@@ -6234,8 +6234,8 @@ class GitHubWebsiteCompatibilityOverrideTests(unittest.TestCase):
             r"^https?:\/\/github\.com\/ header-replace-regex Accept-Language ^.*$ en-us",
             r"^https?:\/\/example\.com\/ header-replace-regex Accept-Language ^.*$ en-us",
             "[Script]",
-            r'request if \${url} ~= /^https:\/\/github\.com\//i then script("https://raw.githubusercontent.com/example/replace-header.js") with tag="replaceHeader"',
-            r'request if \${url} ~= /^https:\/\/example\.com\//i then script("https://example.com/replace-header.js") with tag="replaceHeader"',
+            r'request if ${url} ~= /^https:\/\/github\.com\//i then script("https://raw.githubusercontent.com/example/replace-header.js") with tag="replaceHeader"',
+            r'request if ${url} ~= /^https:\/\/example\.com\//i then script("https://example.com/replace-header.js") with tag="replaceHeader"',
             "[MITM]",
             "hostname = github.com, api.github.com, raw.githubusercontent.com, gist.githubusercontent.com, example.com",
         ]
@@ -6361,8 +6361,8 @@ class MeituanMitmNarrowingTests(unittest.TestCase):
 
         fixture = [
             "[Rewrite]",
-            "request if \${url} ~= /^https?:\\\\/\\\\/wmapi\\\\.meituan\\\\.com\\\\// then reject(404)",
-            "request if \${url} ~= /^https?:\\\\/\\\\/mapi\\\\.dianping\\\\.com\\\\// then reject(404)",
+            "request if ${url} ~= /^https?:\\\\/\\\\/wmapi\\\\.meituan\\\\.com\\\\// then reject(404)",
+            "request if ${url} ~= /^https?:\\\\/\\\\/mapi\\\\.dianping\\\\.com\\\\// then reject(404)",
             "[MITM]",
             "hostname = mop.meituan.com, wmapi.meituan.com, peisongapi.meituan.com, mall.meituan.com, img.meituan.net, ddplus.meituan.net, s3plus.meituan.net, flowplus.meituan.net, *.dianping.com, api.example.com",
         ]
