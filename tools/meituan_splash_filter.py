@@ -27,9 +27,9 @@ MEITUAN_WAIMAI_REWRITE_RULES = (
 # Keep the diagnostic bypass durable in the production generation pipeline.
 MEITUAN_HTTPDNS_BLOCK_RULES = (
     "IP-CIDR,103.37.155.60/32,REJECT,no-resolve",
-    r'URL-REGEX, "^http:\\/\\/103\\.37\\.155\\.60\\/fetch", REJECT',
-    r'request if ${url} ~= /^https?:\\/\\/103\\.37\\.155\\.60\\/fetch/ then reject(404)',
-    r'request if ${url} ~= /^http:\\/\\/103\\.37\\.155\\.60\\/fetch/i then reject(200)',
+    r'URL-REGEX, "^http:\/\/103\.37\.155\.60\/fetch", REJECT',
+    r'request if \${url} ~= /^https?:\/\/103\.37\.155\.60\/fetch/ then reject(404)',
+    r'request if \${url} ~= /^http:\/\/103\.37\.155\.60\/fetch/i then reject(200)',
 )
 
 MEITUAN_WAIMAI_MITM_HOSTS = (
