@@ -51,7 +51,7 @@ class MergeIntegrationTests(unittest.TestCase):
         self.assertNotIn("blockAdsV2.plugin", url_block)
 
 
-    def run_merge(self, base_text, extra_text, myblockads_text=None, return_stdout=False, amap_text=None, return_provenance=False, apps_files=None, aoomee_files=None, expect_failure=False, filter_text=None, alipayadblock_text=None):
+    def run_merge(self, base_text, extra_text, myblockads_text=None, return_stdout=False, amap_text=None, return_provenance=False, apps_files=None, aoomee_files=None, zmjde_files=None, expect_failure=False, filter_text=None, alipayadblock_text=None):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         root = Path(tmp.name)
@@ -94,6 +94,19 @@ class MergeIntegrationTests(unittest.TestCase):
             for filename, content in aoomee_files.items():
                 (plugins / filename).write_text(content, encoding="utf-8")
             command += ["--aoomee", str(aoomee)]
+        if zmjde_files is not None:
+            manifest = json.loads((MERGER.parents[1] / "romeo_resource_map.json").read_text(encoding="utf-8"))
+            names = (
+                list(manifest["slots"]["zmjde_app_compat"]["plugins"])
+                + list(manifest["slots"]["zmjde_general_compat"]["plugins"])
+            )
+            zmjde = root / "zmjde"
+            plugins = zmjde / "Plugin"
+            plugins.mkdir(parents=True)
+            for filename in names:
+                content = zmjde_files.get(filename, "#!name=fixture\n[Rule]\n")
+                (plugins / filename).write_text(content, encoding="utf-8")
+            command += ["--zmjde", str(zmjde)]
         result = subprocess.run(
             command,
             capture_output=True, text=True, timeout=30)
@@ -106,6 +119,59 @@ class MergeIntegrationTests(unittest.TestCase):
             return output, json.loads(provenance.read_text(encoding="utf-8"))
         return (output, result.stdout) if return_stdout else output
 
+
+    def test_romeo_ip_rule_events_include_exact_source_file_and_line(self):
+        manifest = json.loads((MERGER.parents[1] / "romeo_resource_map.json").read_text(encoding="utf-8"))
+        app_name = next(iter(manifest["slots"]["zmjde_app_compat"]["plugins"]))
+        general_name = next(iter(manifest["slots"]["zmjde_general_compat"]["plugins"]))
+        aoomee_files = {
+            "00-meituan.lpx": (
+                "#!name=fixture\n[Rule]\n"
+                "IP-CIDR,202.90.108.13/32,REJECT,no-resolve\n"
+            ),
+            "01-didi.plugin": (
+                "#!name=fixture\n[Rule]\n"
+                "IP-CIDR,203.76.217.51/32,REJECT,no-resolve\n"
+            ),
+        }
+        zmjde_files = {
+            app_name: (
+                "#!name=fixture\n[Rule]\n"
+                "IP-CIDR,120.241.10.1/32,REJECT,no-resolve\n"
+            ),
+            general_name: (
+                "#!name=fixture\n[Rule]\n"
+                "IP-CIDR,120.241.10.2/32,REJECT,no-resolve\n"
+            ),
+        }
+        base = "[Rewrite]\n[MITM]\nhostname = \n"
+        output, provenance = self.run_merge(
+            base, base, aoomee_files=aoomee_files, zmjde_files=zmjde_files,
+            return_provenance=True,
+        )
+        expected = {
+            "IP-CIDR,202.90.108.13/32,REJECT,no-resolve": (
+                "aoomee", "plugins/00-meituan.lpx", 3
+            ),
+            "IP-CIDR,203.76.217.51/32,REJECT,no-resolve": (
+                "aoomee", "plugins/01-didi.plugin", 3
+            ),
+            "IP-CIDR,120.241.10.1/32,REJECT,no-resolve": (
+                "zmjapp", "Plugin/" + app_name, 3
+            ),
+            "IP-CIDR,120.241.10.2/32,REJECT,no-resolve": (
+                "zmjgen", "Plugin/" + general_name, 3
+            ),
+        }
+        events = {event["normalized_line"]: event for event in provenance["rule_events"]}
+        for line, (source, filename, line_number) in expected.items():
+            with self.subTest(line=line):
+                event = events[line]
+                self.assertEqual(event["source"], source)
+                self.assertEqual(event["source_file"], filename)
+                self.assertEqual(event["source_line_number"], line_number)
+                self.assertEqual(event["source_raw_line"], line)
+                self.assertEqual(event["source_original_section"], "Rule")
 
     def test_rule_whitespace_only_duplicates_are_removed_without_changing_quoted_literals(self):
         retained = 'AND, ((USER-AGENT, "com.example App"), (DOMAIN-SUFFIX, example.com)), REJECT'

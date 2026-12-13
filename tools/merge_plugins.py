@@ -3609,6 +3609,44 @@ if args.provenance_out:
                 if current and value and not value.startswith('#'):
                     yield current, line_number, value
 
+    # Rule provenance must retain the same flattened ordering used by add_rule().
+    # Romeo's App and general slots are separate feeds, so map each slot independently.
+    if args.aoomee:
+        pdir = os.path.join(args.aoomee, 'plugins')
+        if not os.path.isdir(pdir):
+            pdir = args.aoomee
+        feed_index = 0
+        for filename in sorted(x for x in os.listdir(pdir)
+                               if x.endswith('.plugin') or x.endswith('.lpx')):
+            path = os.path.join(pdir, filename)
+            for section, line_number, raw_line in _raw_rows(path):
+                if section != 'Rule':
+                    continue
+                _record_origin(
+                    'aoomee', 'Rule', feed_index,
+                    ('plugins/' if pdir.endswith('/plugins') else '') + filename,
+                    line_number, raw_line
+                )
+                feed_index += 1
+
+    if args.zmjde:
+        pdir = os.path.join(args.zmjde, 'Plugin')
+        if not os.path.isdir(pdir):
+            pdir = args.zmjde
+        for source, filenames in (('zmjapp', _ZMJ_APP), ('zmjgen', _ZMJ_GENERAL)):
+            feed_index = 0
+            for filename in filenames:
+                path = os.path.join(pdir, filename)
+                for section, line_number, raw_line in _raw_rows(path):
+                    if section != 'Rule':
+                        continue
+                    _record_origin(
+                        source, 'Rule', feed_index,
+                        ('Plugin/' if pdir.endswith('/Plugin') else '') + filename,
+                        line_number, raw_line
+                    )
+                    feed_index += 1
+
     if args.apps:
         for index, (filename, line_number, raw_line) in enumerate(thelong_rw_origins):
             _record_origin('thelong', 'Rewrite', index, filename, line_number, raw_line)
@@ -3718,6 +3756,17 @@ if args.provenance_out:
         origin = source_origins.get((event.get('source'), 'Rule', event.get('source_entry_index')))
         if origin:
             event.update(origin)
+        if (event.get('source') in ('aoomee', 'zmjapp', 'zmjgen')
+                and event.get('normalized_line', '').startswith(('IP-CIDR,', 'IP-CIDR6,'))):
+            required_origin = ('source_file', 'source_line_number', 'source_raw_line')
+            missing = [key for key in required_origin if event.get(key) is None]
+            if missing:
+                raise RuntimeError(
+                    'Romeo IP Rule provenance is incomplete for '
+                    + event.get('source', '') + ' entry '
+                    + str(event.get('source_entry_index')) + ': '
+                    + ', '.join(missing) + ' | ' + event.get('normalized_line', '')
+                )
         if event.get('status') == 'included':
             event['output_entry_index'] = rule_output_index.get(event['output_line'])
     for adjustment in rule_scope_adjustments:
@@ -3755,7 +3804,7 @@ if args.provenance_out:
         'rule_scope_adjustments': rule_scope_adjustments,
         'limitations': [
             'source_entry_index is the ordinal within the extracted source feed, not the original upstream file line number',
-            'exact source filename and 1-based line attribution is included for Thelongdarkorg, Romeo compatibility slots (historical aoomee/zmjde); other sources retain feed indices until their source mapping is added',
+            'exact source filename and 1-based line attribution is included for Thelongdarkorg and Romeo App/general Rule feeds (aoomee/zmjapp/zmjgen); other Rule sources and synthetic generated entries retain feed indices until mapped',
             'normalization and source conversion may mean input_line differs from upstream raw text',
             'MyBlockAds source_entry_index is the ordinal within its extracted section feed; source line numbers are not yet emitted because the online source may differ from the checked-in fallback cache',
             'MITM hostname provenance and Argument provenance are not included in this first batch',
