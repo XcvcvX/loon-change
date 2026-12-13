@@ -166,9 +166,9 @@ def keep_only_meituan_splash_rules(plugin_text: str) -> str:
             section = stripped[1:-1]
             continue
         normalized = _normalize(raw)
-        if section == "Rule" and "meituan." in normalized:
+        if section == "Rule" and _contains_meituan(raw):
             residual.append(raw)
-        elif section == "Rewrite" and "meituan." in normalized and not _allowed_rewrite(raw):
+        elif section == "Rewrite" and _contains_meituan(raw) and not _allowed_rewrite(raw):
             residual.append(raw)
         elif section == "Script" and _is_meituan_runtime(raw) and not _is_dianping(raw):
             residual.append(raw)
