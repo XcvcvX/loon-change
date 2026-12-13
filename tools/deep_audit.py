@@ -945,6 +945,11 @@ def audit_rule_mitm_interactions(rule_rows, mitm_rows, rewrite_rows=(), script_r
             trigger_intersections = [
                 trigger for trigger in triggers
                 if rule_matches_host(kind, value, trigger['host'])
+                and any(
+                    fnmatch.fnmatchcase(trigger['host'], entry)
+                    if is_hostname_wildcard(entry) else trigger['host'] == entry
+                    for entry in overlapping
+                )
             ]
             findings.append({
                 'line': number,
