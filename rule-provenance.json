@@ -45,7 +45,7 @@
       ]
     },
     {
-      "output_line": "request if ${url} ~= /^https?:\\/\\/img\\.meituan\\.net\\/bizad\\/bizad_brandCpt_\\d+\\.jpg/i then reject_img(200)",
+      "output_line": "request if ${url} ~= /^https?:\\/\\/img\\.meituan\\.net\\/bizad\\/bizad_brandCpt_\\d+\\.jpg/i then reject(404)",
       "provenance_kind": "post_merge_transform",
       "sources": [
         {
