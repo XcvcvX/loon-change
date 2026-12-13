@@ -10,7 +10,7 @@ from apply_local_overrides import (
     CNTV_REMOTE_SCRIPT_URL,
     migrate_cntv_script_to_local,
 )
-from optimize_cntv import MARKER, MENUS_MARKER, STATIC_FILTER_MARKER, STATIC_FILTER_PATTERN, STATIC_FILTER_ROUTE_SCOPED_MARKER, YOUKU_HOME_FEED_MARKER, YOUKU_PROFILE_MARKER, YOUKU_COMMENT_MARKER, YOUKU_QUERY_MARKER, YOUKU_HOME_QUERY_BRANCH, YOUKU_HOME_QUERY_CALLBACK_FREE_HELPER_MARKER, YOUKU_HOME_QUERY_CALLBACK_FREE_ROUTE_MARKER, optimize_source, optimize_youku_profile_comment_arrays, optimize_youku_home_query_callback_free, IQIYI_HOME_FEED_CALLBACK_FREE_HELPER_MARKER, IQIYI_HOME_FEED_CALLBACK_FREE_ROUTE_MARKER, optimize_iqiyi_home_feed_callback_free, IQIYI_HOME_LAZY_SERIALIZATION_MARKER, optimize_iqiyi_home_feed_lazy_serialization, rewrite_plugin, IQIYI_PLAYER_DETAIL_SWITCH_MARKER, IQIYI_PLAYER_DETAIL_SWITCH_ROUTE_MARKER, IQIYI_PLAYER_DETAIL_ROUTE_LOCAL_HELPER_MARKER, IQIYI_HOME_FEED_ROUTE_LOCAL_HELPER_MARKER, YOUKU_HOME_QUERY_ROUTE_LOCAL_HELPER_MARKER, optimize_iqiyi_player_detail_switch_compaction, optimize_cntv_route_scoped_helpers, YOUKU_NOOP_ARRAY_WRITES_MARKER, optimize_youku_noop_array_writes, YOUKU_COMMENT_LAZY_SERIALIZATION_MARKER, optimize_youku_comment_lazy_serialization
+from optimize_cntv import MARKER, MENUS_MARKER, STATIC_FILTER_MARKER, STATIC_FILTER_PATTERN, STATIC_FILTER_ROUTE_SCOPED_MARKER, YOUKU_HOME_FEED_MARKER, YOUKU_PROFILE_MARKER, YOUKU_COMMENT_MARKER, YOUKU_QUERY_MARKER, YOUKU_HOME_QUERY_BRANCH, YOUKU_HOME_QUERY_CALLBACK_FREE_HELPER_MARKER, YOUKU_HOME_QUERY_CALLBACK_FREE_ROUTE_MARKER, optimize_source, optimize_youku_profile_comment_arrays, optimize_youku_home_query_callback_free, IQIYI_HOME_FEED_CALLBACK_FREE_HELPER_MARKER, IQIYI_HOME_FEED_CALLBACK_FREE_ROUTE_MARKER, optimize_iqiyi_home_feed_callback_free, IQIYI_HOME_LAZY_SERIALIZATION_MARKER, optimize_iqiyi_home_feed_lazy_serialization, rewrite_plugin, IQIYI_PLAYER_DETAIL_SWITCH_MARKER, IQIYI_PLAYER_DETAIL_SWITCH_ROUTE_MARKER, IQIYI_PLAYER_DETAIL_ROUTE_LOCAL_HELPER_MARKER, IQIYI_HOME_FEED_ROUTE_LOCAL_HELPER_MARKER, YOUKU_HOME_QUERY_ROUTE_LOCAL_HELPER_MARKER, optimize_iqiyi_player_detail_switch_compaction, optimize_cntv_route_scoped_helpers, YOUKU_NOOP_ARRAY_WRITES_MARKER, optimize_youku_noop_array_writes, YOUKU_COMMENT_LAZY_SERIALIZATION_MARKER, optimize_youku_comment_lazy_serialization, YOUKU_PLAY_APPINFO_LAZY_SERIALIZATION_MARKER, optimize_youku_play_appinfo_lazy_serialization
 
 ROOT = Path(__file__).resolve().parent
 SOURCE = ROOT.parent / "scripts" / "cntv" / "cntv.js"
@@ -1350,3 +1350,70 @@ class CNTVYoukuCommentLazySerializationRuntimeTests(unittest.TestCase):
         self.assertEqual([item["id"] for item in output["data"]["2019061000"]["data"]["nodes"][0]["nodes"][1]["nodes"]], [6])
 
 
+
+
+class CNTVYoukuPlayAppInfoLazySerializationTests(unittest.TestCase):
+    def test_optimizer_is_idempotent_migrates_old_branch_and_fails_closed(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        self.assertEqual(source.count(YOUKU_PLAY_APPINFO_LAZY_SERIALIZATION_MARKER), 1)
+        self.assertEqual(optimize_youku_play_appinfo_lazy_serialization(source), source)
+        self.assertEqual(optimize_source(source), source)
+
+        start = '  } else if (url.includes("play.ups.appinfo.get/")) {'
+        end = '  } else if (url.includes("soku.yksearch/")) {'
+        begin, finish = source.index(start), source.index(end, source.index(start))
+        branch = source[begin:finish]
+        optimized = '''  } else if (url.includes("play.ups.appinfo.get/")) {
+    // loon-change: CNTV Youku play appinfo lazy serialization v1
+    modified = false;
+    // 优酷 播放信息中的广告字段：仅实际删除时重建响应。
+    const appInfo = obj?.data?.data;
+    if (appInfo) {
+      const items = ["ad", "watermark", "ykad"];
+      for (let i = 0; i < items.length; i++) {
+        const key = items[i];
+        if (Object.prototype.hasOwnProperty.call(appInfo, key)) {
+          delete appInfo[key];
+          modified = true;
+        }
+      }
+    }
+'''
+        legacy = source[:begin] + '''  } else if (url.includes("play.ups.appinfo.get/")) {
+    // 优酷 开屏广告 播放广告
+    if (obj?.data?.data) {
+      const items = ["ad", "watermark", "ykad"];
+      for (let i of items) {
+        delete obj.data.data[i];
+      }
+    }
+''' + source[finish:]
+        self.assertEqual(optimize_youku_play_appinfo_lazy_serialization(legacy), source)
+        damaged = source.replace("          modified = true;", "          // mutation flag missing", 1)
+        with self.assertRaisesRegex(ValueError, "structure drift"):
+            optimize_youku_play_appinfo_lazy_serialization(damaged)
+
+    def test_clean_playback_response_skips_stringify(self):
+        body = {"data": {"data": {"videoId": "v1", "title": "keep"}}}
+        result = CNTVYoukuProfileCommentArrayCompactionTests().run_youku(
+            "play.ups.appinfo.get", body
+        )
+        self.assertEqual(result["parseCount"], 1)
+        self.assertEqual(result["stringifyCount"], 0)
+        self.assertEqual(result["doneResult"], {})
+
+    def test_playback_ad_fields_are_removed_and_dirty_response_serializes_once(self):
+        body = {"data": {"data": {
+            "videoId": "v2",
+            "ad": {"slot": "pre-roll"},
+            "watermark": {"text": "promo"},
+            "ykad": [1, 2],
+            "other": "keep"
+        }}}
+        result = CNTVYoukuProfileCommentArrayCompactionTests().run_youku(
+            "play.ups.appinfo.get", body
+        )
+        self.assertEqual(result["parseCount"], 1)
+        self.assertEqual(result["stringifyCount"], 1)
+        output = json.loads(result["doneResult"]["body"])
+        self.assertEqual(output["data"]["data"], {"videoId": "v2", "other": "keep"})
