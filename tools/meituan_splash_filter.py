@@ -79,7 +79,7 @@ def keep_only_meituan_splash_rules(plugin_text: str) -> str:
             removed["Rule"] += 1
             continue
 
-        if section == "Rewrite" and _contains_meituan(line):
+        if section == "Rewrite" and _contains_meituan(raw):
             if _allowed_rewrite(raw):
                 normalized = _normalize(raw)
                 if normalized not in seen_rewrites:
