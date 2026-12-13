@@ -6388,7 +6388,7 @@ class MeituanMitmNarrowingTests(unittest.TestCase):
         plugin = Path(__file__).resolve().parents[1] / "allAdRewrite.plugin"
         original = plugin.read_text(encoding="utf-8")
         result = keep_only_meituan_splash_rules(apply(original))
-        mitm = result.split("[MITM]", 1)[1].splitlines()[0].lower()
+        mitm = next(line for line in result.split("[MITM]", 1)[1].splitlines() if line.strip().lower().startswith("hostname =")).lower()
         rewrite = result.split("[Rewrite]", 1)[1].split("[Script]", 1)[0]
         self.assertEqual(
             {host for host in mitm.replace("hostname =", "").split(", ") if "meituan." in host},
