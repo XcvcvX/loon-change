@@ -23,6 +23,72 @@
   "repository": "XcvcvX/loon-change",
   "rewrite": [
     {
+      "output_line": "request if ${url} ~= /^https?:\\\\/\\\\/wmapi\\\\.meituan\\\\.com\\\\/api\\\\/v7\\\\/(loadInfo|openscreen|startpicture)\\\\?/i then reject_dict(200)",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "request if ${url} ~= /^https?:\\\\/\\\\/(s3plus|flowplus)\\\\.meituan\\\\.net\\\\/v\\\\d\\\\/\\\\w+\\\\/linglong\\\\/\\\\w+\\\\.(gif|jpg|mp4)/i then reject_img(200)",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "request if ${url} ~= /^https?:\\\\/\\\\/img\\\\.meituan\\\\.net\\\\/bizad\\\\/bizad_brandCpt_\\\\d+\\\\.jpg/i then reject_img(200)",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "request if ${url} ~= /^https?:\\\\/\\\\/img\\\\.meituan\\\\.net\\\\/(adunion|display|midas)\\\\/\\\\w+\\\\.(gif|jpg|jpg\\\\.webp)$/i then reject_img(200)",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "request if ${url} ~= /^https?:\\\\/\\\\/s3plus\\\\.meituan\\\\.net\\\\/ocean-blk-index\\\\/index\\\\/blk_conf_73\\\\.json/i then reject_dict(200)",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "request if ${url} ~= /^https?:\\\\/\\\\/s3plus\\\\.meituan\\\\.net\\\\/v1\\\\/mss_\\\\w+\\\\/(brandcpt-vedio|waimai-alita)\\\\/\\\\w+\\\\.zip$/i then reject_dict(200)",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
       "output_line": "request if ${url} ~= /^https?:\\/\\/(?:(?:beta-)?api\\.m\\.jd\\.com|api-ai\\.jd\\.com|color\\.jddj\\.com)\\//i then request.header.del([\"j-e-c\", \"j-e-h\", \"available-dictionary\"])",
       "provenance_kind": "post_merge_transform",
       "sources": [
@@ -52335,7 +52401,7 @@
       "included": 0
     },
     "post_transform_reconciled": true,
-    "rewrite_output_entries": 2269,
+    "rewrite_output_entries": 2275,
     "rule_covered_or_duplicate_events": 121,
     "rule_included_events": 723,
     "rule_output_entries": 704,
