@@ -129,7 +129,7 @@ class MergeIntegrationTests(unittest.TestCase):
             ),
             "DiDi_remove_ads.lpx": (
                 "#!name=滴滴去广告\n[Rewrite]\n"
-                r'response if \${url} ~= /^https:\/\/as\.xiaojukeji\.com\/ep\/as\/toggles\?/i then response.json.jq(".data |= map(select(.name != \\"isUseNetConnectivity\\"))")'
+                r'response if ${url} ~= /^https:\/\/as\.xiaojukeji\.com\/ep\/as\/toggles\?/i then response.json.jq(".data |= map(select(.name != \\"isUseNetConnectivity\\"))")'
                 "\n[MITM]\nhostname = as.xiaojukeji.com\n"
             ),
         }
