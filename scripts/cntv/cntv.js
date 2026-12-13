@@ -797,11 +797,18 @@ if (isIQY) {
       obj.data.result = {};
     }
   } else if (url.includes("play.ups.appinfo.get/")) {
-    // 优酷 开屏广告 播放广告
-    if (obj?.data?.data) {
+    // loon-change: CNTV Youku play appinfo lazy serialization v1
+    modified = false;
+    // 优酷 播放信息中的广告字段：仅实际删除时重建响应。
+    const appInfo = obj?.data?.data;
+    if (appInfo) {
       const items = ["ad", "watermark", "ykad"];
-      for (let i of items) {
-        delete obj.data.data[i];
+      for (let i = 0; i < items.length; i++) {
+        const key = items[i];
+        if (Object.prototype.hasOwnProperty.call(appInfo, key)) {
+          delete appInfo[key];
+          modified = true;
+        }
       }
     }
   } else if (url.includes("soku.yksearch/")) {
