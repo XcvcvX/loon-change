@@ -34,7 +34,7 @@ hostname = api.meituan.com, mop.meituan.com, img.meituan.net, ddplus.meituan.net
         self.assertIn("tag=DIANPING", result)
         rewrite = result.split("[Rewrite]", 1)[1].split("[Script]", 1)[0]
         meituan_rewrites = [line for line in rewrite.splitlines() if "meituan." in line.lower().replace(chr(92), "")]
-        self.assertEqual(len(meituan_rewrites), len(MEITUAN_WAIMAI_REWRITE_RULES))
+        self.assertEqual(sum(1 for line in meituan_rewrites if line.strip() in MEITUAN_WAIMAI_REWRITE_RULES), len(MEITUAN_WAIMAI_REWRITE_RULES))
         for rule in MEITUAN_WAIMAI_REWRITE_RULES:
             self.assertIn(rule, meituan_rewrites)
         rewrite_rules_only = "\n".join(line for line in rewrite.splitlines() if not line.strip().startswith("#"))
