@@ -5,8 +5,11 @@ Loon/plugin/split/partM/Meituan-MeituanWaimai.lpx
 Pinned source commit: 0cf9c3c5167584d3a4103acc715d7d17963e7abb
 
 The shared image CDN hosts are MITM-enabled only because the retained rules
-match specific ad paths. The whole-domain image reject and goodsawardpic rule
-are deliberately excluded; goodsawardpic overlaps the retained Dianping handler.
+match specific ad paths. The Waimai API host (wmapi) and Dianping shared CDN
+(ddplus) remain outside MITM because that would decrypt broader business/content
+traffic; the deep audit records these as intentional skips. The whole-domain image
+reject and goodsawardpic rule are deliberately excluded; goodsawardpic overlaps
+the retained Dianping handler.
 """
 from __future__ import annotations
 
