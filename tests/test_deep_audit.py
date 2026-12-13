@@ -512,6 +512,23 @@ hostname = *.example.com, api.example.com, unused.test
         )
 
 
+    def test_meituan_business_api_and_shared_cdn_are_intentional_mitm_skips(self):
+        from deep_audit import audit_mitm_script_coverage
+        rewrite = [
+            (21, r'request if \${url} ~= /^https:\/\/wmapi\.meituan\.com\/api\/v7\/openscreen\?/i then reject_dict(200)')
+        ]
+        scripts = [
+            (22, r'http-response ^https:\/\/ddplus\.meituan\.net\/v\d\/mss_\w+\/picassovc script-path=https://cdn.example.test/dianping.js,tag=DIANPING-2,requires-body=true')
+        ]
+        coverage = audit_mitm_script_coverage(rewrite, scripts, [])
+        summary = coverage['mitm_script_coverage_summary']
+        self.assertEqual(summary['intentionally_skipped_references'], 2)
+        self.assertEqual(summary['missing_mitm_references'], 0)
+        self.assertEqual(
+            {item['mitm_skip_domain'] for item in coverage['mitm_intentionally_skipped_references']},
+            {'wmapi.meituan.com', 'ddplus.meituan.net'}
+        )
+
     def test_mitm_script_coverage_in_deep_audit_report(self):
         fixture = '''[Rewrite]
 request if %URL% ~= /^https:\\/\\/api\\.example\\.test\\/ad/ then reject(404)
