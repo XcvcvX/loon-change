@@ -23,7 +23,7 @@
   "repository": "XcvcvX/loon-change",
   "rewrite": [
     {
-      "output_line": "request if ${url} ~= /^https?:\\/\\/wmapi\\.meituan\\.com\\/api\\/v7\\/(loadInfo|openscreen|startpicture)\\?/i then reject_dict(200)",
+      "output_line": "request if ${url} ~= /^https?:\\/\\/wmapi\\.meituan\\.com\\/api\\/v7\\/(loadInfo|openscreen|startpicture)\\?/i then reject(404)",
       "provenance_kind": "post_merge_transform",
       "sources": [
         {
