@@ -13,7 +13,7 @@ class DeepAuditTests(unittest.TestCase):
         rules = [(4, "DOMAIN,api.example.com,REJECT")]
         mitm = [(20, "hostname = api.example.com")]
         rewrite = [
-            (30, r'response if \${url} ~= /^https:\/\/api\.example\.com\/config/ then response.json.delete("data.ad")')
+            (30, r'response if ${url} ~= /^https:\/\/api\.example\.com\/config/ then response.json.delete("data.ad")')
         ]
         report = audit_rule_mitm_interactions(rules, mitm, rewrite, [])
         finding = report["rule_mitm_interaction_candidates"][0]
@@ -25,7 +25,7 @@ class DeepAuditTests(unittest.TestCase):
         fixture = """[Rule]
 DOMAIN,api.example.com,REJECT
 [Rewrite]
-response if \${url} ~= /^https:\\/\\/api\\.example\\.com\\/config/ then response.json.delete("data.ad")
+response if ${url} ~= /^https:\\/\\/api\\.example\\.com\\/config/ then response.json.delete("data.ad")
 [MITM]
 hostname = api.example.com
 """
@@ -307,8 +307,8 @@ request if ${url} ~= /^https:\\/\\/api\\.example\\.com\\/artist/ then redirect(3
                             for x in report['rewrite_action_semantic_review_candidates']))
     def test_conditional_script_triggers_are_not_misclassified_as_generic(self):
         fixture = '''[Script]
-request if \${url} ~= /^https:\/\/api\.example\.com\/ad/ then script("https://cdn.example/request.js")
-response if \${url} ~= /^https:\/\/api\.example\.com\/feed/ then script("https://cdn.example/response.js")
+request if ${url} ~= /^https:\/\/api\.example\.com\/ad/ then script("https://cdn.example/request.js")
+response if ${url} ~= /^https:\/\/api\.example\.com\/feed/ then script("https://cdn.example/response.js")
 generic script-path=https://cdn.example/generic.js
 cron "0 8 * * *" script-path=https://cdn.example/cron.js
 http-request ^https:\/\/api\.example\.com script-path=https://cdn.example/http.js
