@@ -34,18 +34,44 @@ QUNAR_LEGACY = (
 
 
 def _rewrite_section(lines: list[str]) -> list[str]:
+    section = ""
+    pdd_marked = sum(1 for line in lines if line.strip() == PDD_MARKER)
+    qunar_marked = sum(1 for line in lines if line.strip() == QUNAR_MARKER)
+    pdd_canonical = sum(1 for line in lines if line.strip() == PDD_CANONICAL)
+    qunar_canonical = sum(1 for line in lines if line.strip() == QUNAR_CANONICAL)
+    pdd_counts = {rule: 0 for rule in PDD_LEGACY}
+    qunar_counts = {rule: 0 for rule in QUNAR_LEGACY}
+
+    for line in lines:
+        stripped = line.strip()
+        if stripped.startswith("[") and stripped.endswith("]"):
+            section = stripped[1:-1]
+            continue
+        if section == "Rewrite":
+            if stripped in pdd_counts:
+                pdd_counts[stripped] += 1
+            if stripped in qunar_counts:
+                qunar_counts[stripped] += 1
+
+    if pdd_marked:
+        if pdd_marked != 1 or pdd_canonical != 1 or any(pdd_counts.values()):
+            raise ValueError("Pinduoduo splash canonical marker/inventory drift")
+    elif pdd_canonical or any(pdd_counts[rule] != 1 for rule in PDD_LEGACY):
+        raise ValueError("Pinduoduo splash rule inventory changed; refusing cleanup")
+
+    if qunar_marked:
+        if qunar_marked != 1 or qunar_canonical != 1 or any(qunar_counts.values()):
+            raise ValueError("Qunar splash canonical marker/inventory drift")
+    elif qunar_canonical or any(qunar_counts[rule] != 1 for rule in QUNAR_LEGACY):
+        raise ValueError("Qunar splash rule inventory changed; refusing cleanup")
+
+    if pdd_marked and qunar_marked:
+        return list(lines)
+
     output: list[str] = []
     section = ""
-    pdd_seen = False
-    qunar_seen = False
-    pdd_marked = PDD_MARKER in lines
-    qunar_marked = QUNAR_MARKER in lines
-
-    pdd_count = {rule: 0 for rule in PDD_LEGACY}
-    qunar_count = {rule: 0 for rule in QUNAR_LEGACY}
-    pdd_canonical_count = 0
-    qunar_canonical_count = 0
-
+    pdd_inserted = pdd_marked == 1
+    qunar_inserted = qunar_marked == 1
     for raw in lines:
         stripped = raw.strip()
         if stripped.startswith("[") and stripped.endswith("]"):
@@ -56,66 +82,21 @@ def _rewrite_section(lines: list[str]) -> list[str]:
             output.append(raw)
             continue
 
-        if stripped == PDD_MARKER or stripped == QUNAR_MARKER:
-            output.append(raw)
-            continue
-
-        if stripped == PDD_CANONICAL:
-            pdd_canonical_count += 1
-            if not pdd_seen:
+        if not pdd_inserted and stripped in PDD_LEGACY:
+            if stripped == next(rule for rule in PDD_LEGACY if pdd_counts[rule] == 1):
                 output.extend((PDD_MARKER, PDD_CANONICAL))
-                pdd_seen = True
+                pdd_inserted = True
             continue
-        if stripped in pdd_count:
-            pdd_count[stripped] += 1
-            continue
-
-        if stripped == QUNAR_CANONICAL:
-            qunar_canonical_count += 1
-            if not qunar_seen:
+        if not qunar_inserted and stripped in QUNAR_LEGACY:
+            if stripped == next(rule for rule in QUNAR_LEGACY if qunar_counts[rule] == 1):
                 output.extend((QUNAR_MARKER, QUNAR_CANONICAL))
-                qunar_seen = True
+                qunar_inserted = True
             continue
-        if stripped in qunar_count:
-            qunar_count[stripped] += 1
-            continue
-
         output.append(raw)
 
-    if pdd_marked:
-        if (lines.count(PDD_MARKER) != 1 or not pdd_seen
-                or any(pdd_count.values()) or pdd_canonical_count != 1):
-            raise ValueError("Pinduoduo splash canonical marker/inventory drift")
-    else:
-        if pdd_canonical_count != 0 or any(pdd_count[rule] != 1 for rule in PDD_LEGACY):
-            raise ValueError("Pinduoduo splash rule inventory changed; refusing cleanup")
-        # Insert at the position of the first legacy matcher, not at an
-        # arbitrary section boundary.
-        first = next(i for i, line in enumerate(lines) if line.strip() in PDD_LEGACY)
-        section_start = max(i for i in range(first + 1) if lines[i].strip() == "[Rewrite]")
-        insertion = sum(1 for line in lines[section_start + 1:first]
-                        if line.strip() not in PDD_LEGACY)
-        target = next(i for i, line in enumerate(output)
-                      if line.strip() == "[Rewrite]") + 1 + insertion
-        output[target:target] = [PDD_MARKER, PDD_CANONICAL]
-
-    if qunar_marked:
-        if (lines.count(QUNAR_MARKER) != 1 or not qunar_seen
-                or any(qunar_count.values()) or qunar_canonical_count != 1):
-            raise ValueError("Qunar splash canonical marker/inventory drift")
-    else:
-        if qunar_canonical_count != 0 or any(qunar_count[rule] != 1 for rule in QUNAR_LEGACY):
-            raise ValueError("Qunar splash rule inventory changed; refusing cleanup")
-        first = next(i for i, line in enumerate(lines) if line.strip() in QUNAR_LEGACY)
-        section_start = max(i for i in range(first + 1) if lines[i].strip() == "[Rewrite]")
-        insertion = sum(1 for line in lines[section_start + 1:first]
-                        if line.strip() not in QUNAR_LEGACY)
-        target = next(i for i, line in enumerate(output)
-                      if line.strip() == "[Rewrite]") + 1 + insertion
-        output[target:target] = [QUNAR_MARKER, QUNAR_CANONICAL]
-
+    if not pdd_inserted or not qunar_inserted:
+        raise ValueError("failed to place canonical splash rules")
     return output
-
 
 def optimize_plugin(plugin: str) -> str:
     lines = plugin.splitlines()
