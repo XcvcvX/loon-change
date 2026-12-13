@@ -7191,6 +7191,7 @@ def remove_meituan_legacy_httpdns_ip_rules(lines):
 
 # Keep only shared image/CDN hosts required by reviewed path-scoped Waimai filters.
 # URL matchers are maintained by meituan_splash_filter.py; this layer must never
+# Source review window: fmz200 Loon rules (2026-11-16) + vip-svip path rules (2026-11-26).
 # widen them into whole-host rejects. App API, HTTPDNS, and unrelated hosts stay excluded.
 MEITUAN_WAIMAI_MITM_HOSTS = {
     "img.meituan.net",
