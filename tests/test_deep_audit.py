@@ -26,7 +26,7 @@ class DeepAuditTests(unittest.TestCase):
         rules = [(4, "DOMAIN-SUFFIX,example.com,REJECT")]
         mitm = [(20, "hostname = api.example.com")]
         rewrite = [
-            (30, r'response if \${url} ~= /^https:\/\/other.example.com\/config/ then reject')
+            (30, r'response if ${url} ~= /^https:\/\/other.example.com\/config/ then reject')
         ]
         report = audit_rule_mitm_interactions(rules, mitm, rewrite, [])
         finding = report["rule_mitm_interaction_candidates"][0]
@@ -515,7 +515,7 @@ hostname = *.example.com, api.example.com, unused.test
     def test_meituan_business_api_and_shared_cdn_are_intentional_mitm_skips(self):
         from deep_audit import audit_mitm_script_coverage
         rewrite = [
-            (21, r'request if \${url} ~= /^https:\/\/wmapi\.meituan\.com\/api\/v7\/openscreen\?/i then reject_dict(200)')
+            (21, r'request if ${url} ~= /^https:\/\/wmapi\.meituan\.com\/api\/v7\/openscreen\?/i then reject_dict(200)')
         ]
         scripts = [
             (22, r'http-response ^https:\/\/ddplus\.meituan\.net\/v\d\/mss_\w+\/picassovc script-path=https://cdn.example.test/dianping.js,tag=DIANPING-2,requires-body=true')
