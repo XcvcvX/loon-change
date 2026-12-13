@@ -82,13 +82,13 @@ def _rewrite_section(lines: list[str]) -> list[str]:
             output.append(raw)
             continue
 
-        if not pdd_inserted and stripped in PDD_LEGACY:
-            if stripped == next(rule for rule in PDD_LEGACY if pdd_counts[rule] == 1):
+        if stripped in PDD_LEGACY:
+            if not pdd_inserted:
                 output.extend((PDD_MARKER, PDD_CANONICAL))
                 pdd_inserted = True
             continue
-        if not qunar_inserted and stripped in QUNAR_LEGACY:
-            if stripped == next(rule for rule in QUNAR_LEGACY if qunar_counts[rule] == 1):
+        if stripped in QUNAR_LEGACY:
+            if not qunar_inserted:
                 output.extend((QUNAR_MARKER, QUNAR_CANONICAL))
                 qunar_inserted = True
             continue
