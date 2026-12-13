@@ -18,6 +18,25 @@ hostname = creditcard.bankcomm.cn, creditcard.bankcomm.com, creditcardapp.bankco
 
 class LocalOverrideTests(unittest.TestCase):
 
+    def test_orphan_didi_mitm_host_is_removed_but_retained_when_handler_exists(self):
+        from apply_local_overrides import remove_orphan_didi_mitm_host
+        no_handler = [
+            "[Rewrite]", "request if ${url} ~= /^https:\/\/other\.example\/ad/ then reject(404)",
+            "[Script]", "[MITM]", "hostname = as.xiaojukeji.com, api.example.com"
+        ]
+        result, removed = remove_orphan_didi_mitm_host(no_handler)
+        self.assertEqual(removed, 1)
+        self.assertNotIn("as.xiaojukeji.com", result[-1])
+        self.assertIn("api.example.com", result[-1])
+
+        with_handler = [
+            "[Rewrite]", r'response if ${url} ~= /^https:\/\/as\.xiaojukeji\.com\/ep\/as\/toggles/ then response.json.jq(".data")',
+            "[MITM]", "hostname = as.xiaojukeji.com, api.example.com"
+        ]
+        kept, removed = remove_orphan_didi_mitm_host(with_handler)
+        self.assertEqual(removed, 0)
+        self.assertIn("as.xiaojukeji.com", kept[-1])
+
     def test_didi_toggles_request_reject_is_removed_only_when_response_mitm_rewrite_exists(self):
         from apply_local_overrides import (
             DIDI_TOGGLES_REQUEST_REJECT,
