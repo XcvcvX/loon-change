@@ -88,7 +88,7 @@ if (!TARGETS[name] || !$response || !$response.body) {
           var ck = countKeys[c];
           if (ck in d && d[ck] !== 0) { d[ck] = 0; changed = true; }
         }
-      } else if (d !== undefined && d !== null) {
+      } else {
         j.data = [];
         changed = true;
       }
