@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "description": "Fail-closed invariants for the generated plugin. Keep six source-backed Meituan Waimai path filters and three shared image MITM hosts; never restore whole-domain image blocking or the two checkout-breaking legacy HTTPDNS IP rejects.",
+  "description": "Fail-closed invariants for the generated plugin. Keep only the user-verified Meituan Waimai brandCpt matcher and img.meituan.net MITM host; prevent five unverified legacy Waimai rules and unused shared CDN MITM hosts from returning.",
   "artifacts": [
     {
       "path": "allAdRewrite.plugin",
@@ -16,15 +16,8 @@
         "youtubei\\/v1\\/(browse|next|search)",
         "youtubei\\/v1\\/(player|get_watch)",
         "AMAP-CONSOLIDATED",
-        "wmapi\\.meituan\\.com\\/api\\/v7",
-        "bizad_brandCpt_\\d+\\.jpg",
-        "\\/linglong\\/",
-        "blk_conf_73",
-        "waimai-alita",
         "img.meituan.net",
-        "s3plus.meituan.net",
-        "flowplus.meituan.net",
-        "adunion|display|midas"
+        "bizad_brandCpt_\\d+\\.jpg"
       ],
       "forbidden": [
         "pdd-homepage.js",
@@ -44,7 +37,16 @@
         "DOMAIN,img.meituan.net,REJECT-IMG-NO-DROP",
         "DOMAIN-SUFFIX,s3plus.meituan.net,REJECT",
         "DOMAIN-SUFFIX,flowplus.meituan.net,REJECT",
-        "request if ${url} ~= /^https?:\\\\/\\\\/img\\\\.meituan\\\\.net\\\\/goodsawardpic"
+        "request if ${url} ~= /^https?:\\\\/\\\\/img\\\\.meituan\\\\.net\\\\/goodsawardpic",
+        "wmapi.meituan.com",
+        "linglong",
+        "blk_conf_73",
+        "waimai-alita",
+        "s3plus.meituan.net",
+        "flowplus.meituan.net",
+        "adunion|display|midas",
+        "ocean-blk-index",
+        "brandcpt-vedio"
       ]
     }
   ]

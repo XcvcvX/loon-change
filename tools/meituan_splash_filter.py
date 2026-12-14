@@ -1,27 +1,22 @@
-"""Keep only the reviewed Meituan Waimai path-scoped splash filters.
+"""Keep only the Meituan Waimai brandCpt splash rule verified by the user.
 
 Source: fmz200/wool_scripts
 Loon/plugin/split/partM/Meituan-MeituanWaimai.lpx
 Pinned source commit: 0cf9c3c5167584d3a4103acc715d7d17963e7abb
 
-The shared image CDN hosts are MITM-enabled only because the retained rules
-match specific ad paths. The Waimai API host (wmapi) and Dianping shared CDN
-(ddplus) remain outside MITM because that would decrypt broader business/content
-traffic; the deep audit records these as intentional skips. The whole-domain image
-reject and goodsawardpic rule are deliberately excluded; goodsawardpic overlaps
-the retained Dianping handler.
+The five older Waimai rules are intentionally removed from the production build:
+the wmapi matcher cannot intercept HTTPS because wmapi.meituan.com is not in
+MITM, while the other image/CDN/config rules have not been confirmed necessary
+and are being removed for a focused device-side trial. Keep only img.meituan.net
+in MITM for the observed brandCpt splash asset and the separate Dianping handler.
 """
 from __future__ import annotations
 
 import re
 
 MEITUAN_WAIMAI_REWRITE_RULES = (
-    r'request if ${url} ~= /^https?:\/\/wmapi\.meituan\.com\/api\/v7\/(loadInfo|openscreen|startpicture)\?/i then reject(404)',
-    r'request if ${url} ~= /^https?:\/\/(s3plus|flowplus)\.meituan\.net\/v\d\/\w+\/linglong\/\w+\.(gif|jpg|mp4)/i then reject_img(200)',
+    # The sole retained Waimai Rewrite is the observed splash image path.
     r'request if ${url} ~= /^https?:\/\/img\.meituan\.net\/bizad\/bizad_brandCpt_\d+\.jpg/i then reject(404)',
-    r'request if ${url} ~= /^https?:\/\/img\.meituan\.net\/(adunion|display|midas)\/\w+\.(gif|jpg|jpg\.webp)$/i then reject_img(200)',
-    r'request if ${url} ~= /^https?:\/\/s3plus\.meituan\.net\/ocean-blk-index\/index\/blk_conf_73\.json/i then reject_dict(200)',
-    r'request if ${url} ~= /^https?:\/\/s3plus\.meituan\.net\/v1\/mss_\w+\/(brandcpt-vedio|waimai-alita)\/\w+\.zip$/i then reject_dict(200)',
 )
 # Upstream currently reintroduces these legacy HTTPDNS blocks on every rebuild.
 # Keep the diagnostic bypass durable in the production generation pipeline.
@@ -34,8 +29,6 @@ MEITUAN_HTTPDNS_BLOCK_RULES = (
 
 MEITUAN_WAIMAI_MITM_HOSTS = (
     "img.meituan.net",
-    "s3plus.meituan.net",
-    "flowplus.meituan.net",
 )
 
 
@@ -136,7 +129,7 @@ def keep_only_meituan_splash_rules(plugin_text: str) -> str:
 
         output.append(raw)
 
-    # Ensure the six source-backed rules are present exactly once.
+    # Ensure the single device-verified brandCpt rule is present exactly once.
     # Never widen these path matchers into host-wide image or CDN rejects.
     rewrite_indexes = [i for i, line in enumerate(output) if line.strip() == "[Rewrite]"]
     if len(rewrite_indexes) != 1:
@@ -160,7 +153,7 @@ def keep_only_meituan_splash_rules(plugin_text: str) -> str:
             *missing,
         ]
 
-    # Keep only the three shared image hosts needed by the path-level matchers.
+    # Keep only the image host required by the retained brandCpt matcher.
     mitm_indexes = [i for i, line in enumerate(output) if line.strip() == "[MITM]"]
     if len(mitm_indexes) != 1:
         raise ValueError("expected exactly one [MITM] section")

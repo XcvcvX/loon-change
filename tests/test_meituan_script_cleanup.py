@@ -12,7 +12,7 @@ class MeituanScriptCleanupTests(unittest.TestCase):
         self.assertFalse(SPLASH_SCRIPT.exists())
         self.assertEqual(list(SCRIPT_DIR.glob("*.js")), [])
 
-    def test_checked_in_plugin_keeps_only_path_scoped_waimai_rewrites_and_dianping_script(self):
+    def test_checked_in_plugin_keeps_only_verified_brandcpt_rewrite_and_dianping_script(self):
         self.assertTrue(PLUGIN.is_file(), str(PLUGIN))
         content = PLUGIN.read_text(encoding="utf-8")
         section = ""
@@ -29,17 +29,19 @@ class MeituanScriptCleanupTests(unittest.TestCase):
             elif section == "Script" and "meituan." in lower and "tag=dianping" not in lower and "tag=dianping-2" not in lower:
                 meituan_scripts.append(line)
 
-        self.assertEqual(len(meituan_rewrites), 6, meituan_rewrites)
+        self.assertEqual(len(meituan_rewrites), 1, meituan_rewrites)
         joined = "".join(meituan_rewrites).lower().replace(chr(92), "")
-        for marker in ("openscreen", "startpicture", "linglong", "bizad_brandcpt", "adunion|display|midas", "blk_conf_73", "waimai-alita"):
-            self.assertIn(marker, joined)
+        self.assertIn("bizad_brandcpt", joined)
+        for obsolete in ("openscreen", "startpicture", "linglong", "adunion", "blk_conf_73", "waimai-alita"):
+            self.assertNotIn(obsolete, joined)
         self.assertNotIn("getinitiateimage", joined)
         self.assertNotIn("/homepage/splash", joined)
         self.assertEqual(meituan_scripts, [])
         self.assertIn("tag=dianping", content.lower())
         mitm = next(line for line in content.split("[MITM]", 1)[1].splitlines() if line.strip().lower().startswith("hostname =")).lower()
-        for host in ("img.meituan.net", "s3plus.meituan.net", "flowplus.meituan.net"):
-            self.assertIn(host, mitm)
+        self.assertIn("img.meituan.net", mitm)
+        for host in ("s3plus.meituan.net", "flowplus.meituan.net"):
+            self.assertNotIn(host, mitm)
         for host in ("mop.meituan.com", "wmapi.meituan.com", "peisongapi.meituan.com", "mall.meituan.com", "ddplus.meituan.net"):
             self.assertNotIn(host, mitm)
         self.assertNotIn("*.dianping.com", mitm)
