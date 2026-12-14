@@ -100,10 +100,14 @@ route_patterns = []
 for line in damai.splitlines():
     if line.startswith("^https"):
         pattern = line.split(" ", 1)[0]
-        try:
-            route_patterns.append(re.compile(pattern))
-        except re.error as exc:
-            raise SystemExit(f"invalid Damai route regex {pattern!r}: {exc}")
+    elif line.startswith("http-response "):
+        pattern = line.split(" ", 2)[1]
+    else:
+        continue
+    try:
+        route_patterns.append(re.compile(pattern))
+    except re.error as exc:
+        raise SystemExit(f"invalid Damai route regex {pattern!r}: {exc}")
 if len(route_patterns) != 3:
     raise SystemExit(f"expected 3 scoped Damai header/script regexes, found {len(route_patterns)}")
 damai_samples = {
