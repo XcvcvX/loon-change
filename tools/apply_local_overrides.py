@@ -2312,24 +2312,24 @@ def consolidate_jingdong_scripts(lines):
 
 # JDPure: move the validated standalone JD cleaner into allAdRewrite. The
 # upstream JS is referenced at an immutable commit and is not mirrored here.
-JDPURE_UPSTREAM_SCRIPT = "https://raw.githubusercontent.com/Hey-sayiwanna/Surge-Modules/1a56c85e6fc86a675a7a81361c3498eb2d2c9a71/JDPure.v17.js"
+JDPURE_UPSTREAM_SCRIPT = "https://raw.githubusercontent.com/Hey-sayiwanna/Surge-Modules/d52745fc8135d07a3dab28f841ac8820047195ca/JD/JDPure.v18.js"
 JDPURE_ARGUMENTS = (
-    "jd_top_keep_tejia = select,1,0,type=number,tag=京东首页顶栏保留特价",
-    "jd_top_keep_new = select,0,1,type=number,tag=京东首页顶栏保留新品",
-    "jd_keep_wallet = select,0,1,type=number,tag=京东我的页保留钱包",
+    "top_keep_tejia = select,0,1,type=number,tag=京东首页顶栏保留特价",
+    "top_keep_new = select,0,1,type=number,tag=京东首页顶栏保留新品",
+    "keep_wallet = select,1,0,type=number,tag=京东我的页保留钱包",
 )
-JDPURE_ARGUMENT_STRING = "顶栏保留特价=${jd_top_keep_tejia}&顶栏保留新品=${jd_top_keep_new}&我的保留钱包=${jd_keep_wallet}"
+JDPURE_ARGUMENT_OBJECT = "{${top_keep_tejia}, ${top_keep_new}, ${keep_wallet}}"
 JDPURE_CORE_TRIGGER = (
-    r'response if ${url} ~= /^https?:\/\/(?:(?:beta-)?api\.m\.jd\.com|api-ai\.jd\.com|color\.jddj\.com)\/(?:client\.action|api)?\?(?:[^#]*&)?functionId=(?:basicConfig|start|welcomeHome|personinfoBusiness|myOrderInfo|deliverLayer|orderTrackBusiness|getTabHomeInfo|queryFloorDataForColor|hours_home|hours_feeds_\d+|hours_feeds_page|wmHome|dp\w*|dianping\w*|uniformRecommend(?:6|7)?|payFinish\w*|getPayFinish\w*|queryMessages\w*|accountButtonV714|msgConfig|cart|qryAppBabelFloors|queryUpgradeMultiTab|myjdSetBusiness|jdDiscoveryFloorWithList|videoHb_newCustomerHbLayer|hotSearchTerms|wareBusiness|queryWechatDomainActivity_jsf)(?:&|$)/i && ${response.status} == 200 then script("' + JDPURE_UPSTREAM_SCRIPT + r'", "' + JDPURE_ARGUMENT_STRING + r'") with requires_body=true, timeout=8, tag="JDPure 京东响应清理"'
+    r'response if ${url} ~= /^https?:\/\/(?:(?:beta-)?api\.m\.jd\.com|api-ai\.jd\.com|color\.jddj\.com)\/(?:client\.action|api)?\?(?:[^#]*&)?functionId=(?:basicConfig|start|welcomeHome|personinfoBusiness|myOrderInfo|deliverLayer|orderTrackBusiness|getTabHomeInfo|queryFloorDataForColor|hours_home|hours_feeds_\d+|hours_feeds_page|wmHome|dp\w*|dianping\w*|uniformRecommend(?:6|7)?|payFinish\w*|getPayFinish\w*|queryMessages\w*|accountButtonV714|msgConfig|cart|qryAppBabelFloors|queryUpgradeMultiTab|myjdSetBusiness|jdDiscoveryFloorWithList|videoHb_newCustomerHbLayer|hotSearchTerms|wareBusiness|queryWechatDomainActivity_jsf)(?:&|$)/i && ${response.status} == 200 then script("' + JDPURE_UPSTREAM_SCRIPT + r'", "' + JDPURE_ARGUMENT_OBJECT + r') with requires_body=true, timeout=8, tag="JDPure 京东响应清理"'
 )
 JDPURE_H5_TRIGGER = (
-    r'response if ${url} ~= /^https?:\/\/(?:pro|h5static)\.m\.jd\.com\/mall\/active\/(?:3qiRpDyYgnnYFbuzuTatBgbKdtFr|3ejBfFZtaQMQ4RYpBxHekmm9vyrs)\//i && ${response.status} == 200 then script("' + JDPURE_UPSTREAM_SCRIPT + r'", "' + JDPURE_ARGUMENT_STRING + r'") with requires_body=true, timeout=8, tag="JDPure 京东 H5 清理"'
+    r'response if ${url} ~= /^https?:\/\/(?:pro|h5static)\.m\.jd\.com\/mall\/active\/(?:3qiRpDyYgnnYFbuzuTatBgbKdtFr|3ejBfFZtaQMQ4RYpBxHekmm9vyrs)\//i && ${response.status} == 200 then script("' + JDPURE_UPSTREAM_SCRIPT + r'", "' + JDPURE_ARGUMENT_OBJECT + r') with requires_body=true, timeout=8, tag="JDPure 京东 H5 清理"'
 )
 JDPURE_SETTINGS_TRIGGER = (
-    r'request if ${url} ~= /^https?:\/\/pro\.m\.jd\.com\/jdpure\/save/i && ${request.method} == "POST" then script("' + JDPURE_UPSTREAM_SCRIPT + r'", "' + JDPURE_ARGUMENT_STRING + r'") with requires_body=true, timeout=10, tag="JDPure 京东本地设置页保存"'
+    r'request if ${url} ~= /^https?:\/\/pro\.m\.jd\.com\/jdpure\/save/i && ${request.method} == "POST" then script("' + JDPURE_UPSTREAM_SCRIPT + r'", "' + JDPURE_ARGUMENT_OBJECT + r') with requires_body=true, timeout=10, tag="JDPure 京东本地设置页保存"'
 )
 JDPURE_SETTINGS_HEADER_TRIGGER = (
-    r'request if ${url} ~= /^https?:\/\/pro\.m\.jd\.com\/jdpure\//i then script("' + JDPURE_UPSTREAM_SCRIPT + r'", "' + JDPURE_ARGUMENT_STRING + r'") with timeout=10, tag="JDPure 京东本地设置页"'
+    r'request if ${url} ~= /^https?:\/\/pro\.m\.jd\.com\/jdpure\//i then script("' + JDPURE_UPSTREAM_SCRIPT + r'", "' + JDPURE_ARGUMENT_OBJECT + r') with timeout=10, tag="JDPure 京东本地设置页"'
 )
 JD_READ_CUSTOM_TRIGGER = (
     r"http-response ^https?:\/\/api\.m\.jd\.com\/client\.action\?functionId=readCustomSurfaceList script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/jingdong/jd.js,tag=JD-READ-CUSTOM,requires-body=true"
@@ -2363,6 +2363,11 @@ def integrate_jdpure_jingdong(lines):
     normalized = []
     section = ""
     changed_legacy = False
+    legacy_argument_map = {
+        "jd_top_keep_tejia = select,1,0,type=number,tag=京东首页顶栏保留特价": JDPURE_ARGUMENTS[0],
+        "jd_top_keep_new = select,0,1,type=number,tag=京东首页顶栏保留新品": JDPURE_ARGUMENTS[1],
+        "jd_keep_wallet = select,0,1,type=number,tag=京东我的页保留钱包": JDPURE_ARGUMENTS[2],
+    }
     legacy_markers = {
         'tag="JDPure 京东响应清理"': JDPURE_CORE_TRIGGER,
         'tag="JDPure 京东 H5 清理"': JDPURE_H5_TRIGGER,
@@ -2375,6 +2380,13 @@ def integrate_jdpure_jingdong(lines):
             section = line[1:-1]
         candidate = line.strip()
         corrected = None
+        if section == "Argument":
+            if candidate in legacy_argument_map:
+                normalized.append(legacy_argument_map[candidate])
+                changed_legacy = True
+                continue
+            if candidate.startswith(("jd_top_keep_tejia =", "jd_top_keep_new =", "jd_keep_wallet =")):
+                raise ValueError("JDPure legacy argument definition changed; refusing unreviewed migration")
         if section == "Script":
             # Migrate the previous broad Body-enabled settings trigger into two
             # ordered routes: POST /save waits for Request Body, while other
