@@ -25,7 +25,6 @@
 
 ## 其他审计与维护记录
 
-- [Meituan brandCpt splash image coverage 2026-12-14](meituan-brandcpt-splash-image-coverage-2026-12-14.md)
 - [Manhuaren splash MITM coverage 2026-12-13](manhuaren-splash-mitm-coverage-2026-12-13.md)
 - [amap rstore runtime optimization](amap-rstore-runtime-optimization.md)
 - [dushu365 runtime optimization](dushu365-runtime-optimization.md)
