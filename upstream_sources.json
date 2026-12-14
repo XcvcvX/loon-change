@@ -46,7 +46,18 @@
       "repository": "ifflagged/Romeo",
       "mode": "auto_sync",
       "policy": "one_commit_per_production_sync",
-      "paths_from_romeo_resource_map": true
+      "paths_from_romeo_resource_map": true,
+      "tracked_paths": [
+        "Modules/Loon/zirawell/Beta/alipayAdBlock.lpx",
+        "Modules/Loon/sooyaaabo/Amap.lpx",
+        "Modules/QuantumultX/ddgksf2013/Official/GuaZiVideoAds.conf",
+        "Modules/Loon/ddgksf2013/Beta/JinShiDataAds.lpx",
+        "Modules/Loon/devchristian1337/Official/Spotify.lpx",
+        "Modules/JavaScript/devchristian1337/Spotify/devchristian1337_spot-gabo.js",
+        "Modules/JavaScript/devchristian1337/Spotify/devchristian1337_spot-NoSearchAd.js",
+        "Modules/JavaScript/devchristian1337/Spotify/devchristian1337_spot-NoHomeAd.js",
+        "Modules/JavaScript/devchristian1337/Spotify/devchristian1337_spot-NoScrollAd.js"
+      ]
     },
     {
       "id": "jdpure",
