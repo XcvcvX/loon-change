@@ -390,7 +390,7 @@ jobs:
                   "bytes": len(snapshot),
                   "sha256": hashlib.sha256(snapshot).hexdigest(),
                   "git_blob_sha1": hashlib.sha1(
-                      b"blob " + str(len(snapshot)).encode("ascii") + b"\\0" + snapshot
+                      b"blob " + str(len(snapshot)).encode("ascii") + bytes([0]) + snapshot
                   ).hexdigest(),
                   "source_repository": "https://github.com/aoomee/Loon-Adblock-Plugins",
                   "pinned_source_commit": "370a13085514ccca924f43d13c6d3acfa5671dbe",
