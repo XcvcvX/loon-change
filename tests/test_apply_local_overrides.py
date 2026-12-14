@@ -6563,8 +6563,8 @@ class JDPureAllAdIntegrationTests(unittest.TestCase):
         legacy_settings = (
             r'request if ${url} ~= /^https?:\/\/pro\.m\.jd\.com\/jdpure\//i then script("'
             + overrides.JDPURE_UPSTREAM_SCRIPT
-            + r'", "' + overrides.JDPURE_ARGUMENT_STRING
-            + r'") with requires_body=true, timeout=10, tag="JDPure 京东本地设置页"'
+            + r'", ' + overrides.JDPURE_ARGUMENT_OBJECT
+            + r') with requires_body=true, timeout=10, tag="JDPure 京东本地设置页"'
         )
         fixture = (
             "[Argument]\n" + "\n".join(overrides.JDPURE_ARGUMENTS) + "\n"
