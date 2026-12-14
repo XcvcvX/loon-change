@@ -90,17 +90,29 @@ if (url.includes("/note/imagefeed?") || url.includes("/note/feed?")) {
           }
         }
         // 新版下载限制
-        if (Array.isArray(item.function_switch)) {
-          item.function_switch.forEach(item => {
-            if (item?.type === 'image_download') {
-              item.enable = true;
+        // loon-change: Xiaohongshu v4 imagefeed callback-free indexed scan v1;
+        const functionSwitch = item.function_switch;
+        if (Array.isArray(functionSwitch)) {
+          const functionSwitchLength = functionSwitch.length;
+          for (let switchIndex = 0; switchIndex < functionSwitchLength; switchIndex++) {
+            const switchItem = functionSwitch[switchIndex];
+            if (switchItem?.type === 'image_download') {
+              switchItem.enable = true;
             }
-          });
+          }
         }
         // 复制权限
         const options = item.note_text_press_options;
         if (Array.isArray(options)) {
-          const hasCopy = options.some(item => item.key === 'copy');
+          let hasCopy = false;
+          const optionsLength = options.length;
+          for (let optionIndex = 0; optionIndex < optionsLength; optionIndex++) {
+            const option = options[optionIndex];
+            if (option?.key === 'copy') {
+              hasCopy = true;
+              break;
+            }
+          }
           if (!hasCopy) {
             options.push({
               key: 'copy',

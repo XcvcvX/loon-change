@@ -35,6 +35,7 @@
 |---|---|
 | `validate_plugin.py` | 检查插件结构、动作、MITM、触发器及静态风险 |
 | `check_script_v2.py` | 检查 Script v2 语法和配置 |
+| `add_default_branch_provenance.py` | 将每次生产构建实际采用的 R-Store 与 wool_scripts commit、上游 blob 指纹及本地优化脚本哈希写入来源报告 |
 | `source_guard.py` | 检查上游来源是否为空、截断或结构异常 |
 | `check_upstream_sources.py` | 只读追踪上游仓库 HEAD、固定版本、文件身份和旧快照候选；不覆盖生产来源 |
 | `source_health_guard.py` | 评估来源健康和更新变化；未分类的合并后 Rule 删除或追溯计数不一致时阻断发布 |
