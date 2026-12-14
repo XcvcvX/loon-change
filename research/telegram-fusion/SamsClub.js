@@ -27,17 +27,24 @@
 
   function compactModules(list, blacklist) {
     const originalLength = list.length;
+    let hasRemoval = false;
+    for (let i = 0; i < originalLength; i++) {
+      const module = list[i] || {};
+      if (blacklist[module.moduleSign]) {
+        hasRemoval = true;
+        break;
+      }
+    }
+    if (!hasRemoval) return false;
+
     let write = 0;
     for (let read = 0; read < originalLength; read++) {
       const module = list[read] || {};
       if (blacklist[module.moduleSign]) continue;
       list[write++] = module;
     }
-    if (write !== originalLength) {
-      list.length = write;
-      return true;
-    }
-    return false;
+    list.length = write;
+    return true;
   }
 
   if (url.indexOf("searchTextConf/queryList") >= 0) {
