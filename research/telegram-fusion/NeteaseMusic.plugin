@@ -25,8 +25,18 @@ DOMAIN, admusicpic.music.126.net, REJECT
 DOMAIN, ipv4.music.163.com, REJECT
 DOMAIN, ipv6.music.163.com, REJECT
 
-# 仅阻止网易云 API 域名使用 QUIC，确保下方 MITM/Rewrite 能检查 HTTPS 响应
-AND,((DOMAIN-SUFFIX,music.163.com),(PROTOCOL,QUIC)),REJECT
+# 仅对 MITM 清单内的 interface API 主机禁用 QUIC，避免波及其他 music.163.com 子域名
+AND,((DOMAIN,interface.music.163.com),(PROTOCOL,QUIC)),REJECT
+AND,((DOMAIN,interface1.music.163.com),(PROTOCOL,QUIC)),REJECT
+AND,((DOMAIN,interface2.music.163.com),(PROTOCOL,QUIC)),REJECT
+AND,((DOMAIN,interface3.music.163.com),(PROTOCOL,QUIC)),REJECT
+AND,((DOMAIN,interface4.music.163.com),(PROTOCOL,QUIC)),REJECT
+AND,((DOMAIN,interface5.music.163.com),(PROTOCOL,QUIC)),REJECT
+AND,((DOMAIN,interface6.music.163.com),(PROTOCOL,QUIC)),REJECT
+AND,((DOMAIN,interface7.music.163.com),(PROTOCOL,QUIC)),REJECT
+AND,((DOMAIN,interface8.music.163.com),(PROTOCOL,QUIC)),REJECT
+AND,((DOMAIN,interface9.music.163.com),(PROTOCOL,QUIC)),REJECT
+AND,((DOMAIN,interface10.music.163.com),(PROTOCOL,QUIC)),REJECT
 
 [Rewrite]
 # 广告下发接口：返回空文本响应
