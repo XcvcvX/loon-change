@@ -161,6 +161,23 @@
       },
       "local_file_comparable": false,
       "note": "The upstream English plugin has newer switches and argument syntax than the locally translated Chinese variant. Keep local translation and behavior unless each change is adapted and tested."
+    },
+    {
+      "id": "spotify-candidate",
+      "name": "Spotify alternative plugin and runtime candidate",
+      "repository": "devchristian1337/loon-plugins",
+      "mode": "candidate_files",
+      "policy": "compare_against_Romeo_and_audit_runtime_cost_before_migration",
+      "tracked_paths": [
+        "Plugins/Spotify.lpx",
+        "Scripts/Spotify/spot-gabo.js",
+        "Scripts/Spotify/spot-NoSearchAd.js",
+        "Scripts/Spotify/spot-NoHomeAd.js",
+        "Scripts/Spotify/spot-NoScrollAd.js",
+        "Scripts/Spotify/spot-proto-ev3.js"
+      ],
+      "local_file_comparable": false,
+      "note": "Telegram Loon Tutorial points to this public project for YouTube/Spotify. The large proto runtime asset must be evaluated for size, execution frequency and feature parity before considering migration; this is a candidate feed, not an automatic replacement."
     }
   ]
 }
