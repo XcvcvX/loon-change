@@ -33,7 +33,7 @@ AND,((DOMAIN-SUFFIX,music.163.com),(PROTOCOL,QUIC)),REJECT
 ^https?:\\/\\/interface\\d*\\.music\\.163\\.com\\/e?api\\/(?:ocpc\\/)?ad\\/ mock-response-body data-type=text data=""
 
 # 搜索落地面：热搜卡片 / 猜你喜欢
-^https?:\\/\\/interface\\d*\\.music\\.163\\.com\\/w?e?api\\/search\\/default mock-response-body data-type=text
+^https?:\\/\\/interface\\d*\\.music\\.163\\.com\\/w?e?api\\/search\\/default mock-response-body data-type=text data=""
 
 # 广告投放、动态 tab、侧边栏小程序推广、云贝商城入口
 ^https?:\\/\\/interface\\d*\\.music\\.163\\.com\\/eapi\\/(?:delivery\\/(?:batch-)?deliver|moment\\/tab\\/info\\/|side-bar\\/mini-program\\/music-service\\/account|yunbei\\/account\\/entrance\\/) reject-dict
