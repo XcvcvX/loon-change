@@ -53,14 +53,14 @@ jobs:
           python-version: '3.11'
       - name: Run read-only upstream watch
         env:
-          GITHUB_TOKEN: \${{ github.token }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           python3 -m py_compile tools/check_upstream_sources.py
           python3 tools/check_upstream_sources.py --report source-watch-report.json
       - name: Upload report
         uses: actions/upload-artifact@v7
         with:
-          name: upstream-source-watch-\${{ github.run_id }}
+          name: upstream-source-watch-${{ github.run_id }}
           path: source-watch-report.json
           if-no-files-found: error
           retention-days: 90
