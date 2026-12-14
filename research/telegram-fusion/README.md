@@ -9,6 +9,7 @@
 | `TelegramFusion.plugin` | 挖煤姬 Meruki + My3 | 两个精确响应接口组；脚本按实际修改才序列化 | 静态候选，待真机回归 |
 | `NeteaseMusic.plugin` | 网易云音乐广告域名与推广接口 | 无脚本；本地规则 + MITM 响应整体替换 | 静态候选，待真机回归 |
 | `Damai.plugin` | 大麦广告、弹窗、首页/我的/搜索/电影推广 | 单脚本、精确接口联合触发；仅改动后序列化 | 静态候选，待真机回归；Loon 3.5.3(1014)+ |
+| `SamsClub.plugin` | 山姆搜索推广、弹窗、发现页/首页模块广告 | 单脚本精确接口 allowlist；模块数组原地压缩 | 静态候选，待真机回归；Loon 3.5.4(1028)+ |
 
 ## 大麦候选（第二批）
 
@@ -18,6 +19,15 @@
 - MITM 移除未被本插件脚本/规则使用的 `*.gds.alibabadns.com`，只保留 `acs.m.taobao.com` 和 `guide-acs.m.taobao.com`。
 - `mec.aristotle.get` 之外不解析 Argument；递归节点过滤改为稳定原地压缩，避免每层节点数组额外创建 `out` 数组；保留上游 changed-only 序列化。
 - 上游最低版本为 Loon 3.5.3(1014)+。保留两主机 QUIC/非 HTTPS 443 防护，可能导致 API 回退 TCP；该接口域名为淘宝共享网关，仍需检查大麦登录、购票、支付、订单链路。尚未真机回归。
+
+## 山姆候选（第三批）
+
+- 上游：`xingjiu29/SamsClub`；插件 blob `9d9f2dfe731cd87960b4dff9fbe25ed7a0217050`，脚本 blob `e07e1f0d051a72a79eed5b890d3422deb0d22b67`。
+- 本地文件：`SamsClub.plugin` + `SamsClub.js`。
+- 上游响应脚本原本匹配整个 `/api/v\d+/sams/`，会对该 API 主机大量无关响应体执行脚本；本地改为只匹配脚本真正处理的搜索词、搜索排行、发现页、首页模块、弹窗等 11 类路径。
+- `Accept-Encoding` / 字典头调整同样限定到上述脚本接口和单独的 `cartRecommend` 规则，不再覆盖整个 API 主机。
+- 首页/发现页模块数组由临时 `next` 数组改为两遍稳定原地压缩：先确认确有黑名单模块，再执行读写指针删除；没有命中时不触碰原数组，保留上游无修改语义。其余字段净化和 changed-only 序列化保持不变。
+- 上游最低版本为 Loon 3.5.4(1028)+，高于 Meruki/My3/Damai。QUIC/非 HTTPS 443 防护仍保留；可能影响该 API 主机连接协商。需真机回归搜索、发现页、首页、购物车、会员弹窗及下单。
 
 ## 网易云音乐候选
 
