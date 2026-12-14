@@ -16,7 +16,7 @@ import re
 
 MEITUAN_WAIMAI_REWRITE_RULES = (
     # The sole retained Waimai Rewrite is the observed splash image path.
-    r'request if ${url} ~= /^https?:\\/\\/img\\.meituan\\.net\\/bizad\\/bizad_brandCpt_\\d+\\.jpg/i then reject(404)',
+    r'request if ${url} ~= /^https?:\/\/img\.meituan\.net\/bizad\/bizad_brandCpt_\d+\.jpg/i then reject(404)',
 )
 # Upstream currently reintroduces these legacy HTTPDNS blocks on every rebuild.
 # Keep the diagnostic bypass durable in the production generation pipeline.
