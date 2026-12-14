@@ -56,7 +56,7 @@
     "rule_lines": 692,
     "upstream_repository": "https://github.com/ifflagged/Romeo",
     "upstream_commit": "1c29096a829a38d83dc5bdf6dda83aae91ad9a62",
-    "source_mode": "Romeo Modules/Loon (including Kelee WeChat/Weidian plugins) + pinned AOOMEE-only local snapshots",
+    "source_mode": "Romeo Modules/Loon (including Kelee WeChat/Weidian plugins) + watched AOOMEE compatibility snapshots",
     "legacy_snapshot_files": [
       "51cg.plugin",
       "91porn.plugin",
@@ -66,6 +66,71 @@
       "qunar-legacy.plugin",
       "youtube-zh.lpx"
     ],
+    "legacy_snapshot_details": {
+      "51cg.plugin": {
+        "local_path": "sources/romeo_legacy/51cg.plugin",
+        "bytes": 3698,
+        "sha256": "31d70c3bbd630d2b348911edc11b0812c53fd279bbf04421181b3f76b48a6fa3",
+        "git_blob_sha1": "b02b2776788cf99bbd8601f69aae14bc8518f5bf",
+        "source_repository": "https://github.com/aoomee/Loon-Adblock-Plugins",
+        "pinned_source_commit": "370a13085514ccca924f43d13c6d3acfa5671dbe",
+        "update_policy": "exact-basename watch; preserve local fallback; review before replacement"
+      },
+      "91porn.plugin": {
+        "local_path": "sources/romeo_legacy/91porn.plugin",
+        "bytes": 1722,
+        "sha256": "63e1a30ea82592daa34aab7e324ef6565276f28461c45d9f9099e12b2dd38886",
+        "git_blob_sha1": "cb328550befff623b75d06643883c16058f92735",
+        "source_repository": "https://github.com/aoomee/Loon-Adblock-Plugins",
+        "pinned_source_commit": "370a13085514ccca924f43d13c6d3acfa5671dbe",
+        "update_policy": "exact-basename watch; preserve local fallback; review before replacement"
+      },
+      "cmcc.plugin": {
+        "local_path": "sources/romeo_legacy/cmcc.plugin",
+        "bytes": 706,
+        "sha256": "9b1564ef4c989bd5db72e2aee098238a0c38850aa209e1575a528acd255e308e",
+        "git_blob_sha1": "ec82e085aa8b629e71811c5d778268eb75a7e31b",
+        "source_repository": "https://github.com/aoomee/Loon-Adblock-Plugins",
+        "pinned_source_commit": "370a13085514ccca924f43d13c6d3acfa5671dbe",
+        "update_policy": "exact-basename watch; preserve local fallback; review before replacement"
+      },
+      "huazhu.plugin": {
+        "local_path": "sources/romeo_legacy/huazhu.plugin",
+        "bytes": 382,
+        "sha256": "320458030e19cb6c069ece679fe126e06e048c99a62686ac3b64f9005389eec6",
+        "git_blob_sha1": "85c24c831cd3781a9d913a001cd4d519b76c839b",
+        "source_repository": "https://github.com/aoomee/Loon-Adblock-Plugins",
+        "pinned_source_commit": "370a13085514ccca924f43d13c6d3acfa5671dbe",
+        "update_policy": "exact-basename watch; preserve local fallback; review before replacement"
+      },
+      "chelaile2.plugin": {
+        "local_path": "sources/romeo_legacy/chelaile2.plugin",
+        "bytes": 5863,
+        "sha256": "fec26ca656158d4591dd86f18d97bc9ee11abaacfd85b3fc79642d8c570d5db6",
+        "git_blob_sha1": "c2dd38c6e7e33aa12d4190695078a8e3341dbcc2",
+        "source_repository": "https://github.com/aoomee/Loon-Adblock-Plugins",
+        "pinned_source_commit": "370a13085514ccca924f43d13c6d3acfa5671dbe",
+        "update_policy": "exact-basename watch; preserve local fallback; review before replacement"
+      },
+      "qunar-legacy.plugin": {
+        "local_path": "sources/romeo_legacy/qunar-legacy.plugin",
+        "bytes": 1020,
+        "sha256": "151d9a605402d35cac90ee1c672fb95b96b6837bdf37c3aacfb6729046c16ee8",
+        "git_blob_sha1": "0b90c7e567db107afb74bce0367e66df94e3400b",
+        "source_repository": "https://github.com/aoomee/Loon-Adblock-Plugins",
+        "pinned_source_commit": "370a13085514ccca924f43d13c6d3acfa5671dbe",
+        "update_policy": "exact-basename watch; preserve local fallback; review before replacement"
+      },
+      "youtube-zh.lpx": {
+        "local_path": "sources/romeo_legacy/youtube-zh.lpx",
+        "bytes": 10639,
+        "sha256": "6a8caaedb2e758a69228b8a9661b8e9701e3dec4ece7e6c89d6f4ad1fd859055",
+        "git_blob_sha1": "d9bb0adc0d0421065111907e777fb85304dc6d68",
+        "source_repository": "https://github.com/aoomee/Loon-Adblock-Plugins",
+        "pinned_source_commit": "370a13085514ccca924f43d13c6d3acfa5671dbe",
+        "update_policy": "exact-basename watch; preserve local fallback; review before replacement"
+      }
+    },
     "romeo_module_paths": [
       "Modules/Loon/fmz200/12306.lpx",
       "Modules/Loon/ishowshu/amap.lpx",
