@@ -18,6 +18,12 @@ MEITUAN_WAIMAI_REWRITE_RULES = (
     # The sole retained Waimai Rewrite is the observed splash image path.
     r'request if ${url} ~= /^https?:\/\/img\.meituan\.net\/bizad\/bizad_brandCpt_\d+\.jpg/i then reject(404)',
 )
+# This independent Soul ad-server rule happens to use a Meituan-owned domain.
+# It is not a Meituan/Waimai app rule and must survive the Waimai-only filter.
+MEITUAN_CROSS_APP_AD_RULES = (
+    "DOMAIN,impdsp.meituan.com,REJECT",
+)
+
 # Upstream currently reintroduces these legacy HTTPDNS blocks on every rebuild.
 # Keep the diagnostic bypass durable in the production generation pipeline.
 MEITUAN_HTTPDNS_BLOCK_RULES = (
@@ -59,6 +65,11 @@ def _is_legacy_httpdns_block(line: str) -> bool:
     )
 
 
+def _allowed_rule(line: str) -> bool:
+    normalized = _normalize(line)
+    return normalized in {_normalize(rule) for rule in MEITUAN_CROSS_APP_AD_RULES}
+
+
 def _allowed_rewrite(line: str) -> bool:
     normalized = _normalize(line)
     return normalized in {_normalize(rule) for rule in MEITUAN_WAIMAI_REWRITE_RULES}
@@ -97,7 +108,10 @@ def keep_only_meituan_splash_rules(plugin_text: str) -> str:
             continue
 
         if section == "Rule" and _contains_meituan(stripped):
-            removed["Rule"] += 1
+            if _allowed_rule(stripped):
+                output.append(raw)
+            else:
+                removed["Rule"] += 1
             continue
 
         if section == "Rewrite" and _contains_meituan(raw):
@@ -187,7 +201,7 @@ def keep_only_meituan_splash_rules(plugin_text: str) -> str:
             section = stripped[1:-1]
             continue
         normalized = _normalize(raw)
-        if section == "Rule" and _contains_meituan(raw):
+        if section == "Rule" and _contains_meituan(raw) and not _allowed_rule(raw):
             residual.append(raw)
         elif section == "Rewrite" and _contains_meituan(raw) and not _allowed_rewrite(raw):
             residual.append(raw)
