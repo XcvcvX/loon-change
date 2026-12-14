@@ -307,6 +307,70 @@ def reconcile(before, after_spotify, final, provenance_path, after_fliggy=None):
             existing_events[event.get("output_line", "")].append(event)
         else:
             retained_events.append(event)
+
+    # Reconcile exact Rule transformations before the final-line pass. The
+    # upstream line is retained as provenance for the tightened local result.
+    transformed_rule_count = 0
+    for original_line, metadata in VERIFIED_LOCAL_RULE_TRANSFORMS.items():
+        queue = existing_events.get(original_line, [])
+        if not queue:
+            continue
+        if len(queue) != 1:
+            raise ValueError("ambiguous source rows for verified Rule transform: " + original_line)
+        target_line = metadata["output_line"]
+        if target_line not in output["Rule"]:
+            raise ValueError("verified transformed Rule missing from final plugin: " + target_line)
+        original_event = dict(queue.pop(0))
+        target_queue = existing_events.get(target_line, [])
+        if target_queue:
+            # The local build may already have emitted a generic provenance row
+            # for the target. Enrich it rather than creating a duplicate event.
+            target_event = target_queue[0]
+            target_event["transformed_from_line"] = original_line
+            target_event["transformation_reason"] = metadata["reason"]
+            target_event["transform_source_file"] = metadata["source_file"]
+            target_event["original_source"] = {
+                key: original_event.get(key)
+                for key in ("source", "source_file", "source_line_number", "source_raw_line")
+                if original_event.get(key) is not None
+            }
+        else:
+            original_event.pop("output_entry_index", None)
+            original_event["output_line"] = target_line
+            original_event["transformed_from_line"] = original_line
+            original_event["transformation_reason"] = metadata["reason"]
+            original_event["transform_source_file"] = metadata["source_file"]
+            original_event["transform_stage"] = "local_overrides"
+            existing_events[target_line].append(original_event)
+        transformed_rule_count += 1
+
+    # The Meituan filter once removed every Rule containing "meituan.", which
+    # accidentally caught Soul's unrelated impdsp ad-server block. Exact
+    # reviewed restorations put such source rows back into the included ledger.
+    restored_local_rule_count = 0
+    for event in list(retained_events):
+        if event.get("status") != "excluded_post_merge_unclassified":
+            continue
+        restored_line = event.get("excluded_after_merge_line") or event.get("original_input_line")
+        metadata = VERIFIED_LOCAL_RULE_RESTORATIONS.get(restored_line)
+        if not metadata:
+            continue
+        if event.get("source_file") != metadata["expected_source_file"]:
+            raise ValueError("verified local Rule restoration source changed: " + restored_line)
+        if restored_line not in output["Rule"]:
+            raise ValueError("verified restored Rule missing from final plugin: " + restored_line)
+        restored = dict(event)
+        restored.pop("excluded_after_merge_line", None)
+        restored.pop("reason", None)
+        restored["status"] = "included"
+        restored["output_line"] = restored_line
+        restored["transform_stage"] = "local_overrides"
+        restored["restored_by"] = metadata["source_file"]
+        restored["restoration_reason"] = metadata["reason"]
+        existing_events[restored_line].append(restored)
+        retained_events.remove(event)
+        restored_local_rule_count += 1
+
     for line in output["Rule"]:
         event = _take(existing_events, line)
         if event is None:
@@ -392,13 +456,15 @@ def reconcile(before, after_spotify, final, provenance_path, after_fliggy=None):
             event.get("status") == "excluded_post_merge_unclassified"
             for event in report.get("rule_events", [])
         ),
+        "transformed_local_override_rule_entries": transformed_rule_count,
+        "restored_local_rule_entries": restored_local_rule_count,
     })
     report["post_transform_reconciliation"] = {
         "final_plugin": str(final),
         "stages": ["merge", "spotify_integration", "fliggy_integration", "local_overrides"],
         "removed_stale_entries": True,
         "unmatched_final_entries": 0,
-        "note": "Entries introduced after merge are attributed to the transformation stage; merge-time Rule entries removed later are retained as explicit exclusions instead of being silently discarded.",
+        "note": "Entries introduced after merge are attributed to the transformation stage; exact reviewed Rule removals, transforms, and restorations are classified separately so substring-filter mistakes and text-only transformations remain visible.",
     }
     Path(provenance_path).write_text(
         json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
