@@ -6410,21 +6410,20 @@ class HypnotistWSRegexRepairTests(unittest.TestCase):
             fix_hypnotistws_ad_result_regex,
         )
 
-        broken = r'response if ${url} ~= /^https?:\\/\\/cmds\\.omesoft\\.com\\/HypnotistWS\\.asmx/i then response.body.replace(/<GetADResult>\\.\\*\\?<\\/GetADResult>/, "stub")'
+        broken = r'response if ${url} ~= /^https?:\/\/cmds\.omesoft\.com\/HypnotistWS\.asmx/i then response.body.replace(/<GetADResult>\.\*\?<\/GetADResult>/, "stub")'
         fixed, count = fix_hypnotistws_ad_result_regex(["[Rewrite]", broken, "[Script]"])
         expected = broken.replace(HYP_NOTISTWS_BAD_RESULT_PATTERN, HYP_NOTISTWS_GOOD_RESULT_PATTERN)
         self.assertEqual(count, 1)
         self.assertEqual(fixed[1], expected)
-        self.assertIn(r"/<GetADResult>[\\s\\S]*?<\\/GetADResult>/", fixed[1])
+        self.assertIn(r"/<GetADResult>[\s\S]*?<\/GetADResult>/", fixed[1])
         again, second_count = fix_hypnotistws_ad_result_regex(fixed)
         self.assertEqual(again, fixed)
         self.assertEqual(second_count, 0)
 
         import re
-        matcher = re.compile(r"<GetADResult>[\\s\\S]*?</GetADResult>")
-        xml = "<GetADResult>first line\\nsecond line</GetADResult>"
-        self.assertIsNotNone(matcher.search(xml))
-        self.assertIsNone(matcher.search("<GetADResult>literal .*? text</GetADResult>") is None and None)
+        matcher = re.compile(r"<GetADResult>[\s\S]*?</GetADResult>")
+        xml = "<GetADResult>first line\nsecond line</GetADResult>"
+        self.assertEqual(matcher.sub("<GetADResult>empty</GetADResult>", xml), "<GetADResult>empty</GetADResult>")
 
 
 class MeituanLegacyHttpdnsIPRuleTests(unittest.TestCase):
