@@ -17,6 +17,26 @@
 
 > **只装一个 allAdRewrite.plugin 就够了。** 综合规则以 R-Store base 为唯一规则源；保留的独立 App 插件按优先级补充各自专属功能。
 
+## 快速开始
+
+1. 在 Loon 中添加本仓库的综合插件订阅，或直接导入 [allAdRewrite.plugin](https://raw.githubusercontent.com/XcvcvX/loon-change/main/allAdRewrite.plugin)。
+2. **只启用这一份综合插件**。京东 JDPure、飞猪、Spotify、高德等已按项目规则整合；不要再同时启用旧的独立试用版本，以免重复处理。
+3. 更新后检查 Loon 的插件下载/解析结果；遇到 App 业务异常时，先查看本仓库对应专项审计，不要直接叠加其他整域拦截规则。
+
+## 项目导航
+
+| 入口 | 内容 |
+|---|---|
+| [文档索引](docs/README.md) | 用户说明、转换器和专项功能文档 |
+| [仓库结构与维护约定](docs/repository-layout.md) | 文件归属、生成文件与维护文件、目录变更规则 |
+| [工具索引](tools/README.md) | 构建、优化、校验和审计脚本 |
+| [测试索引](tests/README.md) | 测试分组、fixture 与文档链接检查 |
+| [审计报告索引](audits/README.md) | 当前审计和历史阶段报告 |
+| [规则来源清单](rule-provenance.json) | 逐条规则的来源、覆盖、去重与本地变更记录 |
+| [上游版本报告](source-report.json) | 当前固定上游 commit、文件和依赖信息 |
+| [自动构建记录](https://github.com/XcvcvX/loon-change/actions) | PR 检查、生产同步与 Gist 发布记录 |
+
+
 
 ## 去广告目标与规则取舍（项目核心原则）
 
@@ -67,7 +87,7 @@
 7. 对重点 App（高德、滴滴、拼多多、YouTube、京东、百度）逐一检查 IP 命中是否可能影响启动、登录、地图/定位、商品图片、订单支付、视频播放等核心业务。
 8. 只有完成来源核验、近期有效性核验和业务回归后，才允许删除、替换或新增 IP 拦截。不得因某个 IP 曾经被某上游列为广告地址，就永久继承该封锁。
 
-**当前静态盘点：** 仓库综合产物 `allAdRewrite.plugin` 中可见 223 条 IPv4/IPv6 IP-CIDR 规则（包含 REJECT 与 DIRECT）。其中当前美团相关的 `202.90.*` REJECT 条目可见 8 条，地址为 `202.90.108.69`、`202.90.110.45`、`202.90.108.68`、`202.90.110.48`、`202.90.108.67`、`202.90.110.36`、`202.90.108.54`、`202.90.108.55`。用户举例的 `202.90.108.13` 与 `202.90.110.46` 当前并未出现在该综合产物这组美团规则中；外部规则资料仍能检索到这两个历史 IP，不能据此认定它们目前仍有效。后续应以仓库实际生成产物和上游来源逐条核对，不能把不同版本/不同来源的 IP 混为一谈。
+**当前静态盘点：** 当前主分支综合产物 `allAdRewrite.plugin` 中有 **222 条** IPv4/IPv6 IP-CIDR 规则：IPv4 210 条、IPv6 12 条；其中 IPv4 `/32` 209 条、IPv6 `/128` 12 条，另有一条 `203.107.1.0/24`。动作分布为 REJECT 217 条、DIRECT 5 条。其中当前美团相关的 `202.90.*` REJECT 条目可见 8 条，地址为 `202.90.108.69`、`202.90.110.45`、`202.90.108.68`、`202.90.110.48`、`202.90.108.67`、`202.90.110.36`、`202.90.108.54`、`202.90.108.55`。用户举例的 `202.90.108.13` 与 `202.90.110.46` 当前并未出现在该综合产物这组美团规则中；外部规则资料仍能检索到这两个历史 IP，不能据此认定它们目前仍有效。后续应以仓库实际生成产物和上游来源逐条核对，不能把不同版本/不同来源的 IP 混为一谈。
 
 HTTPDNS、QUIC 和明确域名规则继续作为常规审查项，但在没有用户实测故障或新证据时，保持现状，不作为本轮批量改动对象。
 
@@ -127,7 +147,7 @@ HTTPDNS、QUIC 和明确域名规则继续作为常规审查项，但在没有�
 | tools/README.md | 工具脚本按构建、优化、校验与审计职责分类的索引 |
 | tests/README.md | 测试分组、fixture 与兼容性符号链接说明 |
 | optimization_invariants.json / optimization_output_invariants.json | 本地性能优化及最终产物结构的 fail-closed 不变量清单 |
-| audits/ | 按阶段/批次保存优化审计记录；入口见 [审计索引](audits/README.md) |
+| docs/ | 使用说明、专项功能与仓库维护文档；入口见 [文档索引](docs/README.md) |\n| audits/ | 按阶段/批次保存优化审计记录；入口见 [审计索引](audits/README.md) |
 
 当前产物统计由工作流自动维护：
 
@@ -174,7 +194,7 @@ HTTPDNS、QUIC 和明确域名规则继续作为常规审查项，但在没有�
 - MITM hostname 数量是解密覆盖范围的配置指标，不是独立的内存或 CPU 测量值。
 - 静态审计只能提供结构性证据。没有 iPhone / Loon 实测数据时，不宣称具体节省了多少 MB、CPU 百分比、电量或温度。
 
-### 当前基线与今天的审计起点
+### 历史性能基线（2026-12-09）
 
 基线取自 `main` 在 2026-12-09 生成的 `allAdRewrite.plugin`（commit `07e6dfaaa520c88867e8fcc69a6db94630d6f1c4`）：723 条 Rule、2315 条 Rewrite、324 条 Script、1210 个 MITM hostname、136 个唯一远程脚本 URL。对 Script 的实际配置逐项统计，302 条设置了 `requires_body=true`，其中 294 条为 Response Script、8 条为 Request Script。这些数字是配置数量，不是设备上的实际执行次数。
 
@@ -186,7 +206,7 @@ HTTPDNS、QUIC 和明确域名规则继续作为常规审查项，但在没有�
 **第二批 P0 运行时收敛（2026-12-09）：** 8 个 Request Script Body 触发器逐个追踪到源码后，7 个上游脚本明确读取 `$request.body` 或 `request.bodyBytes`，保留不动；唯一发现 Body 等待范围明显宽于实际 Body 访问分支的是 JDPure 京东本地设置页。JDPure v17 只在 `POST /jdpure/save` 分支读取并解析 Request Body；`/jdpure/settings`、`/jdpure/reset` 与其他页面分支不读取请求体。现已将其拆为有序的精准 POST /save Body 触发器，以及覆盖其他 `/jdpure/` 路径的 Header 阶段触发器。生成器会自动迁移旧配置，保留相同上游脚本、参数、设置页与保存/重置行为，并通过顺序与幂等回归测试。该优化不减少整个插件中的 `requires_body=true` 配置总数（精准保存触发器仍然需要 Body），而是缩小真正需要等待 Request Body 的 URL / Method 范围；预计生成 Script 项从 324 增至 325，其他 Rule、Rewrite 与 MITM 不变。此为结构性执行范围优化，不代表已测得设备 CPU、内存或电量百分比改善。
 
 
-**美团外卖路径级开屏过滤测试（2026-12-13）：** 根据 `fmz200/wool_scripts` 的 `Loon/plugin/split/partM/Meituan-MeituanWaimai.lpx` 整合，源文件在 2026-11-16 完成 Loon 3.5.1（978）新语法迁移，当前快照提交为 `0cf9c3c5167584d3a4103acc715d7d17963e7abb`；第二来源提交为 `2c2f279b8ae36501649e99c2d5bf369b1f6efbdb`。整合两个近半年更新的来源：`fmz200/wool_scripts`（2026-11-16 Loon 新语法迁移）提供 Waimai v7 开屏接口、`linglong` 素材目录、`bizad_brandCpt` 图片、广告配置 JSON 与素材 ZIP；`vip-svip/AdGuardHome-SmartDNS-Merged` 在 2026-11-26 的 `adlite.sgmodule` 更新中补充 `img.meituan.net/(adunion|display|midas)` 路径过滤。合计保留 6 条路径级规则。MITM 仅恢复 `img.meituan.net`、`s3plus.meituan.net`、`flowplus.meituan.net`，不恢复美团 App API、HTTPDNS 或两条已知旧版 HTTPDNS IP 拦截。刻意排除 `goodsawardpic`（与保留的大众点评图片响应脚本路径重叠）、整域 `REJECT-IMG-NO-DROP` 和整域 CDN 封锁。由于 `img.meituan.net` 重新进入 MITM，现有大众点评脚本会在 `/dpmobile/` 与 `/goodsawardpic/` 路径重新具备触发条件；本版先作为真机测试候选，尚未证明每个素材路径在当前美团外卖版本仍有效。
+**美团外卖路径级开屏过滤测试（2026-12-13，历史方案）：** 早期版本曾尝试合并两个上游来源的六类路径过滤。经后续真机复核，未验证的接口、CDN 路径与扩大后的 MITM 不再作为当前生产策略；该阶段记录仅用于追溯，**已由 2026-12-14 的精简方案取代**。当前正式产物仅保留设备确认有效的 `img.meituan.net/bizad/bizad_brandCpt_<数字>.jpg` 精准开屏匹配及所需的 `img.meituan.net` MITM。Soul 使用的 `impdsp.meituan.com` 是独立跨 App 广告域名，必须保留，不属于美团外卖规则。详情见 [2026-12-14 美团开屏覆盖审计](audits/meituan-brandcpt-splash-image-coverage-2026-12-14.md)。
 
 **第四批 P0 响应处理成本收敛（2026-12-09）：** 飞猪 `scripts/fliggy/Fliggy.js` 原先无论是否真正删除目标数据，都会在脚本末尾对整个响应对象执行 `JSON.stringify`、UTF-8 转换和 Base64 重编码。比如已为空的徽标列表、已清空的热词列表，以及没有“看了又看”标题或无广告 DSL 模块的响应，都会产生一次不必要的整包序列化和响应体改写。现已让递归标题清理与 DSL 清理返回真实变更信号，并由路由分支汇总 `modified`；对已经为空的徽标/热词响应也直接保留原响应，只有实际修改数据时才做最终序列化与 Base64 编码。开屏策略、徽标清理、热词清空、详情页标题清理和 DSL 模块/层级清理均保留原行为。飞猪接口仍需读取响应体，因此 Body 标记不变；不改 Rule、Rewrite、MITM 和 Script 触发器数量。Node VM 回归测试覆盖实际变更与无变化路径，并统计 JSON 序列化次数；无变化徽标/热词响应应为 0 次序列化。此为结构性成本优化，不代表已测得设备 CPU、电量或温度百分比。
 
@@ -224,6 +244,10 @@ MITM 引用分析未发现 Rewrite / Script 明确要求 HTTPS 解密却缺失 M
 GitHub Actions 每天北京时间 09:07 / 21:23 执行：转换 R-Store → 拉取独立 App 来源 → 合并去重 → 静态校验 → 更新本节统计 → 有变化才提交。
 
 同步前会检查 base、AlipayAdBlock 的有效内容量与区块结构，并核对 Romeo（包含 AOOMEE 兼容槽、原 zmjde 8 个插件映射、3 个 Kelee 微信/微店插件、金十数据插件及其 14 个 Script 依赖）、AOOMEE 独有本地快照、瓜子影视和高德插件来源文件；原 AOOMEE 与 zmjde 两批插件、其运行时 Script/JQ 资源，以及瓜子影视、高德与 AlipayAdBlock 使用同一固定 Romeo commit，来源报告记录对应路径与 commit；高德依赖脚本/JQ 同步镜像至 `sources/amap/`，防止远程依赖失效。HTML 错误页、空/截断响应、缺失必需插件或规则量相对上次报告下降超过 60% 时会触发 fail-closed。构建先写入临时目录，完整合并并通过插件校验后才替换正式产物；失败不会覆盖上一版有效插件。`source-report.json` 记录克隆仓库的 commit SHA 与来源文件数量，便于追溯。第六阶段第一批新增 `rule-provenance.json`：逐条记录 Rewrite/Script 规则的来源组、优先级、最终输出位置及同语义重复来源；Rule 记录新增、精确重复、语义覆盖和 Frontier 安全保护排除原因，并附上游版本报告。第六阶段第二批为 Thelongdarkorg、Romeo（历史来源键 aoomee）、zmjde App 多文件来源补充了精确插件文件名、原始 1-based 行号和原始行文本；其他来源暂保留提取序号，后续再逐类补齐。第六阶段第三批新增 `tools/compare_rule_provenance.py`，每次同步前将新生成的追溯报告与上次已提交的报告比较，分别识别 Rewrite、Script、Rule 的新增、删除和可确定的动作变化，并记录上游 commit 变化。只有同一 matcher 在前后版本都唯一且动作不同，才归类为动作变化；多动作歧义会保守列为新增/删除，不猜测。差异报告仅上传为 Actions artifact，比较过程不修改规则或 MITM。该报告只描述合并过程，不证明规则在设备上的实际效果，也不改变正式 MITM/规则行为。第六阶段第四批增加来源可靠性评分与异常更新门禁：检查关键来源是否齐全、内容量与历史基线是否连续、高德依赖 SHA-256 是否完整、逐条来源追溯覆盖率，以及规则删除/动作变化/输出骤减幅度。高风险破坏性变化会暂停本轮发布并保留上一版正式插件；新增量异常仅生成自动诊断提示。来源健康报告仅上传为 Actions artifact，评分仅表示来源证据质量，不代表规则运行效果。该门禁不自动修改规则、MITM 或优先级。第六阶段第五批新增 `tools/rule_risk_history.py`：新增规则默认中风险，删除和动作变化默认高风险；来源可靠性偏低时可将新增项提升为高风险。每次成功同步保留最近 30 次变化快照，按来源累计新增、删除和动作变化数量，生成 `rule-risk.json`（仅作为 Actions artifact）与 `rule-history.json`（保留为下一轮同步的历史状态基线）。风险标签用于自动化分级与诊断，不证明规则有错，也不自动修改规则、MITM 或优先级。第七阶段第一批增加只读规则质量报告，定位宽泛 Rewrite、重复 matcher、交叉命中与 MITM/Script 覆盖候选；第七阶段第二十二批修正深度审计对旧式 Rewrite 的解析：此前只保留动作 token、丢弃动作参数，导致同一 matcher 下不同 JSON/JQ 操作被误判为同动作重复。现在保留完整动作表达式，并分别报告完全重复动作组、同 matcher 多操作组和跨动作类别冲突组；每组附逐条行号、动作类别与操作内容。该改进只提高审计精度，不改动任何生产规则或 MITM。第七阶段第二批开始按已确认的 App 主机范围收敛规则。555影视本批将两条泛主机 Rewrite/Script 触发器限制到上游明确声明的 `vip7.fzwdyy.cn`、`*.qyfxgd.cn`、`*.weilai555.com`、`*.ecoliving168.com`，保留原有动作、脚本、开关和 MITM，不影响其他来源。对应变更记录在 `rule-provenance.json` 的 `scope_adjustments` 中，并有跨域名正反向回归测试。 第七阶段第二批后续优化将懒人听书 `ClientAdvertList.action` 的全主机匹配限制到上游该接口明确声明的 `118.178.214.118` 与 `dapis.mting.info`；`display.wting.info` 仅用于独立 JPEG 规则，不纳入该接口 matcher。原有动作及两条精确规则保持不变，并加入上游声明漂移失败保护和正反向回归测试。
+
+**后处理规则删除也纳入发布硬门禁。** `finalize_provenance.py` 会将合并后每条 Rule 的保留、转换、恢复或排除写入来源账本；凡是缺少精确审核记录、却在最终产物中消失的 Rule，都会被标记为 `excluded_post_merge_unclassified`，`source_health_guard.py` 会阻止发布。同时校验汇总数字与逐条事件数量一致，防止账本统计与具体记录脱节。该门禁不会自动恢复或删除规则，只要求所有变更可解释、可追溯。
+
+正式生产同步成功后，独立的 Gist 工作流才会同步并验证综合插件及其仓库内运行时资源；Gist 发布失败会单独显示在 [Gist 同步工作流](https://github.com/XcvcvX/loon-change/actions/workflows/sync-alladrewrite-gist.yml) 中。完整构建入口见 [生产同步工作流](https://github.com/XcvcvX/loon-change/actions/workflows/sync.yml)。
 
 如果校验发现硬错误，工作流会失败并阻止提交。警告（例如重复触发器、全局 UDP/443、远程脚本风险）不会擅自删除规则，也不会阻止更新，需结合 Loon 实际运行情况判断。
 
