@@ -1,0 +1,153 @@
+{
+  "schema_version": 1,
+  "purpose": "Track upstream revisions without replacing production sources. Watch results are evidence/candidates only; production changes must pass the existing conversion, provenance, optimization, and regression pipeline.",
+  "update_policy": {
+    "auto_sync_sources": "The production sync workflow already follows the default branch. The watcher records the upstream head and mapped source paths.",
+    "pinned_sources": "Detect drift and expose candidate revisions. Never move pins or replace local sources automatically.",
+    "compatibility_snapshots": "Discover original upstream files by exact basename when the repository is reachable. Preserve the checked-in fallback on 404, ambiguity, missing path, or validation failure.",
+    "alternate_formats": "Surge and localized plugins are tracked as candidate sources only; conversion/localization and app-compatibility review remain required."
+  },
+  "sources": [
+    {
+      "id": "r-store",
+      "name": "R-Store base and response scripts",
+      "repository": "zirawell/R-Store",
+      "mode": "auto_sync",
+      "policy": "production_sync_tracks_default_branch",
+      "tracked_paths": [
+        "Res/Scripts/AntiAd/zhihu.js",
+        "Res/Scripts/AntiAd/cntv.js",
+        "Res/Scripts/AntiAd/amap.js",
+        "Res/Scripts/AntiAd/didi.js",
+        "Res/Scripts/AntiAd/jd.js",
+        "Res/Scripts/AntiAd/xiaohongshu.js",
+        "Res/Scripts/AntiAd/weibo.js",
+        "Res/Scripts/AntiAd/smzdm.js",
+        "Res/Scripts/AntiAd/rrtv.js",
+        "Res/Scripts/AntiAd/soul.js",
+        "Res/Scripts/AntiAd/xmly.js",
+        "Res/Scripts/AntiAd/dushu365.js"
+      ]
+    },
+    {
+      "id": "wool-scripts",
+      "name": "wool_scripts CNFTP and Xiaohongshu scripts",
+      "repository": "fmz200/wool_scripts",
+      "mode": "auto_sync",
+      "policy": "production_sync_tracks_default_branch",
+      "tracked_paths": [
+        "Scripts/cnftp.js",
+        "Scripts/xiaohongshu/xiaohongshu.js"
+      ]
+    },
+    {
+      "id": "romeo",
+      "name": "Romeo Loon plugins and runtime dependencies",
+      "repository": "ifflagged/Romeo",
+      "mode": "auto_sync",
+      "policy": "one_commit_per_production_sync",
+      "paths_from_romeo_resource_map": true
+    },
+    {
+      "id": "jdpure",
+      "name": "JDPure upstream script",
+      "repository": "Hey-sayiwanna/Surge-Modules",
+      "mode": "versioned_file",
+      "policy": "pinned_review_required_performance_and_trigger_audit",
+      "pinned_commit": "d52745fc8135d07a3dab28f841ac8820047195ca",
+      "pinned_path": "JD/JDPure.v18.js",
+      "version_pattern": "^JD/JDPure\\.v([0-9]+)\\.js$",
+      "local_reference": "tools/apply_local_overrides.py",
+      "current_known_candidate": {
+        "version": 20,
+        "commit": "48d522c8894f43c65f80df30f1dba87c22eb8531",
+        "note": "V20 adds request interfaces; matcher/body-read costs must be reviewed before changing the production pin."
+      }
+    },
+    {
+      "id": "fliggy",
+      "name": "Fliggy plugin and runtime script",
+      "repository": "xingjiu29/Fliggy",
+      "mode": "pinned_files",
+      "policy": "pinned_review_required",
+      "pinned_commit": "b070bea699bd9e95ee8f6c23fa56fbfc1830a396",
+      "tracked_paths": [
+        "Fliggy.plugin",
+        "Fliggy.js"
+      ],
+      "local_files": {
+        "Fliggy.plugin": "sources/fliggy/Fliggy.plugin",
+        "Fliggy.js": "scripts/fliggy/Fliggy.js"
+      }
+    },
+    {
+      "id": "aoomee-legacy",
+      "name": "AOOMEE legacy compatibility snapshots",
+      "repository": "aoomee/Loon-Adblock-Plugins",
+      "mode": "basename_discovery",
+      "policy": "local_fallback_preserved_candidate_only",
+      "pinned_commit": "370a13085514ccca924f43d13c6d3acfa5671dbe",
+      "files": [
+        {
+          "name": "51cg.plugin",
+          "local_path": "sources/romeo_legacy/51cg.plugin"
+        },
+        {
+          "name": "91porn.plugin",
+          "local_path": "sources/romeo_legacy/91porn.plugin"
+        },
+        {
+          "name": "cmcc.plugin",
+          "local_path": "sources/romeo_legacy/cmcc.plugin"
+        },
+        {
+          "name": "huazhu.plugin",
+          "local_path": "sources/romeo_legacy/huazhu.plugin"
+        },
+        {
+          "name": "chelaile2.plugin",
+          "local_path": "sources/romeo_legacy/chelaile2.plugin"
+        },
+        {
+          "name": "qunar-legacy.plugin",
+          "local_path": "sources/romeo_legacy/qunar-legacy.plugin"
+        },
+        {
+          "name": "youtube-zh.lpx",
+          "local_path": "sources/romeo_legacy/youtube-zh.lpx"
+        }
+      ],
+      "note": "The repository currently returns 404 through the GitHub API. Keep local fallbacks and retry exact-basename discovery on later runs."
+    },
+    {
+      "id": "chelaile-candidate",
+      "name": "CheLaiLe newer public source candidate",
+      "repository": "CaoXiaoMann/XiaoMan",
+      "mode": "candidate_files",
+      "policy": "surge_to_loon_conversion_and_app_compatibility_review",
+      "tracked_paths": [
+        "Surge/Scripts/CheLaiLe/CheLaiLe.sgmodule"
+      ],
+      "local_files": {
+        "Surge/Scripts/CheLaiLe/CheLaiLe.sgmodule": "sources/romeo_legacy/chelaile2.plugin"
+      },
+      "local_file_comparable": false,
+      "note": "Public upstream is Surge format and advertises CheLaiLe 7.6.7; local compatibility file is an independently verified Loon adaptation for 7.6.6. Never copy it over directly."
+    },
+    {
+      "id": "youtube-zh-candidate",
+      "name": "YouTube localized plugin upstream candidate",
+      "repository": "devchristian1337/loon-plugins",
+      "mode": "candidate_files",
+      "policy": "localized_variant_and_script_v2_argument_review",
+      "tracked_paths": [
+        "Plugins/YouTube.lpx"
+      ],
+      "local_files": {
+        "Plugins/YouTube.lpx": "sources/romeo_legacy/youtube-zh.lpx"
+      },
+      "local_file_comparable": false,
+      "note": "The upstream English plugin has newer switches and argument syntax than the locally translated Chinese variant. Keep local translation and behavior unless each change is adapted and tested."
+    }
+  ]
+}
