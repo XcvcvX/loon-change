@@ -118,19 +118,37 @@ def _unavailable_result(spec: dict[str, Any], root: Path, exc: GitHubApiError) -
 
 
 def watch_source(spec: dict[str, Any], root: Path = ROOT,
-                 api_get=github_get_json) -> dict[str, Any]:
+                 api_get=github_get_json,
+                 repository_cache: dict[tuple[str, str | None], dict[str, Any]] | None = None) -> dict[str, Any]:
     repo = spec["repository"]
-    try:
-        repo_data = api_get(f"{API_ROOT}/repos/{repo}")
-        branch = spec.get("branch") or repo_data.get("default_branch") or "main"
-        commit_data = api_get(f"{API_ROOT}/repos/{repo}/commits/{branch}")
-        head_sha = commit_data.get("sha")
-        tree_sha = (commit_data.get("commit") or {}).get("tree", {}).get("sha")
-        if not head_sha or not tree_sha:
-            raise GitHubApiError(0, "Repository head response lacks commit/tree SHA")
-        tree = api_get(f"{API_ROOT}/repos/{repo}/git/trees/{tree_sha}?recursive=1")
-    except GitHubApiError as exc:
-        return _unavailable_result(spec, root, exc)
+    cache_key = (repo, spec.get("branch"))
+    cached = repository_cache.get(cache_key) if repository_cache is not None else None
+    if cached is not None:
+        if "error" in cached:
+            return _unavailable_result(spec, root, cached["error"])
+        branch = cached["branch"]
+        head_sha = cached["head_sha"]
+        tree = cached["tree"]
+    else:
+        try:
+            repo_data = api_get(f"{API_ROOT}/repos/{repo}")
+            branch = spec.get("branch") or repo_data.get("default_branch") or "main"
+            commit_data = api_get(f"{API_ROOT}/repos/{repo}/commits/{branch}")
+            head_sha = commit_data.get("sha")
+            tree_sha = (commit_data.get("commit") or {}).get("tree", {}).get("sha")
+            if not head_sha or not tree_sha:
+                raise GitHubApiError(0, "Repository head response lacks commit/tree SHA")
+            tree = api_get(f"{API_ROOT}/repos/{repo}/git/trees/{tree_sha}?recursive=1")
+        except GitHubApiError as exc:
+            if repository_cache is not None:
+                repository_cache[cache_key] = {"error": exc}
+            return _unavailable_result(spec, root, exc)
+        if repository_cache is not None:
+            repository_cache[cache_key] = {
+                "branch": branch,
+                "head_sha": head_sha,
+                "tree": tree,
+            }
 
     index = _tree_index(tree)
     result: dict[str, Any] = {
@@ -269,11 +287,16 @@ def load_manifest(path: Path) -> dict[str, Any]:
 
 def build_report(manifest: dict[str, Any], root: Path = ROOT,
                  api_get=github_get_json) -> dict[str, Any]:
+    # Several logical sources may share one upstream repository (for example,
+    # localized YouTube and Spotify candidates). Reuse one immutable HEAD/tree
+    # snapshot per repository and branch for this report run.
+    repository_cache: dict[tuple[str, str | None], dict[str, Any]] = {}
     return {
         "schema_version": 1,
         "generated_by": "tools/check_upstream_sources.py",
         "purpose": "Read-only upstream watch report; this report never changes production source files.",
-        "sources": [watch_source(spec, root=root, api_get=api_get)
+        "sources": [watch_source(spec, root=root, api_get=api_get,
+                                 repository_cache=repository_cache)
                     for spec in manifest["sources"]],
     }
 
