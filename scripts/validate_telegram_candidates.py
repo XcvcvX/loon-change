@@ -55,14 +55,14 @@ if "DOMAIN-SUFFIX,music.163.com),(PROTOCOL,QUIC)" in netease:
 # Compile every Loon Rewrite regex and test representative endpoint coverage.
 patterns = []
 for line in netease.splitlines():
-    if line.startswith("^https?"):
+    if line.startswith("^https"):
         pattern = line.split(" ", 1)[0]
         try:
             patterns.append(re.compile(pattern))
         except re.error as exc:
             raise SystemExit(f"invalid Netease Rewrite regex {pattern!r}: {exc}")
-if len(patterns) != 11:
-    raise SystemExit(f"expected 11 Netease Rewrite regexes, found {len(patterns)}")
+if len(patterns) != 12:
+    raise SystemExit(f"expected 12 Netease Rewrite regexes, found {len(patterns)}")
 
 samples = {
     "https://interface.music.163.com/eapi/ad/",
@@ -71,8 +71,9 @@ samples = {
     "https://interface10.music.163.com/eapi/my/podcast/tab/recommend",
     "https://interface.music.163.com/eapi/comment/feed/inserted",
 }
-if not all(any(pattern.search(url) for pattern in patterns) for url in samples):
-    raise SystemExit("one or more representative Netease endpoints are not covered")
+unmatched = sorted(url for url in samples if not any(pattern.search(url) for pattern in patterns))
+if unmatched:
+    raise SystemExit("representative Netease endpoints not covered: " + ", ".join(unmatched))
 
 # This research PR must not be silently folded into the production aggregate.
 aggregate = (ROOT / "allAdRewrite.plugin").read_text(encoding="utf-8")
