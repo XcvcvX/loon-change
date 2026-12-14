@@ -2,37 +2,35 @@
 
 Date: 2026-12-14
 
-## Observation
+## Confirmed device behavior
 
-Five user-captured image requests share this URL shape:
+The user captured five real image requests with this shape:
 
 ```text
 https://img.meituan.net/bizad/bizad_brandCpt_<numeric-id>.jpg.webp@1284w_1l
 ```
 
-The stable identifiers are the `img.meituan.net` host, `/bizad/` path, `bizad_brandCpt_` filename prefix, numeric asset ID, and `.jpg` base extension. The `.webp@1284w_1l` suffix is an image delivery/resize variant.
+The user later confirmed that the precise `brandCpt` matcher using `reject(404)` blocks the Waimai splash image successfully and removes the countdown. That exact rule is retained.
 
-## Existing production coverage
+## Production Rewrite policy
 
-The checked-in `[Rewrite]` rule was intended to match, but its regex had doubled backslash escaping and did not follow the Loon Rewrite regex-literal examples. The matcher and all other retained Meituan rules have now been normalized to single regex escapes:
+Only this Meituan Waimai Rewrite remains:
 
 ```text
-request if ${url} ~= /^https?:\/\/img\.meituan\.net\/bizad\/bizad_brandCpt_\d+\.jpg/i then reject_img(200)
+request if ${url} ~= /^https?:\/\/img\.meituan\.net\/bizad\/bizad_brandCpt_\d+\.jpg/i then reject(404)
 ```
 
-It deliberately has no end anchor after `.jpg`, so the observed `.jpg.webp@1284w_1l` variants are matched without broadening the rule to all of `img.meituan.net` or all of `/bizad/`.
+The matcher intentionally has no end anchor after `.jpg`, so observed `.jpg.webp@1284w_1l` image variants still match. It does not cover ordinary product images or the Waimai banner path.
 
-The `img.meituan.net` host is already included in the plugin MITM list, which is required for this path-scoped Rewrite interception.
+The five legacy Waimai rules are removed from the generated plugin for a focused user trial:
 
-## Change in this patch
+- `wmapi.meituan.com/api/v7/(loadInfo|openscreen|startpicture)`: the HTTPS hostname is not in MITM, so a response/request Rewrite cannot intercept that HTTPS request in the current setup.
+- `s3plus/flowplus.meituan.net/.../linglong/...`: no recent device evidence established that this broader path matcher is still needed.
+- `img.meituan.net/(adunion|display|midas)/...`: no recent device evidence established that these broad image classes are needed.
+- `s3plus.meituan.net/ocean-blk-index/.../blk_conf_73.json` and the Waimai ZIP matcher: legacy config/asset filters without current device verification.
 
-- Correct the over-escaped regex literals in the six retained Meituan Rewrite rules.
-- Change the maintenance script's normalization to preserve backslashes, so escaping differences are no longer silently ignored.
-- Add regression assertions against doubled backslashes and all five captured image URLs.
-- Keep MITM scope unchanged.
-- Add a regression test containing all five observed URLs.
-- Assert the existing brandCpt matcher remains a prefix matcher, preserving support for transformed image suffixes.
+The `s3plus.meituan.net` and `flowplus.meituan.net` MITM entries are removed together with their only retained rules. `img.meituan.net` stays in MITM for the verified brandCpt image and the separate Dianping response handler. Dianping scripts and its image handling are not changed.
 
 ## Validation boundary
 
-This confirms static URL-pattern coverage in the repository. It does not claim device-side verification. After the updated plugin is installed, confirm in Loon's request log that these five URLs are intercepted and rejected; if the app changes to a different host/path or bypasses MITM, capture the new request metadata before adding any broader rule.
+Repository tests verify the exact retained matcher, removal of all five legacy rules, and the narrowed MITM host set. The already reported device confirmation applies to the retained brandCpt `reject(404)` rule; the removal of the other five is a controlled trial and should be checked in the Meituan and Meituan Waimai apps after installing the updated plugin.
