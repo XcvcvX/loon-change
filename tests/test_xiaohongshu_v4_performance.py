@@ -11,7 +11,7 @@ NODE = shutil.which("node")
 
 @unittest.skipUnless(NODE, "Node.js is required for the Xiaohongshu runtime regression tests")
 class XiaohongshuV4SinglePassTests(unittest.TestCase):
-    def run_script(self, url, body, disable_filter=False, initial_store=None, track_feed_length=False, track_image_access=False, track_comment_arrays=False, track_video_info_parse=False, video_info_values=None, raw_response_body=None, track_video_save_lookup=False, track_image_array_lengths=False):
+    def run_script(self, url, body, disable_filter=False, initial_store=None, track_feed_length=False, track_image_access=False, track_comment_arrays=False, track_video_info_parse=False, video_info_values=None, raw_response_body=None, track_video_save_lookup=False, track_image_array_lengths=False, guard_imagefeed_callbacks=False):
         runner = r"""
 const fs = require("fs");
 const vm = require("vm");
@@ -223,6 +223,13 @@ const context = {
 if (payload.disableFilter) {
   vm.runInNewContext("Array.prototype.filter = function() { throw new Error('Array.filter allocation remains'); };", context);
 }
+if (payload.guardImagefeedCallbacks) {
+  vm.runInNewContext(
+    "Array.prototype.forEach = function() { throw new Error('imagefeed callback forEach remains'); }; " +
+    "Array.prototype.some = function() { throw new Error('imagefeed callback some remains'); };",
+    context
+  );
+}
 vm.runInNewContext(source, context, { timeout: 5000 });
 const result = {
   done: Boolean(doneResult),
@@ -241,7 +248,7 @@ const result = {
 };
 process.stdout.write(JSON.stringify(result));
 """
-        payload = {"url": url, "body": body, "disableFilter": disable_filter, "store": initial_store or {}, "trackFeedLength": track_feed_length, "trackImageAccess": track_image_access, "trackCommentArrays": track_comment_arrays, "trackVideoInfoParse": track_video_info_parse, "videoInfoValues": video_info_values or [], "trackVideoSaveLookup": track_video_save_lookup, "trackImageArrayLengths": track_image_array_lengths}
+        payload = {"url": url, "body": body, "disableFilter": disable_filter, "store": initial_store or {}, "trackFeedLength": track_feed_length, "trackImageAccess": track_image_access, "trackCommentArrays": track_comment_arrays, "trackVideoInfoParse": track_video_info_parse, "videoInfoValues": video_info_values or [], "trackVideoSaveLookup": track_video_save_lookup, "trackImageArrayLengths": track_image_array_lengths, "guardImagefeedCallbacks": guard_imagefeed_callbacks}
         if raw_response_body is None:
             payload["responseBodyText"] = json.dumps(body, ensure_ascii=False, separators=(",", ":"))
         else:
@@ -445,6 +452,89 @@ process.stdout.write(JSON.stringify(result));
         self.assertTrue(result["done"])
         self.assertEqual(result["body"]["data"], [])
         self.assertEqual(result["store"]["redBookVideoFeed"], "[]")
+
+    def test_imagefeed_uses_callback_free_indexed_scans_and_preserves_download_options(self):
+        body = {
+            "data": [{
+                "note_list": [
+                    {
+                        "media_save_config": {
+                            "disable_save": True,
+                            "disable_watermark": False,
+                            "disable_weibo_cover": False,
+                        },
+                        "function_switch": [
+                            {"type": "image_download", "enable": False},
+                            {"type": "video_download", "enable": False},
+                        ],
+                        "note_text_press_options": [
+                            {"key": "share", "extra": ""},
+                            {"key": "copy", "extra": "existing"},
+                        ],
+                        "images_list": [],
+                    },
+                    {
+                        "function_switch": [
+                            {"type": "other", "enable": False},
+                            {"type": "image_download", "enable": False},
+                        ],
+                        "note_text_press_options": [{"key": "share", "extra": ""}],
+                        "images_list": [],
+                    },
+                    {
+                        "function_switch": [],
+                        "note_text_press_options": [],
+                        "images_list": [],
+                    },
+                ]
+            }]
+        }
+        result = self.run_script(
+            "https://edith.xiaohongshu.com/api/sns/v1/note/imagefeed?cursor=indexed-scan",
+            body,
+            guard_imagefeed_callbacks=True,
+        )
+
+        self.assertTrue(result["done"])
+        notes = result["body"]["data"][0]["note_list"]
+        self.assertEqual(
+            [item["enable"] for item in notes[0]["function_switch"]],
+            [True, False],
+        )
+        self.assertEqual(
+            [item["enable"] for item in notes[1]["function_switch"]],
+            [False, True],
+        )
+        self.assertEqual(
+            [item["key"] for item in notes[0]["note_text_press_options"]],
+            ["share", "copy"],
+        )
+        self.assertEqual(
+            [item["key"] for item in notes[1]["note_text_press_options"]],
+            ["share", "copy"],
+        )
+        self.assertEqual(
+            [item["key"] for item in notes[2]["note_text_press_options"]],
+            ["copy"],
+        )
+        self.assertEqual(notes[0]["media_save_config"], {
+            "disable_save": False,
+            "disable_watermark": True,
+            "disable_weibo_cover": True,
+        })
+
+    def test_imagefeed_callback_free_scan_invariants_are_explicit(self):
+        source = (ROOT / "scripts/xiaohongshu/xiaohongshu-v4.js").read_text(encoding="utf-8")
+        self.assertEqual(
+            source.count("// loon-change: Xiaohongshu v4 imagefeed callback-free indexed scan v1;"),
+            1,
+        )
+        self.assertIn("const functionSwitchLength = functionSwitch.length;", source)
+        self.assertIn("for (let switchIndex = 0; switchIndex < functionSwitchLength; switchIndex++)", source)
+        self.assertIn("const optionsLength = options.length;", source)
+        self.assertIn("for (let optionIndex = 0; optionIndex < optionsLength; optionIndex++)", source)
+        self.assertNotIn("item.function_switch.forEach(", source)
+        self.assertNotIn("options.some(", source)
 
     def test_imagefeed_extracts_live_photos_during_the_image_enhancement_walk(self):
         images = [
