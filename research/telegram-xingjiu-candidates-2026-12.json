@@ -1,0 +1,143 @@
+{
+  "updated_at": "2026-12-14",
+  "telegram_sources": [
+    {
+      "id": "-1001699360169",
+      "username": "@Aa28413761",
+      "url": "https://t.me/Aa28413761",
+      "status": "public_web_preview_readable"
+    },
+    {
+      "id": "-1005985272032",
+      "username": "@XinG9102",
+      "url": "https://t.me/XinG9102",
+      "status": "not_readable_via_public_preview",
+      "note": "No readable t.me/s page or indexed message body confirmed in this run."
+    }
+  ],
+  "candidates": [
+    {
+      "app": "Meruki",
+      "repo": "xingjiu29/Meruki",
+      "file": "Meruki.plugin",
+      "last_commit": "2026-12-04",
+      "sha": "65a6e184648328840b8fb89085c2cdcd3b3230b6",
+      "bytes": 914,
+      "status": "new_candidate",
+      "assets": [
+        "Meruki.js"
+      ],
+      "body_hooks": 1,
+      "loon_min": "3.5.3(1014)"
+    },
+    {
+      "app": "Fliggy",
+      "repo": "xingjiu29/Fliggy",
+      "file": "Fliggy.plugin",
+      "last_commit": "2026-12-07",
+      "sha": "44c3cadf93602f878129faebd94bd67ce1477ef8",
+      "bytes": 2866,
+      "status": "already_in_production",
+      "pinned_commit": "b070bea699bd9e95ee8f6c23fa56fbfc1830a396",
+      "assets": [
+        "Fliggy.js"
+      ]
+    },
+    {
+      "app": "Taobao",
+      "repo": "xingjiu29/Taobao",
+      "file": "Taobao.plugin",
+      "last_commit": "2026-12-12",
+      "sha": "645cdee56afd972f82a073f0c0a51722ee61c032",
+      "bytes": 10061,
+      "status": "high_value_high_cost_candidate",
+      "assets": [
+        "Taobao.js",
+        "TaobaoBadge.js",
+        "TaobaoGlobal.js"
+      ],
+      "body_hooks": 8,
+      "loon_min": "3.5.4(1028)"
+    },
+    {
+      "app": "My3",
+      "repo": "xingjiu29/3HK",
+      "file": "3HK.plugin",
+      "last_commit": "2026-12-11",
+      "sha": "9a093098ef521f056c5faa04b5b3086143d10c3d",
+      "bytes": 791,
+      "status": "new_candidate",
+      "assets": [
+        "3HK.js"
+      ],
+      "body_hooks": 2,
+      "loon_min": "3.5.3(1014)"
+    },
+    {
+      "app": "Freshippo",
+      "repo": "xingjiu29/Freshippo",
+      "file": "Freshippo.plugin",
+      "last_commit": "2026-12-13",
+      "sha": "ed9bea5782936b311a52a755e7fa1e08c6307b4c",
+      "bytes": 3505,
+      "status": "new_candidate_high_cost",
+      "assets": [
+        "Freeshippo.js"
+      ],
+      "body_hooks": 9,
+      "loon_min": "3.5.3(1014)"
+    },
+    {
+      "app": "Damai",
+      "repo": "xingjiu29/Damai",
+      "file": "Damai.plugin",
+      "last_commit": "2026-12-12",
+      "sha": "c1c6759bdd5f55d6d3f892eb1dde6600caa919e6",
+      "bytes": 2000,
+      "status": "new_candidate",
+      "assets": [
+        "Damai.js"
+      ],
+      "body_hooks": 3,
+      "loon_min": "3.5.3(1014)"
+    },
+    {
+      "app": "SamsClub",
+      "repo": "xingjiu29/SamsClub",
+      "file": "SamsClub.plugin",
+      "last_commit": "2026-12-13",
+      "sha": "9d9f2dfe731cd87960b4dff9fbe25ed7a0217050",
+      "bytes": 1028,
+      "status": "new_candidate",
+      "assets": [
+        "SamsClub.js"
+      ],
+      "body_hooks": 1,
+      "loon_min": "3.5.4(1028)"
+    },
+    {
+      "app": "Dianping",
+      "repo": "xingjiu29/Dianping",
+      "file": "Dianping.plugin",
+      "last_commit": "2026-12-14",
+      "sha": "8bfcf7c97eeb285182d55fb6b7a87aa8957f68fb",
+      "bytes": 4984,
+      "status": "new_candidate_high_cost",
+      "assets": [
+        "Dianping-Home.js",
+        "Dianping-Halo.js",
+        "Dianping-Search.js",
+        "Dianping-Feed.js"
+      ],
+      "body_hooks": "multiple",
+      "loon_min": "3.5.3(1014)"
+    }
+  ],
+  "policy": {
+    "do_not_merge_into_production_yet": true,
+    "keep_flgihty_existing_source": true,
+    "download_and_audit_all_js_dependencies": true,
+    "do_not_copy_quic_reject_without_regression": true,
+    "standalone_plugin_after_gate": "TelegramFusion.plugin"
+  }
+}
