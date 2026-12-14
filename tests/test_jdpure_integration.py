@@ -5,6 +5,7 @@ from pathlib import Path
 
 from apply_local_overrides import (
     JDPURE_ARGUMENTS,
+    JDPURE_UPSTREAM_SCRIPT,
     JDPURE_CORE_TRIGGER,
     JDPURE_H5_TRIGGER,
     JDPURE_HEADER_REWRITE,
@@ -57,6 +58,31 @@ class JDPureIntegrationTests(unittest.TestCase):
         self.assertEqual(changed_again, 0)
         self.assertEqual(second, result)
 
+    def test_jdpure_uses_typed_object_arguments_and_v18_wallet_fix(self):
+        self.assertEqual(JDPURE_UPSTREAM_SCRIPT,
+                         "https://raw.githubusercontent.com/Hey-sayiwanna/Surge-Modules/d52745fc8135d07a3dab28f841ac8820047195ca/JD/JDPure.v18.js")
+        self.assertEqual([item.split(" =", 1)[0] for item in JDPURE_ARGUMENTS],
+                         ["top_keep_tejia", "top_keep_new", "keep_wallet"])
+        for trigger in JDPURE_INTEGRATED_TRIGGERS[:-1]:
+            self.assertIn("script(\"https://raw.githubusercontent.com/Hey-sayiwanna/Surge-Modules/d52745fc8135d07a3dab28f841ac8820047195ca/JD/JDPure.v18.js\", {${top_keep_tejia}, ${top_keep_new}, ${keep_wallet}})", trigger)
+            self.assertNotIn("jd_top_keep_", trigger)
+        self.assertIn("select,0,1,type=number,tag=京东首页顶栏保留特价", JDPURE_ARGUMENTS[0])
+        self.assertIn("select,0,1,type=number,tag=京东我的页保留钱包", JDPURE_ARGUMENTS[2])
+
+    def test_migrates_legacy_jdpure_argument_names_idempotently(self):
+        integrated, _ = integrate_jdpure_jingdong(self._legacy_fixture().splitlines())
+        old_lines = {
+            JDPURE_ARGUMENTS[0]: "jd_top_keep_tejia = select,1,0,type=number,tag=京东首页顶栏保留特价",
+            JDPURE_ARGUMENTS[1]: "jd_top_keep_new = select,0,1,type=number,tag=京东首页顶栏保留新品",
+            JDPURE_ARGUMENTS[2]: "jd_keep_wallet = select,0,1,type=number,tag=京东我的页保留钱包",
+        }
+        legacy = [old_lines.get(line.strip(), line) for line in integrated]
+        migrated, changed = integrate_jdpure_jingdong(legacy)
+        self.assertEqual(changed, 1)
+        self.assertEqual(migrated, integrated)
+        repeated, changed_again = integrate_jdpure_jingdong(migrated)
+        self.assertEqual(changed_again, 0)
+        self.assertEqual(repeated, migrated)
     def test_jdpure_matchers_use_single_regex_escapes(self):
         for trigger in JDPURE_INTEGRATED_TRIGGERS:
             self.assertNotIn(r"\\/", trigger)
