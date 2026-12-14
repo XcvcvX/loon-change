@@ -135,7 +135,7 @@
   ],
   "policy": {
     "do_not_merge_into_production_yet": true,
-    "keep_flgihty_existing_source": true,
+    "keep_fliggy_existing_source": true,
     "download_and_audit_all_js_dependencies": true,
     "do_not_copy_quic_reject_without_regression": true,
     "standalone_plugin_after_gate": "TelegramFusion.plugin"
