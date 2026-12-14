@@ -37,7 +37,7 @@
 - **哔哩哔哩**：已有至少 33 条相关规则，含漫画推荐/弹窗、搜索默认词及直播电商信息。
 - **小红书**：已有至少 20 条精确请求规则，另有较多主机与功能相关条目。
 - **YouTube**：已有多个播放/响应脚本，涉及 `youtubei.googleapis.com`、`googlevideo.com`；不能仅按频道“增强插件”描述替换现有来源。
-- **网易云音乐**：main 当前只有少量网易相关域名命中，未发现完整的网易云专项净化。独立候选已从 FFDNS/Thelongdarkorg 可访问上游整理：广告 CDN、API 广告/推广接口和评论/搜索等接口整体替换；不处理加密 eapi 页面组件，也不伪装 VIP。独立文件见 `research/telegram-fusion/NeteaseMusic.plugin`。
+- **网易云音乐**：main 已有 `interface*.music.163.com` 的 MITM 主机声明，以及 `god.gameyw.netease.com` 游戏广告接口规则；但未发现网易云音乐专用广告 CDN、`/eapi`、`/weapi` 推广路径重写。独立候选已从 FFDNS/Thelongdarkorg 可访问上游整理：广告 CDN、API 广告/推广接口和评论/搜索等接口整体替换；不处理加密 eapi 页面组件，也不伪装 VIP。与 main 的 MITM 主机范围有重叠，但没有重复路径规则。独立文件见 `research/telegram-fusion/NeteaseMusic.plugin`。
 
 ## 网易云独立候选源码审计
 
