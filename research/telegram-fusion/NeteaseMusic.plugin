@@ -30,7 +30,7 @@ AND,((DOMAIN-SUFFIX,music.163.com),(PROTOCOL,QUIC)),REJECT
 
 [Rewrite]
 # 广告下发接口：返回空文本响应
-^https?:\\/\\/interface\\d*\\.music\\.163\\.com\\/e?api\\/(?:ocpc\\/)?ad\\/ mock-response-body data-type=text
+^https?:\\/\\/interface\\d*\\.music\\.163\\.com\\/e?api\\/(?:ocpc\\/)?ad\\/ mock-response-body data-type=text data=""
 
 # 搜索落地面：热搜卡片 / 猜你喜欢
 ^https?:\\/\\/interface\\d*\\.music\\.163\\.com\\/w?e?api\\/search\\/default mock-response-body data-type=text
