@@ -6,6 +6,8 @@ on:
     paths:
       - '.github/workflows/**'
       - 'README.md'
+      - 'docs/**'
+      - 'audits/**'
       - 'allAdRewrite.plugin'
       - 'patches/**'
       - 'romeo_resource_map.json'
@@ -22,6 +24,8 @@ on:
     paths:
       - '.github/workflows/**'
       - 'README.md'
+      - 'docs/**'
+      - 'audits/**'
       - 'allAdRewrite.plugin'
       - 'patches/**'
       - 'romeo_resource_map.json'
