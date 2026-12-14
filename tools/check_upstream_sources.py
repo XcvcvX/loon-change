@@ -161,7 +161,7 @@ def watch_source(spec: dict[str, Any], root: Path = ROOT,
 
     mode = spec["mode"]
     if mode == "auto_sync":
-        paths = _romeo_paths(root) if spec.get("paths_from_romeo_resource_map") else spec.get("tracked_paths", [])
+        paths = sorted(set(_romeo_paths(root)) | set(spec.get("tracked_paths", []))) if spec.get("paths_from_romeo_resource_map") else spec.get("tracked_paths", [])
         tracked, missing = [], []
         for path in paths:
             item = index.get(path)
