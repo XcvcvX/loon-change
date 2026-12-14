@@ -60,7 +60,7 @@ def git(repo: Path, *args: str) -> str:
 
 
 def git_blob_sha1(data: bytes) -> str:
-    header = ("blob %d\\0" % len(data)).encode("ascii")
+    header = ("blob %d\0" % len(data)).encode("ascii")
     return hashlib.sha1(header + data).hexdigest()
 
 
@@ -138,7 +138,7 @@ def update_report(
         WOOL_FILES, WOOL_RUNTIME, local_root,
     )
     report_path.write_text(
-        json.dumps(report, ensure_ascii=False, indent=2) + "\\n",
+        json.dumps(report, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
     return report
@@ -159,7 +159,7 @@ def main() -> int:
             args.wool_repo, args.wool_commit, args.repo_root,
         )
     except (OSError, ValueError, subprocess.CalledProcessError, json.JSONDecodeError) as exc:
-        parser.exit(2, f"upstream provenance failed: {exc}\\n")
+        parser.exit(2, f"upstream provenance failed: {exc}\n")
     for name in ("R-Store", "wool_scripts"):
         source = report[name]
         print(f"{name}: {source['upstream_commit']} ({source['source_file_count']} sources, {source['runtime_asset_count']} optimized assets)")
