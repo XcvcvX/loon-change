@@ -17,7 +17,8 @@
         "youtubei\\/v1\\/(player|get_watch)",
         "AMAP-CONSOLIDATED",
         "img.meituan.net",
-        "bizad_brandCpt_\\d+\\.jpg"
+        "bizad_brandCpt_\\d+\\.jpg",
+        "DOMAIN,impdsp.meituan.com,REJECT"
       ],
       "forbidden": [
         "pdd-homepage.js",
