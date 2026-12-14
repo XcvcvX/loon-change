@@ -15,6 +15,8 @@
       "mode": "auto_sync",
       "policy": "production_sync_tracks_default_branch",
       "tracked_paths": [
+        "Rule/QuanX/Adblock/All/filter/allAdBlock.list",
+        "Rule/QuanX/Adblock/All/rewrite/allAdRewrite.conf",
         "Res/Scripts/AntiAd/zhihu.js",
         "Res/Scripts/AntiAd/cntv.js",
         "Res/Scripts/AntiAd/amap.js",
