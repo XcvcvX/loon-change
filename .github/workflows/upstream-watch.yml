@@ -1,5 +1,9 @@
 name: Watch upstream plugin and script sources
 
+concurrency:
+  group: upstream-source-watch-${{ github.ref }}
+  cancel-in-progress: false
+
 on:
   push:
     branches: [main]
