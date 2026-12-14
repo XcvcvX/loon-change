@@ -16,6 +16,9 @@ on:
 permissions:
   contents: read
 
+env:
+  PYTHONPATH: tools
+
 jobs:
   verify:
     if: github.event_name == 'pull_request'
@@ -62,6 +65,7 @@ jobs:
           if-no-files-found: error
           retention-days: 90
       - name: Persist changed report
+        if: github.ref == 'refs/heads/main'
         run: |
           if git diff --quiet -- source-watch-report.json; then
             echo "No upstream revision or source identity changes."
