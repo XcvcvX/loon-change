@@ -1668,7 +1668,12 @@
         "mediaSaveConfig.disable_watermark !== true",
         "mediaSaveConfig.disable_weibo_cover !== true",
         "return modified;",
-        "$done(serializeResponse ? {body: JSON.stringify(obj)} : {});"
+        "$done(serializeResponse ? {body: JSON.stringify(obj)} : {});",
+        "// loon-change: Xiaohongshu v4 imagefeed callback-free indexed scan v1;",
+        "const functionSwitchLength = functionSwitch.length;",
+        "for (let switchIndex = 0; switchIndex < functionSwitchLength; switchIndex++)",
+        "const optionsLength = options.length;",
+        "for (let optionIndex = 0; optionIndex < optionsLength; optionIndex++)"
       ],
       "forbidden": [
         "for (const image of images_list)",
@@ -1689,7 +1694,9 @@
         "const noteId = obj.data?.note_id;",
         "for (let item of videoFeed)",
         "if (frame.index >= value.length)",
-        "$done({body: JSON.stringify(obj)});"
+        "$done({body: JSON.stringify(obj)});",
+        "item.function_switch.forEach(",
+        "options.some("
       ]
     },
     {
