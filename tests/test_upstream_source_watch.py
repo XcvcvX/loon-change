@@ -139,5 +139,71 @@ class UpstreamSourceWatchTests(unittest.TestCase):
         self.assertEqual(report["sources"][1]["state"], "auto_sync_source")
 
 
+    def test_build_report_reuses_repository_head_and_tree_for_shared_sources(self):
+        manifest = {
+            "schema_version": 1,
+            "sources": [
+                {"id": "youtube-candidate", "repository": "owner/plugins", "mode": "candidate_files",
+                 "tracked_paths": ["Plugins/YouTube.lpx"]},
+                {"id": "spotify-candidate", "repository": "owner/plugins", "mode": "candidate_files",
+                 "tracked_paths": ["Plugins/Spotify.lpx"]},
+            ],
+        }
+        responses = {
+            "https://api.github.com/repos/owner/plugins": {"default_branch": "main"},
+            "https://api.github.com/repos/owner/plugins/commits/main": {
+                "sha": "shared-head", "commit": {"tree": {"sha": "shared-tree"}}
+            },
+            "https://api.github.com/repos/owner/plugins/git/trees/shared-tree?recursive=1": {
+                "truncated": False,
+                "tree": [
+                    {"path": "Plugins/YouTube.lpx", "type": "blob", "sha": "youtube-blob", "size": 100},
+                    {"path": "Plugins/Spotify.lpx", "type": "blob", "sha": "spotify-blob", "size": 200},
+                ],
+            },
+        }
+        calls = []
+
+        def api_get(url):
+            calls.append(url)
+            return responses[url]
+
+        report = build_report(manifest, root=ROOT, api_get=api_get)
+
+        self.assertEqual(len(calls), 3)
+        self.assertEqual(calls, list(responses))
+        self.assertEqual(
+            [source["head_commit"] for source in report["sources"]],
+            ["shared-head", "shared-head"],
+        )
+        self.assertEqual(
+            [source["files"][0]["git_blob_sha1"] for source in report["sources"]],
+            ["youtube-blob", "spotify-blob"],
+        )
+
+    def test_build_report_caches_repository_failures_without_losing_each_fallback(self):
+        manifest = {
+            "schema_version": 1,
+            "sources": [
+                {"id": "legacy-a", "repository": "owner/missing", "mode": "candidate_files",
+                 "tracked_paths": ["A.plugin"]},
+                {"id": "legacy-b", "repository": "owner/missing", "mode": "candidate_files",
+                 "tracked_paths": ["B.plugin"]},
+            ],
+        }
+        calls = []
+
+        def api_get(url):
+            calls.append(url)
+            raise GitHubApiError(404, "Not Found")
+
+        report = build_report(manifest, root=ROOT, api_get=api_get)
+
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(
+            [source["state"] for source in report["sources"]],
+            ["repository_unavailable", "repository_unavailable"],
+        )
+
 if __name__ == "__main__":
     unittest.main()
