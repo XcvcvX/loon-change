@@ -117,6 +117,34 @@ class SourceHealthGuardTests(unittest.TestCase):
         self.assertEqual(report["status"], "hold")
         self.assertFalse(report["deployment_allowed"])
 
+    def test_unclassified_post_transform_rule_removal_holds_deployment(self):
+        current = provenance()
+        current["summary"]["unclassified_removed_rule_entries"] = 1
+        current["rule_events"] = [{
+            "status": "excluded_post_merge_unclassified",
+            "excluded_after_merge_line": "DOMAIN,impdsp.meituan.com,REJECT",
+            "source": "aoomee",
+            "source_file": "plugins/soul-new.lpx",
+            "source_line_number": 18,
+        }]
+        report = build_health(sources(), sources(), provenance(), current, diff())
+        self.assertEqual(report["status"], "hold")
+        self.assertFalse(report["deployment_allowed"])
+        self.assertEqual(report["unclassified_post_transform_rule_removals"], 1)
+        self.assertTrue(any("unclassified post-transform Rule removal" in item
+                            for item in report["blockers"]))
+
+    def test_unclassified_rule_removal_summary_mismatch_holds_deployment(self):
+        current = provenance()
+        current["summary"]["unclassified_removed_rule_entries"] = 0
+        current["rule_events"] = [{
+            "status": "excluded_post_merge_unclassified",
+            "excluded_after_merge_line": "DOMAIN,old.example,REJECT",
+        }]
+        report = build_health(sources(), sources(), provenance(), current, diff())
+        self.assertFalse(report["deployment_allowed"])
+        self.assertTrue(any("summary disagrees" in item for item in report["blockers"]))
+
     def test_action_change_spike_holds_deployment(self):
         report = build_health(sources(), sources(), provenance(), provenance(),
                               diff(changed=11))
