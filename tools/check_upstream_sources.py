@@ -93,15 +93,6 @@ def _romeo_paths(root: Path) -> list[str]:
     return sorted(paths)
 
 
-def _previous_source(previous: dict[str, Any] | None, source_id: str) -> dict[str, Any]:
-    if not previous:
-        return {}
-    for item in previous.get("sources", []):
-        if item.get("id") == source_id:
-            return item
-    return {}
-
-
 def _unavailable_result(spec: dict[str, Any], root: Path, exc: GitHubApiError) -> dict[str, Any]:
     local_fallbacks = []
     for item in spec.get("files", []):
@@ -127,7 +118,6 @@ def _unavailable_result(spec: dict[str, Any], root: Path, exc: GitHubApiError) -
 
 
 def watch_source(spec: dict[str, Any], root: Path = ROOT,
-                 previous: dict[str, Any] | None = None,
                  api_get=github_get_json) -> dict[str, Any]:
     repo = spec["repository"]
     try:
@@ -143,8 +133,6 @@ def watch_source(spec: dict[str, Any], root: Path = ROOT,
         return _unavailable_result(spec, root, exc)
 
     index = _tree_index(tree)
-    previous_item = _previous_source(previous, spec["id"])
-    previous_head = previous_item.get("head_commit")
     result: dict[str, Any] = {
         "id": spec["id"],
         "name": spec.get("name", spec["id"]),
@@ -152,7 +140,6 @@ def watch_source(spec: dict[str, Any], root: Path = ROOT,
         "default_branch": branch,
         "head_commit": head_sha,
         "head_commit_url": f"https://github.com/{repo}/commit/{head_sha}",
-        "head_changed_since_previous_check": bool(previous_head and previous_head != head_sha),
         "tree_truncated": bool(tree.get("truncated", False)),
         "pinned_commit": spec.get("pinned_commit"),
         "policy": spec.get("policy", "review_required"),
@@ -193,7 +180,6 @@ def watch_source(spec: dict[str, Any], root: Path = ROOT,
             result["state"] = "pinned_current" if spec.get("pinned_commit") == head_sha else "upstream_drift_review_required"
         else:
             result["state"] = "candidate_source_tracked"
-            result["candidate_changed_since_previous_check"] = result["head_changed_since_previous_check"]
         result["files"] = files
         if tree.get("truncated"):
             result["state"] = "tree_truncated_review"
@@ -282,13 +268,12 @@ def load_manifest(path: Path) -> dict[str, Any]:
 
 
 def build_report(manifest: dict[str, Any], root: Path = ROOT,
-                 previous: dict[str, Any] | None = None,
                  api_get=github_get_json) -> dict[str, Any]:
     return {
         "schema_version": 1,
         "generated_by": "tools/check_upstream_sources.py",
         "purpose": "Read-only upstream watch report; this report never changes production source files.",
-        "sources": [watch_source(spec, root=root, previous=previous, api_get=api_get)
+        "sources": [watch_source(spec, root=root, api_get=api_get)
                     for spec in manifest["sources"]],
     }
 
@@ -298,19 +283,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--manifest", default=str(ROOT / "upstream_sources.json"))
     parser.add_argument("--report", default=str(ROOT / "source-watch-report.json"))
     parser.add_argument("--root", default=str(ROOT))
-    parser.add_argument("--previous-report", default=None)
     args = parser.parse_args(argv)
     try:
         manifest = load_manifest(Path(args.manifest))
         root = Path(args.root)
-        previous_path = Path(args.previous_report) if args.previous_report else Path(args.report)
-        previous = None
-        if previous_path.is_file():
-            try:
-                previous = json.loads(previous_path.read_text(encoding="utf-8"))
-            except (OSError, json.JSONDecodeError):
-                previous = None
-        report = build_report(manifest, root=root, previous=previous)
+        report = build_report(manifest, root=root)
         target = Path(args.report)
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
