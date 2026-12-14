@@ -67,7 +67,7 @@ class JDPureIntegrationTests(unittest.TestCase):
             self.assertIn("script(\"https://raw.githubusercontent.com/Hey-sayiwanna/Surge-Modules/d52745fc8135d07a3dab28f841ac8820047195ca/JD/JDPure.v18.js\", {${top_keep_tejia}, ${top_keep_new}, ${keep_wallet}})", trigger)
             self.assertNotIn("jd_top_keep_", trigger)
         self.assertIn("select,0,1,type=number,tag=京东首页顶栏保留特价", JDPURE_ARGUMENTS[0])
-        self.assertIn("select,0,1,type=number,tag=京东我的页保留钱包", JDPURE_ARGUMENTS[2])
+        self.assertIn("select,1,0,type=number,tag=京东我的页保留钱包", JDPURE_ARGUMENTS[2])
 
     def test_migrates_legacy_jdpure_argument_names_idempotently(self):
         integrated, _ = integrate_jdpure_jingdong(self._legacy_fixture().splitlines())
@@ -83,6 +83,7 @@ class JDPureIntegrationTests(unittest.TestCase):
         repeated, changed_again = integrate_jdpure_jingdong(migrated)
         self.assertEqual(changed_again, 0)
         self.assertEqual(repeated, migrated)
+
     def test_jdpure_matchers_use_single_regex_escapes(self):
         for trigger in JDPURE_INTEGRATED_TRIGGERS:
             self.assertNotIn(r"\\/", trigger)
