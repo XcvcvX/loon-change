@@ -62,7 +62,8 @@
         "tests.test_convert_surge2loon",
         "tests.test_meituan_splash_filter",
         "tests.test_ip_cidr_overlap_audit",
-        "tests.test_splash_rule_optimization"
+        "tests.test_splash_rule_optimization",
+        "tests.test_documentation_links"
       ]
     },
     "sync-unit": {
@@ -124,7 +125,8 @@
         "tests.test_convert_surge2loon",
         "tests.test_meituan_splash_filter",
         "tests.test_ip_cidr_overlap_audit",
-        "tests.test_splash_rule_optimization"
+        "tests.test_splash_rule_optimization",
+        "tests.test_documentation_links"
       ]
     },
     "amap-upstream-smoke": {
