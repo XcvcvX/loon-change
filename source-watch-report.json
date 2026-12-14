@@ -1,6 +1,705 @@
 {
   "schema_version": 1,
   "generated_by": "tools/check_upstream_sources.py",
-  "purpose": "Read-only upstream watch report; no production sources have been updated yet.",
-  "sources": []
+  "purpose": "Read-only upstream watch report; this report never changes production source files.",
+  "sources": [
+    {
+      "id": "r-store",
+      "name": "R-Store base and response scripts",
+      "repository": "zirawell/R-Store",
+      "default_branch": "main",
+      "head_commit": "c3364aa3ca23a104d135edd2d03ea20ff2c2ca59",
+      "head_commit_url": "https://github.com/zirawell/R-Store/commit/c3364aa3ca23a104d135edd2d03ea20ff2c2ca59",
+      "tree_truncated": false,
+      "pinned_commit": null,
+      "policy": "production_sync_tracks_default_branch",
+      "automatic_update": false,
+      "state": "auto_sync_source",
+      "tracked_path_count": 14,
+      "tracked_paths": [
+        {
+          "path": "Rule/QuanX/Adblock/All/filter/allAdBlock.list",
+          "git_blob_sha1": "4f31136058c95b5680806f16984dda6ce2816d95",
+          "bytes": 53102
+        },
+        {
+          "path": "Rule/QuanX/Adblock/All/rewrite/allAdRewrite.conf",
+          "git_blob_sha1": "c31a567d20f99b49080b3697498b849a9e6e8712",
+          "bytes": 255865
+        },
+        {
+          "path": "Res/Scripts/AntiAd/zhihu.js",
+          "git_blob_sha1": "fcdd2310c877ef6644297eb8062b51b6c407501b",
+          "bytes": 8350
+        },
+        {
+          "path": "Res/Scripts/AntiAd/cntv.js",
+          "git_blob_sha1": "462435c1b2a00305fceb8324b4b756c433dab421",
+          "bytes": 32538
+        },
+        {
+          "path": "Res/Scripts/AntiAd/amap.js",
+          "git_blob_sha1": "bccb42387f080869aeeed2354f08112d761a41c2",
+          "bytes": 21690
+        },
+        {
+          "path": "Res/Scripts/AntiAd/didi.js",
+          "git_blob_sha1": "173c2e131eb0779484fc09c1048fdd52620ce46f",
+          "bytes": 2965
+        },
+        {
+          "path": "Res/Scripts/AntiAd/jd.js",
+          "git_blob_sha1": "52a9621e073f3d00a4c42fae9a4c988418ce0451",
+          "bytes": 6421
+        },
+        {
+          "path": "Res/Scripts/AntiAd/xiaohongshu.js",
+          "git_blob_sha1": "3dacb509fade4e910c5698be1919705ce6cc1d8f",
+          "bytes": 24734
+        },
+        {
+          "path": "Res/Scripts/AntiAd/weibo.js",
+          "git_blob_sha1": "1164e86828b1bb81a18a24ab0549743f15675493",
+          "bytes": 44872
+        },
+        {
+          "path": "Res/Scripts/AntiAd/smzdm.js",
+          "git_blob_sha1": "6a28e46567b9159afe81f51029ce3bdc8efdafd8",
+          "bytes": 4870
+        },
+        {
+          "path": "Res/Scripts/AntiAd/rrtv.js",
+          "git_blob_sha1": "46b5418b427525e3858eaf8be38c9a3f55e3692e",
+          "bytes": 26493
+        },
+        {
+          "path": "Res/Scripts/AntiAd/soul.js",
+          "git_blob_sha1": "75752e33cff2936f5ef8caaaa2ffce5b2f62ee92",
+          "bytes": 15481
+        },
+        {
+          "path": "Res/Scripts/AntiAd/xmly.js",
+          "git_blob_sha1": "490a2dd778ac0aa3dfeef15d2d9f6bc0aaf88cbd",
+          "bytes": 3166
+        },
+        {
+          "path": "Res/Scripts/AntiAd/dushu365.js",
+          "git_blob_sha1": "efc24e81777e98ad9ae0ade9706320338441bcf3",
+          "bytes": 10828
+        }
+      ],
+      "missing_paths": []
+    },
+    {
+      "id": "wool-scripts",
+      "name": "wool_scripts CNFTP and Xiaohongshu scripts",
+      "repository": "fmz200/wool_scripts",
+      "default_branch": "main",
+      "head_commit": "ba0c19e22f5217f010d1e75f15ba74b95970f8ed",
+      "head_commit_url": "https://github.com/fmz200/wool_scripts/commit/ba0c19e22f5217f010d1e75f15ba74b95970f8ed",
+      "tree_truncated": false,
+      "pinned_commit": null,
+      "policy": "production_sync_tracks_default_branch",
+      "automatic_update": false,
+      "state": "auto_sync_source",
+      "tracked_path_count": 2,
+      "tracked_paths": [
+        {
+          "path": "Scripts/cnftp.js",
+          "git_blob_sha1": "9f836265c7a1bad92b83275438bbd35f947ede22",
+          "bytes": 31606
+        },
+        {
+          "path": "Scripts/xiaohongshu/xiaohongshu.js",
+          "git_blob_sha1": "8b3e6927bc6ad6a8efb52e685284c683e09578d0",
+          "bytes": 28643
+        }
+      ],
+      "missing_paths": []
+    },
+    {
+      "id": "romeo",
+      "name": "Romeo Loon plugins and runtime dependencies",
+      "repository": "ifflagged/Romeo",
+      "default_branch": "main",
+      "head_commit": "1c29096a829a38d83dc5bdf6dda83aae91ad9a62",
+      "head_commit_url": "https://github.com/ifflagged/Romeo/commit/1c29096a829a38d83dc5bdf6dda83aae91ad9a62",
+      "tree_truncated": false,
+      "pinned_commit": null,
+      "policy": "one_commit_per_production_sync",
+      "automatic_update": false,
+      "state": "auto_sync_source",
+      "tracked_path_count": 60,
+      "tracked_paths": [
+        {
+          "path": "Modules/JavaScript/Kelee/PinDuoDuo_remove_ads/kelee.one_PinDuoDuo_remove_ads.js",
+          "git_blob_sha1": "71d0b9dc05755f496ea008c422afc17333e8b081",
+          "bytes": 2475
+        },
+        {
+          "path": "Modules/JavaScript/Kelee/Taobao_remove_ads/kelee.one_Taobao_remove_ads.js",
+          "git_blob_sha1": "4fe89c4c9db586ff0aa231ed63fe43a5d0269a52",
+          "bytes": 3181
+        },
+        {
+          "path": "Modules/JavaScript/Kelee/Weidian_remove_ads/kelee_getAppConfig.js",
+          "git_blob_sha1": "564c7d3c05ab47f786c0909684c16df28b9e4c9b",
+          "bytes": 282396
+        },
+        {
+          "path": "Modules/JavaScript/Kelee/Weidian_remove_ads/kelee_wallet.js",
+          "git_blob_sha1": "5b7cd5c092bfe1b29262a7165467119617a83e60",
+          "bytes": 282398
+        },
+        {
+          "path": "Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_FamilyMart.js",
+          "git_blob_sha1": "cd30dcd588f9d8dad29daeeb6657fe14e42df884",
+          "bytes": 99
+        },
+        {
+          "path": "Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_M_Stand.js",
+          "git_blob_sha1": "5014e30b780e596105e66433b1bb13bb7c504417",
+          "bytes": 498
+        },
+        {
+          "path": "Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_T3.js",
+          "git_blob_sha1": "a24d58d2a98996007d3ab00ce6300d6a008f230e",
+          "bytes": 91
+        },
+        {
+          "path": "Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_alittle-tea.js",
+          "git_blob_sha1": "103b118f4d4e0fc6969fdbd05d7fb9d6c1839160",
+          "bytes": 88
+        },
+        {
+          "path": "Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_chayanyuese_remove_ads.js",
+          "git_blob_sha1": "6f1691cbb357e4f7c71744535be1d474704f9d90",
+          "bytes": 331
+        },
+        {
+          "path": "Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_coco.js",
+          "git_blob_sha1": "60e7d9f3e83cb3028ebfe11f3604c45142ddab53",
+          "bytes": 145
+        },
+        {
+          "path": "Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_ems.js",
+          "git_blob_sha1": "016d9d69a653512608d6f5d0de8200d82894b107",
+          "bytes": 196
+        },
+        {
+          "path": "Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_kff.js",
+          "git_blob_sha1": "5126c058c45fd84b5df4fc867c1aaba39c82c448",
+          "bytes": 1169
+        },
+        {
+          "path": "Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_lawson.js",
+          "git_blob_sha1": "23b2db89f9b85a5db47035a3a1da7d58b275d028",
+          "bytes": 145
+        },
+        {
+          "path": "Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_ming.js",
+          "git_blob_sha1": "0f6264f811dca38c3a4474145a36c2748f0a84b2",
+          "bytes": 84
+        },
+        {
+          "path": "Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_qingju.js",
+          "git_blob_sha1": "ee00fb1abe444112c8ab8284f684ad782cab994d",
+          "bytes": 106
+        },
+        {
+          "path": "Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_xiaotucc.js",
+          "git_blob_sha1": "73017e5ffb3f880fcc01c8e94a8476f147e247db",
+          "bytes": 356
+        },
+        {
+          "path": "Modules/JavaScript/Kelee/smzdm_remove_ads/kelee.one_home_smzdm_remove_ads.jq",
+          "git_blob_sha1": "fcf1e0ae56a28e47983878bc2f627ddde8699c5e",
+          "bytes": 1874
+        },
+        {
+          "path": "Modules/JavaScript/devchristian1337/Spotify/devchristian1337_spot-NoHomeAd.js",
+          "git_blob_sha1": "24876813db125884ddb86838ec94ea7dd1ad5c05",
+          "bytes": 3727
+        },
+        {
+          "path": "Modules/JavaScript/devchristian1337/Spotify/devchristian1337_spot-NoScrollAd.js",
+          "git_blob_sha1": "f05d731bcd35abf8ed4ba0e430caada0de99037a",
+          "bytes": 3645
+        },
+        {
+          "path": "Modules/JavaScript/devchristian1337/Spotify/devchristian1337_spot-NoSearchAd.js",
+          "git_blob_sha1": "1277e57600c79e731818852f1f2b6b31e580e1e8",
+          "bytes": 3823
+        },
+        {
+          "path": "Modules/JavaScript/devchristian1337/Spotify/devchristian1337_spot-gabo.js",
+          "git_blob_sha1": "9a7b2f70e17d34c04781b4ab82b43a31c5c9a948",
+          "bytes": 487
+        },
+        {
+          "path": "Modules/JavaScript/fmz200/12306/kokoryh_12306.js",
+          "git_blob_sha1": "fe095dadf9c543f73ab3a93bf8dee3f682e092d3",
+          "bytes": 357
+        },
+        {
+          "path": "Modules/JavaScript/ishowshu/goofish/ishowshu_goofish.js",
+          "git_blob_sha1": "9686a4f0120328433d0e5572dabd8df9c8139838",
+          "bytes": 7810
+        },
+        {
+          "path": "Modules/Loon/Kelee/Official/BlockAdvertisers.lpx",
+          "git_blob_sha1": "3ea5e586ed98e819a65a17a0fbce543e2770dcfc",
+          "bytes": 15254
+        },
+        {
+          "path": "Modules/Loon/Kelee/Official/Block_HTTPDNS.lpx",
+          "git_blob_sha1": "9c3e09ac7bc2b32d417b7b8aec3d929028e34f83",
+          "bytes": 9020
+        },
+        {
+          "path": "Modules/Loon/Kelee/Official/DiDi_remove_ads.lpx",
+          "git_blob_sha1": "06ddafa93d88bd18e35a00f2465d51cb87f97970",
+          "bytes": 6530
+        },
+        {
+          "path": "Modules/Loon/Kelee/Official/FleaMarket_remove_ads.lpx",
+          "git_blob_sha1": "bf2bc57cfcff27ed50d4712927ad712619bb7949",
+          "bytes": 6349
+        },
+        {
+          "path": "Modules/Loon/Kelee/Official/PinDuoDuo_remove_ads.lpx",
+          "git_blob_sha1": "e3fa837aa7953f0490717dfa332f86f8a234a16c",
+          "bytes": 5750
+        },
+        {
+          "path": "Modules/Loon/Kelee/Official/Remove_ads_by_keli.lpx",
+          "git_blob_sha1": "4322c6089a34a22b1c7f1cb2a55cee65550dec34",
+          "bytes": 12056
+        },
+        {
+          "path": "Modules/Loon/Kelee/Official/Taobao_remove_ads.lpx",
+          "git_blob_sha1": "7275e900e839fe721bbb9189ff29df4f55086cad",
+          "bytes": 2702
+        },
+        {
+          "path": "Modules/Loon/Kelee/Official/smzdm_remove_ads.lpx",
+          "git_blob_sha1": "c6b05ed07437130b7ba0d48637d82b9bc13cf8e2",
+          "bytes": 4483
+        },
+        {
+          "path": "Modules/Loon/Kelee/Weidian_remove_ads.lpx",
+          "git_blob_sha1": "faf4e98e5e00df1065ea3561a7654ef8186a7714",
+          "bytes": 2419
+        },
+        {
+          "path": "Modules/Loon/Kelee/Weixin_Official_Accounts_remove_ads.lpx",
+          "git_blob_sha1": "6975bc58850039abb489fa677bccbfe4d19555f9",
+          "bytes": 719
+        },
+        {
+          "path": "Modules/Loon/Kelee/WexinMiniPrograms_Remove_ads.lpx",
+          "git_blob_sha1": "0740290a0640c6676569d75f10deb39fccd2e43d",
+          "bytes": 20042
+        },
+        {
+          "path": "Modules/Loon/Maasea/YouTube.Enhance.lpx",
+          "git_blob_sha1": "7e06ff99df60f0d2eea457002055a69bf555380e",
+          "bytes": 2004
+        },
+        {
+          "path": "Modules/Loon/ZenmoFeiShi/MT.lpx",
+          "git_blob_sha1": "8e3c98ea56dd593ded6901184cbd34446eccfd61",
+          "bytes": 4573
+        },
+        {
+          "path": "Modules/Loon/ccyykk666/qunar_ad.lpx",
+          "git_blob_sha1": "8ef8794359a113c715e6f2ce06bb5b9a4b33147f",
+          "bytes": 1294
+        },
+        {
+          "path": "Modules/Loon/ddgksf2013/Beta/JinShiDataAds.lpx",
+          "git_blob_sha1": "2b62f63ad0df46717410d6d5fb9dd90ad92a16e6",
+          "bytes": 584
+        },
+        {
+          "path": "Modules/Loon/ddgksf2013/UmetripAds.lpx",
+          "git_blob_sha1": "84c1ca527965ba5152117e364730d6787f3b3a75",
+          "bytes": 860
+        },
+        {
+          "path": "Modules/Loon/devchristian1337/Official/Spotify.lpx",
+          "git_blob_sha1": "2bdfc723e56405289b6f1b9e1ee85f149ffb486d",
+          "bytes": 5673
+        },
+        {
+          "path": "Modules/Loon/fmz200/12306.lpx",
+          "git_blob_sha1": "1db03aa8f64194e0fba94f9d553be3d4a0df0b67",
+          "bytes": 786
+        },
+        {
+          "path": "Modules/Loon/ishowshu/amap.lpx",
+          "git_blob_sha1": "7cecd003a1415134a34c16f15eeea8e08e57ed6c",
+          "bytes": 7590
+        },
+        {
+          "path": "Modules/Loon/ishowshu/cmbchina.lpx",
+          "git_blob_sha1": "105c7b064cb8999e2ce240faa455a75b5a248645",
+          "bytes": 665
+        },
+        {
+          "path": "Modules/Loon/ishowshu/didi.lpx",
+          "git_blob_sha1": "aa0be5cee292c42b73b27a3a96f1e41a72e72c2f",
+          "bytes": 3908
+        },
+        {
+          "path": "Modules/Loon/ishowshu/github.lpx",
+          "git_blob_sha1": "e044222c27e4f6fc83fde3123d6bfd06a3202539",
+          "bytes": 807
+        },
+        {
+          "path": "Modules/Loon/ishowshu/goofish.lpx",
+          "git_blob_sha1": "62a623c76f88e8623d2a6f94c8ca252ea1f23a14",
+          "bytes": 5925
+        },
+        {
+          "path": "Modules/Loon/ishowshu/hupu.lpx",
+          "git_blob_sha1": "7196220a90f893b1c20aee4b688a9b5c2f14e103",
+          "bytes": 2417
+        },
+        {
+          "path": "Modules/Loon/ishowshu/jd.lpx",
+          "git_blob_sha1": "ec8ebdd01dcbd45275a9dc646e1595a1eda239a2",
+          "bytes": 390
+        },
+        {
+          "path": "Modules/Loon/ishowshu/keep.lpx",
+          "git_blob_sha1": "f0d1090aa1648169b5442178ee8faa5fcb1793ae",
+          "bytes": 1629
+        },
+        {
+          "path": "Modules/Loon/ishowshu/leisu.lpx",
+          "git_blob_sha1": "01be9a24d16ea8c4fbeeda08606a1e5939afd260",
+          "bytes": 1424
+        },
+        {
+          "path": "Modules/Loon/ishowshu/pdd-filter.lpx",
+          "git_blob_sha1": "41d6f064d803367ee3ebf094d8b6457410157758",
+          "bytes": 4040
+        },
+        {
+          "path": "Modules/Loon/ishowshu/pdd-rewrite.lpx",
+          "git_blob_sha1": "2b440c603b51f165c7c9fbe441a64e683976c0f6",
+          "bytes": 2309
+        },
+        {
+          "path": "Modules/Loon/ishowshu/pupu.lpx",
+          "git_blob_sha1": "e663ea97d66aa3f83ecff24ec1adda16e7065a40",
+          "bytes": 2284
+        },
+        {
+          "path": "Modules/Loon/ishowshu/soul.lpx",
+          "git_blob_sha1": "5475269580d9af3550fa63bfccbaa27e6aa01d45",
+          "bytes": 5411
+        },
+        {
+          "path": "Modules/Loon/ishowshu/taobao.lpx",
+          "git_blob_sha1": "951fef6b33bdc556f61d2795c76c4c8b0aabd2bd",
+          "bytes": 1066
+        },
+        {
+          "path": "Modules/Loon/sooyaaabo/Amap.lpx",
+          "git_blob_sha1": "7af2dfb72fb5a6783ea7776c1ae0fe42363973a3",
+          "bytes": 15000
+        },
+        {
+          "path": "Modules/Loon/sooyaaabo/CheLaiLe.lpx",
+          "git_blob_sha1": "f9100f4428658c8318ec58a36fbe79c49b92c39f",
+          "bytes": 1749
+        },
+        {
+          "path": "Modules/Loon/zirawell/Beta/alipayAdBlock.lpx",
+          "git_blob_sha1": "9ef38c5a62d2156969666c8e5a281fc0bd130fdf",
+          "bytes": 3652
+        },
+        {
+          "path": "Modules/Loon/zirawell/boc.lpx",
+          "git_blob_sha1": "8a00734e3256b78e96650b1099b9bf500bee365c",
+          "bytes": 999
+        },
+        {
+          "path": "Modules/QuantumultX/ddgksf2013/Official/GuaZiVideoAds.conf",
+          "git_blob_sha1": "b5fc0422144818a3f45bdd8cfdd7dbfc0e7d4bf6",
+          "bytes": 3448
+        }
+      ],
+      "missing_paths": []
+    },
+    {
+      "id": "jdpure",
+      "name": "JDPure upstream script",
+      "repository": "Hey-sayiwanna/Surge-Modules",
+      "default_branch": "main",
+      "head_commit": "8da357107efbaed978a3b0a546ea0fcb5fcefd59",
+      "head_commit_url": "https://github.com/Hey-sayiwanna/Surge-Modules/commit/8da357107efbaed978a3b0a546ea0fcb5fcefd59",
+      "tree_truncated": false,
+      "pinned_commit": "d52745fc8135d07a3dab28f841ac8820047195ca",
+      "policy": "pinned_review_required_performance_and_trigger_audit",
+      "automatic_update": false,
+      "state": "newer_version_available_review_required",
+      "pinned_path": "JD/JDPure.v18.js",
+      "pinned_version": 18,
+      "latest_version": 20,
+      "latest_candidate": {
+        "path": "JD/JDPure.v20.js",
+        "version": 20,
+        "git_blob_sha1": "743b186c85f2774cbaf34a70d39c4e98765d7e25",
+        "bytes": 56131
+      },
+      "versioned_candidates": [
+        {
+          "path": "JD/JDPure.v17.js",
+          "version": 17,
+          "git_blob_sha1": "745e3906ea1a70e7b7c334c161e8e6ac63c1a3cb",
+          "bytes": 43018
+        },
+        {
+          "path": "JD/JDPure.v18.js",
+          "version": 18,
+          "git_blob_sha1": "cebfab721fa63013d40d325e6bd6b5a784a47f2e",
+          "bytes": 50433
+        },
+        {
+          "path": "JD/JDPure.v19.js",
+          "version": 19,
+          "git_blob_sha1": "616ef549bf3ab1cb62222e8919ac2d2ed510a22c",
+          "bytes": 56295
+        },
+        {
+          "path": "JD/JDPure.v20.js",
+          "version": 20,
+          "git_blob_sha1": "743b186c85f2774cbaf34a70d39c4e98765d7e25",
+          "bytes": 56131
+        }
+      ],
+      "local_reference": "tools/apply_local_overrides.py"
+    },
+    {
+      "id": "fliggy",
+      "name": "Fliggy plugin and runtime script",
+      "repository": "xingjiu29/Fliggy",
+      "default_branch": "main",
+      "head_commit": "b070bea699bd9e95ee8f6c23fa56fbfc1830a396",
+      "head_commit_url": "https://github.com/xingjiu29/Fliggy/commit/b070bea699bd9e95ee8f6c23fa56fbfc1830a396",
+      "tree_truncated": false,
+      "pinned_commit": "b070bea699bd9e95ee8f6c23fa56fbfc1830a396",
+      "policy": "pinned_review_required",
+      "automatic_update": false,
+      "state": "pinned_current",
+      "files": [
+        {
+          "path": "Fliggy.plugin",
+          "exists_upstream": true,
+          "git_blob_sha1": "44c3cadf93602f878129faebd94bd67ce1477ef8",
+          "bytes": 3046,
+          "local_file": {
+            "path": "sources/fliggy/Fliggy.plugin",
+            "exists": true,
+            "bytes": 3046,
+            "sha256": "147ac6a202864fa0d175059f4a489853edc414d79938fdda05039f761e7ad69b",
+            "git_blob_sha1": "44c3cadf93602f878129faebd94bd67ce1477ef8"
+          },
+          "byte_identical": true
+        },
+        {
+          "path": "Fliggy.js",
+          "exists_upstream": true,
+          "git_blob_sha1": "c7dbb71ffaf8d3d8c3846af76b09edc09362f661",
+          "bytes": 4419,
+          "local_file": {
+            "path": "scripts/fliggy/Fliggy.js",
+            "exists": true,
+            "bytes": 7125,
+            "sha256": "52676e42efd9feaac3f883777796291537295064bcc48bd539f355181400759a",
+            "git_blob_sha1": "3efbc165c3f7f3b2a4f920de37c72cdcbf694e7f"
+          },
+          "byte_identical": false
+        }
+      ]
+    },
+    {
+      "id": "aoomee-legacy",
+      "name": "AOOMEE legacy compatibility snapshots",
+      "repository": "aoomee/Loon-Adblock-Plugins",
+      "state": "repository_unavailable",
+      "http_status": 404,
+      "detail": "{\"message\":\"Not Found\",\"documentation_url\":\"https://docs.github.com/rest/repos/repos#get-a-repository\",\"status\":\"404\"}",
+      "pinned_commit": "370a13085514ccca924f43d13c6d3acfa5671dbe",
+      "local_fallbacks": [
+        {
+          "path": "sources/romeo_legacy/51cg.plugin",
+          "exists": true,
+          "bytes": 3698,
+          "sha256": "31d70c3bbd630d2b348911edc11b0812c53fd279bbf04421181b3f76b48a6fa3",
+          "git_blob_sha1": "b02b2776788cf99bbd8601f69aae14bc8518f5bf",
+          "name": "51cg.plugin"
+        },
+        {
+          "path": "sources/romeo_legacy/91porn.plugin",
+          "exists": true,
+          "bytes": 1722,
+          "sha256": "63e1a30ea82592daa34aab7e324ef6565276f28461c45d9f9099e12b2dd38886",
+          "git_blob_sha1": "cb328550befff623b75d06643883c16058f92735",
+          "name": "91porn.plugin"
+        },
+        {
+          "path": "sources/romeo_legacy/cmcc.plugin",
+          "exists": true,
+          "bytes": 706,
+          "sha256": "9b1564ef4c989bd5db72e2aee098238a0c38850aa209e1575a528acd255e308e",
+          "git_blob_sha1": "ec82e085aa8b629e71811c5d778268eb75a7e31b",
+          "name": "cmcc.plugin"
+        },
+        {
+          "path": "sources/romeo_legacy/huazhu.plugin",
+          "exists": true,
+          "bytes": 382,
+          "sha256": "320458030e19cb6c069ece679fe126e06e048c99a62686ac3b64f9005389eec6",
+          "git_blob_sha1": "85c24c831cd3781a9d913a001cd4d519b76c839b",
+          "name": "huazhu.plugin"
+        },
+        {
+          "path": "sources/romeo_legacy/chelaile2.plugin",
+          "exists": true,
+          "bytes": 5863,
+          "sha256": "fec26ca656158d4591dd86f18d97bc9ee11abaacfd85b3fc79642d8c570d5db6",
+          "git_blob_sha1": "c2dd38c6e7e33aa12d4190695078a8e3341dbcc2",
+          "name": "chelaile2.plugin"
+        },
+        {
+          "path": "sources/romeo_legacy/qunar-legacy.plugin",
+          "exists": true,
+          "bytes": 1020,
+          "sha256": "151d9a605402d35cac90ee1c672fb95b96b6837bdf37c3aacfb6729046c16ee8",
+          "git_blob_sha1": "0b90c7e567db107afb74bce0367e66df94e3400b",
+          "name": "qunar-legacy.plugin"
+        },
+        {
+          "path": "sources/romeo_legacy/youtube-zh.lpx",
+          "exists": true,
+          "bytes": 10639,
+          "sha256": "6a8caaedb2e758a69228b8a9661b8e9701e3dec4ece7e6c89d6f4ad1fd859055",
+          "git_blob_sha1": "d9bb0adc0d0421065111907e777fb85304dc6d68",
+          "name": "youtube-zh.lpx"
+        }
+      ],
+      "automatic_update": false
+    },
+    {
+      "id": "chelaile-candidate",
+      "name": "CheLaiLe newer public source candidate",
+      "repository": "CaoXiaoMann/XiaoMan",
+      "default_branch": "main",
+      "head_commit": "c9d1fbf4263f64183f954cb0eea59c70850979c4",
+      "head_commit_url": "https://github.com/CaoXiaoMann/XiaoMan/commit/c9d1fbf4263f64183f954cb0eea59c70850979c4",
+      "tree_truncated": false,
+      "pinned_commit": null,
+      "policy": "surge_to_loon_conversion_and_app_compatibility_review",
+      "automatic_update": false,
+      "state": "candidate_source_tracked",
+      "files": [
+        {
+          "path": "Surge/Scripts/CheLaiLe/CheLaiLe.sgmodule",
+          "exists_upstream": true,
+          "git_blob_sha1": "ecc1c2663b66d53d801109adc1e4c23042c5e8bd",
+          "bytes": 7858,
+          "local_file": {
+            "path": "sources/romeo_legacy/chelaile2.plugin",
+            "exists": true,
+            "bytes": 5863,
+            "sha256": "fec26ca656158d4591dd86f18d97bc9ee11abaacfd85b3fc79642d8c570d5db6",
+            "git_blob_sha1": "c2dd38c6e7e33aa12d4190695078a8e3341dbcc2"
+          }
+        }
+      ]
+    },
+    {
+      "id": "youtube-zh-candidate",
+      "name": "YouTube localized plugin upstream candidate",
+      "repository": "devchristian1337/loon-plugins",
+      "default_branch": "main",
+      "head_commit": "b887f0db834cd91412dfbc69f7e09ff1f1a0bc1c",
+      "head_commit_url": "https://github.com/devchristian1337/loon-plugins/commit/b887f0db834cd91412dfbc69f7e09ff1f1a0bc1c",
+      "tree_truncated": false,
+      "pinned_commit": null,
+      "policy": "localized_variant_and_script_v2_argument_review",
+      "automatic_update": false,
+      "state": "candidate_source_tracked",
+      "files": [
+        {
+          "path": "Plugins/YouTube.lpx",
+          "exists_upstream": true,
+          "git_blob_sha1": "4dd13f17a23c79d1f3d0c32aba8705a137aef23c",
+          "bytes": 13419,
+          "local_file": {
+            "path": "sources/romeo_legacy/youtube-zh.lpx",
+            "exists": true,
+            "bytes": 10639,
+            "sha256": "6a8caaedb2e758a69228b8a9661b8e9701e3dec4ece7e6c89d6f4ad1fd859055",
+            "git_blob_sha1": "d9bb0adc0d0421065111907e777fb85304dc6d68"
+          }
+        }
+      ]
+    },
+    {
+      "id": "spotify-candidate",
+      "name": "Spotify alternative plugin and runtime candidate",
+      "repository": "devchristian1337/loon-plugins",
+      "default_branch": "main",
+      "head_commit": "b887f0db834cd91412dfbc69f7e09ff1f1a0bc1c",
+      "head_commit_url": "https://github.com/devchristian1337/loon-plugins/commit/b887f0db834cd91412dfbc69f7e09ff1f1a0bc1c",
+      "tree_truncated": false,
+      "pinned_commit": null,
+      "policy": "compare_against_Romeo_and_audit_runtime_cost_before_migration",
+      "automatic_update": false,
+      "state": "candidate_source_tracked",
+      "files": [
+        {
+          "path": "Plugins/Spotify.lpx",
+          "exists_upstream": true,
+          "git_blob_sha1": "5a48b6a540ac6d83fc5f64b4ce6789601391c8c5",
+          "bytes": 5041
+        },
+        {
+          "path": "Scripts/Spotify/spot-gabo.js",
+          "exists_upstream": true,
+          "git_blob_sha1": "9a7b2f70e17d34c04781b4ab82b43a31c5c9a948",
+          "bytes": 487
+        },
+        {
+          "path": "Scripts/Spotify/spot-NoSearchAd.js",
+          "exists_upstream": true,
+          "git_blob_sha1": "4128f794c2e2a72aa3f14126742c84704b6c3f19",
+          "bytes": 5844
+        },
+        {
+          "path": "Scripts/Spotify/spot-NoHomeAd.js",
+          "exists_upstream": true,
+          "git_blob_sha1": "d12f88b84c52f58d25ebee4a75c1df3a2545aa03",
+          "bytes": 4720
+        },
+        {
+          "path": "Scripts/Spotify/spot-NoScrollAd.js",
+          "exists_upstream": true,
+          "git_blob_sha1": "f05d731bcd35abf8ed4ba0e430caada0de99037a",
+          "bytes": 3645
+        },
+        {
+          "path": "Scripts/Spotify/spot-proto-ev3.js",
+          "exists_upstream": true,
+          "git_blob_sha1": "8a40e310d3b25f92a6a0bc41c090407ef803ff95",
+          "bytes": 358188
+        }
+      ]
+    }
+  ]
 }
