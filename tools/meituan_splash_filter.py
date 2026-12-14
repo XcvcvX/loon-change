@@ -9,6 +9,8 @@ the wmapi matcher cannot intercept HTTPS because wmapi.meituan.com is not in
 MITM, while the other image/CDN/config rules have not been confirmed necessary
 and are being removed for a focused device-side trial. Keep only img.meituan.net
 in MITM for the observed brandCpt splash asset and the separate Dianping handler.
+The exact Soul rule for impdsp.meituan.com is separately allowlisted: it is a
+third-party ad server used by Soul, not a Meituan Waimai app endpoint.
 """
 from __future__ import annotations
 
