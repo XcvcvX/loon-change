@@ -138,9 +138,9 @@ HTTPDNS、QUIC 和明确域名规则继续作为常规审查项，但在没有�
 |---|---:|
 | [Argument] | 21 |
 | [Rule] | 701 |
-| [Rewrite] | 2268 |
+| [Rewrite] | 2263 |
 | [Script] | 313 |
-| [MITM] hostname 条目 | 1192 |
+| [MITM] hostname 条目 | 1190 |
 | 唯一远程脚本 URL | 134 |
 <!-- AUTO_PLUGIN_STATS:END -->
 
