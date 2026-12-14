@@ -63,6 +63,7 @@
         "tests.test_meituan_splash_filter",
         "tests.test_ip_cidr_overlap_audit",
         "tests.test_splash_rule_optimization",
+        "tests.test_upstream_source_watch",
         "tests.test_documentation_links"
       ]
     },
@@ -126,6 +127,7 @@
         "tests.test_meituan_splash_filter",
         "tests.test_ip_cidr_overlap_audit",
         "tests.test_splash_rule_optimization",
+        "tests.test_upstream_source_watch",
         "tests.test_documentation_links"
       ]
     },
