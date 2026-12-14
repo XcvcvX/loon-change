@@ -13,6 +13,8 @@ EXPECTED = [
     FUSION / "NeteaseMusic.plugin",
     FUSION / "Damai.plugin",
     FUSION / "Damai.js",
+    FUSION / "SamsClub.plugin",
+    FUSION / "SamsClub.js",
     FUSION / "README.md",
 ]
 for path in EXPECTED:
@@ -26,6 +28,8 @@ netease = (FUSION / "NeteaseMusic.plugin").read_text(encoding="utf-8")
 readme = (FUSION / "README.md").read_text(encoding="utf-8")
 damai = (FUSION / "Damai.plugin").read_text(encoding="utf-8")
 damai_js = (FUSION / "Damai.js").read_text(encoding="utf-8")
+sams = (FUSION / "SamsClub.plugin").read_text(encoding="utf-8")
+sams_js = (FUSION / "SamsClub.js").read_text(encoding="utf-8")
 
 # Candidate JS must remain local, syntax-checkable, and changed-only serialized.
 for name, source in (("Meruki.js", meruki), ("3HK.js", my3)):
@@ -122,9 +126,51 @@ for url in damai_samples:
 if any(pattern.search("https://acs.m.taobao.com/gw/mtop.damai.wireless.home.feed/1.0/") for pattern in route_patterns):
     raise SystemExit("Damai route regex is too broad and matches an unrelated API")
 
+
+# Sams Club response-body execution is narrowed to the script's actual endpoint allowlist.
+if "[Script]" not in sams or "[Mitm]" not in sams:
+    raise SystemExit("SamsClub.plugin missing Script or Mitm section")
+if "3.5.4(1028)" not in sams:
+    raise SystemExit("SamsClub.plugin lost upstream minimum Loon version")
+sams_script_lines = [line for line in sams.splitlines() if line.startswith("http-response ")]
+if len(sams_script_lines) != 1:
+    raise SystemExit(f"SamsClub should have one narrow script trigger, found {len(sams_script_lines)}")
+if "requires-body=true" not in sams_script_lines[0] or "SamsClub.js" not in sams_script_lines[0]:
+    raise SystemExit("SamsClub response trigger lost its local script dependency")
+if re.search(r"/api/v\\d+/sams/ script-path", sams):
+    raise SystemExit("SamsClub response script trigger is still broad")
+if "function compactModules" not in sams_js or "if (!hasRemoval) return false;" not in sams_js or "list.length = write;" not in sams_js:
+    raise SystemExit("SamsClub module arrays are missing semantics-preserving in-place compaction")
+sams_patterns = []
+for line in sams.splitlines():
+    if line.startswith("^https"):
+        pattern = line.split(" ", 1)[0]
+    elif line.startswith("http-response "):
+        pattern = line.split(" ", 2)[1]
+    else:
+        continue
+    try:
+        sams_patterns.append(re.compile(pattern))
+    except re.error as exc:
+        raise SystemExit(f"invalid SamsClub route regex {pattern!r}: {exc}")
+if len(sams_patterns) != 4:
+    raise SystemExit(f"expected 4 SamsClub rewrite/script regexes, found {len(sams_patterns)}")
+sams_samples = {
+    "https://api-sams.walmartmobile.cn/api/v1/sams/searchTextConf/queryList",
+    "https://api-sams.walmartmobile.cn/api/v1/sams/batchGetDiscoverModuleData",
+    "https://api-sams.walmartmobile.cn/api/v1/sams/getPageModuleData",
+    "https://api-sams.walmartmobile.cn/api/v1/sams/sams-user/membership/one_card_popup",
+    "https://api-sams.walmartmobile.cn/api/v1/sams/goods-sr-portal/cartRecommend",
+}
+for url in sams_samples:
+    if not any(pattern.search(url) for pattern in sams_patterns):
+        raise SystemExit("SamsClub route regex missed representative endpoint: " + url)
+if any(pattern.search("https://api-sams.walmartmobile.cn/api/v1/sams/homeFeed/get") for pattern in sams_patterns):
+    raise SystemExit("SamsClub route regex is too broad and matches unrelated endpoint")
+
 # This research PR must not be silently folded into the production aggregate.
 aggregate = (ROOT / "allAdRewrite.plugin").read_text(encoding="utf-8")
-if "TelegramFusion" in aggregate or "NeteaseMusic.plugin" in aggregate or "Damai.plugin" in aggregate:
+if "TelegramFusion" in aggregate or "NeteaseMusic.plugin" in aggregate or "Damai.plugin" in aggregate or "SamsClub.plugin" in aggregate:
     raise SystemExit("research candidates leaked into allAdRewrite.plugin")
 if "not automatically" not in readme.lower() and "不属于" not in readme:
     raise SystemExit("README must document research-only isolation")

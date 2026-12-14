@@ -44,5 +44,6 @@ jobs:
           node --check research/telegram-fusion/Meruki.js
           node --check research/telegram-fusion/3HK.js
           node --check research/telegram-fusion/Damai.js
+          node --check research/telegram-fusion/SamsClub.js
       - name: Validate independent Loon candidates
         run: python scripts/validate_telegram_candidates.py
