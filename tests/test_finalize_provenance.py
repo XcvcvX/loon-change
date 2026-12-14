@@ -175,6 +175,218 @@ class FinalizeProvenanceTests(unittest.TestCase):
             self.assertEqual(report["summary"]["excluded_local_override_rule_entries"], 2)
             self.assertEqual(report["summary"]["unclassified_removed_rule_entries"], 0)
 
+    def test_restores_soul_impdsp_rule_after_meituan_filter_exception(self):
+        restored = "DOMAIN,impdsp.meituan.com,REJECT"
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            before, after, final, provenance = [root / name for name in (
+                "before.plugin", "after.plugin", "final.plugin", "provenance.json"
+            )]
+            source = "[Rule]\\n" + restored + "\\n"
+            before.write_text(source, encoding="utf-8")
+            after.write_text(source, encoding="utf-8")
+            final.write_text(source, encoding="utf-8")
+            provenance.write_text(json.dumps({
+                "rewrite": [],
+                "script": [],
+                "rule_events": [{
+                    "status": "excluded_post_merge_unclassified",
+                    "excluded_after_merge_line": restored,
+                    "original_input_line": restored,
+                    "normalized_line": restored,
+                    "source": "aoomee",
+                    "source_file": "plugins/soul-new.lpx",
+                    "source_line_number": 18,
+                    "source_raw_line": restored,
+                }],
+            }), encoding="utf-8")
+            report = reconcile(before, after, final, provenance)
+            included = [x for x in report["rule_events"] if x.get("status") == "included"]
+            self.assertEqual(len(included), 1)
+            self.assertEqual(included[0]["output_line"], restored)
+            self.assertEqual(included[0]["source_file"], "plugins/soul-new.lpx")
+            self.assertEqual(included[0]["restored_by"], "tools/meituan_splash_filter.py")
+            self.assertEqual(report["summary"]["restored_local_rule_entries"], 1)
+            self.assertEqual(report["summary"]["unclassified_removed_rule_entries"], 0)
+
+    def test_records_pinduoduo_httpdns_rule_boundary_tightening_as_transform(self):
+        original = r'AND, ((URL-REGEX, "^http:\/\/((25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\/d(\d)?"), (USER-AGENT, "*com.xunmeng.pinduoduo*")), REJECT'
+        tightened = r'AND, ((URL-REGEX, "^http:\/\/((25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\/d(\d)?(?:\?|$)"), (USER-AGENT, "*com.xunmeng.pinduoduo*")), REJECT'
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            before, after, final, provenance = [root / name for name in (
+                "before.plugin", "after.plugin", "final.plugin", "provenance.json"
+            )]
+            source = "[Rule]\\n" + original + "\\n"
+            before.write_text(source, encoding="utf-8")
+            after.write_text(source, encoding="utf-8")
+            final.write_text("[Rule]\\n" + tightened + "\\n", encoding="utf-8")
+            provenance.write_text(json.dumps({
+                "rewrite": [],
+                "script": [],
+                "rule_events": [{
+                    "status": "included",
+                    "output_line": original,
+                    "source": "zmjapp",
+                    "source_file": "Plugin/PinDuoDuo_remove_ads.lpx",
+                    "source_line_number": 14,
+                    "source_raw_line": original,
+                    "original_input_line": original,
+                    "normalized_line": original,
+                }, {
+                    "status": "included",
+                    "output_line": tightened,
+                    "source": "local_overrides",
+                    "source_file": "tools/apply_local_overrides.py",
+                }],
+            }), encoding="utf-8")
+            report = reconcile(before, after, final, provenance)
+            included = [x for x in report["rule_events"] if x.get("status") == "included"]
+            self.assertEqual(len(included), 1)
+            self.assertEqual(included[0]["output_line"], tightened)
+            self.assertEqual(included[0]["transformed_from_line"], original)
+            self.assertEqual(included[0]["original_source"]["source_file"], "Plugin/PinDuoDuo_remove_ads.lpx")
+            self.assertEqual(report["summary"]["transformed_local_override_rule_entries"], 1)
+            self.assertEqual(report["summary"]["unclassified_removed_rule_entries"], 0)
+
+    def test_records_reviewed_local_rule_exclusion_instead_of_unclassified_drop(self):
+        removed = "DOMAIN,janapi.jd.com,REJECT"
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            before, after, final, provenance = [root / name for name in (
+                "before.plugin", "after.plugin", "final.plugin", "provenance.json"
+            )]
+            source = "[Rule]\\n" + removed + "\\n"
+            before.write_text(source, encoding="utf-8")
+            after.write_text(source, encoding="utf-8")
+            final.write_text("[Rule]\\n", encoding="utf-8")
+            provenance.write_text(json.dumps({
+                "rewrite": [],
+                "script": [],
+                "rule_events": [{
+                    "status": "included",
+                    "output_line": removed,
+                    "source": "zmjgen",
+                    "source_file": "Plugin/BlockAdvertisers.lpx",
+                    "source_line_number": 270,
+                    "source_raw_line": removed,
+                    "original_input_line": removed,
+                    "normalized_line": removed,
+                }],
+            }), encoding="utf-8")
+            report = reconcile(before, after, final, provenance)
+            excluded = [x for x in report["rule_events"] if x.get("status") == "excluded_local_override"]
+            self.assertEqual(len(excluded), 1)
+            self.assertEqual(excluded[0]["excluded_after_merge_line"], removed)
+            self.assertIn("core JD API service host", excluded[0]["reason"])
+            self.assertEqual(report["summary"]["unclassified_removed_rule_entries"], 0)
+
+    def test_restores_soul_impdsp_rule_after_meituan_filter_exception(self):
+        restored = "DOMAIN,impdsp.meituan.com,REJECT"
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            before, after, final, provenance = [root / name for name in (
+                "before.plugin", "after.plugin", "final.plugin", "provenance.json"
+            )]
+            source = "[Rule]\n" + restored + "\n"
+            before.write_text(source, encoding="utf-8")
+            after.write_text(source, encoding="utf-8")
+            final.write_text(source, encoding="utf-8")
+            provenance.write_text(json.dumps({
+                "rewrite": [],
+                "script": [],
+                "rule_events": [{
+                    "status": "excluded_post_merge_unclassified",
+                    "excluded_after_merge_line": restored,
+                    "original_input_line": restored,
+                    "normalized_line": restored,
+                    "source": "aoomee",
+                    "source_file": "plugins/soul-new.lpx",
+                    "source_line_number": 18,
+                    "source_raw_line": restored,
+                }],
+            }), encoding="utf-8")
+            report = reconcile(before, after, final, provenance)
+            included = [x for x in report["rule_events"] if x.get("status") == "included"]
+            self.assertEqual(len(included), 1)
+            self.assertEqual(included[0]["output_line"], restored)
+            self.assertEqual(included[0]["source_file"], "plugins/soul-new.lpx")
+            self.assertEqual(included[0]["restored_by"], "tools/meituan_splash_filter.py")
+            self.assertEqual(report["summary"]["restored_local_rule_entries"], 1)
+            self.assertEqual(report["summary"]["unclassified_removed_rule_entries"], 0)
+
+    def test_records_pinduoduo_httpdns_rule_boundary_tightening_as_transform(self):
+        original = r'AND, ((URL-REGEX, "^http:\/\/((25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\/d(\d)?"), (USER-AGENT, "*com.xunmeng.pinduoduo*")), REJECT'
+        tightened = r'AND, ((URL-REGEX, "^http:\/\/((25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\/d(\d)?(?:\?|$)"), (USER-AGENT, "*com.xunmeng.pinduoduo*")), REJECT'
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            before, after, final, provenance = [root / name for name in (
+                "before.plugin", "after.plugin", "final.plugin", "provenance.json"
+            )]
+            source = "[Rule]\n" + original + "\n"
+            before.write_text(source, encoding="utf-8")
+            after.write_text(source, encoding="utf-8")
+            final.write_text("[Rule]\n" + tightened + "\n", encoding="utf-8")
+            provenance.write_text(json.dumps({
+                "rewrite": [],
+                "script": [],
+                "rule_events": [{
+                    "status": "included",
+                    "output_line": original,
+                    "source": "zmjapp",
+                    "source_file": "Plugin/PinDuoDuo_remove_ads.lpx",
+                    "source_line_number": 14,
+                    "source_raw_line": original,
+                    "original_input_line": original,
+                    "normalized_line": original,
+                }, {
+                    "status": "included",
+                    "output_line": tightened,
+                    "source": "local_overrides",
+                    "source_file": "tools/apply_local_overrides.py",
+                }],
+            }), encoding="utf-8")
+            report = reconcile(before, after, final, provenance)
+            included = [x for x in report["rule_events"] if x.get("status") == "included"]
+            self.assertEqual(len(included), 1)
+            self.assertEqual(included[0]["output_line"], tightened)
+            self.assertEqual(included[0]["transformed_from_line"], original)
+            self.assertEqual(included[0]["original_source"]["source_file"], "Plugin/PinDuoDuo_remove_ads.lpx")
+            self.assertEqual(report["summary"]["transformed_local_override_rule_entries"], 1)
+            self.assertEqual(report["summary"]["unclassified_removed_rule_entries"], 0)
+
+    def test_records_reviewed_local_rule_exclusion_instead_of_unclassified_drop(self):
+        removed = "DOMAIN,janapi.jd.com,REJECT"
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            before, after, final, provenance = [root / name for name in (
+                "before.plugin", "after.plugin", "final.plugin", "provenance.json"
+            )]
+            source = "[Rule]\n" + removed + "\n"
+            before.write_text(source, encoding="utf-8")
+            after.write_text(source, encoding="utf-8")
+            final.write_text("[Rule]\n", encoding="utf-8")
+            provenance.write_text(json.dumps({
+                "rewrite": [],
+                "script": [],
+                "rule_events": [{
+                    "status": "included",
+                    "output_line": removed,
+                    "source": "zmjgen",
+                    "source_file": "Plugin/BlockAdvertisers.lpx",
+                    "source_line_number": 270,
+                    "source_raw_line": removed,
+                    "original_input_line": removed,
+                    "normalized_line": removed,
+                }],
+            }), encoding="utf-8")
+            report = reconcile(before, after, final, provenance)
+            excluded = [x for x in report["rule_events"] if x.get("status") == "excluded_local_override"]
+            self.assertEqual(len(excluded), 1)
+            self.assertEqual(excluded[0]["excluded_after_merge_line"], removed)
+            self.assertIn("shared JD API service host", excluded[0]["reason"])
+            self.assertEqual(report["summary"]["unclassified_removed_rule_entries"], 0)
+
     def test_unreviewed_removed_rule_is_visible_as_unclassified(self):
         removed = "DOMAIN,old.example,REJECT"
         with tempfile.TemporaryDirectory() as temp:

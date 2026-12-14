@@ -141,6 +141,7 @@ class OptimizationGuardTests(unittest.TestCase):
             "result.all_top_opts?",
             r"bizad_brandCpt_\d+\.jpg",
             "img.meituan.net",
+            "DOMAIN,impdsp.meituan.com,REJECT",
         ):
             self.assertIn(token, required)
         for removed_meituan_marker in (

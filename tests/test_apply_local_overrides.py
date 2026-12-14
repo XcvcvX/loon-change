@@ -6484,6 +6484,8 @@ class MeituanMitmNarrowingTests(unittest.TestCase):
         original = plugin.read_text(encoding="utf-8")
         result = keep_only_meituan_splash_rules(apply(original))
         mitm = next(line for line in result.split("[MITM]", 1)[1].splitlines() if line.strip().lower().startswith("hostname =")).lower()
+        rule_section = result.split("[Rule]", 1)[1].split("[Rewrite]", 1)[0]
+        self.assertEqual(rule_section.count("DOMAIN,impdsp.meituan.com,REJECT"), 1)
         rewrite = result.split("[Rewrite]", 1)[1].split("[Script]", 1)[0]
         self.assertEqual(
             {host for host in mitm.replace("hostname =", "").split(", ") if "meituan." in host},

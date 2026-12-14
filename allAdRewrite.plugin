@@ -290,6 +290,7 @@ DOMAIN,ssp.soulapp.cn,REJECT
 DOMAIN,soul-ad.soulapp.cn,REJECT
 DOMAIN,ad-r.soulapp.cn,REJECT
 DOMAIN,ssp.maplehaze.cn,REJECT
+DOMAIN,impdsp.meituan.com,REJECT
 USER-AGENT,"%E6%B7%98%E5%AE%9D*",REJECT
 AND,((DOMAIN,youtubei.googleapis.com),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT
 AND,((DOMAIN,youtubei-att.googleapis.com),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT

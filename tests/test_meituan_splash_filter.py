@@ -11,6 +11,7 @@ from meituan_splash_filter import (
 class MeituanWaimaiPathFilterTests(unittest.TestCase):
     def test_keeps_only_source_backed_waimai_paths_and_dianping_handler(self):
         plugin = """[Rule]
+DOMAIN,impdsp.meituan.com,REJECT
 DOMAIN,shark-mt.meituan.com,REJECT
 DOMAIN,example.com,REJECT
 [Rewrite]
@@ -26,6 +27,7 @@ http-response ^https?:\\/\\/img\\.meituan\\.net\\/dpmobile\\/ script-path=https:
 hostname = api.meituan.com, mop.meituan.com, img.meituan.net, ddplus.meituan.net, example.com
 """
         result = keep_only_meituan_splash_rules(plugin)
+        self.assertIn("DOMAIN,impdsp.meituan.com,REJECT", result)
         self.assertNotIn("shark-mt.meituan.com", result)
         self.assertNotIn("apimobile.meituan.com", result)
         self.assertNotIn("mall.meituan.com", result)
@@ -48,6 +50,22 @@ hostname = api.meituan.com, mop.meituan.com, img.meituan.net, ddplus.meituan.net
         for host in ("api.meituan.com", "mop.meituan.com", "ddplus.meituan.net"):
             self.assertNotIn(host, mitm)
         self.assertIn("example.com", mitm)
+
+    def test_preserves_only_exact_cross_app_meituan_ad_rule(self):
+        plugin = """[Rule]
+DOMAIN,impdsp.meituan.com,REJECT
+DOMAIN,api.meituan.com,REJECT
+DOMAIN,shark-mt.meituan.com,REJECT
+[Rewrite]
+[Script]
+[MITM]
+hostname = img.meituan.net
+"""
+        result = keep_only_meituan_splash_rules(plugin)
+        self.assertEqual(result.splitlines().count("DOMAIN,impdsp.meituan.com,REJECT"), 1)
+        self.assertNotIn("DOMAIN,api.meituan.com,REJECT", result)
+        self.assertNotIn("DOMAIN,shark-mt.meituan.com,REJECT", result)
+        self.assertEqual(keep_only_meituan_splash_rules(result), result)
 
     def test_filter_is_idempotent_and_deduplicates_rules_and_hosts(self):
         plugin = """[Rule]

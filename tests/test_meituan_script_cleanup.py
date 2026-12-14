@@ -17,6 +17,7 @@ class MeituanScriptCleanupTests(unittest.TestCase):
         content = PLUGIN.read_text(encoding="utf-8")
         section = ""
         meituan_rewrites = []
+        meituan_rules = []
         meituan_scripts = []
         for raw in content.splitlines():
             line = raw.strip()
@@ -24,11 +25,14 @@ class MeituanScriptCleanupTests(unittest.TestCase):
                 section = line[1:-1]
                 continue
             lower = line.lower().replace(chr(92), "")
-            if section == "Rewrite" and "meituan." in lower:
+            if section == "Rule" and "meituan." in lower:
+                meituan_rules.append(line)
+            elif section == "Rewrite" and "meituan." in lower:
                 meituan_rewrites.append(line)
             elif section == "Script" and "meituan." in lower and "tag=dianping" not in lower and "tag=dianping-2" not in lower:
                 meituan_scripts.append(line)
 
+        self.assertEqual(meituan_rules, ["DOMAIN,impdsp.meituan.com,REJECT"])
         self.assertEqual(len(meituan_rewrites), 1, meituan_rewrites)
         joined = "".join(meituan_rewrites).lower().replace(chr(92), "")
         self.assertIn("bizad_brandcpt", joined)

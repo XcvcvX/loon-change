@@ -42,6 +42,120 @@ VERIFIED_LOCAL_RULE_EXCLUSIONS = {
     },
 }
 
+# Exact reviewed post-merge Rule exclusions. These are recorded so audit output
+# distinguishes intentional scope/safety decisions from accidental loss.
+VERIFIED_LOCAL_RULE_EXCLUSIONS.update({
+  "DOMAIN,ossgw.alicdn.com,REJECT": {
+    "reason": "The host-wide OSS reject is replaced by a path-scoped creative-assets matcher so ordinary OSS resources are not blocked.",
+    "source_file": "tools/apply_local_overrides.py"
+  },
+  "DOMAIN,webcast-open.douyin.com,REJECT": {
+    "reason": "This shared endpoint serves live-room/feed business data; the broad host-wide reject is removed by the Douyin safety guard.",
+    "source_file": "tools/apply_local_overrides.py"
+  },
+  "DOMAIN,tnc3-alisc1.zijieapi.com,REJECT": {
+    "reason": "A host-wide TNC reject conflicts with the retained direct/diagnostic policy; it is removed to avoid blocking shared network infrastructure.",
+    "source_file": "tools/apply_local_overrides.py"
+  },
+  "DOMAIN,shark-mt.meituan.com,REJECT": {
+    "reason": "Broad Meituan app/HTTPDNS host rule excluded by the reviewed Waimai-only scope filter; the production splash block is limited to the device-verified brandCpt image path. Exclusion is not proof that this endpoint is unused.",
+    "source_file": "tools/meituan_splash_filter.py"
+  },
+  "DOMAIN,shark-default.meituan.com,REJECT": {
+    "reason": "Broad Meituan app/HTTPDNS host rule excluded by the reviewed Waimai-only scope filter; the production splash block is limited to the device-verified brandCpt image path. Exclusion is not proof that this endpoint is unused.",
+    "source_file": "tools/meituan_splash_filter.py"
+  },
+  "DOMAIN,shark-dp.meituan.com,REJECT": {
+    "reason": "Broad Meituan app/HTTPDNS host rule excluded by the reviewed Waimai-only scope filter; the production splash block is limited to the device-verified brandCpt image path. Exclusion is not proof that this endpoint is unused.",
+    "source_file": "tools/meituan_splash_filter.py"
+  },
+  "DOMAIN,shark-ps.meituan.com,REJECT": {
+    "reason": "Broad Meituan app/HTTPDNS host rule excluded by the reviewed Waimai-only scope filter; the production splash block is limited to the device-verified brandCpt image path. Exclusion is not proof that this endpoint is unused.",
+    "source_file": "tools/meituan_splash_filter.py"
+  },
+  "DOMAIN-WILDCARD,mquic-*.meituan.com,REJECT": {
+    "reason": "Broad Meituan app/HTTPDNS host rule excluded by the reviewed Waimai-only scope filter; the production splash block is limited to the device-verified brandCpt image path. Exclusion is not proof that this endpoint is unused.",
+    "source_file": "tools/meituan_splash_filter.py"
+  },
+  "DOMAIN,httpdnsmultiapi.meituan.com,REJECT": {
+    "reason": "Broad Meituan app/HTTPDNS host rule excluded by the reviewed Waimai-only scope filter; the production splash block is limited to the device-verified brandCpt image path. Exclusion is not proof that this endpoint is unused.",
+    "source_file": "tools/meituan_splash_filter.py"
+  },
+  "DOMAIN,httpdnsmultiapivip.meituan.com,REJECT": {
+    "reason": "Broad Meituan app/HTTPDNS host rule excluded by the reviewed Waimai-only scope filter; the production splash block is limited to the device-verified brandCpt image path. Exclusion is not proof that this endpoint is unused.",
+    "source_file": "tools/meituan_splash_filter.py"
+  },
+  "DOMAIN,httpdns.meituan.com,REJECT": {
+    "reason": "Broad Meituan app/HTTPDNS host rule excluded by the reviewed Waimai-only scope filter; the production splash block is limited to the device-verified brandCpt image path. Exclusion is not proof that this endpoint is unused.",
+    "source_file": "tools/meituan_splash_filter.py"
+  },
+  "DOMAIN,httpdnsvip.meituan.com,REJECT": {
+    "reason": "Broad Meituan app/HTTPDNS host rule excluded by the reviewed Waimai-only scope filter; the production splash block is limited to the device-verified brandCpt image path. Exclusion is not proof that this endpoint is unused.",
+    "source_file": "tools/meituan_splash_filter.py"
+  },
+  "DOMAIN,dnspod.meituan.httpdns.qcloud.com,REJECT": {
+    "reason": "Broad Meituan app/HTTPDNS host rule excluded by the reviewed Waimai-only scope filter; the production splash block is limited to the device-verified brandCpt image path. Exclusion is not proof that this endpoint is unused.",
+    "source_file": "tools/meituan_splash_filter.py"
+  },
+  "DOMAIN,dnspod.meituan.httpdns.start.qcloud.com,REJECT": {
+    "reason": "Broad Meituan app/HTTPDNS host rule excluded by the reviewed Waimai-only scope filter; the production splash block is limited to the device-verified brandCpt image path. Exclusion is not proof that this endpoint is unused.",
+    "source_file": "tools/meituan_splash_filter.py"
+  },
+  "IP-CIDR,103.37.155.60/32,REJECT,no-resolve": {
+    "reason": "User-approved temporary Meituan startup-isolation diagnostic removal, first recorded in PR #796 and made durable by PRs #797/#798; do not restore without new device evidence.",
+    "source_file": "tools/meituan_splash_filter.py"
+  },
+  "URL-REGEX, \"^http:\\/\\/103\\.37\\.155\\.60\\/fetch\", REJECT": {
+    "reason": "Removed by an exact reviewed app-safety/local-scope override; retained here so provenance records the deliberate exclusion rather than reporting an unexplained disappearance.",
+    "source_file": "tools/apply_local_overrides.py"
+  },
+  "DOMAIN,dig.bdurl.net,REJECT": {
+    "reason": "This is shared ByteDance DNS infrastructure, not a dedicated ad asset host; the broad reject is removed by the Douyin safety guard.",
+    "source_file": "tools/apply_local_overrides.py"
+  },
+  "DOMAIN,al-log.d.meituan.net,REJECT": {
+    "reason": "Telemetry/metrics endpoint, not a verified ad-delivery asset. Excluded from the Waimai ad filter rather than treated as a confirmed dead rule; review separately only if telemetry blocking is desired.",
+    "source_file": "tools/meituan_splash_filter.py"
+  },
+  "DOMAIN,babel-statistics-android.d.meituan.net,REJECT": {
+    "reason": "Telemetry/metrics endpoint, not a verified ad-delivery asset. Excluded from the Waimai ad filter rather than treated as a confirmed dead rule; review separately only if telemetry blocking is desired.",
+    "source_file": "tools/meituan_splash_filter.py"
+  },
+  "DOMAIN,maplocatesdksnapshot.d.meituan.net,REJECT": {
+    "reason": "Telemetry/metrics endpoint, not a verified ad-delivery asset. Excluded from the Waimai ad filter rather than treated as a confirmed dead rule; review separately only if telemetry blocking is desired.",
+    "source_file": "tools/meituan_splash_filter.py"
+  },
+  "DOMAIN,metrics-picture.d.meituan.net,REJECT": {
+    "reason": "Telemetry/metrics endpoint, not a verified ad-delivery asset. Excluded from the Waimai ad filter rather than treated as a confirmed dead rule; review separately only if telemetry blocking is desired.",
+    "source_file": "tools/meituan_splash_filter.py"
+  },
+  "DOMAIN,route-stats.d.meituan.net,REJECT": {
+    "reason": "Telemetry/metrics endpoint, not a verified ad-delivery asset. Excluded from the Waimai ad filter rather than treated as a confirmed dead rule; review separately only if telemetry blocking is desired.",
+    "source_file": "tools/meituan_splash_filter.py"
+  },
+  "DOMAIN,janapi.jd.com,REJECT": {
+    "reason": "This is a shared JD API service host; the JD safety guard removes the broad domain reject to protect normal core app requests.",
+    "source_file": "tools/optimize_jd.py"
+  }
+})
+
+VERIFIED_LOCAL_RULE_TRANSFORMS = {
+    "AND, ((URL-REGEX, \"^http:\\/\\/((25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\\.){3}(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\\/d(\\d)?\"), (USER-AGENT, \"*com.xunmeng.pinduoduo*\")), REJECT": {
+        "output_line": "AND, ((URL-REGEX, \"^http:\\/\\/((25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\\.){3}(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\\/d(\\d)?(?:\\?|$)\"), (USER-AGENT, \"*com.xunmeng.pinduoduo*\")), REJECT",
+        "reason": "The PDD HTTPDNS URL matcher was tightened from an unbounded /d(\\d)? suffix to an explicit query/end boundary, preventing /download-style false positives. This is a transformation, not a deletion.",
+        "source_file": "tools/apply_local_overrides.py",
+    },
+}
+
+VERIFIED_LOCAL_RULE_RESTORATIONS = {
+    "DOMAIN,impdsp.meituan.com,REJECT": {
+        "reason": "Preserve Soul's exact third-party Meituan DSP ad-server block. This host is an independent Soul ad rule, not a Meituan Waimai business/API rule; the Waimai filter must not delete it by substring.",
+        "source_file": "tools/meituan_splash_filter.py",
+        "expected_source_file": "plugins/soul-new.lpx",
+    },
+}
+
+
 
 VERIFIED_LOCAL_REWRITE_COVERAGE = {
     "^https:\\/\\/ep\\.kugou\\.com\\/v\\d\\/album_shop\\/get_entrance_info reject-dict": {
@@ -193,6 +307,70 @@ def reconcile(before, after_spotify, final, provenance_path, after_fliggy=None):
             existing_events[event.get("output_line", "")].append(event)
         else:
             retained_events.append(event)
+
+    # Reconcile exact Rule transformations before the final-line pass. The
+    # upstream line is retained as provenance for the tightened local result.
+    transformed_rule_count = 0
+    for original_line, metadata in VERIFIED_LOCAL_RULE_TRANSFORMS.items():
+        queue = existing_events.get(original_line, [])
+        if not queue:
+            continue
+        if len(queue) != 1:
+            raise ValueError("ambiguous source rows for verified Rule transform: " + original_line)
+        target_line = metadata["output_line"]
+        if target_line not in output["Rule"]:
+            raise ValueError("verified transformed Rule missing from final plugin: " + target_line)
+        original_event = dict(queue.pop(0))
+        target_queue = existing_events.get(target_line, [])
+        if target_queue:
+            # The local build may already have emitted a generic provenance row
+            # for the target. Enrich it rather than creating a duplicate event.
+            target_event = target_queue[0]
+            target_event["transformed_from_line"] = original_line
+            target_event["transformation_reason"] = metadata["reason"]
+            target_event["transform_source_file"] = metadata["source_file"]
+            target_event["original_source"] = {
+                key: original_event.get(key)
+                for key in ("source", "source_file", "source_line_number", "source_raw_line")
+                if original_event.get(key) is not None
+            }
+        else:
+            original_event.pop("output_entry_index", None)
+            original_event["output_line"] = target_line
+            original_event["transformed_from_line"] = original_line
+            original_event["transformation_reason"] = metadata["reason"]
+            original_event["transform_source_file"] = metadata["source_file"]
+            original_event["transform_stage"] = "local_overrides"
+            existing_events[target_line].append(original_event)
+        transformed_rule_count += 1
+
+    # The Meituan filter once removed every Rule containing "meituan.", which
+    # accidentally caught Soul's unrelated impdsp ad-server block. Exact
+    # reviewed restorations put such source rows back into the included ledger.
+    restored_local_rule_count = 0
+    for event in list(retained_events):
+        if event.get("status") != "excluded_post_merge_unclassified":
+            continue
+        restored_line = event.get("excluded_after_merge_line") or event.get("original_input_line")
+        metadata = VERIFIED_LOCAL_RULE_RESTORATIONS.get(restored_line)
+        if not metadata:
+            continue
+        if event.get("source_file") != metadata["expected_source_file"]:
+            raise ValueError("verified local Rule restoration source changed: " + restored_line)
+        if restored_line not in output["Rule"]:
+            raise ValueError("verified restored Rule missing from final plugin: " + restored_line)
+        restored = dict(event)
+        restored.pop("excluded_after_merge_line", None)
+        restored.pop("reason", None)
+        restored["status"] = "included"
+        restored["output_line"] = restored_line
+        restored["transform_stage"] = "local_overrides"
+        restored["restored_by"] = metadata["source_file"]
+        restored["restoration_reason"] = metadata["reason"]
+        existing_events[restored_line].append(restored)
+        retained_events.remove(event)
+        restored_local_rule_count += 1
+
     for line in output["Rule"]:
         event = _take(existing_events, line)
         if event is None:
@@ -278,13 +456,15 @@ def reconcile(before, after_spotify, final, provenance_path, after_fliggy=None):
             event.get("status") == "excluded_post_merge_unclassified"
             for event in report.get("rule_events", [])
         ),
+        "transformed_local_override_rule_entries": transformed_rule_count,
+        "restored_local_rule_entries": restored_local_rule_count,
     })
     report["post_transform_reconciliation"] = {
         "final_plugin": str(final),
         "stages": ["merge", "spotify_integration", "fliggy_integration", "local_overrides"],
         "removed_stale_entries": True,
         "unmatched_final_entries": 0,
-        "note": "Entries introduced after merge are attributed to the transformation stage; merge-time Rule entries removed later are retained as explicit exclusions instead of being silently discarded.",
+        "note": "Entries introduced after merge are attributed to the transformation stage; exact reviewed Rule removals, transforms, and restorations are classified separately so substring-filter mistakes and text-only transformations remain visible.",
     }
     Path(provenance_path).write_text(
         json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
