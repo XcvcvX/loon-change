@@ -35,6 +35,17 @@ jobs:
         run: |
           python3 -m py_compile tools/check_upstream_sources.py
           python3 -m unittest tests.test_upstream_source_watch
+      - name: Exercise live upstream discovery without publishing
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 tools/check_upstream_sources.py --report /tmp/source-watch-report.json
+      - name: Upload live discovery report from PR preflight
+        uses: actions/upload-artifact@v7
+        with:
+          name: upstream-source-watch-preflight-${{ github.run_id }}
+          path: /tmp/source-watch-report.json
+          if-no-files-found: error
+          retention-days: 30
 
   watch:
     if: github.event_name != 'pull_request'
