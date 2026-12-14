@@ -1,6 +1,14 @@
 name: Watch upstream plugin and script sources
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'upstream_sources.json'
+      - 'tools/check_upstream_sources.py'
+      - 'romeo_resource_map.json'
+      - 'sources/romeo_legacy/**'
+      - '.github/workflows/upstream-watch.yml'
   schedule:
     - cron: '41 2 * * *'
   workflow_dispatch:
