@@ -118,6 +118,38 @@ def build_health(previous_sources, current_sources, previous_provenance,
     coverage = provenance_coverage(current_provenance)
     source_scores = {}
     warnings, blockers = [], []
+
+    # A merge-time Rule that disappears after the app-specific filters has no
+    # reviewed exclusion contract. Treat that as a publication blocker rather
+    # than a passive audit annotation: it may be an unrelated app's rule whose
+    # hostname happens to contain another app's name (for example, Soul using
+    # impdsp.meituan.com).
+    rule_events = current_provenance.get("rule_events", [])
+    unclassified_rule_removals = sum(
+        row.get("status") == "excluded_post_merge_unclassified"
+        for row in rule_events
+    )
+    reported_unclassified = current_provenance.get("summary", {}).get(
+        "unclassified_removed_rule_entries"
+    )
+    if reported_unclassified is not None:
+        try:
+            reported_unclassified = int(reported_unclassified)
+        except (TypeError, ValueError):
+            blockers.append("provenance unclassified Rule-removal summary is not an integer")
+        else:
+            if reported_unclassified != unclassified_rule_removals:
+                blockers.append(
+                    "provenance unclassified Rule-removal summary disagrees with "
+                    "the event ledger (%d reported, %d recorded)" %
+                    (reported_unclassified, unclassified_rule_removals)
+                )
+    if unclassified_rule_removals:
+        blockers.append(
+            "%d unclassified post-transform Rule removal(s); refusing to publish "
+            "until every removed Rule has an exact reviewed exclusion/transform/"
+            "restoration record" % unclassified_rule_removals
+        )
     for name in REQUIRED_SOURCES:
         current = current_sources[name]
         old = previous_sources.get(name, {})
@@ -228,6 +260,7 @@ def build_health(previous_sources, current_sources, previous_provenance,
         "average_source_reliability_score": average_score,
         "source_scores": source_scores,
         "provenance_coverage": coverage,
+        "unclassified_post_transform_rule_removals": unclassified_rule_removals,
         "section_changes": section_results,
         "declared_source_migrations": sorted(migrated_sources),
         "warnings": sorted(set(warnings)),
@@ -239,6 +272,7 @@ def build_health(previous_sources, current_sources, previous_provenance,
             "action_changes_block_percent_of_previous_section": 10,
             "planned_migration_action_changes_exempted_only_for_declared_sources": True,
             "planned_source_retirements_exempted_only_for_attributed_removed_entries": True,
+            "unclassified_post_transform_rule_removals_block": True,
             "addition_spike_warning_percent_of_previous_section": 100,
             "automatic_rule_or_mitm_edits": False,
         },
@@ -248,6 +282,7 @@ def build_health(previous_sources, current_sources, previous_provenance,
             "Only action changes attributed to explicitly declared AOOMEE/zmjde source migrations are exempted from the generic 10% action-change hold.",
             "Only removals attributed exclusively to explicitly retired rule sources are exempted from removal/output-shrink holds; unrelated removals remain enforced.",
             "All additions, unrelated-source action changes, and provenance coverage checks remain enforced.",
+            "Any unclassified merge-time Rule missing from the final plugin blocks publication until explicitly reconciled.",
             "No rule, MITM hostname, priority, or plugin output is modified by this guard.",
         ],
     }
@@ -268,9 +303,10 @@ def main():
         read_json(args.diff))
     Path(args.out).write_text(json.dumps(report, ensure_ascii=False, indent=2,
                                         sort_keys=True) + "\n", encoding="utf-8")
-    print("[source-health] status=%s score=%s coverage=%s%% blockers=%d warnings=%d" %
+    print("[source-health] status=%s score=%s coverage=%s%% unclassified_rule_removals=%d blockers=%d warnings=%d" %
           (report["status"], report["average_source_reliability_score"],
            report["provenance_coverage"]["coverage_percent"],
+           report["unclassified_post_transform_rule_removals"],
            len(report["blockers"]), len(report["warnings"])))
     print("[source-health] declared migrations=" + ",".join(report["declared_source_migrations"]))
     for section, counts in report["section_changes"].items():
