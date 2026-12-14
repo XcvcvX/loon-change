@@ -5,41 +5,6 @@
     {
       "change_counts": {
         "rewrite": {
-          "action_changed": 0,
-          "added": 0,
-          "removed": 0
-        },
-        "rule": {
-          "action_changed": 0,
-          "added": 0,
-          "removed": 0
-        },
-        "script": {
-          "action_changed": 0,
-          "added": 0,
-          "removed": 0
-        }
-      },
-      "risk_counts": {
-        "high": 0,
-        "low": 0,
-        "medium": 0
-      },
-      "run_id": "49055871903",
-      "source_changes": {},
-      "upstream_revisions": {
-        "AlipayAdBlock": "58187090c323c52999634ad864ce0772da93634e",
-        "Amap": "58187090c323c52999634ad864ce0772da93634e",
-        "Fliggy": "b070bea699bd9e95ee8f6c23fa56fbfc1830a396",
-        "GuaZiVideoAds": "58187090c323c52999634ad864ce0772da93634e",
-        "aoomee": "58187090c323c52999634ad864ce0772da93634e",
-        "source_migrations": "",
-        "zmjde": "58187090c323c52999634ad864ce0772da93634e"
-      }
-    },
-    {
-      "change_counts": {
-        "rewrite": {
           "action_changed": 1,
           "added": 0,
           "removed": 0
@@ -1238,6 +1203,43 @@
         "GuaZiVideoAds": "1c29096a829a38d83dc5bdf6dda83aae91ad9a62",
         "aoomee": "1c29096a829a38d83dc5bdf6dda83aae91ad9a62",
         "source_migrations": "",
+        "zmjde": "1c29096a829a38d83dc5bdf6dda83aae91ad9a62"
+      }
+    },
+    {
+      "change_counts": {
+        "rewrite": {
+          "action_changed": 0,
+          "added": 0,
+          "removed": 0
+        },
+        "rule": {
+          "action_changed": 0,
+          "added": 0,
+          "removed": 0
+        },
+        "script": {
+          "action_changed": 0,
+          "added": 0,
+          "removed": 0
+        }
+      },
+      "risk_counts": {
+        "high": 0,
+        "low": 0,
+        "medium": 0
+      },
+      "run_id": "49256953378",
+      "source_changes": {},
+      "upstream_revisions": {
+        "AlipayAdBlock": "1c29096a829a38d83dc5bdf6dda83aae91ad9a62",
+        "Amap": "1c29096a829a38d83dc5bdf6dda83aae91ad9a62",
+        "Fliggy": "b070bea699bd9e95ee8f6c23fa56fbfc1830a396",
+        "GuaZiVideoAds": "1c29096a829a38d83dc5bdf6dda83aae91ad9a62",
+        "R-Store": "c3364aa3ca23a104d135edd2d03ea20ff2c2ca59",
+        "aoomee": "1c29096a829a38d83dc5bdf6dda83aae91ad9a62",
+        "source_migrations": "",
+        "wool_scripts": "ba0c19e22f5217f010d1e75f15ba74b95970f8ed",
         "zmjde": "1c29096a829a38d83dc5bdf6dda83aae91ad9a62"
       }
     }

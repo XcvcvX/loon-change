@@ -55808,6 +55808,136 @@
       "upstream_path": "Modules/QuantumultX/ddgksf2013/Official/GuaZiVideoAds.conf",
       "upstream_repository": "https://github.com/ifflagged/Romeo"
     },
+    "R-Store": {
+      "runtime_asset_count": 12,
+      "runtime_assets": [
+        {
+          "local_bytes": 12543,
+          "local_git_blob_sha1": "bd83b1d8169668fc14f4e3c17718794da19c7daf",
+          "local_path": "scripts/zhihu/zhihu.js",
+          "local_sha256": "f7be327bfd40f07ceae7e71c25be46ba8aa098eceeeb65493de3c8d76c5d880d",
+          "upstream_bytes": 8350,
+          "upstream_git_blob_sha1": "fcdd2310c877ef6644297eb8062b51b6c407501b",
+          "upstream_path": "Res/Scripts/AntiAd/zhihu.js"
+        },
+        {
+          "local_bytes": 32059,
+          "local_git_blob_sha1": "a4c452f0310b4f32b672cb7eb1f443113acbf1af",
+          "local_path": "scripts/cntv/cntv.js",
+          "local_sha256": "083953c87a024aa7ddedf75c3cdd7487d863c91591fe199c94eb5ab9764d9125",
+          "upstream_bytes": 32538,
+          "upstream_git_blob_sha1": "462435c1b2a00305fceb8324b4b756c433dab421",
+          "upstream_path": "Res/Scripts/AntiAd/cntv.js"
+        },
+        {
+          "local_bytes": 31300,
+          "local_git_blob_sha1": "360fbe5cdb37a32f4d562ef5e761010cb0261134",
+          "local_path": "scripts/amap/amap.js",
+          "local_sha256": "39e22b4c94a1ec31938ccfb8227319b1994d3ef060165230b25205589a64455d",
+          "upstream_bytes": 21690,
+          "upstream_git_blob_sha1": "bccb42387f080869aeeed2354f08112d761a41c2",
+          "upstream_path": "Res/Scripts/AntiAd/amap.js"
+        },
+        {
+          "local_bytes": 6423,
+          "local_git_blob_sha1": "0a4ce761cf41ef3cc3b099ba47d731f42ba111a5",
+          "local_path": "scripts/didi/didi.js",
+          "local_sha256": "3b7085831c4d3fb3d0e6531f31080c198ec4531c7e696dd669865ade29a5675a",
+          "upstream_bytes": 2965,
+          "upstream_git_blob_sha1": "173c2e131eb0779484fc09c1048fdd52620ce46f",
+          "upstream_path": "Res/Scripts/AntiAd/didi.js"
+        },
+        {
+          "local_bytes": 10214,
+          "local_git_blob_sha1": "e600341b1defeefedb3da537e1664d37bfb32af3",
+          "local_path": "scripts/jingdong/jd.js",
+          "local_sha256": "cbf80d07648074cfefe507addd0f41bc9243b86f845e1359dc31c19447b55ba4",
+          "upstream_bytes": 6421,
+          "upstream_git_blob_sha1": "52a9621e073f3d00a4c42fae9a4c988418ce0451",
+          "upstream_path": "Res/Scripts/AntiAd/jd.js"
+        },
+        {
+          "local_bytes": 40522,
+          "local_git_blob_sha1": "4e475db920214e329c90686ebbb07e111c7905ce",
+          "local_path": "scripts/xiaohongshu/xiaohongshu-rstore.js",
+          "local_sha256": "2f82640d143c6ba920f59c92f746654bfa9638ddfc1d346d1e6f145c8c17d9d5",
+          "upstream_bytes": 24734,
+          "upstream_git_blob_sha1": "3dacb509fade4e910c5698be1919705ce6cc1d8f",
+          "upstream_path": "Res/Scripts/AntiAd/xiaohongshu.js"
+        },
+        {
+          "local_bytes": 75080,
+          "local_git_blob_sha1": "b7d59b752d9cb200345e8589fdc0b5f59253e522",
+          "local_path": "scripts/weibo/weibo-rstore.js",
+          "local_sha256": "18517a1916ab44b86f05e82d80cc5171393b31862d40e75fea864a053dc772f3",
+          "upstream_bytes": 44872,
+          "upstream_git_blob_sha1": "1164e86828b1bb81a18a24ab0549743f15675493",
+          "upstream_path": "Res/Scripts/AntiAd/weibo.js"
+        },
+        {
+          "local_bytes": 9453,
+          "local_git_blob_sha1": "44abd273e647a228f6726e58cd0d2d42dbe2b715",
+          "local_path": "scripts/smzdm/smzdm.js",
+          "local_sha256": "c39665c3874f66eb26cdf3273b2967a0d1215e47965246de3b51ace91b51164b",
+          "upstream_bytes": 4870,
+          "upstream_git_blob_sha1": "6a28e46567b9159afe81f51029ce3bdc8efdafd8",
+          "upstream_path": "Res/Scripts/AntiAd/smzdm.js"
+        },
+        {
+          "local_bytes": 17404,
+          "local_git_blob_sha1": "9b5cacfb65e5a4b37b0d9329e7cef4741f542e21",
+          "local_path": "scripts/rrtv/rrtv.js",
+          "local_sha256": "b52118eefba8d4d85f0fece753939ff9a7fbc40082f8fe5e70e1e5741f2e20ba",
+          "upstream_bytes": 26493,
+          "upstream_git_blob_sha1": "46b5418b427525e3858eaf8be38c9a3f55e3692e",
+          "upstream_path": "Res/Scripts/AntiAd/rrtv.js"
+        },
+        {
+          "local_bytes": 5308,
+          "local_git_blob_sha1": "64bd5ff0e943bac6d42a56c811310e4bf8a29e54",
+          "local_path": "scripts/soul/soul.js",
+          "local_sha256": "62ebfdc149c3f4350eb5c9bc26230f0c9884bee7cfebd3b7fd51c2ac74941e25",
+          "upstream_bytes": 15481,
+          "upstream_git_blob_sha1": "75752e33cff2936f5ef8caaaa2ffce5b2f62ee92",
+          "upstream_path": "Res/Scripts/AntiAd/soul.js"
+        },
+        {
+          "local_bytes": 3907,
+          "local_git_blob_sha1": "f85eaefb99fc76a1d23bc702566f958882e9dc18",
+          "local_path": "scripts/xmly/xmly.js",
+          "local_sha256": "79516a2174d546c31fd14da99f08301615236cac046b9b5f6fc8232966edddac",
+          "upstream_bytes": 3166,
+          "upstream_git_blob_sha1": "490a2dd778ac0aa3dfeef15d2d9f6bc0aaf88cbd",
+          "upstream_path": "Res/Scripts/AntiAd/xmly.js"
+        },
+        {
+          "local_bytes": 5250,
+          "local_git_blob_sha1": "9b70cd190f06467fa32b6a25a04f922ce31b9169",
+          "local_path": "scripts/dushu365/dushu365.js",
+          "local_sha256": "d8274003897a59e11f813101b6fdbe4361822ca30febef6c918f761bcbd8f207",
+          "upstream_bytes": 10828,
+          "upstream_git_blob_sha1": "efc24e81777e98ad9ae0ade9706320338441bcf3",
+          "upstream_path": "Res/Scripts/AntiAd/dushu365.js"
+        }
+      ],
+      "source_file_count": 14,
+      "source_files": [
+        {
+          "upstream_bytes": 53102,
+          "upstream_git_blob_sha1": "4f31136058c95b5680806f16984dda6ce2816d95",
+          "upstream_path": "Rule/QuanX/Adblock/All/filter/allAdBlock.list"
+        },
+        {
+          "upstream_bytes": 255865,
+          "upstream_git_blob_sha1": "c31a567d20f99b49080b3697498b849a9e6e8712",
+          "upstream_path": "Rule/QuanX/Adblock/All/rewrite/allAdRewrite.conf"
+        }
+      ],
+      "update_policy": "clone current default branch and record exact commit for every production build",
+      "upstream_commit": "c3364aa3ca23a104d135edd2d03ea20ff2c2ca59",
+      "upstream_default_branch": "main",
+      "upstream_repository": "https://github.com/zirawell/R-Store"
+    },
     "aoomee": {
       "commit": "1c29096a829a38d83dc5bdf6dda83aae91ad9a62",
       "compatibility_key": "aoomee (retained only to preserve historical provenance continuity)",
@@ -55936,6 +56066,35 @@
         "status": "planned",
         "to": "https://github.com/ifflagged/Romeo"
       }
+    },
+    "wool_scripts": {
+      "runtime_asset_count": 2,
+      "runtime_assets": [
+        {
+          "local_bytes": 31277,
+          "local_git_blob_sha1": "241990add2469cdbd7547e5e3b7e643161c37314",
+          "local_path": "scripts/cnftp/cnftp.js",
+          "local_sha256": "075276393b85220e36d3c7b291093147a1fecbde7866b3fd21f080ffc452315f",
+          "upstream_bytes": 31606,
+          "upstream_git_blob_sha1": "9f836265c7a1bad92b83275438bbd35f947ede22",
+          "upstream_path": "Scripts/cnftp.js"
+        },
+        {
+          "local_bytes": 34347,
+          "local_git_blob_sha1": "e972d0d7bccd905c846c95f11941faeef882bb4f",
+          "local_path": "scripts/xiaohongshu/xiaohongshu.js",
+          "local_sha256": "554919bcd29cf258580b59d6415a42e4dd6ecd3dad84ff6d20217aa3e3d80e3e",
+          "upstream_bytes": 28643,
+          "upstream_git_blob_sha1": "8b3e6927bc6ad6a8efb52e685284c683e09578d0",
+          "upstream_path": "Scripts/xiaohongshu/xiaohongshu.js"
+        }
+      ],
+      "source_file_count": 2,
+      "source_files": [],
+      "update_policy": "clone current default branch and record exact commit for every production build",
+      "upstream_commit": "ba0c19e22f5217f010d1e75f15ba74b95970f8ed",
+      "upstream_default_branch": "main",
+      "upstream_repository": "https://github.com/fmz200/wool_scripts"
     },
     "zmjde": {
       "app_plugin_paths": [
