@@ -59,7 +59,7 @@ DOMAIN,shark-mt.meituan.com,REJECT
 hostname = img.meituan.net, s3plus.meituan.net, flowplus.meituan.net, mop.meituan.com
 """
         once = keep_only_meituan_splash_rules(plugin)
-        self.assertEqual(sum(1 for line in once.splitlines() if "meituan." in line.lower().replace(chr(92), "") and line.strip().startswith("request if")), 6)
+        self.assertEqual(sum(1 for line in once.splitlines() if "meituan." in line.lower().replace(chr(92), "") and line.strip().startswith("request if")), 1)
         self.assertEqual(keep_only_meituan_splash_rules(once), once)
 
     def test_no_broad_domain_reject_or_legacy_httpdns_ip_is_injected(self):
@@ -92,15 +92,15 @@ hostname = example.com
         self.assertIn("DOMAIN,example.com,REJECT", result_lines)
         self.assertEqual(keep_only_meituan_splash_rules(result), result)
 
-    def test_wmapi_splash_endpoints_are_hard_rejected_not_empty_dict(self):
-        rule = next(candidate for candidate in MEITUAN_WAIMAI_REWRITE_RULES if "wmapi" in candidate)
-        normalized_rule = rule.replace("\\", "")
-        self.assertIn("/api/v7/(loadInfo|openscreen|startpicture)", normalized_rule)
+    def test_only_device_verified_brandcpt_rule_is_retained(self):
+        self.assertEqual(len(MEITUAN_WAIMAI_REWRITE_RULES), 1)
+        rule = MEITUAN_WAIMAI_REWRITE_RULES[0]
+        self.assertIn("bizad_brandCpt_", rule)
         self.assertIn("then reject(404)", rule)
-        brandcpt_rule = next(candidate for candidate in MEITUAN_WAIMAI_REWRITE_RULES if "bizad_brandCpt_" in candidate)
-        self.assertIn("then reject(404)", brandcpt_rule)
-        self.assertNotIn("reject_img(200)", brandcpt_rule)
+        self.assertNotIn("reject_img(200)", rule)
         self.assertNotIn("reject_dict(200)", rule)
+        for obsolete in ("wmapi", "linglong", "adunion", "blk_conf_73", "waimai-alita"):
+            self.assertNotIn(obsolete, rule)
 
     def test_normal_img_meituan_wmbanner_asset_is_not_in_splash_matcher(self):
         import re
