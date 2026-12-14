@@ -1,0 +1,33 @@
+#!name = 大麦去广告（独立候选）
+#!desc = 低开销候选：精确匹配大麦广告/推广接口；保留原作者功能，不纳入综合插件
+#!author = 杏九（上游）/ XcvcvX（性能适配）
+#!tag = 去广告
+#!icon = https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/e8/1e/f7/e81ef7e2-43ad-7771-933d-46b6c4e50d32/AppIcon-0-0-1x_U007ephone-0-1-0-85-220.png/512x512bb.jpg
+#!homepage = https://github.com/xingjiu29/Damai
+#!loon_version = 3.5.3(1014)
+
+# Upstream plugin commit: c1c6759bdd5f55d6d3f892eb1dde6600caa919e6
+# Upstream script blob: 41fd13b27ef25cdaf7e8ae7192c21c5613885e89
+# Local optimization: one narrow script trigger; scoped header rewrites; in-place node-list compaction.
+# QUIC and non-HTTPS 443 guards retained for the two API hosts; test connectivity before long-term use.
+
+[Argument]
+hide_home_hotitem = switch,true,tag=首页隐藏「必看演出」,desc=关闭后恢复首页必看演出模块
+hide_home_hotshow = switch,true,tag=首页隐藏「热映电影」,desc=关闭后恢复首页热映电影模块
+hide_home_movie_coming = switch,true,tag=首页隐藏「待映电影」,desc=关闭后恢复首页待映电影模块
+
+[Rule]
+AND,((DOMAIN,acs.m.taobao.com),(DEST-PORT,443),(NOT,((PROTOCOL,HTTPS)))),REJECT
+AND,((DOMAIN,acs.m.taobao.com),(PROTOCOL,QUIC)),REJECT
+AND,((DOMAIN,guide-acs.m.taobao.com),(DEST-PORT,443),(NOT,((PROTOCOL,HTTPS)))),REJECT
+AND,((DOMAIN,guide-acs.m.taobao.com),(PROTOCOL,QUIC)),REJECT
+
+[Rewrite]
+^https?:\/\/(?:acs|guide-acs)\.m\.taobao\.com\/gw\/(?:mtop\.damai\.(?:wireless\.(?:home\.welcome|user\.my\.content\.get|mypage\.feed|content\.my\.list|ai\.pageconfig)|mec\.(?:popup\.get|aristotle\.get)|search\.(?:pioneer\.page\.get|tips\.get))|mtop\.alibaba\.emas\.publish\.update\.get|mtop\.film\.) header-replace Accept-Encoding gzip
+^https?:\/\/(?:acs|guide-acs)\.m\.taobao\.com\/gw\/(?:mtop\.damai\.(?:wireless\.(?:home\.welcome|user\.my\.content\.get|mypage\.feed|content\.my\.list|ai\.pageconfig)|mec\.(?:popup\.get|aristotle\.get)|search\.(?:pioneer\.page\.get|tips\.get))|mtop\.alibaba\.emas\.publish\.update\.get|mtop\.film\.) header-del available-dictionary Available-Dictionary x-zstd X-Zstd
+
+[Script]
+http-response ^https?:\/\/(?:acs|guide-acs)\.m\.taobao\.com\/gw\/(?:mtop\.damai\.(?:wireless\.(?:home\.welcome|user\.my\.content\.get|mypage\.feed|content\.my\.list|ai\.pageconfig)|mec\.(?:popup\.get|aristotle\.get)|search\.(?:pioneer\.page\.get|tips\.get))|mtop\.alibaba\.emas\.publish\.update\.get|mtop\.film\.) script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/research/telegram-fusion/Damai.js, requires-body=true, timeout=10, argument=[{hide_home_hotitem},{hide_home_hotshow},{hide_home_movie_coming}], tag=大麦去广告（低开销候选）
+
+[Mitm]
+hostname = acs.m.taobao.com, guide-acs.m.taobao.com
