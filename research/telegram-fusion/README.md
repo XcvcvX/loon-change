@@ -36,9 +36,9 @@
 
 - 插件使用 Loon 原生 `[Rule]`、`[Rewrite]`、`[MitM]` 语法和 `reject-dict` / `mock-response-body` 动作。
 - MITM 主机限定为 `interface.music.163.com` 及 interface1–10。
-- QUIC 阻断限定在 `music.163.com` 域名范围，但可能让网易云 API 回退 TCP；若出现接口连接异常，应先停用本插件排查。
+- QUIC 阻断进一步收窄为 MITM 清单内的 11 个 `interface*.music.163.com` API 主机，不影响其他 `music.163.com` 子域名；这些 API 连接仍可能回退 TCP，若出现接口连接异常，应先停用本插件排查。
 - main 的 `allAdRewrite.plugin` 已声明 `interface*.music.163.com` MITM 主机，但未发现网易云音乐专用广告/推广路径重写；因此主插件与本候选的 MITM 主机范围有重叠，路径规则本身不重复。与其他网易云专项插件不要同时启用，以免重复 Rewrite。
-- 已做静态结构检查；尚未在用户设备验证开屏、搜索、评论、播放列表、播客、登录及播放链路。不要把静态检查等同于真机通过。
+- 仓库新增专用 GitHub Actions 静态门禁：Node 检查两个脚本语法，Python 检查插件分区、脚本依赖、11 条 Rewrite 正则及代表接口命中，并防止候选误入 `allAdRewrite.plugin`。尚未在用户设备验证开屏、搜索、评论、播放列表、播客、登录及播放链路。不要把静态 CI 等同于真机通过。
 
 ## 维护原则
 
