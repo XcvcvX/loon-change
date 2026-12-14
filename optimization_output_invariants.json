@@ -16,11 +16,8 @@
         "youtubei\\/v1\\/(browse|next|search)",
         "youtubei\\/v1\\/(player|get_watch)",
         "AMAP-CONSOLIDATED",
-        "bizad_brandCpt_\\\\d+\\\\.jpg",
         "img.meituan.net",
-        "wmapi\\.meituan\\.com\\/api\\/v7",
-        "bizad_brandCpt_\\d+\\.jpg",
-        "\\/linglong\\/"
+        "bizad_brandCpt_\\d+\\.jpg"
       ],
       "forbidden": [
         "pdd-homepage.js",
