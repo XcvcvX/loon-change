@@ -1,6 +1,6 @@
 # 测试目录索引
 
-本目录包含仓库的 Python 回归测试和 fixture。主要文档索引中的相对链接由 `test_documentation_links.py` 检查，避免 README、工具、测试和审计入口因文件整理而失效。测试模块目前按 `test_*.py` 放在根部，模块名由自动化测试清单直接引用；新增测试时必须同步登记到 `ci_test_suites.json`，或明确纳入独立工作流。
+本目录包含仓库的 Python 回归测试和 fixture。主要文档索引中的相对链接由 `test_documentation_links.py` 检查，避免 README、工具、测试和审计入口因文件整理而失效。测试模块目前按 `test_*.py` 放在根部，模块名由自动化测试清单直接引用；新增测试时必须同步登记到 `ci_test_suites.json`，或明确纳入独立工作流。上游监控本身为只读检查，不会自动改写 `sources/`、`scripts/` 或发行插件。
 
 ## 测试分组
 
@@ -12,8 +12,9 @@
 | `sync-unit` | 正式生成和发布前的生产同步回归 |
 | `plugin-overrides` | 本地插件覆盖转换与 fixture 测试 |
 | `amap-upstream-smoke` | 暂存并应用本地覆盖后的高德上游专项测试 |
+| `upstream-source-watch` | 上游版本发现、旧快照映射、候选文件与本地快照保护测试 |
 
-执行入口为 `python3 tools/run_ci_tests.py`。独立的 `script-v2-guard.yml` 负责 Script v2 语法验证，其 `test_check_script_v2.py` 不重复加入多源同步测试组。
+执行入口为 `python3 tools/run_ci_tests.py`；可单独执行上游追踪回归：`python3 tools/run_ci_tests.py upstream-source-watch`。独立的 `script-v2-guard.yml` 负责 Script v2 语法验证，其 `test_check_script_v2.py` 不重复加入多源同步测试组。
 
 ## Fixture 与兼容路径
 

@@ -63,6 +63,7 @@
         "tests.test_meituan_splash_filter",
         "tests.test_ip_cidr_overlap_audit",
         "tests.test_splash_rule_optimization",
+        "tests.test_upstream_source_watch",
         "tests.test_documentation_links"
       ]
     },
@@ -126,6 +127,7 @@
         "tests.test_meituan_splash_filter",
         "tests.test_ip_cidr_overlap_audit",
         "tests.test_splash_rule_optimization",
+        "tests.test_upstream_source_watch",
         "tests.test_documentation_links"
       ]
     },
@@ -165,6 +167,12 @@
         "test_checked_in_plugin_removes_only_shadowed_amdc_entry",
         "test_checked_in_plugin_snapshot_has_only_the_three_canonical_triggers",
         "test_checked_in_plugin_applies_usmile_body_read_cleanup"
+      ]
+    },
+    "upstream-source-watch": {
+      "description": "Focused non-destructive upstream revision discovery and legacy snapshot protection tests.",
+      "modules": [
+        "tests.test_upstream_source_watch"
       ]
     }
   }

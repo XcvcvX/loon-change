@@ -4,7 +4,7 @@
 
 - [zirawell/R-Store](https://github.com/zirawell/R-Store) 的 base 规则，转换为 Loon 语法；综合规则不再额外合并 blockAdsV2、Thelongdarkorg、MyBlockAds 或独立 filter 补充源；
 - [ifflagged/Romeo](https://github.com/ifflagged/Romeo/tree/main/Modules/Loon) 的独立 App 插件（固定 commit 同步，替代原 AOOMEE 上游）；
-- Romeo 没有完整等价版本的 7 个 AOOMEE 专项插件保留为本地快照（`sources/romeo_legacy/`），其两份远程脚本也已随仓库保存（`scripts/romeo_legacy/`），构建不再克隆或请求 AOOMEE 仓库；
+- Romeo 没有完整等价版本的 7 个 AOOMEE 专项插件保留为本地兼容快照（`sources/romeo_legacy/`），两份脚本也已随仓库保存；七个文件纳入只读上游版本监控，发现可验证候选时先做差异与业务审查，不会用未知版本覆盖现有成果；
 - 原 zmjde 引用的 8 个 App/通用插件统一映射到 Romeo `Modules/Loon/Kelee/Official`，脚本与 JQ 依赖也从同一 Romeo commit 获取；不再单独克隆 zmjde 仓库。
 - [RuCu6 高德地图插件](https://rucu6.pages.dev/Plugins/amap.lpx)（通过 Romeo GitHub 镜像同步；JS/JQ 依赖缓存到 `sources/amap/`，合并后使用仓库内资源地址）；
 - [ddgksf2013 墨鱼手记瓜子影视规则](https://github.com/ifflagged/Romeo/blob/main/Modules/QuantumultX/ddgksf2013/Official/GuaZiVideoAds.conf)（与高德共用固定 Romeo commit；保留原有 QuanX → Loon 转换与规则优先级）；
@@ -33,7 +33,7 @@
 | [测试索引](tests/README.md) | 测试分组、fixture 与文档链接检查 |
 | [审计报告索引](audits/README.md) | 当前审计和历史阶段报告 |
 | [规则来源清单](rule-provenance.json) | 逐条规则的来源、覆盖、去重与本地变更记录 |
-| [上游版本报告](source-report.json) | 当前固定上游 commit、文件和依赖信息 |
+| [上游版本报告](source-report.json) | 当前生产同步采用的 commit、文件和依赖信息 |\n| [上游来源注册表](upstream_sources.json) | 自动更新源、固定源、AOOMEE 快照和候选源的追踪策略 |\n| [上游更新监控报告](source-watch-report.json) | 各上游 HEAD、版本漂移、文件指纹和候选状态 |
 | [自动构建记录](https://github.com/XcvcvX/loon-change/actions) | PR 检查、生产同步与 Gist 发布记录 |
 
 

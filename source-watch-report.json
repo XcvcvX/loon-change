@@ -1,0 +1,6 @@
+{
+  "schema_version": 1,
+  "generated_by": "tools/check_upstream_sources.py",
+  "purpose": "Read-only upstream watch report; no production sources have been updated yet.",
+  "sources": []
+}

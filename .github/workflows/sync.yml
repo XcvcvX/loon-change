@@ -11,6 +11,7 @@ on:
       - 'allAdRewrite.plugin'
       - 'patches/**'
       - 'romeo_resource_map.json'
+      - 'upstream_sources.json'
       - 'scripts/**'
       - 'sources/**'
       - 'tests/**'
@@ -29,6 +30,7 @@ on:
       - 'allAdRewrite.plugin'
       - 'patches/**'
       - 'romeo_resource_map.json'
+      - 'upstream_sources.json'
       - 'scripts/**'
       - 'sources/**'
       - 'tests/**'
@@ -325,7 +327,7 @@ jobs:
         run: |
           python3 tools/source_guard.py --romeo /tmp/romeo --zmjde /tmp/romeo-zmjde --qxapp /tmp/GuaZiVideoAds.conf --amap /tmp/amap/Amap.lpx --previous-report source-report.json --report source-report.json
           python3 - <<'PY'
-          import json, os
+          import hashlib, json, os
           from pathlib import Path
           from stage_romeo_plugins import (LEGACY_SNAPSHOTS, ROMEO_PLUGIN_MAP, ZMJDE_APP_MAP, ZMJDE_GENERAL_MAP)
           report_path = Path("source-report.json")
@@ -379,11 +381,27 @@ jobs:
           romeo_slot = report.get("aoomee")
           if not isinstance(romeo_slot, dict):
               raise SystemExit("source-report.json 缺少 Romeo 替代来源统计")
+          legacy_snapshot_details = {}
+          legacy_snapshot_dir = Path("sources/romeo_legacy")
+          for filename in LEGACY_SNAPSHOTS:
+              snapshot = (legacy_snapshot_dir / filename).read_bytes()
+              legacy_snapshot_details[filename] = {
+                  "local_path": str(legacy_snapshot_dir / filename),
+                  "bytes": len(snapshot),
+                  "sha256": hashlib.sha256(snapshot).hexdigest(),
+                  "git_blob_sha1": hashlib.sha1(
+                      b"blob " + str(len(snapshot)).encode("ascii") + bytes([0]) + snapshot
+                  ).hexdigest(),
+                  "source_repository": "https://github.com/aoomee/Loon-Adblock-Plugins",
+                  "pinned_source_commit": "370a13085514ccca924f43d13c6d3acfa5671dbe",
+                  "update_policy": "exact-basename watch; preserve local fallback; review before replacement"
+              }
           romeo_slot.update({
               "upstream_repository": "https://github.com/ifflagged/Romeo",
               "upstream_commit": os.environ["ROMEO_SHA"],
-              "source_mode": "Romeo Modules/Loon (including Kelee WeChat/Weidian plugins) + pinned AOOMEE-only local snapshots",
+              "source_mode": "Romeo Modules/Loon (including Kelee WeChat/Weidian plugins) + watched AOOMEE compatibility snapshots",
               "legacy_snapshot_files": list(LEGACY_SNAPSHOTS),
+              "legacy_snapshot_details": legacy_snapshot_details,
               "romeo_module_paths": list(ROMEO_PLUGIN_MAP.values()),
               "compatibility_key": "aoomee (retained only to preserve historical provenance continuity)"
           })
@@ -430,7 +448,7 @@ jobs:
 
       - name: 提取并整合 Spotify 去广告规则（随上游每日更新）
         run: |
-          python3 tools/integrate_spotify.py --plugin /tmp/loon-build/allAdRewrite.plugin --source-plugin sources/spotify/Spotify.lpx --scripts-source /tmp/spotify-scripts --scripts-dest scripts/spotify --upstream-commit "$SPOTIFY_SHA" --metadata sources/spotify/upstream.json
+          python3 tools/integrate_spotify.py --plugin /tmp/loon-build/allAdRewrite.plugin --source-plugin sources/spotify/Spotify.lpx --scripts-source /tmp/spotify-scripts --scripts-dest scripts/spotify --upstream-commit "$ROMEO_SHA" --metadata sources/spotify/upstream.json
           cp /tmp/loon-build/allAdRewrite.plugin /tmp/loon-build/allAdRewrite.after-spotify.plugin
 
       - name: 替换旧飞猪规则并整合固定上游插件
