@@ -7269,6 +7269,31 @@ def remove_meituan_cell_broad_reject_rule(lines):
         return list(lines), 0
     return [line for line in lines if line.strip() != MEITUAN_CELL_BROAD_REJECT_RULE], 1
 
+# Romeo's pinned HypnotistWS source escaped the intended .*? as literal \.\*\?.
+# Replace the complete XML element, including any line breaks, without widening
+# the endpoint URL matcher.
+HYP_NOTISTWS_BAD_RESULT_PATTERN = r'/<GetADResult>\.\*\?<\/GetADResult>/'
+HYP_NOTISTWS_GOOD_RESULT_PATTERN = r'/<GetADResult>[\s\S]*?<\/GetADResult>/'
+
+
+def fix_hypnotistws_ad_result_regex(lines):
+    """Repair the known over-escaped GetADResult matcher in the pinned upstream rule."""
+    output = []
+    replaced = 0
+    for line in lines:
+        if "HypnotistWS\\.asmx" not in line:
+            output.append(line)
+            continue
+        count = line.count(HYP_NOTISTWS_BAD_RESULT_PATTERN)
+        if count > 1:
+            raise ValueError("duplicate HypnotistWS GetADResult matcher; refusing ambiguous repair")
+        if count == 1:
+            line = line.replace(HYP_NOTISTWS_BAD_RESULT_PATTERN, HYP_NOTISTWS_GOOD_RESULT_PATTERN)
+            replaced += 1
+        output.append(line)
+    return output, replaced
+
+
 MEITUAN_MITM_EXPLICIT_DIANPING_HOSTS = (
     "catdot.dianping.com",
     "mapi.dianping.com",
@@ -7304,9 +7329,8 @@ def remove_meituan_legacy_httpdns_ip_rules(lines):
 # Source review window: fmz200 Loon rules (2026-11-16) + vip-svip path rules (2026-11-26).
 # widen them into whole-host rejects. App API, HTTPDNS, and unrelated hosts stay excluded.
 MEITUAN_WAIMAI_MITM_HOSTS = {
+    # Only img.meituan.net remains needed by the retained brandCpt splash filter.
     "img.meituan.net",
-    "s3plus.meituan.net",
-    "flowplus.meituan.net",
 }
 
 
@@ -7665,6 +7689,7 @@ def apply(text: str) -> str:
 
     def finalize_rewrite_lines(rewrite_lines):
         """Apply the canonical ordered Rewrite-only cleanup pipeline."""
+        rewrite_lines, _ = fix_hypnotistws_ad_result_regex(rewrite_lines)
         rewrite_lines, _ = remove_duplicate_pdd_homepage_delete_path(rewrite_lines)
         rewrite_lines, _ = consolidate_pdd_splash_rules(rewrite_lines)
         rewrite_lines, _ = remove_redundant_pdd_feed_asset_rules(rewrite_lines)
