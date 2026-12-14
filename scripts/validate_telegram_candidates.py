@@ -11,6 +11,8 @@ EXPECTED = [
     FUSION / "Meruki.js",
     FUSION / "3HK.js",
     FUSION / "NeteaseMusic.plugin",
+    FUSION / "Damai.plugin",
+    FUSION / "Damai.js",
     FUSION / "README.md",
 ]
 for path in EXPECTED:
@@ -22,6 +24,8 @@ my3 = (FUSION / "3HK.js").read_text(encoding="utf-8")
 fusion = (FUSION / "TelegramFusion.plugin").read_text(encoding="utf-8")
 netease = (FUSION / "NeteaseMusic.plugin").read_text(encoding="utf-8")
 readme = (FUSION / "README.md").read_text(encoding="utf-8")
+damai = (FUSION / "Damai.plugin").read_text(encoding="utf-8")
+damai_js = (FUSION / "Damai.js").read_text(encoding="utf-8")
 
 # Candidate JS must remain local, syntax-checkable, and changed-only serialized.
 for name, source in (("Meruki.js", meruki), ("3HK.js", my3)):
@@ -75,9 +79,48 @@ unmatched = sorted(url for url in samples if not any(pattern.search(url) for pat
 if unmatched:
     raise SystemExit("representative Netease endpoints not covered: " + ", ".join(unmatched))
 
+
+# Damai is narrowed to the endpoints its script actually handles.
+if "[Script]" not in damai or "[Mitm]" not in damai:
+    raise SystemExit("Damai.plugin missing Script or Mitm section")
+if "3.5.3(1014)" not in damai:
+    raise SystemExit("Damai.plugin lost upstream minimum Loon version")
+if "*.gds.alibabadns.com" in damai:
+    raise SystemExit("Damai MITM contains an unused wildcard host")
+script_lines = [line for line in damai.splitlines() if line.startswith("http-response ")]
+if len(script_lines) != 1:
+    raise SystemExit(f"Damai should have one consolidated response script trigger, found {len(script_lines)}")
+if "requires-body=true" not in script_lines[0] or "Damai.js" not in script_lines[0]:
+    raise SystemExit("Damai response trigger lost its local script dependency")
+if "Stable in-place compaction" not in damai_js or "list[write++]" not in damai_js:
+    raise SystemExit("Damai node pruning is missing the in-place compaction optimization")
+if "const CFG = url.indexOf(" not in damai_js:
+    raise SystemExit("Damai argument parsing is no longer endpoint-lazy")
+route_patterns = []
+for line in damai.splitlines():
+    if line.startswith("^https"):
+        pattern = line.split(" ", 1)[0]
+        try:
+            route_patterns.append(re.compile(pattern))
+        except re.error as exc:
+            raise SystemExit(f"invalid Damai route regex {pattern!r}: {exc}")
+if len(route_patterns) != 3:
+    raise SystemExit(f"expected 3 scoped Damai header/script regexes, found {len(route_patterns)}")
+damai_samples = {
+    "https://acs.m.taobao.com/gw/mtop.damai.wireless.home.welcome/1.0/",
+    "https://guide-acs.m.taobao.com/gw/mtop.damai.mec.aristotle.get/1.0/",
+    "https://acs.m.taobao.com/gw/mtop.alibaba.emas.publish.update.get/1.0/",
+    "https://acs.m.taobao.com/gw/mtop.film.detail.get/1.0/",
+}
+for url in damai_samples:
+    if not any(pattern.search(url) for pattern in route_patterns):
+        raise SystemExit("Damai route regex missed representative endpoint: " + url)
+if any(pattern.search("https://acs.m.taobao.com/gw/mtop.damai.wireless.home.feed/1.0/") for pattern in route_patterns):
+    raise SystemExit("Damai route regex is too broad and matches an unrelated API")
+
 # This research PR must not be silently folded into the production aggregate.
 aggregate = (ROOT / "allAdRewrite.plugin").read_text(encoding="utf-8")
-if "TelegramFusion" in aggregate or "NeteaseMusic.plugin" in aggregate:
+if "TelegramFusion" in aggregate or "NeteaseMusic.plugin" in aggregate or "Damai.plugin" in aggregate:
     raise SystemExit("research candidates leaked into allAdRewrite.plugin")
 if "not automatically" not in readme.lower() and "不属于" not in readme:
     raise SystemExit("README must document research-only isolation")
@@ -85,5 +128,5 @@ if "not automatically" not in readme.lower() and "不属于" not in readme:
 print(
     "PASS: candidate files present; JS syntax is checked by Node; "
     f"{len(patterns)} Netease regexes compile; sample endpoints match; "
-    "no remote Netease script; production aggregate remains untouched."
+    "no remote Netease script; Damai route narrowed; production aggregate remains untouched."
 )
