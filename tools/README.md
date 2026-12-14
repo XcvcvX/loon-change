@@ -1,6 +1,6 @@
 # 工具目录索引
 
-本目录存放仓库维护、生成构建和静态校验工具。所有顶层 Python 工具均在本索引中登记；CI 使用 `python3 -m compileall -q tools` 检查整个目录，避免手工编译清单遗漏新工具。脚本目前保留在目录根部，因为 GitHub Actions、测试模块和其他工具都直接按这些路径调用；在没有完成全仓引用迁移之前，不要仅为视觉分组而移动脚本。
+本目录存放仓库维护、生成构建和静态校验工具。所有可执行的顶层 Python 工具均在本索引中登记；`__init__.py` 只是 Python 包标识，不是独立命令行工具。CI 使用 `python3 -m compileall -q tools` 检查整个目录，避免手工编译清单遗漏新工具。脚本目前保留在目录根部，因为 GitHub Actions、测试模块和其他工具都直接按这些路径调用；在没有完成全仓引用迁移之前，不要仅为视觉分组而移动脚本。
 
 ## 构建与来源集成
 
@@ -36,7 +36,7 @@
 | `validate_plugin.py` | 检查插件结构、动作、MITM、触发器及静态风险 |
 | `check_script_v2.py` | 检查 Script v2 语法和配置 |
 | `source_guard.py` | 检查上游来源是否为空、截断或结构异常 |
-| `source_health_guard.py` | 评估来源健康和更新变化，执行发布门禁 |
+| `source_health_guard.py` | 评估来源健康和更新变化；未分类的合并后 Rule 删除或追溯计数不一致时阻断发布 |
 | `amap_dependency_guard.py` | 检查高德插件及其本地依赖完整性 |
 | `mitm_policy.py` | 共享 MITM 策略与解析逻辑 |
 | `rule_semantics.py` | 共享规则语义辅助逻辑 |
@@ -63,3 +63,7 @@
     python3 tools/run_ci_tests.py plugin-overrides
 
 `sync-unit` 和 `amap-upstream-smoke` 分别用于生产同步回归和已暂存的高德上游构建阶段。分组定义、排除项和模块归属以测试清单为准。
+
+## 目录维护
+
+工具保持在本目录根部，避免破坏 GitHub Actions、测试模块和其他脚本中的固定路径。新增/删除工具时同步更新本索引；修改生成逻辑时，优先补充对应测试与不变量，不要只编辑生成后的 `allAdRewrite.plugin`。
