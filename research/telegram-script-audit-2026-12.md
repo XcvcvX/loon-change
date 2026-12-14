@@ -116,3 +116,22 @@
 - 两个 API 主机为淘宝共享网关，QUIC/非 HTTPS 443 规则仍按上游范围保留，可能让这些主机的请求回退 TCP。
 - 需要重点回归大麦登录、首页、搜索、影院/场馆、演出详情、购票、订单、支付；未完成设备回归前不纳入生产合集。
 - 当前只是静态优化候选，不宣称实测 CPU/耗时提升。
+
+
+## 8. 山姆（SamsClub）第三批低开销独立候选
+
+上游：
+- 插件：`xingjiu29/SamsClub/SamsClub.plugin`，blob `9d9f2dfe731cd87960b4dff9fbe25ed7a0217050`。
+- 脚本：`xingjiu29/SamsClub/SamsClub.js`，blob `e07e1f0d051a72a79eed5b890d3422deb0d22b67`。
+- 最低版本：Loon 3.5.4(1028)+。
+
+本地候选：
+1. 上游原响应脚本触发器匹配整个 `/api/v\d+/sams/`，导致该主机大量无关接口响应也读取 body 并 JSON.parse。现改为 12 个实际处理路径的联合 allowlist；`cartRecommend` 仍由独立 `reject-dict` 规则处理。
+2. Accept-Encoding 与字典头改写同步收窄到上述 12 个脚本路径及 cartRecommend，不再覆盖整个 API 主机。
+3. 首页/发现页模块过滤由创建 `next` 数组改为两遍原地读写指针压缩：第一遍确认有黑名单模块后才进行第二遍压缩，确保无命中时不改变原数组；有命中时保留上游对 null module 的规范化行为。
+4. 保留其余广告字段逻辑、原作者署名、changed-only JSON 序列化和 QUIC/非 HTTPS 443 防护。
+
+风险与兼容：
+- 上游要求 Loon 3.5.4(1028)+；不能声称兼容 3.5.3 或更低版本。
+- 仍对 `api-sams.walmartmobile.cn` 阻断 QUIC/非 HTTPS 443，以配合 MITM；可能造成该主机 TCP 回退。
+- 需真机验证搜索、发现页、首页、购物车、会员弹窗和结算；未验证前保持独立候选，不并入生产综合插件。
