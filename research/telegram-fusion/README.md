@@ -8,6 +8,16 @@
 |---|---|---|---|
 | `TelegramFusion.plugin` | 挖煤姬 Meruki + My3 | 两个精确响应接口组；脚本按实际修改才序列化 | 静态候选，待真机回归 |
 | `NeteaseMusic.plugin` | 网易云音乐广告域名与推广接口 | 无脚本；本地规则 + MITM 响应整体替换 | 静态候选，待真机回归 |
+| `Damai.plugin` | 大麦广告、弹窗、首页/我的/搜索/电影推广 | 单脚本、精确接口联合触发；仅改动后序列化 | 静态候选，待真机回归；Loon 3.5.3(1014)+ |
+
+## 大麦候选（第二批）
+
+- 上游：`xingjiu29/Damai`；插件 commit `c1c6759bdd5f55d6d3f892eb1dde6600caa919e6`，脚本 blob `41fd13b27ef25cdaf7e8ae7192c21c5613885e89`。
+- 本地文件：`Damai.plugin` + `Damai.js`。
+- 将上游 3 个共享脚本触发器合并为 1 条接口联合匹配规则，只对脚本实际处理的 `mtop.damai.*`、更新提示和 `mtop.film.*` 路径读取响应体；同时把 Accept-Encoding / dictionary 请求头调整限定在同一批接口。
+- MITM 移除未被本插件脚本/规则使用的 `*.gds.alibabadns.com`，只保留 `acs.m.taobao.com` 和 `guide-acs.m.taobao.com`。
+- `mec.aristotle.get` 之外不解析 Argument；递归节点过滤改为稳定原地压缩，避免每层节点数组额外创建 `out` 数组；保留上游 changed-only 序列化。
+- 上游最低版本为 Loon 3.5.3(1014)+。保留两主机 QUIC/非 HTTPS 443 防护，可能导致 API 回退 TCP；该接口域名为淘宝共享网关，仍需检查大麦登录、购票、支付、订单链路。尚未真机回归。
 
 ## 网易云音乐候选
 

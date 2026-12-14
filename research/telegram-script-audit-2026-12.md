@@ -95,3 +95,24 @@
 
 - My3 / 3HK 也已加入研究版：仅挂接 `/My3App/banner` 与 `/My3App/appConfig` 两个明确接口；改用迭代栈遍历配置树，并仅在确实移除 Banner 或改写 Travel AI 配置时重新序列化。未复制上游以外的 QUIC/UDP 阻断策略。
 - 研究版目前包含 Meruki 与 My3 两项；二者上游最低版本均为 Loon 3.5.3(1014)+。当前仍是静态实现，尚无设备回归数据。
+
+
+## 7. 大麦（Damai）第二批低开销独立候选
+
+上游：
+- 插件：`xingjiu29/Damai/Damai.plugin`，blob `c1c6759bdd5f55d6d3f892eb1dde6600caa919e6`。
+- 脚本：`xingjiu29/Damai/Damai.js`，blob `41fd13b27ef25cdaf7e8ae7192c21c5613885e89`。
+- 最低版本：Loon 3.5.3(1014)+。
+
+本地候选 `research/telegram-fusion/Damai.plugin` / `Damai.js` 的改动：
+1. 将上游 3 条共享 JS 的响应触发器合并为一条联合路径匹配，只覆盖脚本中实际处理的 11 类 API 路径（首页开屏、弹窗、我的页、搜索、页面配置、更新提示、电影广告等），避免对所有 `mtop.damai.*` 响应体读取。
+2. 将两条压缩/字典请求头改写限定到相同目标路径，不再覆盖整个 `acs.m.taobao.com/gw/` 与 `guide-acs.m.taobao.com/gw/`。
+3. 移除未被本插件脚本或触发器使用的 `*.gds.alibabadns.com` MITM 主机。
+4. 只在 `mtop.damai.mec.aristotle.get` 首页组件配置接口解析用户参数。
+5. 将嵌套组件树的 `prune` 从每层创建新数组改为稳定的原地读写指针压缩，保持元素顺序与删除条件，减少临时数组分配。
+6. 保留上游原有功能判定、三个 Argument 开关、异常解析保护和 changed-only JSON 序列化；没有删除 QUIC/非 HTTPS 443 防护，避免未经真机验证就改变 MITM 可用性。
+
+风险边界：
+- 两个 API 主机为淘宝共享网关，QUIC/非 HTTPS 443 规则仍按上游范围保留，可能让这些主机的请求回退 TCP。
+- 需要重点回归大麦登录、首页、搜索、影院/场馆、演出详情、购票、订单、支付；未完成设备回归前不纳入生产合集。
+- 当前只是静态优化候选，不宣称实测 CPU/耗时提升。
