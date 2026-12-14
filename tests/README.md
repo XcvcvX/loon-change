@@ -14,7 +14,7 @@
 | `amap-upstream-smoke` | 暂存并应用本地覆盖后的高德上游专项测试 |
 | `upstream-source-watch` | 上游版本发现、旧快照映射、候选文件与本地快照保护测试 |
 
-执行入口为 `python3 tools/run_ci_tests.py`。独立的 `script-v2-guard.yml` 负责 Script v2 语法验证，其 `test_check_script_v2.py` 不重复加入多源同步测试组。
+执行入口为 `python3 tools/run_ci_tests.py`；可单独执行上游追踪回归：`python3 tools/run_ci_tests.py upstream-source-watch`。独立的 `script-v2-guard.yml` 负责 Script v2 语法验证，其 `test_check_script_v2.py` 不重复加入多源同步测试组。
 
 ## Fixture 与兼容路径
 
