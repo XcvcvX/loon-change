@@ -139,7 +139,7 @@ class OptimizationGuardTests(unittest.TestCase):
             "result.bottom_tabs?",
             "result.buffer_bottom_tabs?",
             "result.all_top_opts?",
-            r"bizad_brandCpt_\\d+\\.jpg",
+            r"bizad_brandCpt_\d+\.jpg",
             "img.meituan.net",
         ):
             self.assertIn(token, required)
