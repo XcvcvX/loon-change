@@ -8,7 +8,14 @@ import re
 import shutil
 from pathlib import Path
 
-UPSTREAM = "devchristian1337/loon-plugins"
+UPSTREAM = "ifflagged/Romeo"
+UPSTREAM_PLUGIN_PATH = "Modules/Loon/devchristian1337/Official/Spotify.lpx"
+UPSTREAM_SCRIPT_PATHS = {
+    "spot-gabo.js": "Modules/JavaScript/devchristian1337/Spotify/devchristian1337_spot-gabo.js",
+    "spot-NoSearchAd.js": "Modules/JavaScript/devchristian1337/Spotify/devchristian1337_spot-NoSearchAd.js",
+    "spot-NoHomeAd.js": "Modules/JavaScript/devchristian1337/Spotify/devchristian1337_spot-NoHomeAd.js",
+    "spot-NoScrollAd.js": "Modules/JavaScript/devchristian1337/Spotify/devchristian1337_spot-NoScrollAd.js",
+}
 SCRIPT_FILES = {
     "spot-gabo.js": "Spotify gabo",
     "spot-NoSearchAd.js": "Spotify search ads",
@@ -609,7 +616,9 @@ def integrate(plugin_path, source_path, scripts_source, scripts_dest, upstream_c
         "schema_version": 1,
         "upstream_repository": UPSTREAM,
         "upstream_commit": upstream_commit,
+        "upstream_plugin_path": UPSTREAM_PLUGIN_PATH,
         "upstream_plugin_sha256": hashlib.sha256(Path(source_path).read_bytes()).hexdigest(),
+        "upstream_script_paths": UPSTREAM_SCRIPT_PATHS,
         "scripts_sha256": script_hashes,
         "extracted": {
             "rules": rules,
