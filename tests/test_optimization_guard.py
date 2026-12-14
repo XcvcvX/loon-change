@@ -139,8 +139,23 @@ class OptimizationGuardTests(unittest.TestCase):
             "result.bottom_tabs?",
             "result.buffer_bottom_tabs?",
             "result.all_top_opts?",
+            r"bizad_brandCpt_\\d+\\.jpg",
+            "img.meituan.net",
         ):
             self.assertIn(token, required)
+        for removed_meituan_marker in (
+            "wmapi.meituan.com",
+            "linglong",
+            "blk_conf_73",
+            "waimai-alita",
+            "s3plus.meituan.net",
+            "flowplus.meituan.net",
+            "adunion|display|midas",
+            "ocean-blk-index",
+            "brandcpt-vedio",
+        ):
+            self.assertNotIn(removed_meituan_marker, required)
+            self.assertIn(removed_meituan_marker, forbidden)
         self.assertIn("pdd-homepage.js", forbidden)
         self.assertIn("ishowshu_pdd.js", forbidden)
         # The checked-in fixture is the unoptimized three-source input. Apply the
