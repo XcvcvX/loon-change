@@ -201,10 +201,12 @@ jobs:
         run: |
           git clone --depth 1 https://github.com/fmz200/wool_scripts.git /tmp/wool_scripts
           WOOL_SHA="$(git -C /tmp/wool_scripts rev-parse HEAD)"
+          echo "WOOL_SHA=$WOOL_SHA" >> "$GITHUB_ENV"
           python3 tools/optimize_cnftp.py --source /tmp/wool_scripts/Scripts/cnftp.js --output scripts/cnftp/cnftp.js --upstream-commit "$WOOL_SHA"
           python3 tools/optimize_xiaohongshu.py --source /tmp/wool_scripts/Scripts/xiaohongshu/xiaohongshu.js --output scripts/xiaohongshu/xiaohongshu.js --upstream-commit "$WOOL_SHA"
           git clone --depth 1 https://github.com/zirawell/R-Store.git /tmp/r-store
           RSTORE_SHA="$(git -C /tmp/r-store rev-parse HEAD)"
+          echo "RSTORE_SHA=$RSTORE_SHA" >> "$GITHUB_ENV"
           python3 tools/optimize_zhihu.py --source /tmp/r-store/Res/Scripts/AntiAd/zhihu.js --output scripts/zhihu/zhihu.js --upstream-commit "$RSTORE_SHA"
           python3 tools/optimize_cntv.py --source /tmp/r-store/Res/Scripts/AntiAd/cntv.js --output scripts/cntv/cntv.js --upstream-commit "$RSTORE_SHA"
           python3 tools/optimize_amap.py --source /tmp/r-store/Res/Scripts/AntiAd/amap.js --output scripts/amap/amap.js --upstream-commit "$RSTORE_SHA"
@@ -326,6 +328,7 @@ jobs:
       - name: 校验克隆来源并生成来源报告
         run: |
           python3 tools/source_guard.py --romeo /tmp/romeo --zmjde /tmp/romeo-zmjde --qxapp /tmp/GuaZiVideoAds.conf --amap /tmp/amap/Amap.lpx --previous-report source-report.json --report source-report.json
+          python3 tools/add_default_branch_provenance.py --report source-report.json --repo-root . --rstore-repo /tmp/r-store --rstore-commit "$RSTORE_SHA" --wool-repo /tmp/wool_scripts --wool-commit "$WOOL_SHA"
           python3 - <<'PY'
           import hashlib, json, os
           from pathlib import Path
