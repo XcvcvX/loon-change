@@ -14,7 +14,7 @@ from __future__ import annotations
 import re
 
 MEITUAN_WAIMAI_REWRITE_RULES = (
-    # The sole retained Waimai Rewrite is the observed splash image path.
+    # Retain the device-verified Waimai splash image and startup-material request matchers.
     r'request if ${url} ~= /^https?:\/\/img\.meituan\.net\/bizad\/bizad_brandCpt_\d+\.jpg/i then reject(404)',
     # User repeatedly confirmed this request-stage endpoint blocks startup ad material.
     r'request if ${url} ~= /^https?:\/\/wmapi\.meituan\.com\/api\/v7\/(loadInfo|openscreen|startpicture)\?/i then reject_dict(200)',
