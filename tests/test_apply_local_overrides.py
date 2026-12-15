@@ -6463,9 +6463,10 @@ class MeituanMitmNarrowingTests(unittest.TestCase):
         ]
         result, changed = narrow_meituan_mitm_hosts(fixture)
         joined = "\n".join(result)
-        self.assertEqual(changed, 8)
-        for host in ("mop.meituan.com", "wmapi.meituan.com", "peisongapi.meituan.com", "mall.meituan.com", "ddplus.meituan.net", "s3plus.meituan.net", "flowplus.meituan.net", "*.dianping.com"):
+        self.assertEqual(changed, 7)
+        for host in ("mop.meituan.com", "peisongapi.meituan.com", "mall.meituan.com", "ddplus.meituan.net", "s3plus.meituan.net", "flowplus.meituan.net", "*.dianping.com"):
             self.assertNotIn(host, joined)
+        self.assertIn("wmapi.meituan.com", joined)
         for host in MEITUAN_WAIMAI_MITM_HOSTS:
             self.assertIn(host, joined)
         for host in ("catdot.dianping.com", "mapi.dianping.com", "catfront.dianping.com", "m.dianping.com"):
@@ -6475,7 +6476,7 @@ class MeituanMitmNarrowingTests(unittest.TestCase):
         self.assertEqual(again, result)
         self.assertEqual(second_changed, 0)
 
-    def test_generated_plugin_keeps_only_verified_brandcpt_path_and_img_host(self):
+    def test_generated_plugin_keeps_verified_waimai_rewrites_and_allowlisted_hosts(self):
         from pathlib import Path
         from apply_local_overrides import apply, MEITUAN_WAIMAI_MITM_HOSTS
         from meituan_splash_filter import keep_only_meituan_splash_rules, MEITUAN_WAIMAI_REWRITE_RULES
