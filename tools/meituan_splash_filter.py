@@ -1,14 +1,11 @@
-"""Keep only the Meituan Waimai brandCpt splash rule verified by the user.
+"""Keep device-verified, narrowly scoped Meituan Waimai splash filters.
 
-Source: fmz200/wool_scripts
-Loon/plugin/split/partM/Meituan-MeituanWaimai.lpx
-Pinned source commit: 0cf9c3c5167584d3a4103acc715d7d17963e7abb
 
-The five older Waimai rules are intentionally removed from the production build:
-the wmapi matcher cannot intercept HTTPS because wmapi.meituan.com is not in
-MITM, while the other image/CDN/config rules have not been confirmed necessary
-and are being removed for a focused device-side trial. Keep only img.meituan.net
-in MITM for the observed brandCpt splash asset and the separate Dianping handler.
+The brandCpt image matcher and wmapi v7 startup-material request matcher were
+confirmed by the user on-device. The wmapi rule is retained as a request-stage
+rewrite and its host is explicitly included in MITM. Other legacy image/CDN/
+configuration rules remain excluded unless separately verified.
+
 The exact Soul rule for impdsp.meituan.com is separately allowlisted: it is a
 third-party ad server used by Soul, not a Meituan Waimai app endpoint.
 """
@@ -19,6 +16,8 @@ import re
 MEITUAN_WAIMAI_REWRITE_RULES = (
     # The sole retained Waimai Rewrite is the observed splash image path.
     r'request if ${url} ~= /^https?:\/\/img\.meituan\.net\/bizad\/bizad_brandCpt_\d+\.jpg/i then reject(404)',
+    # User repeatedly confirmed this request-stage endpoint blocks startup ad material.
+    r'request if ${url} ~= /^https?:\/\/wmapi\.meituan\.com\/api\/v7\/(loadInfo|openscreen|startpicture)\?/i then reject_dict(200)',
 )
 # This independent Soul ad-server rule happens to use a Meituan-owned domain.
 # It is not a Meituan/Waimai app rule and must survive the Waimai-only filter.
@@ -37,6 +36,7 @@ MEITUAN_HTTPDNS_BLOCK_RULES = (
 
 MEITUAN_WAIMAI_MITM_HOSTS = (
     "img.meituan.net",
+    "wmapi.meituan.com",
 )
 
 
@@ -145,8 +145,8 @@ def keep_only_meituan_splash_rules(plugin_text: str) -> str:
 
         output.append(raw)
 
-    # Ensure the single device-verified brandCpt rule is present exactly once.
-    # Never widen these path matchers into host-wide image or CDN rejects.
+    # Ensure both device-verified Waimai matchers are present exactly once.
+    # Never widen these path matchers into host-wide image or API rejects.
     rewrite_indexes = [i for i, line in enumerate(output) if line.strip() == "[Rewrite]"]
     if len(rewrite_indexes) != 1:
         raise ValueError("expected exactly one [Rewrite] section")
@@ -169,7 +169,7 @@ def keep_only_meituan_splash_rules(plugin_text: str) -> str:
             *missing,
         ]
 
-    # Keep only the image host required by the retained brandCpt matcher.
+    # Keep only the narrowly scoped hosts required by the retained Waimai matchers.
     mitm_indexes = [i for i, line in enumerate(output) if line.strip() == "[MITM]"]
     if len(mitm_indexes) != 1:
         raise ValueError("expected exactly one [MITM] section")
