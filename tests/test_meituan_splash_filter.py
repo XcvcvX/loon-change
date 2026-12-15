@@ -125,7 +125,7 @@ hostname = example.com
     def test_keeps_user_verified_wmapi_v7_startup_material_request_rule(self):
         import re
 
-        expected = r'request if ${url} ~= /^https?:\\/\\/wmapi\\.meituan\\.com\\/api\\/v7\\/(loadInfo|openscreen|startpicture)\\?/i then reject_dict(200)'
+        expected = r'request if ${url} ~= /^https?:\/\/wmapi\.meituan\.com\/api\/v7\/(loadInfo|openscreen|startpicture)\?/i then reject_dict(200)'
         self.assertIn(expected, MEITUAN_WAIMAI_REWRITE_RULES)
         plugin = "[Rewrite]\n[MITM]\nhostname = example.com\n"
         result = keep_only_meituan_splash_rules(plugin)
