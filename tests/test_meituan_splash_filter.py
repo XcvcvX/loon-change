@@ -43,6 +43,7 @@ hostname = api.meituan.com, mop.meituan.com, img.meituan.net, ddplus.meituan.net
         rewrite_rules_only = "\n".join(line for line in rewrite.splitlines() if not line.strip().startswith("#"))
         self.assertNotIn("goodsawardpic", rewrite_rules_only.lower())
         self.assertNotIn("getinitiateimage", rewrite.lower())
+        self.assertNotIn("/api/v1/", rewrite.lower())
         self.assertNotIn("dpmobile", rewrite_rules_only.lower())
         mitm = next(line for line in result.split("[MITM]", 1)[1].splitlines() if line.strip().lower().startswith("hostname =")).lower()
         for host in MEITUAN_WAIMAI_MITM_HOSTS:
@@ -77,7 +78,7 @@ DOMAIN,shark-mt.meituan.com,REJECT
 hostname = img.meituan.net, s3plus.meituan.net, flowplus.meituan.net, mop.meituan.com
 """
         once = keep_only_meituan_splash_rules(plugin)
-        self.assertEqual(sum(1 for line in once.splitlines() if "meituan." in line.lower().replace(chr(92), "") and line.strip().startswith("request if")), 1)
+        self.assertEqual(sum(1 for line in once.splitlines() if "meituan." in line.lower().replace(chr(92), "") and line.strip().startswith("request if")), len(MEITUAN_WAIMAI_REWRITE_RULES))
         self.assertEqual(keep_only_meituan_splash_rules(once), once)
 
     def test_no_broad_domain_reject_or_legacy_httpdns_ip_is_injected(self):
@@ -110,15 +111,48 @@ hostname = example.com
         self.assertIn("DOMAIN,example.com,REJECT", result_lines)
         self.assertEqual(keep_only_meituan_splash_rules(result), result)
 
-    def test_only_device_verified_brandcpt_rule_is_retained(self):
-        self.assertEqual(len(MEITUAN_WAIMAI_REWRITE_RULES), 1)
-        rule = MEITUAN_WAIMAI_REWRITE_RULES[0]
-        self.assertIn("bizad_brandCpt_", rule)
-        self.assertIn("then reject(404)", rule)
-        self.assertNotIn("reject_img(200)", rule)
-        self.assertNotIn("reject_dict(200)", rule)
-        for obsolete in ("wmapi", "linglong", "adunion", "blk_conf_73", "waimai-alita"):
-            self.assertNotIn(obsolete, rule)
+    def test_only_device_verified_waimai_rules_are_retained(self):
+        self.assertEqual(len(MEITUAN_WAIMAI_REWRITE_RULES), 2)
+        brandcpt_rule = next(rule for rule in MEITUAN_WAIMAI_REWRITE_RULES if "bizad_brandCpt_" in rule)
+        wmapi_rule = next(rule for rule in MEITUAN_WAIMAI_REWRITE_RULES if "wmapi" in rule)
+        self.assertIn("then reject(404)", brandcpt_rule)
+        self.assertIn("/api/v7/", wmapi_rule)
+        self.assertIn("then reject_dict(200)", wmapi_rule)
+        self.assertNotIn("reject_img(200)", "\n".join(MEITUAN_WAIMAI_REWRITE_RULES))
+        for obsolete in ("linglong", "adunion", "blk_conf_73", "waimai-alita"):
+            self.assertNotIn(obsolete, "\n".join(MEITUAN_WAIMAI_REWRITE_RULES))
+
+    def test_keeps_user_verified_wmapi_v7_startup_material_request_rule(self):
+        import re
+
+        expected = r'request if ${url} ~= /^https?:\\/\\/wmapi\\.meituan\\.com\\/api\\/v7\\/(loadInfo|openscreen|startpicture)\\?/i then reject_dict(200)'
+        self.assertIn(expected, MEITUAN_WAIMAI_REWRITE_RULES)
+        plugin = "[Rewrite]\n[MITM]\nhostname = example.com\n"
+        result = keep_only_meituan_splash_rules(plugin)
+        self.assertEqual(result.splitlines().count(expected), 1)
+        mitm = next(
+            line for line in result.split("[MITM]", 1)[1].splitlines()
+            if line.strip().lower().startswith("hostname =")
+        ).lower()
+        self.assertIn("wmapi.meituan.com", mitm)
+
+        matcher = re.compile(
+            r"^https?://wmapi\.meituan\.com/api/v7/(loadInfo|openscreen|startpicture)\?",
+            re.IGNORECASE,
+        )
+        for action in ("loadInfo", "openscreen", "startpicture"):
+            with self.subTest(action=action):
+                self.assertIsNotNone(matcher.match(
+                    f"https://wmapi.meituan.com/api/v7/{action}?app=waimai"
+                ))
+        for url in (
+            "https://wmapi.meituan.com/api/v1/loadInfo?app=waimai",
+            "https://wmapi.meituan.com/api/v7/other?app=waimai",
+            "https://wmapi.meituan.com/api/v7/startpicture",
+            "https://api.meituan.com/api/v7/startpicture?app=waimai",
+        ):
+            with self.subTest(url=url):
+                self.assertIsNone(matcher.match(url))
 
     def test_normal_img_meituan_wmbanner_asset_is_not_in_splash_matcher(self):
         import re
