@@ -117,7 +117,7 @@ hostname = example.com
         brandcpt_rule = next(rule for rule in MEITUAN_WAIMAI_REWRITE_RULES if "bizad_brandCpt_" in rule)
         wmapi_rule = next(rule for rule in MEITUAN_WAIMAI_REWRITE_RULES if "wmapi" in rule)
         self.assertIn("then reject(404)", brandcpt_rule)
-        self.assertIn(r"\\/api\\/v7\\/", wmapi_rule)
+        self.assertIn(r"\/api\/v7\/", wmapi_rule)
         self.assertIn("then reject_dict(200)", wmapi_rule)
         self.assertNotIn("reject_img(200)", "\n".join(MEITUAN_WAIMAI_REWRITE_RULES))
         for obsolete in ("linglong", "adunion", "blk_conf_73", "waimai-alita"):
