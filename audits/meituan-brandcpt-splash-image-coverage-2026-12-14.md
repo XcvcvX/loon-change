@@ -1,36 +1,31 @@
-# Meituan Waimai brandCpt splash image URL coverage
+# Meituan Waimai startup-ad filtering coverage
 
-Date: 2026-12-14
+Date: 2026-12-15
 
-## Confirmed device behavior
+## Device-verified production Rewrite rules
 
-The user captured five real image requests with this shape:
+The user confirmed that both of the following request-stage rules are useful and should remain in the generated `allAdRewrite.plugin`.
 
-```text
-https://img.meituan.net/bizad/bizad_brandCpt_<numeric-id>.jpg.webp@1284w_1l
-```
-
-The user later confirmed that the precise `brandCpt` matcher using `reject(404)` blocks the Waimai splash image successfully and removes the countdown. That exact rule is retained.
-
-## Production Rewrite policy
-
-Only this Meituan Waimai Rewrite remains:
-
-```text
+```ini
 request if ${url} ~= /^https?:\/\/img\.meituan\.net\/bizad\/bizad_brandCpt_\d+\.jpg/i then reject(404)
+request if ${url} ~= /^https?:\/\/wmapi\.meituan\.com\/api\/v7\/(loadInfo|openscreen|startpicture)\?/i then reject_dict(200)
 ```
 
-The matcher intentionally has no end anchor after `.jpg`, so observed `.jpg.webp@1284w_1l` image variants still match. It does not cover ordinary product images or the Waimai banner path.
+The first rule matches the observed `.jpg.webp@...` image variants because it intentionally has no end anchor after `.jpg`. The second is the user's repeatedly device-verified startup-ad material loader rule; it is deliberately limited to the three named API v7 paths and requires a query delimiter.
 
-The five legacy Waimai rules are removed from the generated plugin for a focused user trial:
+## MITM coverage
 
-- `wmapi.meituan.com/api/v7/(loadInfo|openscreen|startpicture)`: the HTTPS hostname is not in MITM, so a response/request Rewrite cannot intercept that HTTPS request in the current setup.
-- `s3plus/flowplus.meituan.net/.../linglong/...`: no recent device evidence established that this broader path matcher is still needed.
-- `img.meituan.net/(adunion|display|midas)/...`: no recent device evidence established that these broad image classes are needed.
-- `s3plus.meituan.net/ocean-blk-index/.../blk_conf_73.json` and the Waimai ZIP matcher: legacy config/asset filters without current device verification.
+Both exact hosts are retained in the MITM hostname list:
 
-The `s3plus.meituan.net` and `flowplus.meituan.net` MITM entries are removed together with their only retained rules. `img.meituan.net` stays in MITM for the verified brandCpt image and the separate Dianping response handler. Dianping scripts and its image handling are not changed.
+- `img.meituan.net` for the verified brandCpt splash image and the separate Dianping response handler.
+- `wmapi.meituan.com` for the user-verified HTTPS request-stage Rewrite.
+
+The earlier audit statement that wmapi could not be intercepted is incorrect for the user's working configuration and is superseded by this on-device confirmation. The legacy API v1 matcher is not restored; the retained rule is the exact API v7 matcher above.
+
+## Still excluded
+
+The unverified broader CDN rules remain excluded, including the `s3plus.meituan.net` video path and `flowplus.meituan.net/.../linglong` material path. The `peisongapi.meituan.com/client/getInitiateImage` matcher is also not added because the user has not confirmed it is needed. This keeps the change limited to the two proven request paths.
 
 ## Validation boundary
 
-Repository tests verify the exact retained matcher, removal of all five legacy rules, and the narrowed MITM host set. The already reported device confirmation applies to the retained brandCpt `reject(404)` rule; the removal of the other five is a controlled trial and should be checked in the Meituan and Meituan Waimai apps after installing the updated plugin.
+Regression tests verify that the two canonical rules survive filtering exactly once, that filtering is idempotent, that both required hosts are kept in MITM, and that the wmapi matcher does not broaden to API v1, other API v7 paths, a path without a query, or a different host. The actual ad-blocking behavior of the wmapi rule is based on the user's repeated device verification.
