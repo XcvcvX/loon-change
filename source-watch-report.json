@@ -122,8 +122,8 @@
       "name": "Romeo Loon plugins and runtime dependencies",
       "repository": "ifflagged/Romeo",
       "default_branch": "main",
-      "head_commit": "1c29096a829a38d83dc5bdf6dda83aae91ad9a62",
-      "head_commit_url": "https://github.com/ifflagged/Romeo/commit/1c29096a829a38d83dc5bdf6dda83aae91ad9a62",
+      "head_commit": "505a149f30c7d3ebdb5897a1bacd52f331852631",
+      "head_commit_url": "https://github.com/ifflagged/Romeo/commit/505a149f30c7d3ebdb5897a1bacd52f331852631",
       "tree_truncated": false,
       "pinned_commit": null,
       "policy": "one_commit_per_production_sync",
@@ -439,8 +439,8 @@
       "name": "JDPure upstream script",
       "repository": "Hey-sayiwanna/Surge-Modules",
       "default_branch": "main",
-      "head_commit": "8da357107efbaed978a3b0a546ea0fcb5fcefd59",
-      "head_commit_url": "https://github.com/Hey-sayiwanna/Surge-Modules/commit/8da357107efbaed978a3b0a546ea0fcb5fcefd59",
+      "head_commit": "e4a8b68e5484dcdad3562a3ea7c4372238b2a14f",
+      "head_commit_url": "https://github.com/Hey-sayiwanna/Surge-Modules/commit/e4a8b68e5484dcdad3562a3ea7c4372238b2a14f",
       "tree_truncated": false,
       "pinned_commit": "d52745fc8135d07a3dab28f841ac8820047195ca",
       "policy": "pinned_review_required_performance_and_trigger_audit",
@@ -448,26 +448,14 @@
       "state": "newer_version_available_review_required",
       "pinned_path": "JD/JDPure.v18.js",
       "pinned_version": 18,
-      "latest_version": 20,
+      "latest_version": 22,
       "latest_candidate": {
-        "path": "JD/JDPure.v20.js",
-        "version": 20,
-        "git_blob_sha1": "743b186c85f2774cbaf34a70d39c4e98765d7e25",
-        "bytes": 56131
+        "path": "JD/JDPure.v22.js",
+        "version": 22,
+        "git_blob_sha1": "2ca154ec224a4637e29a95bae295b155ee926d47",
+        "bytes": 58515
       },
       "versioned_candidates": [
-        {
-          "path": "JD/JDPure.v17.js",
-          "version": 17,
-          "git_blob_sha1": "745e3906ea1a70e7b7c334c161e8e6ac63c1a3cb",
-          "bytes": 43018
-        },
-        {
-          "path": "JD/JDPure.v18.js",
-          "version": 18,
-          "git_blob_sha1": "cebfab721fa63013d40d325e6bd6b5a784a47f2e",
-          "bytes": 50433
-        },
         {
           "path": "JD/JDPure.v19.js",
           "version": 19,
@@ -479,6 +467,18 @@
           "version": 20,
           "git_blob_sha1": "743b186c85f2774cbaf34a70d39c4e98765d7e25",
           "bytes": 56131
+        },
+        {
+          "path": "JD/JDPure.v21.js",
+          "version": 21,
+          "git_blob_sha1": "6529775ce315767b8560a709515f71a6f33d231f",
+          "bytes": 57237
+        },
+        {
+          "path": "JD/JDPure.v22.js",
+          "version": 22,
+          "git_blob_sha1": "2ca154ec224a4637e29a95bae295b155ee926d47",
+          "bytes": 58515
         }
       ],
       "local_reference": "tools/apply_local_overrides.py"
@@ -599,8 +599,8 @@
       "name": "CheLaiLe newer public source candidate",
       "repository": "CaoXiaoMann/XiaoMan",
       "default_branch": "main",
-      "head_commit": "c9d1fbf4263f64183f954cb0eea59c70850979c4",
-      "head_commit_url": "https://github.com/CaoXiaoMann/XiaoMan/commit/c9d1fbf4263f64183f954cb0eea59c70850979c4",
+      "head_commit": "9cb3a414a5269fac1e16930b8cb330aad9d8bf6a",
+      "head_commit_url": "https://github.com/CaoXiaoMann/XiaoMan/commit/9cb3a414a5269fac1e16930b8cb330aad9d8bf6a",
       "tree_truncated": false,
       "pinned_commit": null,
       "policy": "surge_to_loon_conversion_and_app_compatibility_review",
