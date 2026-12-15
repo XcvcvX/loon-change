@@ -48,8 +48,9 @@ hostname = api.meituan.com, mop.meituan.com, img.meituan.net, ddplus.meituan.net
         mitm = next(line for line in result.split("[MITM]", 1)[1].splitlines() if line.strip().lower().startswith("hostname =")).lower()
         for host in MEITUAN_WAIMAI_MITM_HOSTS:
             self.assertIn(host, mitm)
+        mitm_hosts = {host.strip() for host in mitm.split("=", 1)[1].split(",")}
         for host in ("api.meituan.com", "mop.meituan.com", "ddplus.meituan.net"):
-            self.assertNotIn(host, mitm)
+            self.assertNotIn(host, mitm_hosts)
         self.assertIn("example.com", mitm)
 
     def test_preserves_only_exact_cross_app_meituan_ad_rule(self):
@@ -116,7 +117,7 @@ hostname = example.com
         brandcpt_rule = next(rule for rule in MEITUAN_WAIMAI_REWRITE_RULES if "bizad_brandCpt_" in rule)
         wmapi_rule = next(rule for rule in MEITUAN_WAIMAI_REWRITE_RULES if "wmapi" in rule)
         self.assertIn("then reject(404)", brandcpt_rule)
-        self.assertIn("/api/v7/", wmapi_rule)
+        self.assertIn(r"\\/api\\/v7\\/", wmapi_rule)
         self.assertIn("then reject_dict(200)", wmapi_rule)
         self.assertNotIn("reject_img(200)", "\n".join(MEITUAN_WAIMAI_REWRITE_RULES))
         for obsolete in ("linglong", "adunion", "blk_conf_73", "waimai-alita"):
