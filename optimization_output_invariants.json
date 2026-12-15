@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "description": "Fail-closed invariants for the generated plugin. Keep only the user-verified Meituan Waimai brandCpt matcher and img.meituan.net MITM host; prevent five unverified legacy Waimai rules and unused shared CDN MITM hosts from returning.",
+  "description": "Fail-closed invariants for the generated plugin. Keep the user-verified Meituan Waimai brandCpt image matcher and wmapi v7 startup-material request matcher with their exact MITM hosts; prevent unverified legacy Waimai rules and unused shared CDN MITM hosts from returning.",
   "artifacts": [
     {
       "path": "allAdRewrite.plugin",
@@ -17,7 +17,10 @@
         "youtubei\\/v1\\/(player|get_watch)",
         "AMAP-CONSOLIDATED",
         "img.meituan.net",
+        "wmapi.meituan.com",
         "bizad_brandCpt_\\d+\\.jpg",
+        "api\\/v7\\/(loadInfo|openscreen|startpicture)",
+        "reject_dict(200)",
         "DOMAIN,impdsp.meituan.com,REJECT"
       ],
       "forbidden": [
@@ -39,7 +42,6 @@
         "DOMAIN-SUFFIX,s3plus.meituan.net,REJECT",
         "DOMAIN-SUFFIX,flowplus.meituan.net,REJECT",
         "request if ${url} ~= /^https?:\\\\/\\\\/img\\\\.meituan\\\\.net\\\\/goodsawardpic",
-        "wmapi.meituan.com",
         "linglong",
         "blk_conf_73",
         "waimai-alita",
