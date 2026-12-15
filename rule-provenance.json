@@ -34,6 +34,17 @@
       ]
     },
     {
+      "output_line": "request if ${url} ~= /^https?:\\/\\/wmapi\\.meituan\\.com\\/api\\/v7\\/(loadInfo|openscreen|startpicture)\\?/i then reject_dict(200)",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
       "output_line": "request if ${url} ~= /^https?:\\/\\/(?:(?:beta-)?api\\.m\\.jd\\.com|api-ai\\.jd\\.com|color\\.jddj\\.com)\\//i then request.header.del([\"j-e-c\", \"j-e-h\", \"available-dictionary\"])",
       "provenance_kind": "post_merge_transform",
       "sources": [
@@ -55705,7 +55716,7 @@
     },
     "post_transform_reconciled": true,
     "restored_local_rule_entries": 0,
-    "rewrite_output_entries": 2263,
+    "rewrite_output_entries": 2264,
     "rule_covered_or_duplicate_events": 121,
     "rule_included_events": 722,
     "rule_output_entries": 702,
