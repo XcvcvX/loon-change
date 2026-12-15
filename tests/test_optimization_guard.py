@@ -142,7 +142,7 @@ class OptimizationGuardTests(unittest.TestCase):
             r"bizad_brandCpt_\d+\.jpg",
             "img.meituan.net",
             "wmapi.meituan.com",
-            r"api\\/v7\\/(loadInfo|openscreen|startpicture)",
+            r"api\/v7\/(loadInfo|openscreen|startpicture)",
             "reject_dict(200)",
             "DOMAIN,impdsp.meituan.com,REJECT",
         ):
