@@ -141,11 +141,13 @@ class OptimizationGuardTests(unittest.TestCase):
             "result.all_top_opts?",
             r"bizad_brandCpt_\d+\.jpg",
             "img.meituan.net",
+            "wmapi.meituan.com",
+            r"api\/v7\/(loadInfo|openscreen|startpicture)",
+            "reject_dict(200)",
             "DOMAIN,impdsp.meituan.com,REJECT",
         ):
             self.assertIn(token, required)
         for removed_meituan_marker in (
-            "wmapi.meituan.com",
             "linglong",
             "blk_conf_73",
             "waimai-alita",
