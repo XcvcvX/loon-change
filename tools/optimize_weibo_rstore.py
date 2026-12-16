@@ -1365,7 +1365,69 @@ def optimize_detail_routes_lazy_serialization(source):
         return optimize_detail_routes_lazy_serialization(source)
 
     validate_route_mutations(source)
-    return optimize_push_active_lazy_serialization(source)
+    return optimize_topic_feed_lazy_serialization(optimize_push_active_lazy_serialization(source))
+
+
+WEIBO_TOPIC_FEED_LAZY_SERIALIZATION_MARKER = "// loon-change: Weibo topic-feed lazy response serialization v1"
+
+
+def optimize_topic_feed_lazy_serialization(source):
+    """Skip serialization for unchanged Weibo topic-feed responses and track every mutation."""
+    start = '  } else if (url.includes("/2/statuses/container_timeline_topic")) {'
+    end = '  } else if (url.includes("/2/statuses/extend")) {'
+    if source.count(start) != 1 or source.count(end) != 1:
+        raise ValueError("Weibo topic-feed lazy-serialization boundary drift")
+    left = source.index(start)
+    right = source.index(end, left + len(start))
+    block = source[left:right]
+
+    required = (
+        WEIBO_TOPIC_FEED_LAZY_SERIALIZATION_MARKER,
+        "    modified = false;",
+        "      modified = true;\n      delete obj.header.data.follow_guide_info;",
+        "                modified = true;\n                delete itemData.title;",
+        '                      modified = true;\n                      itemData.hotwords = [{word: "搜索超话"}];',
+        "              if (groupWrite !== groupLength) {\n                groupItems.length = groupWrite;\n                modified = true;\n              }",
+        "                    modified = true;\n                    delete iiData.common_struct;",
+        "            modified = true;\n            delete item.style.topHover;",
+        "      if (__loonWrite1 !== __loonLength1) {\n        __loonSource1.length = __loonWrite1;\n        modified = true;\n      }",
+    )
+    if WEIBO_TOPIC_FEED_LAZY_SERIALIZATION_MARKER in block:
+        if any(block.count(token) != 1 for token in required):
+            raise ValueError("Weibo topic-feed mutation tracking drift")
+        return source
+    if "    modified = false;" in block:
+        raise ValueError("Weibo topic-feed partial lazy-serialization state")
+
+    def replace_once(text, old, new, label):
+        if text.count(old) != 1:
+            raise ValueError("Weibo topic-feed %s anchor drift" % label)
+        return text.replace(old, new, 1)
+
+    block = replace_once(block, start,
+        start + "\n    " + WEIBO_TOPIC_FEED_LAZY_SERIALIZATION_MARKER + "\n    modified = false;", "route marker")
+    block = replace_once(block,
+        "    if (obj?.header?.data?.follow_guide_info) {\n      // 底部弹出的关注按钮\n      delete obj.header.data.follow_guide_info;\n    }",
+        "    if (obj?.header?.data?.follow_guide_info) {\n      // 底部弹出的关注按钮\n      modified = true;\n      delete obj.header.data.follow_guide_info;\n    }", "follow-guide")
+    block = replace_once(block,
+        '              if (itemData?.title?.text?.includes("新人导师")) {\n                // 萌新帖 互动赢新人导师\n                delete itemData.title;\n              }',
+        '              if (itemData?.title?.text?.includes("新人导师")) {\n                // 萌新帖 互动赢新人导师\n                modified = true;\n                delete itemData.title;\n              }', "mentor-title")
+    block = replace_once(block,
+        '                    if (itemData?.hotwords) {\n                      // 删除热搜词\n                      itemData.hotwords = [{word: "搜索超话"}];\n                    }',
+        '                    if (itemData?.hotwords) {\n                      // 删除热搜词\n                      modified = true;\n                      itemData.hotwords = [{word: "搜索超话"}];\n                    }', "hotwords")
+    block = replace_once(block, "              groupItems.length = groupWrite;",
+        "              if (groupWrite !== groupLength) {\n                groupItems.length = groupWrite;\n                modified = true;\n              }", "nested-group compaction")
+    block = replace_once(block,
+        "                  if (commonStruct) {\n                    delete iiData.common_struct;\n                  }",
+        "                  if (commonStruct) {\n                    modified = true;\n                    delete iiData.common_struct;\n                  }", "common-struct")
+    block = replace_once(block,
+        "          if (item?.style?.topHover) {\n            // 空降发帖背景图\n            delete item.style.topHover;\n          }",
+        "          if (item?.style?.topHover) {\n            // 空降发帖背景图\n            modified = true;\n            delete item.style.topHover;\n          }", "top-hover")
+    block = replace_once(block,
+        "      __loonSource1.length = __loonWrite1;\n      if (__loonWrite1 !== __loonLength1) modified = true;",
+        "      if (__loonWrite1 !== __loonLength1) {\n        __loonSource1.length = __loonWrite1;\n        modified = true;\n      }", "outer compaction")
+    return source[:left] + block + source[right:]
+
 
 def optimize_source(source, commit="unknown"):
     if MARKER in source:
