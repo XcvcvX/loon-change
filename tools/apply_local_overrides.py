@@ -7628,6 +7628,7 @@ NON_AD_TELEMETRY_DOMAIN_BLOCK_RULES = frozenset([
     "DOMAIN,firebaseinappmessaging.googleapis.com,REJECT",
     "DOMAIN-SUFFIX,appsflyersdk.com,REJECT",
     "DOMAIN-SUFFIX,amplitude.com,REJECT",
+    "DOMAIN-SUFFIX,ctobsnssdk.com,REJECT"
     "DOMAIN,data.mistat.xiaomi.com,REJECT",
     "DOMAIN,tracking.intl.miui.com,REJECT",
     "DOMAIN,statis.miwuad.com,REJECT",
@@ -7656,6 +7657,79 @@ def remove_non_ad_telemetry_domain_blocks(lines):
     return output, len(removed)
 
 
+
+
+
+
+NON_AD_TELEMETRY_REWRITE_MARKERS = {
+    "toblog.ctobsnssdk.com": "request if ${url} ~= /^https?://toblog.ctobsnssdk.com/i then reject(200)",
+}
+RETIRED_MITM_HOSTS = (
+    "gurd.snssdk.com",
+    "tnc3-alisc1.zijieapi.com",
+    "toblog.ctobsnssdk.com",
+)
+
+
+def remove_non_ad_telemetry_rewrite_rules(lines):
+    """Remove only the reviewed toblog telemetry request reject; fail closed on variants."""
+    output, section, removed = [], "", 0
+    for line in lines:
+        if line.startswith("[") and line.endswith("]"):
+            section = line[1:-1]
+            output.append(line)
+            continue
+        normalized = re.sub(r"\\+", "", line.strip()).lower()
+        if section == "Rewrite" and "toblog.ctobsnssdk.com" in normalized:
+            expected = NON_AD_TELEMETRY_REWRITE_MARKERS["toblog.ctobsnssdk.com"]
+            if normalized != expected:
+                raise ValueError("unreviewed ctobsnssdk Rewrite variant; preserving rule: " + line.strip())
+            removed += 1
+            if removed > 1:
+                raise ValueError("duplicate toblog telemetry Rewrite; refusing ambiguous cleanup")
+            continue
+        output.append(line)
+    return output, removed
+
+
+def remove_orphaned_retired_mitm_hosts(lines):
+    """Remove only three retired exact MITM hosts after their handlers are gone."""
+    references = set()
+    section = ""
+    for line in lines:
+        if line.startswith("[") and line.endswith("]"):
+            section = line[1:-1]
+            continue
+        if section in {"Rewrite", "Script"}:
+            normalized = re.sub(r"\\+", "", line).lower()
+            for host in RETIRED_MITM_HOSTS:
+                if host in normalized:
+                    references.add(host)
+
+    output, section, removed = [], "", 0
+    counts = {host: 0 for host in RETIRED_MITM_HOSTS}
+    for line in lines:
+        if line.startswith("[") and line.endswith("]"):
+            section = line[1:-1]
+            output.append(line)
+            continue
+        if section == "MITM" and line.strip().lower().startswith("hostname") and "=" in line:
+            key, value = line.split("=", 1)
+            hosts = [host.strip() for host in value.split(",") if host.strip()]
+            kept = []
+            for host in hosts:
+                normalized_host = host.lower().rstrip(".")
+                if normalized_host in counts:
+                    counts[normalized_host] += 1
+                    if counts[normalized_host] > 1:
+                        raise ValueError("duplicate retired MITM hostname; refusing cleanup: " + normalized_host)
+                    if normalized_host not in references:
+                        removed += 1
+                        continue
+                kept.append(host)
+            line = key + "= " + ", ".join(kept)
+        output.append(line)
+    return output, removed
 
 
 # Shared service/CDN hosts: retain verified ad-path filters, but never reject the
@@ -7806,6 +7880,7 @@ def apply(text: str) -> str:
         lines.append(line)
 
     lines, _ = remove_non_ad_telemetry_domain_blocks(lines)
+    lines, _ = remove_non_ad_telemetry_rewrite_rules(lines)
     lines, _ = remove_shared_host_domain_rejects(lines)
     lines, _ = remove_github_website_compatibility_overrides(lines)
     lines, _ = scope_taobao_ossgw_ad_assets(lines)
@@ -7827,6 +7902,7 @@ def apply(text: str) -> str:
     lines, _ = remove_redundant_wechat_relatedsearch_rule(lines)
     lines, _ = remove_didi_toggles_request_rejects(lines)
     lines, _ = remove_orphan_didi_mitm_host(lines)
+    lines, _ = remove_orphaned_retired_mitm_hosts(lines)
 
     # Preserve a legacy-listed MITM host whenever a non-HelloBike Rewrite or
     # Script trigger still references it. Normalize regex escaping before lookup.
