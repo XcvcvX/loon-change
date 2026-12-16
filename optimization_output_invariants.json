@@ -22,14 +22,14 @@
         "api\\/v7\\/(loadInfo|openscreen|startpicture)",
         "reject_dict(200)",
         "DOMAIN,impdsp.meituan.com,REJECT",
-        "amap-aos-info-nogw\\\\.amap\\\\.com\\\\/ws\\\\/aos\\\\/alimama\\\\/splash_screen_rt",
-        "apd-\\\\w+\\\\.v\\\\.smtcdns\\\\.com",
-        "e\\\\.jparking\\\\.cn\\\\/ad-api",
-        "lf-cdn-tos\\\\.bytescm\\\\.com\\\\/obj\\\\/static\\\\/ad",
-        "business\\\\.msstatic\\\\.com\\\\/advertiser",
-        "mercury-gateway\\\\.ixiaochuan\\\\.cn\\\\/mercury\\\\/v\\\\d\\\\/ad",
-        "ad\\\\.shunchangzhixing\\\\.com\\\\/getAd",
-        "api\\\\.sogaha\\\\.cn\\\\/ssp\\\\/ad\\\\/get\\\\?ip"
+        "amap-aos-info-nogw\\.amap\\.com\\/ws\\/aos\\/alimama\\/splash_screen_rt",
+        "apd-\\w+\\.v\\.smtcdns\\.com",
+        "e\\.jparking\\.cn\\/ad-api",
+        "lf-cdn-tos\\.bytescm\\.com\\/obj\\/static\\/ad",
+        "business\\.msstatic\\.com\\/advertiser",
+        "mercury-gateway\\.ixiaochuan\\.cn\\/mercury\\/v\\d\\/ad",
+        "ad\\.shunchangzhixing\\.com\\/getAd",
+        "api\\.sogaha\\.cn\\/ssp\\/ad\\/get\\?ip"
       ],
       "forbidden": [
         "pdd-homepage.js",
