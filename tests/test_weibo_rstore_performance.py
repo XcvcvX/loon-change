@@ -632,21 +632,21 @@ process.stdout.write(JSON.stringify({counts,modified:context.modified,body:conte
         legacy = legacy.replace(GUARD_DECLARATION + "\n", "", 1)
         legacy = legacy.replace(HELPER, LEGACY_HELPER, 1)
         legacy = legacy.replace(
-            "    " + WEIBO_TOPIC_FEED_LAZY_SERIALIZATION_MARKER + "\\n    modified = false;\\n",
+            "    " + WEIBO_TOPIC_FEED_LAZY_SERIALIZATION_MARKER + "\n    modified = false;\n",
             "",
             1,
         )
         legacy = legacy.replace(
-            "              if (groupWrite !== groupLength) {\\n                groupItems.length = groupWrite;\\n                modified = true;\\n              }",
+            "              if (groupWrite !== groupLength) {\n                groupItems.length = groupWrite;\n                modified = true;\n              }",
             "              groupItems.length = groupWrite;",
             1,
         )
         legacy = legacy.replace(
-            "      if (__loonWrite1 !== __loonLength1) {\\n        __loonSource1.length = __loonWrite1;\\n        modified = true;\\n      }",
-            "      __loonSource1.length = __loonWrite1;\\n      if (__loonWrite1 !== __loonLength1) modified = true;",
+            "      if (__loonWrite1 !== __loonLength1) {\n        __loonSource1.length = __loonWrite1;\n        modified = true;\n      }",
+            "      __loonSource1.length = __loonWrite1;\n      if (__loonWrite1 !== __loonLength1) modified = true;",
             1,
         )
-        legacy = re.sub(r"(?m)^([ \\t]*)if \\(__loonWrite\\d+ !== __loonLength\\d+\\) modified = true;\\n", "", legacy)
+        legacy = re.sub(r"(?m)^([ \t]*)if \(__loonWrite\d+ !== __loonLength\d+\) modified = true;\n", "", legacy)
         legacy = re.sub(r"(?m)^([ \t]*)modified = true;\n([ \t]*delete .+;)$", r"\2", legacy)
         legacy = legacy.replace("$done(modified ? {body: JSON.stringify(obj)} : {});", "$done({body: JSON.stringify(obj)});", 1)
         rebuilt = optimize_source(legacy)
