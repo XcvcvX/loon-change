@@ -7837,7 +7837,7 @@ REDUNDANT_DOMAIN_REJECT_RULES = {
 REDUNDANT_DOMAIN_REJECT_REWRITES = {
     "ad.maoyan.com": (
         "DOMAIN,ad.maoyan.com,REJECT",
-        "request if \${url} ~= /^https://ad.maoyan.com/api/position/detail/i then reject_dict(200)",
+        "request if ${url} ~= /^https://ad.maoyan.com/api/position/detail/i then reject_dict(200)",
     ),
     "zlsdk.1rtb.net": (
         "DOMAIN-SUFFIX,1rtb.net,REJECT",
@@ -7878,14 +7878,14 @@ def remove_redundant_domain_reject_layers(lines):
         raise ValueError("duplicate exact domain reject rows; refusing cleanup: " + ", ".join(duplicates))
 
     def normalized(value):
-        return re.sub(r"\\\\+", "", value.strip()).lower()
+        return re.sub(r"\\+", "", value.strip()).lower()
 
     removable_rules = {
         rule for rule, covering in REDUNDANT_DOMAIN_REJECT_RULES.items()
         if rule_counts[rule] == 1 and covering in present_rules
     }
     rewrite_markers = {
-        host: (covering, marker.lower())
+        host: (covering, normalized(marker))
         for host, (covering, marker) in REDUNDANT_DOMAIN_REJECT_REWRITES.items()
         if covering in present_rules
     }
@@ -7933,7 +7933,7 @@ def remove_redundant_domain_reject_layers(lines):
             active_section = line[1:-1]
         elif active_section in {"Rewrite", "Script"}:
             active_text.append(normalized(line))
-    surviving_handlers = "\\n".join(active_text)
+    surviving_handlers = "\n".join(active_text)
 
     result, section, removed_hosts = [], "", 0
     host_counts = {host: 0 for host in REDUNDANT_DOMAIN_REJECT_MITM_HOSTS}
