@@ -82,6 +82,61 @@ class FinalizeProvenanceTests(unittest.TestCase):
             self.assertEqual(exclusions[jin_old]["covered_by"], jin_request)
             self.assertNotIn(broad_list_v, exclusions)
 
+    def test_records_pangolin_shadowed_rewrite_and_script_exclusions(self):
+        from apply_local_overrides import (
+            PANGOLIN_BROAD_AD_REQUEST,
+            PANGOLIN_DUPLICATE_UNION_REQUEST,
+            PANGOLIN_UNREACHABLE_RESPONSE,
+        )
+        from finalize_provenance import (
+            VERIFIED_LOCAL_REWRITE_COVERAGE,
+            VERIFIED_LOCAL_SCRIPT_EXCLUSIONS,
+        )
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            before, after, final, provenance = [root / name for name in (
+                "before.plugin", "after.plugin", "final.plugin", "provenance.json"
+            )]
+            source = (
+                "[Rewrite]\n" + PANGOLIN_BROAD_AD_REQUEST + "\n"
+                + PANGOLIN_DUPLICATE_UNION_REQUEST + "\n"
+                + "[Script]\n" + PANGOLIN_UNREACHABLE_RESPONSE + "\n"
+            )
+            final_text = "[Rewrite]\n" + PANGOLIN_BROAD_AD_REQUEST + "\n[Script]\n"
+            before.write_text(source, encoding="utf-8")
+            after.write_text(source, encoding="utf-8")
+            final.write_text(final_text, encoding="utf-8")
+            provenance.write_text(json.dumps({
+                "rewrite": [
+                    {"output_line": line, "sources": [{"source": "base"}]}
+                    for line in [PANGOLIN_BROAD_AD_REQUEST, PANGOLIN_DUPLICATE_UNION_REQUEST]
+                ],
+                "script": [
+                    {"output_line": PANGOLIN_UNREACHABLE_RESPONSE,
+                     "sources": [{"source": "base"}]},
+                ],
+                "rule_events": [],
+            }), encoding="utf-8")
+
+            report = reconcile(before, after, final, provenance)
+            rewrite_exclusions = {
+                item["source_raw_line"]: item for item in report["rewrite_exclusions"]
+            }
+            script_exclusions = {
+                item["source_raw_line"]: item for item in report["script_exclusions"]
+            }
+            self.assertEqual(
+                rewrite_exclusions[PANGOLIN_DUPLICATE_UNION_REQUEST]["covered_by"],
+                PANGOLIN_BROAD_AD_REQUEST,
+            )
+            self.assertEqual(
+                script_exclusions[PANGOLIN_UNREACHABLE_RESPONSE]["covered_by"],
+                PANGOLIN_BROAD_AD_REQUEST,
+            )
+            self.assertIn(PANGOLIN_DUPLICATE_UNION_REQUEST, VERIFIED_LOCAL_REWRITE_COVERAGE)
+            self.assertIn(PANGOLIN_UNREACHABLE_RESPONSE, VERIFIED_LOCAL_SCRIPT_EXCLUSIONS)
+            self.assertEqual(report["summary"]["unclassified_removed_rule_entries"], 0)
+
     def test_fails_when_verified_covering_matcher_is_missing(self):
         removed = "^https:\\/\\/gateway(retry)?\\.kugou\\.com\\/adp\\/ad\\/ reject-dict"
         with tempfile.TemporaryDirectory() as temp:
