@@ -214,6 +214,24 @@ VERIFIED_LOCAL_RULE_RESTORATIONS = {
 
 
 
+# Exact ad-domain rejects retained as the single terminal block. These
+# source rows are removed only because the corresponding broader domain rule
+# already covers them; no traffic is newly allowed.
+VERIFIED_LOCAL_RULE_EXCLUSIONS.update({
+    "DOMAIN,mi.gdt.qq.com,REJECT": {
+        "reason": "Redundant exact host rule: DOMAIN-SUFFIX,gdt.qq.com,REJECT already blocks this host.",
+        "source_file": "tools/apply_local_overrides.py",
+    },
+    "DOMAIN,v2mi.gdt.qq.com,REJECT": {
+        "reason": "Redundant exact host rule: DOMAIN-SUFFIX,gdt.qq.com,REJECT already blocks this host.",
+        "source_file": "tools/apply_local_overrides.py",
+    },
+    "DOMAIN,sdk.1rtb.net,REJECT": {
+        "reason": "Redundant exact host rule: DOMAIN-SUFFIX,1rtb.net,REJECT already blocks this host.",
+        "source_file": "tools/apply_local_overrides.py",
+    },
+})
+
 VERIFIED_LOCAL_REWRITE_COVERAGE = {
     "^https:\\/\\/ep\\.kugou\\.com\\/v\\d\\/album_shop\\/get_entrance_info reject-dict": {
         "status": "excluded_semantic_duplicate",
@@ -304,6 +322,33 @@ VERIFIED_LOCAL_REWRITE_COVERAGE = {
         "covered_by": "request if ${url} ~= /^https?:\\/\\/jad-api\\.jin10\\.com\\/ad/ then reject(404)",
         "coverage_kind": "request_terminates_before_response",
         "reason": "The exact request-phase reject(404) terminates this URL before a response-phase Rewrite can run",
+    },
+    # These exact path handlers are unreachable because the covering Rule
+    # terminates the same host before Rewrite/response processing.
+    "^https?:\\/\\/ad\\.maoyan\\.com\\/api\\/position\\/detail reject_dict(200)": {
+        "status": "excluded_unreachable_domain_reject",
+        "covered_by": "DOMAIN,ad.maoyan.com,REJECT",
+        "covered_by_section": "Rule",
+        "coverage_kind": "domain_reject_terminates_before_rewrite",
+        "reason": "The exact host-wide Rule already terminates all requests to this dedicated ad host; this narrower Rewrite cannot execute.",
+    },
+    "^https?:\\/\\/zlsdk\\.1rtb\\.net\\/sdk\\/req_ad\\?sdk_version=\\d+\\.\\d+\\.\\d+\\.\\d+&device_os=iOS&accept_ad_type=\\d+&app_id=\\d+&pid=\\d+&sdk_version_code=\\d+ reject-dict": {
+        "status": "excluded_unreachable_domain_reject",
+        "covered_by": "DOMAIN-SUFFIX,1rtb.net,REJECT",
+        "covered_by_section": "Rule",
+        "coverage_kind": "suffix_reject_terminates_before_rewrite",
+        "reason": "The retained 1rtb.net suffix Rule already blocks this SDK ad host; the path-specific Rewrite and its MITM entry are unreachable.",
+    },
+}
+
+
+# Exact response script made unreachable by the retained GDT ad-domain suffix block.
+VERIFIED_LOCAL_SCRIPT_EXCLUSIONS = {
+    "http-response ^https?:\\/\\/mi\\.gdt\\.qq\\.com\\/gdt_mview script-path=https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/adsense.js,tag=TENCENT,requires-body=true": {
+        "reason": "DOMAIN-SUFFIX,gdt.qq.com,REJECT already blocks this ad host before a response handler can run; the trigger and its exclusive MITM hostname are redundant.",
+        "covered_by": "DOMAIN-SUFFIX,gdt.qq.com,REJECT",
+        "covered_by_section": "Rule",
+        "source_file": "tools/apply_local_overrides.py",
     },
 }
 
@@ -486,7 +531,8 @@ def reconcile(before, after_spotify, final, provenance_path, after_fliggy=None):
     for removed_line, metadata in VERIFIED_LOCAL_REWRITE_COVERAGE.items():
         if removed_rewrites[removed_line] <= 0 or removed_line in known_exclusions:
             continue
-        if metadata["covered_by"] not in output["Rewrite"]:
+        covered_section = metadata.get("covered_by_section", "Rewrite")
+        if covered_section not in output or metadata["covered_by"] not in output[covered_section]:
             raise ValueError(
                 "verified Rewrite coverage missing from final plugin: " + metadata["covered_by"]
             )
@@ -496,6 +542,28 @@ def reconcile(before, after_spotify, final, provenance_path, after_fliggy=None):
             "input_line": removed_line,
             "source": "local_overrides",
             "source_file": "apply_local_overrides.py",
+            "transform_stage": "local_overrides",
+        })
+
+    removed_scripts = collections.Counter(fliggy["Script"]) - collections.Counter(output["Script"])
+    script_exclusions = report.setdefault("script_exclusions", [])
+    known_script_exclusions = {
+        item.get("source_raw_line") for item in script_exclusions
+        if isinstance(item, dict)
+    }
+    for removed_line, metadata in VERIFIED_LOCAL_SCRIPT_EXCLUSIONS.items():
+        if removed_scripts[removed_line] <= 0 or removed_line in known_script_exclusions:
+            continue
+        covered_section = metadata.get("covered_by_section", "Rule")
+        if covered_section not in output or metadata["covered_by"] not in output[covered_section]:
+            raise ValueError(
+                "verified Script coverage missing from final plugin: " + metadata["covered_by"]
+            )
+        script_exclusions.append({
+            **metadata,
+            "source_raw_line": removed_line,
+            "input_line": removed_line,
+            "source": "local_overrides",
             "transform_stage": "local_overrides",
         })
 

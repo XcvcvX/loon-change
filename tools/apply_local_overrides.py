@@ -7825,6 +7825,143 @@ def remove_shared_host_domain_rejects(lines):
 
 
 
+
+# Exact duplicate processing already terminated by higher-priority domain rules.
+# Keep the broad dedicated-ad-host rejects; remove only unreachable per-path
+# handlers and MITM entries whose sole purpose was those handlers.
+REDUNDANT_DOMAIN_REJECT_RULES = {
+    "DOMAIN,mi.gdt.qq.com,REJECT": "DOMAIN-SUFFIX,gdt.qq.com,REJECT",
+    "DOMAIN,v2mi.gdt.qq.com,REJECT": "DOMAIN-SUFFIX,gdt.qq.com,REJECT",
+    "DOMAIN,sdk.1rtb.net,REJECT": "DOMAIN-SUFFIX,1rtb.net,REJECT",
+}
+REDUNDANT_DOMAIN_REJECT_REWRITES = {
+    "ad.maoyan.com": (
+        "DOMAIN,ad.maoyan.com,REJECT",
+        "request if ${url} ~= /^https://ad.maoyan.com/api/position/detail/i then reject_dict(200)",
+    ),
+    "zlsdk.1rtb.net": (
+        "DOMAIN-SUFFIX,1rtb.net,REJECT",
+        "^https?://zlsdk.1rtb.net/sdk/req_ad?sdk_version=\\d+\\.\\d+\\.\\d+\\.\\d+&device_os=iOS&accept_ad_type=\\d+&app_id=\\d+&pid=\\d+&sdk_version_code=\\d+ reject-dict",
+    ),
+}
+REDUNDANT_DOMAIN_REJECT_SCRIPTS = {
+    "mi.gdt.qq.com": (
+        "DOMAIN-SUFFIX,gdt.qq.com,REJECT",
+        "http-response ^https?://mi.gdt.qq.com/gdt_mview script-path=https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/adsense.js,tag=TENCENT,requires-body=true",
+    ),
+}
+REDUNDANT_DOMAIN_REJECT_MITM_HOSTS = {
+    "ad.maoyan.com": "DOMAIN,ad.maoyan.com,REJECT",
+    "ad.chelaile.net.cn": "DOMAIN,ad.chelaile.net.cn,REJECT",
+    "mi.gdt.qq.com": "DOMAIN-SUFFIX,gdt.qq.com,REJECT",
+    "zlsdk.1rtb.net": "DOMAIN-SUFFIX,1rtb.net,REJECT",
+}
+
+
+def remove_redundant_domain_reject_layers(lines):
+    """Remove exact handlers/MITM entries already made unreachable by domain REJECT."""
+    section = ""
+    rule_counts = {rule: 0 for rule in REDUNDANT_DOMAIN_REJECT_RULES}
+    present_rules = set()
+    for line in lines:
+        if line.startswith("[") and line.endswith("]"):
+            section = line[1:-1]
+            continue
+        value = line.strip()
+        if section == "Rule":
+            if value in rule_counts:
+                rule_counts[value] += 1
+            present_rules.add(value)
+
+    duplicates = [rule for rule, count in rule_counts.items() if count > 1]
+    if duplicates:
+        raise ValueError("duplicate exact domain reject rows; refusing cleanup: " + ", ".join(duplicates))
+
+    def normalized(value):
+        return re.sub(r"\\+", "", value.strip()).lower()
+
+    removable_rules = {
+        rule for rule, covering in REDUNDANT_DOMAIN_REJECT_RULES.items()
+        if rule_counts[rule] == 1 and covering in present_rules
+    }
+    rewrite_markers = {
+        host: (covering, normalized(marker))
+        for host, (covering, marker) in REDUNDANT_DOMAIN_REJECT_REWRITES.items()
+        if covering in present_rules
+    }
+    script_markers = {
+        host: (covering, marker.lower())
+        for host, (covering, marker) in REDUNDANT_DOMAIN_REJECT_SCRIPTS.items()
+        if covering in present_rules
+    }
+
+    output, section, removed = [], "", 0
+    for line in lines:
+        if line.startswith("[") and line.endswith("]"):
+            section = line[1:-1]
+            output.append(line)
+            continue
+        value = line.strip()
+        normalized_value = normalized(value)
+        if section == "Rule" and value in removable_rules:
+            removed += 1
+            continue
+        if section == "Rewrite":
+            for host, (_, marker) in rewrite_markers.items():
+                if normalized_value == marker:
+                    removed += 1
+                    break
+            else:
+                output.append(line)
+                continue
+            continue
+        if section == "Script":
+            for host, (_, marker) in script_markers.items():
+                if normalized_value == marker:
+                    removed += 1
+                    break
+            else:
+                output.append(line)
+                continue
+            continue
+        output.append(line)
+
+    # A custom/live handler referencing the same host keeps MITM enabled.
+    active_text, active_section = [], ""
+    for line in output:
+        if line.startswith("[") and line.endswith("]"):
+            active_section = line[1:-1]
+        elif active_section in {"Rewrite", "Script"}:
+            active_text.append(normalized(line))
+    surviving_handlers = "\n".join(active_text)
+
+    result, section, removed_hosts = [], "", 0
+    host_counts = {host: 0 for host in REDUNDANT_DOMAIN_REJECT_MITM_HOSTS}
+    for line in output:
+        if line.startswith("[") and line.endswith("]"):
+            section = line[1:-1]
+            result.append(line)
+            continue
+        value = line.strip()
+        if section == "MITM" and value.lower().startswith("hostname") and "=" in value:
+            key, raw = line.split("=", 1)
+            kept = []
+            for host in (item.strip() for item in raw.split(",")):
+                normalized_host = host.lower().rstrip(".")
+                if normalized_host in host_counts:
+                    host_counts[normalized_host] += 1
+                    if host_counts[normalized_host] > 1:
+                        raise ValueError("duplicate redundant MITM hostname: " + normalized_host)
+                    if (REDUNDANT_DOMAIN_REJECT_MITM_HOSTS[normalized_host] in present_rules
+                            and normalized_host not in surviving_handlers):
+                        removed_hosts += 1
+                        continue
+                kept.append(host)
+            line = key + "= " + ", ".join(kept)
+        result.append(line)
+    return result, removed + removed_hosts
+
+
 def apply(text: str) -> str:
     if "[Script]" not in text or "[MITM]" not in text or "[Rewrite]" not in text:
         raise ValueError("plugin missing [Rewrite], [Script] or [MITM] section")
@@ -7882,6 +8019,7 @@ def apply(text: str) -> str:
     lines, _ = remove_non_ad_telemetry_domain_blocks(lines)
     lines, _ = remove_non_ad_telemetry_rewrite_rules(lines)
     lines, _ = remove_shared_host_domain_rejects(lines)
+    lines, _ = remove_redundant_domain_reject_layers(lines)
     lines, _ = remove_github_website_compatibility_overrides(lines)
     lines, _ = scope_taobao_ossgw_ad_assets(lines)
     lines, _ = allow_jd_product_detail_recommendation_api(lines)

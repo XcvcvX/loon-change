@@ -352,5 +352,73 @@ class FinalizeProvenanceTests(unittest.TestCase):
             self.assertEqual(report["summary"]["unclassified_removed_rule_entries"], 1)
 
 
+    def test_records_unreachable_domain_reject_rewrite_and_script_exclusions(self):
+        from finalize_provenance import (
+            VERIFIED_LOCAL_RULE_EXCLUSIONS,
+            VERIFIED_LOCAL_REWRITE_COVERAGE,
+            VERIFIED_LOCAL_SCRIPT_EXCLUSIONS,
+        )
+        gdt_rule = "DOMAIN-SUFFIX,gdt.qq.com,REJECT"
+        rtb_rule = "DOMAIN-SUFFIX,1rtb.net,REJECT"
+        maoyan_rule = "DOMAIN,ad.maoyan.com,REJECT"
+        removed_rules = [
+            "DOMAIN,mi.gdt.qq.com,REJECT",
+            "DOMAIN,v2mi.gdt.qq.com,REJECT",
+            "DOMAIN,sdk.1rtb.net,REJECT",
+        ]
+        maoyan_rewrite = r"^https?:\/\/ad\.maoyan\.com\/api\/position\/detail reject_dict(200)"
+        zlsdk_rewrite = r"^https?:\/\/zlsdk\.1rtb\.net\/sdk\/req_ad\?sdk_version=\d+\.\d+\.\d+\.\d+&device_os=iOS&accept_ad_type=\d+&app_id=\d+&pid=\d+&sdk_version_code=\d+ reject-dict"
+        gdt_script = r"http-response ^https?:\/\/mi\.gdt\.qq\.com\/gdt_mview script-path=https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/adsense.js,tag=TENCENT,requires-body=true"
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            before, after, final, provenance = [root / name for name in (
+                "before.plugin", "after.plugin", "final.plugin", "provenance.json"
+            )]
+            source = (
+                "[Rewrite]\n" + maoyan_rewrite + "\n" + zlsdk_rewrite + "\n"
+                "[Script]\n" + gdt_script + "\n"
+                "[Rule]\n" + "\n".join([gdt_rule, rtb_rule, maoyan_rule] + removed_rules) + "\n"
+            )
+            final_text = "[Rewrite]\n[Script]\n[Rule]\n" + "\n".join(
+                [gdt_rule, rtb_rule, maoyan_rule]
+            ) + "\n"
+            before.write_text(source, encoding="utf-8")
+            after.write_text(source, encoding="utf-8")
+            final.write_text(final_text, encoding="utf-8")
+            provenance.write_text(json.dumps({
+                "rewrite": [
+                    {"output_line": maoyan_rewrite, "sources": [{"source": "base"}]},
+                    {"output_line": zlsdk_rewrite, "sources": [{"source": "base"}]},
+                ],
+                "script": [
+                    {"output_line": gdt_script, "sources": [{"source": "base"}]},
+                ],
+                "rule_events": [
+                    {"status": "included", "output_line": line, "source": "base",
+                     "source_raw_line": line, "source_file": "base.plugin"}
+                    for line in [gdt_rule, rtb_rule, maoyan_rule] + removed_rules
+                ],
+            }), encoding="utf-8")
+
+            report = reconcile(before, after, final, provenance)
+            rule_exclusions = [
+                item for item in report["rule_events"]
+                if item.get("status") == "excluded_local_override"
+            ]
+            self.assertEqual(
+                {item["excluded_after_merge_line"] for item in rule_exclusions},
+                set(removed_rules),
+            )
+            rewrite_exclusions = {item["source_raw_line"]: item for item in report["rewrite_exclusions"]}
+            self.assertEqual(rewrite_exclusions[maoyan_rewrite]["covered_by"], maoyan_rule)
+            self.assertEqual(rewrite_exclusions[zlsdk_rewrite]["covered_by"], rtb_rule)
+            script_exclusions = {item["source_raw_line"]: item for item in report["script_exclusions"]}
+            self.assertEqual(script_exclusions[gdt_script]["covered_by"], gdt_rule)
+            self.assertTrue(set(removed_rules).issubset(VERIFIED_LOCAL_RULE_EXCLUSIONS))
+            self.assertIn(maoyan_rewrite, VERIFIED_LOCAL_REWRITE_COVERAGE)
+            self.assertIn(zlsdk_rewrite, VERIFIED_LOCAL_REWRITE_COVERAGE)
+            self.assertIn(gdt_script, VERIFIED_LOCAL_SCRIPT_EXCLUSIONS)
+            self.assertEqual(report["summary"]["unclassified_removed_rule_entries"], 0)
+
 if __name__ == "__main__":
     unittest.main()
