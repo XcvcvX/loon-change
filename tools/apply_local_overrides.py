@@ -1950,14 +1950,11 @@ AMAP_DUPLICATE_REQUEST_REWRITES = {
 
 def remove_redundant_amap_request_rewrites(lines):
     """Remove only reviewed later Amap request matchers already covered earlier."""
-    def normalized(value):
-        return value.strip().replace("(?:", "(").lower()
-
     counts = {line: 0 for pair in AMAP_DUPLICATE_REQUEST_REWRITES.items() for line in pair}
     for line in lines:
-        value = normalized(line)
+        value = line.strip()
         for expected in counts:
-            counts[expected] += value == normalized(expected)
+            counts[expected] += value == expected
 
     if any(count > 1 for count in counts.values()):
         raise ValueError("duplicate Amap request rewrite inventory; refusing cleanup")
@@ -1968,7 +1965,7 @@ def remove_redundant_amap_request_rewrites(lines):
     output, removed = [], 0
     for line in lines:
         if any(
-            normalized(line) == normalized(duplicate) and counts[covering] == 1
+            line.strip() == duplicate and counts[covering] == 1
             for duplicate, covering in AMAP_DUPLICATE_REQUEST_REWRITES.items()
         ):
             removed += 1
