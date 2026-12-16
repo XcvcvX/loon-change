@@ -7858,6 +7858,64 @@ REDUNDANT_DOMAIN_REJECT_MITM_HOSTS = {
 }
 
 
+PANGOLIN_BROAD_AD_REQUEST = r"request if ${url} ~= /^https?:\/\/api-access\.pangolin-sdk-toutiao\.com\/api\/ad\/.+/ then reject(404)"
+PANGOLIN_DUPLICATE_UNION_REQUEST = r"request if ${url} ~= /^https?:\/\/api-access\.pangolin-sdk-toutiao\.com\/api\/ad\/union\/sdk/i then reject(404)"
+PANGOLIN_OPTIONAL_VERSION_REQUEST = r"request if ${url} ~= /^https?:\/\/api-access\.pangolin-sdk-toutiao(?:1)?\.com\/api\/ad\/union\/sdk\/.*/i then reject(404)"
+PANGOLIN_VERSION_ONE_REQUEST = r"request if ${url} ~= /^https?:\/\/api-access\.pangolin-sdk-toutiao1\.com\/api\/ad\/union\/sdk\/.*/i then reject(404)"
+PANGOLIN_UNREACHABLE_RESPONSE = r"http-response ^https?:\/\/api-access\.pangolin-sdk-toutiao\.com\/api\/ad\/union\/sdk\/get_ads script-path=https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/adsense.js,tag=BYTEDANCE,requires-body=true"
+
+
+def remove_pangolin_shadowed_ad_handlers(lines):
+    """Drop only Pangolin handlers proven unreachable under the retained request reject."""
+    def normalize(value):
+        return re.sub(r"\\+", "", value.strip())
+
+    expected = {
+        "broad": normalize(PANGOLIN_BROAD_AD_REQUEST),
+        "duplicate": normalize(PANGOLIN_DUPLICATE_UNION_REQUEST),
+        "optional": normalize(PANGOLIN_OPTIONAL_VERSION_REQUEST),
+        "version_one": normalize(PANGOLIN_VERSION_ONE_REQUEST),
+        "response": normalize(PANGOLIN_UNREACHABLE_RESPONSE),
+    }
+    counts = {key: 0 for key in expected}
+    section = ""
+    for line in lines:
+        if line.startswith("[") and line.endswith("]"):
+            section = line[1:-1]
+            continue
+        value = normalize(line)
+        if section == "Rewrite":
+            for key in ("broad", "duplicate", "optional", "version_one"):
+                counts[key] += value == expected[key]
+        elif section == "Script":
+            counts["response"] += value == expected["response"]
+
+    if any(value > 1 for value in counts.values()):
+        raise ValueError("duplicate Pangolin shadowed-handler inventory; refusing cleanup")
+    if (counts["duplicate"] or counts["response"] or counts["optional"]) and not counts["broad"]:
+        raise ValueError("Pangolin covering request reject missing; refusing cleanup")
+
+    output, section, removed = [], "", 0
+    for line in lines:
+        if line.startswith("[") and line.endswith("]"):
+            section = line[1:-1]
+            output.append(line)
+            continue
+        value = normalize(line)
+        if section == "Rewrite" and value == expected["duplicate"] and counts["broad"]:
+            removed += 1
+            continue
+        if section == "Rewrite" and value == expected["optional"] and counts["broad"]:
+            output.append(PANGOLIN_VERSION_ONE_REQUEST)
+            removed += 1
+            continue
+        if section == "Script" and value == expected["response"] and counts["broad"]:
+            removed += 1
+            continue
+        output.append(line)
+    return output, removed
+
+
 def remove_redundant_domain_reject_layers(lines):
     """Remove exact handlers/MITM entries already made unreachable by domain REJECT."""
     section = ""
@@ -8020,6 +8078,7 @@ def apply(text: str) -> str:
     lines, _ = remove_non_ad_telemetry_rewrite_rules(lines)
     lines, _ = remove_shared_host_domain_rejects(lines)
     lines, _ = remove_redundant_domain_reject_layers(lines)
+    lines, _ = remove_pangolin_shadowed_ad_handlers(lines)
     lines, _ = remove_github_website_compatibility_overrides(lines)
     lines, _ = scope_taobao_ossgw_ad_assets(lines)
     lines, _ = allow_jd_product_detail_recommendation_api(lines)
