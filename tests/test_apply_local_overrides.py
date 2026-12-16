@@ -19,6 +19,51 @@ hostname = creditcard.bankcomm.cn, creditcard.bankcomm.com, creditcardapp.bankco
 
 class LocalOverrideTests(unittest.TestCase):
 
+    def test_removes_only_reviewed_non_ad_telemetry_domain_blocks(self):
+        from apply_local_overrides import (
+            NON_AD_TELEMETRY_DOMAIN_BLOCK_RULES,
+            remove_non_ad_telemetry_domain_blocks,
+        )
+        retained_ad_rules = [
+            "DOMAIN-SUFFIX,pglstatp-toutiao.com,REJECT",
+            "DOMAIN-SUFFIX,pangle.io,REJECT",
+            "DOMAIN,dsp.ads.umeng.com,REJECT",
+            "DOMAIN,df.tanx.com,REJECT",
+            "DOMAIN,adsmind.gdtimg.com,REJECT",
+            "DOMAIN-SUFFIX,h-adashx.ut.fliggy.com,REJECT",
+            "DOMAIN,impdsp.meituan.com,REJECT",
+        ]
+        fixture = ["[Rule]", *sorted(NON_AD_TELEMETRY_DOMAIN_BLOCK_RULES), *retained_ad_rules,
+                   "[Rewrite]", "sample splash rewrite"]
+        cleaned, removed = remove_non_ad_telemetry_domain_blocks(fixture)
+        self.assertEqual(removed, len(NON_AD_TELEMETRY_DOMAIN_BLOCK_RULES))
+        for rule in NON_AD_TELEMETRY_DOMAIN_BLOCK_RULES:
+            self.assertNotIn(rule, cleaned)
+        for rule in retained_ad_rules:
+            self.assertIn(rule, cleaned)
+        self.assertEqual(remove_non_ad_telemetry_domain_blocks(cleaned), (cleaned, 0))
+
+    def test_telemetry_cleanup_only_operates_in_rule_section(self):
+        from apply_local_overrides import NON_AD_TELEMETRY_DOMAIN_BLOCK_RULES, remove_non_ad_telemetry_domain_blocks
+        rule = sorted(NON_AD_TELEMETRY_DOMAIN_BLOCK_RULES)[0]
+        fixture = ["[Rewrite]", rule, "[Rule]", rule, "[MITM]", "hostname = telemetry.example.com"]
+        cleaned, removed = remove_non_ad_telemetry_domain_blocks(fixture)
+        self.assertEqual(removed, 1)
+        self.assertIn(rule, cleaned)
+        self.assertEqual(cleaned.count(rule), 1)
+
+    def test_checked_in_plugin_has_no_reviewed_non_ad_telemetry_blocks(self):
+        from pathlib import Path
+        from apply_local_overrides import NON_AD_TELEMETRY_DOMAIN_BLOCK_RULES
+        plugin = Path(__file__).resolve().parents[1] / "allAdRewrite.plugin"
+        text = plugin.read_text(encoding="utf-8")
+        rule_section = text.split("[Rule]", 1)[1].split("[Rewrite]", 1)[0]
+        normalized = {re.sub(r"\\s+", "", line.strip()) for line in rule_section.splitlines()}
+        self.assertTrue(NON_AD_TELEMETRY_DOMAIN_BLOCK_RULES.isdisjoint(normalized))
+
+
+
+
     def test_orphan_didi_mitm_host_is_removed_but_retained_when_handler_exists(self):
         from apply_local_overrides import remove_orphan_didi_mitm_host
         no_handler = [
