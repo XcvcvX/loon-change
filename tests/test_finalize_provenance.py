@@ -149,13 +149,13 @@ class FinalizeProvenanceTests(unittest.TestCase):
                     "final.plugin", "provenance.json"
                 )
             ]
-            before.write_text("[Rewrite]\\n", encoding="utf-8")
-            after_spotify.write_text("[Rewrite]\\n", encoding="utf-8")
+            before.write_text("[Rewrite]\n", encoding="utf-8")
+            after_spotify.write_text("[Rewrite]\n", encoding="utf-8")
             after_fliggy.write_text(
-                "[Rewrite]\\n" + covering + "\\n" + duplicate + "\\n",
+                "[Rewrite]\n" + covering + "\n" + duplicate + "\n",
                 encoding="utf-8",
             )
-            final.write_text("[Rewrite]\\n" + covering + "\\n", encoding="utf-8")
+            final.write_text("[Rewrite]\n" + covering + "\n", encoding="utf-8")
             provenance.write_text(json.dumps({
                 "rewrite": [
                     {"output_line": line, "sources": [{"source": "Amap"}]}
