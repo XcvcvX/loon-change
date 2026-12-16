@@ -1,3 +1,4 @@
+import re
 import unittest
 from apply_local_overrides import (apply, RULE, HELLOBIKE_ADDED_MITM_HOSTS,
                                    REQUIRED_MANHUAREN_SPLASH_MITM_HOSTS)
@@ -58,7 +59,7 @@ class LocalOverrideTests(unittest.TestCase):
         plugin = Path(__file__).resolve().parents[1] / "allAdRewrite.plugin"
         text = plugin.read_text(encoding="utf-8")
         rule_section = text.split("[Rule]", 1)[1].split("[Rewrite]", 1)[0]
-        normalized = {re.sub(r"\\s+", "", line.strip()) for line in rule_section.splitlines()}
+        normalized = {re.sub(r"\s+", "", line.strip()) for line in rule_section.splitlines()}
         self.assertTrue(NON_AD_TELEMETRY_DOMAIN_BLOCK_RULES.isdisjoint(normalized))
 
 
