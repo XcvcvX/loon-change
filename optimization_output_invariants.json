@@ -49,7 +49,10 @@
         "flowplus.meituan.net",
         "adunion|display|midas",
         "ocean-blk-index",
-        "brandcpt-vedio"
+        "brandcpt-vedio",
+        "DOMAIN-SUFFIX,wgo.mmstat.com,REJECT",
+        "DOMAIN-SUFFIX,log.mmstat.com,REJECT",
+        "DOMAIN-SUFFIX,s-gm.mmstat.com,REJECT"
       ]
     }
   ]

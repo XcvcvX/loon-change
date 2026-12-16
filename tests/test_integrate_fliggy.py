@@ -15,6 +15,8 @@ class FliggyIntegrationTests(unittest.TestCase):
 [Rule]
 DOMAIN-SUFFIX,h-adashx.ut.fliggy.com,REJECT
 DOMAIN,wgo.mmstat.com,REJECT
+DOMAIN,log.mmstat.com,REJECT
+DOMAIN,s-gm.mmstat.com,REJECT
 DOMAIN,keep.example.com,REJECT
 
 [Rewrite]
@@ -33,10 +35,9 @@ hostname = example.com, outfliggys.m.taobao.com
 
     def test_replaces_legacy_rules_and_imports_full_upstream_sections(self):
         output = integrate(self.base, SOURCE, SCRIPT_URL, UPSTREAM_COMMIT)
+        for shared_telemetry_host in ("wgo.mmstat.com", "log.mmstat.com", "s-gm.mmstat.com"):
+            self.assertNotIn(shared_telemetry_host, output)
         self.assertIn("DOMAIN-SUFFIX,h-adashx.ut.fliggy.com,REJECT", output)
-        self.assertIn("DOMAIN-SUFFIX,wgo.mmstat.com,REJECT", output)
-        self.assertIn("DOMAIN-SUFFIX,log.mmstat.com,REJECT", output)
-        self.assertIn("DOMAIN-SUFFIX,s-gm.mmstat.com,REJECT", output)
         self.assertIn("reject_dict(200)", output)
         self.assertIn(SCRIPT_URL, output)
         self.assertIn("hostname = example.com, acs.m.taobao.com", output)
