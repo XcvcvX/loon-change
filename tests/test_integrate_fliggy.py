@@ -35,7 +35,6 @@ hostname = example.com, outfliggys.m.taobao.com
 
     def test_replaces_legacy_rules_and_imports_full_upstream_sections(self):
         output = integrate(self.base, SOURCE, SCRIPT_URL, UPSTREAM_COMMIT)
-        self.assertIn("DOMAIN-SUFFIX,h-adashx.ut.fliggy.com,REJECT", output)
         for shared_telemetry_host in ("wgo.mmstat.com", "log.mmstat.com", "s-gm.mmstat.com"):
             self.assertNotIn(shared_telemetry_host, output)
         self.assertIn("DOMAIN-SUFFIX,h-adashx.ut.fliggy.com,REJECT", output)
