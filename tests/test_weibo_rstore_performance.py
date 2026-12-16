@@ -642,6 +642,11 @@ process.stdout.write(JSON.stringify({counts,modified:context.modified,body:conte
             1,
         )
         legacy = legacy.replace(
+            '                    if (itemData?.hotwords) {\n                      // 删除热搜词\n                      modified = true;\n                      itemData.hotwords = [{word: "搜索超话"}];\n                    }',
+            '                    if (itemData?.hotwords) {\n                      // 删除热搜词\n                      itemData.hotwords = [{word: "搜索超话"}];\n                    }',
+            1,
+        )
+        legacy = legacy.replace(
             "      if (__loonWrite1 !== __loonLength1) {\n        __loonSource1.length = __loonWrite1;\n        modified = true;\n      }",
             "      __loonSource1.length = __loonWrite1;\n      if (__loonWrite1 !== __loonLength1) modified = true;",
             1,
