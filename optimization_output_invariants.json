@@ -157,7 +157,12 @@
         "lf-cdn-tos\\\\.bytescm\\\\.com\\\\/obj\\\\/static\\\\/ad\\\\/",
         "http:\\\\/\\\\/mercury-gateway\\\\.ixiaochuan\\\\.cn\\\\/mercury\\\\/v1\\\\/ad",
         "DOMAIN-SUFFIX,shunchangzhixing.com,REJECT",
-        "DOMAIN-SUFFIX,sogaha.cn,REJECT"
+        "DOMAIN-SUFFIX,sogaha.cn,REJECT",
+        "DOMAIN-SUFFIX,ctobsnssdk.com,REJECT",
+        "toblog\\\\.ctobsnssdk\\\\.com",
+        "gurd.snssdk.com",
+        "tnc3-alisc1.zijieapi.com",
+        "toblog.ctobsnssdk.com"
       ]
     }
   ]
