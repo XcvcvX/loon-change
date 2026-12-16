@@ -91,7 +91,7 @@ class LocalOverrideTests(unittest.TestCase):
             r"^https?:\\/\\/api\\.sogaha\\.cn\\/ssp\\/ad\\/get\\?ip reject-dict",
             r"request if ${url} ~= /^http:\\/\\/mercury-gateway\\.ixiaochuan\\.cn\\/mercury\\/v1\\/ad\\//i then reject(404)",
             "[MITM]",
-            "hostname = amap-aos-info-nogw.amap.com, *.v.smtcdns.com, e.jparking.cn, lf-cdn-tos.bytescm.com, business.msstatic.com, mercury-gateway.ixiaochuan.cn",
+            "hostname = amap-aos-info-nogw.amap.com, *.v.smtcdns.com, e.jparking.cn, lf-cdn-tos.bytescm.com, business.msstatic.com, mercury-gateway.ixiaochuan.cn, ad.shunchangzhixing.com, api.sogaha.cn",
         ]
         cleaned, removed = remove_shared_host_domain_rejects(fixture)
         self.assertEqual(removed, 8)
