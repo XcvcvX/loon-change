@@ -7638,6 +7638,7 @@ NON_AD_TELEMETRY_DOMAIN_BLOCK_RULES = frozenset([
 
 def remove_non_ad_telemetry_domain_blocks(lines):
     """Drop reviewed analytics/telemetry host rejects from [Rule], never ad delivery rules."""
+    normalized_rules = {re.sub(r"\s+", "", rule) for rule in NON_AD_TELEMETRY_DOMAIN_BLOCK_RULES}
     output, section, removed = [], "", []
     for line in lines:
         if line.startswith("[") and line.endswith("]"):
