@@ -7,7 +7,10 @@ from pathlib import Path
 
 SECTIONS = ("Rule", "Rewrite", "Script", "MITM")
 MANAGED_MARKER = "# Fliggy integration managed by tools/integrate_fliggy.py"
-OLD_MMSTAT_HOSTS = {"wgo.mmstat.com", "log.mmstat.com", "s-gm.mmstat.com"}
+# Shared Alibaba telemetry endpoints are not Fliggy-specific ad hosts.
+# Blocking them globally can trigger retry storms and break embedded Alipay/Taopiaopiao flows.
+SHARED_MMSTAT_HOSTS = {"wgo.mmstat.com", "log.mmstat.com", "s-gm.mmstat.com"}
+OLD_MMSTAT_HOSTS = SHARED_MMSTAT_HOSTS
 
 def parse_sections(text):
     header, order, sections, current = [], [], {}, None
@@ -103,6 +106,16 @@ def integrate(plugin_text, source_text, script_url, upstream_commit):
         raise ValueError("upstream_commit must be a 40-character Git SHA")
 
     additions = source_sections(source_text)
+    # Keep Fliggy's dedicated ad host, but never import shared MMStat telemetry
+    # rejects into the global rule set.
+    additions["Rule"] = [
+        line for line in additions["Rule"]
+        if not re.match(
+            r"^\\s*DOMAIN(?:-SUFFIX)?\\s*,\\s*(?:wgo|log|s-gm)\\.mmstat\\.com\\s*,",
+            line,
+            re.I,
+        )
+    ]
     additions["Rewrite"], _ = remove_shadowed_fliggy_rewrite_rules(additions["Rewrite"])
     header, order, sections = parse_sections(plugin_text)
     for required in SECTIONS:
