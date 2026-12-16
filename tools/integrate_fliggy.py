@@ -111,7 +111,7 @@ def integrate(plugin_text, source_text, script_url, upstream_commit):
     additions["Rule"] = [
         line for line in additions["Rule"]
         if not re.match(
-            r"^\\s*DOMAIN(?:-SUFFIX)?\\s*,\\s*(?:wgo|log|s-gm)\\.mmstat\\.com\\s*,",
+            r"^\s*DOMAIN(?:-SUFFIX)?\s*,\s*(?:wgo|log|s-gm)\.mmstat\.com\s*,"
             line,
             re.I,
         )
