@@ -7656,6 +7656,99 @@ def remove_non_ad_telemetry_domain_blocks(lines):
     return output, len(removed)
 
 
+
+
+# Shared service/CDN hosts: retain verified ad-path filters, but never reject the
+# entire host when the same host also carries non-ad app/media traffic.
+SHARED_HOST_AD_SCOPE_RULES = (
+    ("DOMAIN,amap-aos-info-nogw.amap.com,REJECT", "amap-aos-info-nogw.amap.com/ws/aos/alimama/splash_screen_rt", "amap-aos-info-nogw.amap.com"),
+    ("DOMAIN-SUFFIX,v.smtcdns.com,REJECT", "(defaultts|omts|vmind.qqvideo).tc.qq.com", "apd-probe.v.smtcdns.com"),
+    ("DOMAIN,e.jparking.cn,REJECT", "e.jparking.cn/ad-api", "e.jparking.cn"),
+    ("DOMAIN,lf-cdn-tos.bytescm.com,REJECT", "lf-cdn-tos.bytescm.com/obj/static/ad", "lf-cdn-tos.bytescm.com"),
+    ("DOMAIN,business.msstatic.com,REJECT", "business.msstatic.com/advertiser", "business.msstatic.com"),
+    ("DOMAIN,mercury-gateway.ixiaochuan.cn,REJECT", "mercury-gateway.ixiaochuan.cn/mercury/v", "mercury-gateway.ixiaochuan.cn"),
+)
+SHARED_HOST_NON_AD_REWRITE_MARKERS = ("e.jparking.cn/abTest-gateway/abTest-api",)
+
+
+def remove_shared_host_domain_rejects(lines):
+    """Narrow six shared service/CDN host blocks to their verified ad paths."""
+    positive, negative = set(), set()
+    section = ""
+    for line in lines:
+        if line.startswith("[") and line.endswith("]"):
+            section = line[1:-1]
+            continue
+        value = line.strip()
+        if section == "MITM" and value.lower().startswith("hostname") and "=" in value:
+            for raw in value.split("=", 1)[1].split(","):
+                host = raw.strip().lower().rstrip(".")
+                if host:
+                    (negative if host.startswith("-") else positive).add(host[1:] if host.startswith("-") else host)
+
+    def covered(host):
+        def matches(entry):
+            return fnmatch.fnmatchcase(host, entry) if ("*" in entry or "?" in entry) else host == entry
+        return any(matches(entry) for entry in positive) and not any(matches(entry) for entry in negative)
+
+    def normalized(value):
+        return re.sub(r"\\+", "", value.strip()).lower()
+
+    section, output = "", []
+    removed_rules = set()
+    rule_counts = {rule: 0 for rule, _, _ in SHARED_HOST_AD_SCOPE_RULES}
+    rewrite_text = []
+    for line in lines:
+        if line.startswith("[") and line.endswith("]"):
+            section = line[1:-1]
+            output.append(line)
+            continue
+        value = line.strip()
+        if section == "Rule" and value in rule_counts:
+            rule_counts[value] += 1
+            if rule_counts[value] > 1:
+                raise ValueError("duplicate shared-host domain REJECT; refusing scope reduction: " + value)
+            output.append(line)
+            continue
+        if section == "Rewrite":
+            rewrite_text.append(normalized(value))
+        output.append(line)
+
+    for rule, guard_marker, mitm_host in SHARED_HOST_AD_SCOPE_RULES:
+        if rule_counts[rule] and any(normalized(guard_marker) in item for item in rewrite_text) and covered(mitm_host):
+            removed_rules.add(rule)
+    if not removed_rules:
+        return list(lines), 0
+
+    result, section, removed = [], "", 0
+    for line in output:
+        if line.startswith("[") and line.endswith("]"):
+            section = line[1:-1]
+            result.append(line)
+            continue
+        value = line.strip()
+        if section == "Rule" and value in removed_rules:
+            removed += 1
+            continue
+        if section == "Rewrite":
+            normalized_value = normalized(value)
+            if ("DOMAIN,e.jparking.cn,REJECT" in removed_rules
+                    and any(marker in normalized_value for marker in SHARED_HOST_NON_AD_REWRITE_MARKERS)):
+                continue
+            # Keep the prefix ad-path matcher; remove only the strict trailing-slash duplicate.
+            if ("DOMAIN,lf-cdn-tos.bytescm.com,REJECT" in removed_rules
+                    and "lf-cdn-tos.bytescm.com/obj/static/ad//" in normalized_value
+                    and "request if" in normalized_value):
+                continue
+            # https? already covers HTTP and HTTPS; drop the HTTP-only duplicate.
+            if ("DOMAIN,mercury-gateway.ixiaochuan.cn,REJECT" in removed_rules
+                    and "http://mercury-gateway.ixiaochuan.cn/mercury/v1/ad/" in normalized_value):
+                continue
+        result.append(line)
+    return result, removed
+
+
+
 def apply(text: str) -> str:
     if "[Script]" not in text or "[MITM]" not in text or "[Rewrite]" not in text:
         raise ValueError("plugin missing [Rewrite], [Script] or [MITM] section")
@@ -7711,6 +7804,7 @@ def apply(text: str) -> str:
         lines.append(line)
 
     lines, _ = remove_non_ad_telemetry_domain_blocks(lines)
+    lines, _ = remove_shared_host_domain_rejects(lines)
     lines, _ = remove_github_website_compatibility_overrides(lines)
     lines, _ = scope_taobao_ossgw_ad_assets(lines)
     lines, _ = allow_jd_product_detail_recommendation_api(lines)
