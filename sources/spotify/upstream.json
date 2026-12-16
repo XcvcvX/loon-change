@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "upstream_repository": "ifflagged/Romeo",
-  "upstream_commit": "56d6ee77978c182688e4d7ddc741ae252ddb5277",
+  "upstream_commit": "d825c3a33f2385317f3f7bdcd341ae915497744b",
   "upstream_plugin_path": "Modules/Loon/devchristian1337/Official/Spotify.lpx",
   "upstream_plugin_sha256": "83d0558d421c1d60bbc3d3aeade9a60a233488b0853f9c3bb5e564ecde6fcc79",
   "upstream_script_paths": {
