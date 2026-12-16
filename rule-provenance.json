@@ -36869,23 +36869,6 @@
       "trace_status": "mapped"
     },
     {
-      "canonical_key": "('guarded', '^https://m5\\\\.amap\\\\.com/ws/faas/amap-navigation/card-service-(?:car-end|route-plan)', ('REJECT', 'reject_dict', 'reject_dict(200)'))",
-      "output_entry_index": 2196,
-      "output_line": "request if ${url} ~= /^https:\\/\\/m5\\.amap\\.com\\/ws\\/faas\\/amap-navigation\\/card-service-(?:car-end|route-plan)/i then reject_dict(200)",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "request if ${url} ~= /^https:\\/\\/m5\\.amap\\.com\\/ws\\/faas\\/amap-navigation\\/card-service-(?:car-end|route-plan)/i then reject_dict(200)",
-          "input_section": "Rewrite",
-          "priority": -1,
-          "source": "amap",
-          "source_entry_index": 1
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
       "canonical_key": "('guarded', '^https://ai\\\\.amap\\\\.com/v1/ai_rec/home_qs\\\\?', ('REJECT', 'reject_dict', 'reject_dict(200)'))",
       "output_entry_index": 2199,
       "output_line": "request if ${url} ~= /^https:\\/\\/ai\\.amap\\.com\\/v1\\/ai_rec\\/home_qs\\?/i then reject_dict(200)",
@@ -36915,23 +36898,6 @@
           "priority": -1,
           "source": "amap",
           "source_entry_index": 8
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https://m5\\\\.amap\\\\.com/ws/(?:mapapi/hint_text/offline_data|message/notice/list|shield/search/new_hotword)', ('REJECT', 'reject_dict', 'reject_dict(200)'))",
-      "output_entry_index": 2201,
-      "output_line": "request if ${url} ~= /^https:\\/\\/m5\\.amap\\.com\\/ws\\/(?:mapapi\\/hint_text\\/offline_data|message\\/notice\\/list|shield\\/search\\/new_hotword)/i then reject_dict(200)",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "request if ${url} ~= /^https:\\/\\/m5\\.amap\\.com\\/ws\\/(?:mapapi\\/hint_text\\/offline_data|message\\/notice\\/list|shield\\/search\\/new_hotword)/i then reject_dict(200)",
-          "input_section": "Rewrite",
-          "priority": -1,
-          "source": "amap",
-          "source_entry_index": 9
         }
       ],
       "trace_status": "mapped"
@@ -37051,23 +37017,6 @@
           "priority": -1,
           "source": "amap",
           "source_entry_index": 20
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https://m5\\\\.amap\\\\.com/ws/info_bff/rankingCard\\\\?', ('REJECT', 'reject_dict', 'reject_dict(200)'))",
-      "output_entry_index": 2211,
-      "output_line": "request if ${url} ~= /^https:\\/\\/m5\\.amap\\.com\\/ws\\/info_bff\\/rankingCard\\?/i then reject_dict(200)",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "request if ${url} ~= /^https:\\/\\/m5\\.amap\\.com\\/ws\\/info_bff\\/rankingCard\\?/i then reject_dict(200)",
-          "input_section": "Rewrite",
-          "priority": -1,
-          "source": "amap",
-          "source_entry_index": 21
         }
       ],
       "trace_status": "mapped"
@@ -39765,6 +39714,39 @@
       "source_section": "Rewrite",
       "source_section_entry_index": 1,
       "status": "excluded_semantic_duplicate"
+    },
+    {
+      "coverage_kind": "equivalent_regex_same_action",
+      "covered_by": "request if ${url} ~= /^https:\\/\\/m5\\.amap\\.com\\/ws\\/faas\\/amap-navigation\\/card-service-(car-end|route-plan)/i then reject_dict(200)",
+      "input_line": "request if ${url} ~= /^https:\\/\\/m5\\.amap\\.com\\/ws\\/faas\\/amap-navigation\\/card-service-(?:car-end|route-plan)/i then reject_dict(200)",
+      "reason": "The earlier Amap request matcher has the same URL language and reject_dict(200) action; the later non-capturing-group variant is an exact semantic duplicate.",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "source_raw_line": "request if ${url} ~= /^https:\\/\\/m5\\.amap\\.com\\/ws\\/faas\\/amap-navigation\\/card-service-(?:car-end|route-plan)/i then reject_dict(200)",
+      "status": "excluded_semantic_duplicate",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "coverage_kind": "equivalent_regex_same_action",
+      "covered_by": "request if ${url} ~= /^https:\\/\\/m5\\.amap\\.com\\/ws\\/(mapapi\\/hint_text\\/offline_data|message\\/notice\\/list|shield\\/search\\/new_hotword)/i then reject_dict(200)",
+      "input_line": "request if ${url} ~= /^https:\\/\\/m5\\.amap\\.com\\/ws\\/(?:mapapi\\/hint_text\\/offline_data|message\\/notice\\/list|shield\\/search\\/new_hotword)/i then reject_dict(200)",
+      "reason": "The earlier Amap request matcher has the same URL language and reject_dict(200) action; the later non-capturing-group variant is an exact semantic duplicate.",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "source_raw_line": "request if ${url} ~= /^https:\\/\\/m5\\.amap\\.com\\/ws\\/(?:mapapi\\/hint_text\\/offline_data|message\\/notice\\/list|shield\\/search\\/new_hotword)/i then reject_dict(200)",
+      "status": "excluded_semantic_duplicate",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "coverage_kind": "strict_subset_same_action",
+      "covered_by": "request if ${url} ~= /^https:\\/\\/m5\\.amap\\.com\\/ws\\/info_bff\\/rankingCard/i then reject_dict(200)",
+      "input_line": "request if ${url} ~= /^https:\\/\\/m5\\.amap\\.com\\/ws\\/info_bff\\/rankingCard\\?/i then reject_dict(200)",
+      "reason": "The earlier Amap matcher accepts the same rankingCard path with or without a query string, so it fully covers this later query-only matcher with the same action.",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "source_raw_line": "request if ${url} ~= /^https:\\/\\/m5\\.amap\\.com\\/ws\\/info_bff\\/rankingCard\\?/i then reject_dict(200)",
+      "status": "excluded_semantic_duplicate",
+      "transform_stage": "local_overrides"
     },
     {
       "coverage_kind": "suffix_reject_terminates_before_rewrite",
@@ -55780,7 +55762,7 @@
     },
     "post_transform_reconciled": true,
     "restored_local_rule_entries": 0,
-    "rewrite_output_entries": 2257,
+    "rewrite_output_entries": 2254,
     "rule_covered_or_duplicate_events": 121,
     "rule_included_events": 722,
     "rule_output_entries": 601,
