@@ -311,7 +311,7 @@ hostname = ossgw.alicdn.com, acs.m.taobao.com, creditcard.bankcomm.cn, creditcar
         self.assertNotIn(TAOBAO_OSS_BROAD_DOMAIN_RULE, rule_section)
         self.assertNotIn(TAOBAO_OSS_LEGACY_CREATIVE_RULE, rewrite_section)
         self.assertEqual(rewrite_section.count(TAOBAO_OSS_SCOPED_CREATIVE_RULE), 1)
-        self.assertIn("DOMAIN,ut.taobao.com,REJECT", rule_section)
+        self.assertNotIn("DOMAIN,ut.taobao.com,REJECT", rule_section)
         self.assertIn("acs\\.m\\.taobao", rewrite_section)
         self.assertIn("ossgw.alicdn.com", result.split("[MITM]", 1)[1])
         self.assertEqual(apply(result), result)
