@@ -145,6 +145,44 @@ VERIFIED_LOCAL_RULE_EXCLUSIONS.update({
 # reviewed non-ad cleanup. Keep these removals attributable in the provenance
 # ledger so source-health publication does not mistake intentional cleanup for
 # accidental loss of upstream Rule coverage.
+# Exact shared-host rejects narrowed to endpoint-level ad filters. The retained
+# Rewrite matchers are verified separately by apply_local_overrides; the broad
+# Rule rows are intentionally excluded to avoid blocking shared business traffic.
+VERIFIED_LOCAL_RULE_EXCLUSIONS.update({
+    "DOMAIN,amap-aos-info-nogw.amap.com,REJECT": {
+        "reason": "The host also serves ordinary Amap service traffic; replace the host-wide block with the verified alimama splash endpoint matcher.",
+        "source_file": "tools/apply_local_overrides.py",
+    },
+    "DOMAIN-SUFFIX,v.smtcdns.com,REJECT": {
+        "reason": "The suffix includes non-ad Tencent video CDN traffic; retain only the reviewed ad-related defaultts/omts/vmind endpoint matcher.",
+        "source_file": "tools/apply_local_overrides.py",
+    },
+    "DOMAIN,e.jparking.cn,REJECT": {
+        "reason": "The host-wide reject is broader than the verified ad-api path and risks unrelated service calls; retain the exact ad-api filter.",
+        "source_file": "tools/apply_local_overrides.py",
+    },
+    "DOMAIN,lf-cdn-tos.bytescm.com,REJECT": {
+        "reason": "The shared CDN carries ordinary assets; scope blocking to the verified /obj/static/ad path.",
+        "source_file": "tools/apply_local_overrides.py",
+    },
+    "DOMAIN,business.msstatic.com,REJECT": {
+        "reason": "The shared business host is retained for non-ad app functions; keep only the verified /advertiser endpoint filter.",
+        "source_file": "tools/apply_local_overrides.py",
+    },
+    "DOMAIN,mercury-gateway.ixiaochuan.cn,REJECT": {
+        "reason": "The gateway is shared; replace the host-wide reject with the versioned /mercury/vN/ad endpoint matcher.",
+        "source_file": "tools/apply_local_overrides.py",
+    },
+    "DOMAIN-SUFFIX,shunchangzhixing.com,REJECT": {
+        "reason": "The suffix-wide block is narrowed to the observed ad.shunchangzhixing.com/getAd endpoint so unrelated subdomains remain reachable.",
+        "source_file": "tools/apply_local_overrides.py",
+    },
+    "DOMAIN-SUFFIX,sogaha.cn,REJECT": {
+        "reason": "The suffix-wide block is narrowed to the observed api.sogaha.cn/ssp/ad/get endpoint so unrelated subdomains remain reachable.",
+        "source_file": "tools/apply_local_overrides.py",
+    },
+})
+
 VERIFIED_LOCAL_RULE_EXCLUSIONS.update({
     rule: {
         "reason": (
