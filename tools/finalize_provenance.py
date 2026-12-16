@@ -233,21 +233,21 @@ VERIFIED_LOCAL_RULE_EXCLUSIONS.update({
 })
 
 VERIFIED_LOCAL_REWRITE_COVERAGE = {
-    r"request if ${url} ~= /^https?:\/\/m5\.amap\.com\/ws\/faas\/amap-navigation\/card-service-(?:car-end|route-plan)/i then reject_dict(200)": {
+    r"request if ${url} ~= /^https:\/\/m5\.amap\.com\/ws\/faas\/amap-navigation\/card-service-(?:car-end|route-plan)/i then reject_dict(200)": {
         "status": "excluded_semantic_duplicate",
-        "covered_by": r"request if ${url} ~= /^https?:\/\/m5\.amap\.com\/ws\/faas\/amap-navigation\/card-service-(car-end|route-plan)/i then reject_dict(200)",
+        "covered_by": r"request if ${url} ~= /^https:\/\/m5\.amap\.com\/ws\/faas\/amap-navigation\/card-service-(car-end|route-plan)/i then reject_dict(200)",
         "coverage_kind": "equivalent_regex_same_action",
         "reason": "The earlier Amap request matcher has the same URL language and reject_dict(200) action; the later non-capturing-group variant is an exact semantic duplicate.",
     },
-    r"request if ${url} ~= /^https?:\/\/m5\.amap\.com\/ws\/(?:mapapi\/hint_text\/offline_data|message\/notice\/list|shield\/search\/new_hotword)/i then reject_dict(200)": {
+    r"request if ${url} ~= /^https:\/\/m5\.amap\.com\/ws\/(?:mapapi\/hint_text\/offline_data|message\/notice\/list|shield\/search\/new_hotword)/i then reject_dict(200)": {
         "status": "excluded_semantic_duplicate",
-        "covered_by": r"request if ${url} ~= /^https?:\/\/m5\.amap\.com\/ws\/(mapapi\/hint_text\/offline_data|message\/notice\/list|shield\/search\/new_hotword)/i then reject_dict(200)",
+        "covered_by": r"request if ${url} ~= /^https:\/\/m5\.amap\.com\/ws\/(mapapi\/hint_text\/offline_data|message\/notice\/list|shield\/search\/new_hotword)/i then reject_dict(200)",
         "coverage_kind": "equivalent_regex_same_action",
         "reason": "The earlier Amap request matcher has the same URL language and reject_dict(200) action; the later non-capturing-group variant is an exact semantic duplicate.",
     },
-    r"request if ${url} ~= /^https?:\/\/m5\.amap\.com\/ws\/info_bff\/rankingCard\?/i then reject_dict(200)": {
+    r"request if ${url} ~= /^https:\/\/m5\.amap\.com\/ws\/info_bff\/rankingCard\?/i then reject_dict(200)": {
         "status": "excluded_semantic_duplicate",
-        "covered_by": r"request if ${url} ~= /^https?:\/\/m5\.amap\.com\/ws\/info_bff\/rankingCard/i then reject_dict(200)",
+        "covered_by": r"request if ${url} ~= /^https:\/\/m5\.amap\.com\/ws\/info_bff\/rankingCard/i then reject_dict(200)",
         "coverage_kind": "strict_subset_same_action",
         "reason": "The earlier Amap matcher accepts the same rankingCard path with or without a query string, so it fully covers this later query-only matcher with the same action.",
     },
