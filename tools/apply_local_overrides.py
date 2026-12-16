@@ -7644,7 +7644,7 @@ def remove_non_ad_telemetry_domain_blocks(lines):
             section = line[1:-1]
             output.append(line)
             continue
-        normalized = re.sub(r"\\s+", "", line.strip())
+        normalized = re.sub(r"\s+", "", line.strip())
         if section == "Rule" and normalized in NON_AD_TELEMETRY_DOMAIN_BLOCK_RULES:
             removed.append(normalized)
             continue
