@@ -50645,27 +50645,6 @@
       "transform_stage": "fliggy_integration"
     },
     {
-      "output_line": "DOMAIN-SUFFIX,wgo.mmstat.com,REJECT",
-      "source": "Fliggy",
-      "source_file": "sources/fliggy/Fliggy.plugin",
-      "status": "included",
-      "transform_stage": "fliggy_integration"
-    },
-    {
-      "output_line": "DOMAIN-SUFFIX,log.mmstat.com,REJECT",
-      "source": "Fliggy",
-      "source_file": "sources/fliggy/Fliggy.plugin",
-      "status": "included",
-      "transform_stage": "fliggy_integration"
-    },
-    {
-      "output_line": "DOMAIN-SUFFIX,s-gm.mmstat.com,REJECT",
-      "source": "Fliggy",
-      "source_file": "sources/fliggy/Fliggy.plugin",
-      "status": "included",
-      "transform_stage": "fliggy_integration"
-    },
-    {
       "excluded_after_merge_line": "DOMAIN,ossgw.alicdn.com,REJECT",
       "exclusion_source_file": "tools/apply_local_overrides.py",
       "normalized_line": "DOMAIN,ossgw.alicdn.com,REJECT",
@@ -55719,7 +55698,7 @@
     "rewrite_output_entries": 2264,
     "rule_covered_or_duplicate_events": 121,
     "rule_included_events": 722,
-    "rule_output_entries": 702,
+    "rule_output_entries": 699,
     "rule_safety_excluded_events": 4,
     "rule_scope_adjustments": 0,
     "rule_source_events": 847,
