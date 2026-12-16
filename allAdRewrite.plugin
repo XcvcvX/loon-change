@@ -732,9 +732,6 @@ DOMAIN,aet.spotify.com,REJECT
 
 # Fliggy integration managed by tools/integrate_fliggy.py (xingjiu29/Fliggy@b070bea699bd9e95ee8f6c23fa56fbfc1830a396)
 DOMAIN-SUFFIX,h-adashx.ut.fliggy.com,REJECT
-DOMAIN-SUFFIX,wgo.mmstat.com,REJECT
-DOMAIN-SUFFIX,log.mmstat.com,REJECT
-DOMAIN-SUFFIX,s-gm.mmstat.com,REJECT
 
 [Rewrite]
 # Meituan Waimai: path-scoped splash filters; source fmz200/wool_scripts @ 0cf9c3c5167584d3a4103acc715d7d17963e7abb
