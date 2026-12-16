@@ -1939,12 +1939,12 @@ def optimize_amap_response_script_overlaps(lines):
 # earlier, same-action filters from the merged base rules. Keep the earlier
 # entries: they are encountered sooner on the hot path.
 AMAP_DUPLICATE_REQUEST_REWRITES = {
-    r"request if ${url} ~= /^https?:\/\/m5\.amap\.com\/ws\/faas\/amap-navigation\/card-service-(?:car-end|route-plan)/i then reject_dict(200)":
-        r"request if ${url} ~= /^https?:\/\/m5\.amap\.com\/ws\/faas\/amap-navigation\/card-service-(car-end|route-plan)/i then reject_dict(200)",
-    r"request if ${url} ~= /^https?:\/\/m5\.amap\.com\/ws\/(?:mapapi\/hint_text\/offline_data|message\/notice\/list|shield\/search\/new_hotword)/i then reject_dict(200)":
-        r"request if ${url} ~= /^https?:\/\/m5\.amap\.com\/ws\/(mapapi\/hint_text\/offline_data|message\/notice\/list|shield\/search\/new_hotword)/i then reject_dict(200)",
-    r"request if ${url} ~= /^https?:\/\/m5\.amap\.com\/ws\/info_bff\/rankingCard\?/i then reject_dict(200)":
-        r"request if ${url} ~= /^https?:\/\/m5\.amap\.com\/ws\/info_bff\/rankingCard/i then reject_dict(200)",
+    r"request if ${url} ~= /^https:\/\/m5\.amap\.com\/ws\/faas\/amap-navigation\/card-service-(?:car-end|route-plan)/i then reject_dict(200)":
+        r"request if ${url} ~= /^https:\/\/m5\.amap\.com\/ws\/faas\/amap-navigation\/card-service-(car-end|route-plan)/i then reject_dict(200)",
+    r"request if ${url} ~= /^https:\/\/m5\.amap\.com\/ws\/(?:mapapi\/hint_text\/offline_data|message\/notice\/list|shield\/search\/new_hotword)/i then reject_dict(200)":
+        r"request if ${url} ~= /^https:\/\/m5\.amap\.com\/ws\/(mapapi\/hint_text\/offline_data|message\/notice\/list|shield\/search\/new_hotword)/i then reject_dict(200)",
+    r"request if ${url} ~= /^https:\/\/m5\.amap\.com\/ws\/info_bff\/rankingCard\?/i then reject_dict(200)":
+        r"request if ${url} ~= /^https:\/\/m5\.amap\.com\/ws\/info_bff\/rankingCard/i then reject_dict(200)",
 }
 
 
