@@ -339,11 +339,24 @@ VERIFIED_LOCAL_REWRITE_COVERAGE = {
         "coverage_kind": "suffix_reject_terminates_before_rewrite",
         "reason": "The retained 1rtb.net suffix Rule already blocks this SDK ad host; the path-specific Rewrite and its MITM entry are unreachable.",
     },
+    "request if ${url} ~= /^https?:\\/\\/api-access\\.pangolin-sdk-toutiao\\.com\\/api\\/ad\\/union\\/sdk/i then reject(404)": {
+        "status": "excluded_unreachable_domain_reject",
+        "covered_by": "request if ${url} ~= /^https?:\\/\\/api-access\\.pangolin-sdk-toutiao\\.com\\/api\\/ad\\/.+/ then reject(404)",
+        "covered_by_section": "Rewrite",
+        "coverage_kind": "earlier_request_reject_terminates_before_later_rewrite",
+        "reason": "The retained broad Pangolin /api/ad/ request reject already terminates this narrower union/sdk request; the duplicate request matcher is unreachable.",
+    },
 }
 
 
 # Exact response script made unreachable by the retained GDT ad-domain suffix block.
 VERIFIED_LOCAL_SCRIPT_EXCLUSIONS = {
+    "http-response ^https?:\\/\\/api-access\\.pangolin-sdk-toutiao\\.com\\/api\\/ad\\/union\\/sdk\\/get_ads script-path=https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/adsense.js,tag=BYTEDANCE,requires-body=true": {
+        "reason": "The retained broad Pangolin /api/ad/ request reject terminates this request before a response-body script can run.",
+        "covered_by": "request if ${url} ~= /^https?:\\/\\/api-access\\.pangolin-sdk-toutiao\\.com\\/api\\/ad\\/.+/ then reject(404)",
+        "covered_by_section": "Rewrite",
+        "source_file": "tools/apply_local_overrides.py",
+    },
     "http-response ^https?:\\/\\/mi\\.gdt\\.qq\\.com\\/gdt_mview script-path=https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/adsense.js,tag=TENCENT,requires-body=true": {
         "reason": "DOMAIN-SUFFIX,gdt.qq.com,REJECT already blocks this ad host before a response handler can run; the trigger and its exclusive MITM hostname are redundant.",
         "covered_by": "DOMAIN-SUFFIX,gdt.qq.com,REJECT",
