@@ -60,7 +60,8 @@ class LocalOverrideTests(unittest.TestCase):
         text = plugin.read_text(encoding="utf-8")
         rule_section = text.split("[Rule]", 1)[1].split("[Rewrite]", 1)[0]
         normalized = {re.sub(r"\s+", "", line.strip()) for line in rule_section.splitlines()}
-        self.assertTrue(NON_AD_TELEMETRY_DOMAIN_BLOCK_RULES.isdisjoint(normalized))
+        normalized_rules = {re.sub(r"\s+", "", rule) for rule in NON_AD_TELEMETRY_DOMAIN_BLOCK_RULES}
+        self.assertTrue(normalized_rules.isdisjoint(normalized))
 
 
 
