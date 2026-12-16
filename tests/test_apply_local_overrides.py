@@ -20,6 +20,66 @@ hostname = creditcard.bankcomm.cn, creditcard.bankcomm.com, creditcardapp.bankco
 
 class LocalOverrideTests(unittest.TestCase):
 
+    def test_shared_host_rejects_are_narrowed_only_with_ad_path_and_mitm_coverage(self):
+        from apply_local_overrides import remove_shared_host_domain_rejects
+        fixture = [
+            "[Rule]",
+            "DOMAIN,amap-aos-info-nogw.amap.com,REJECT",
+            "DOMAIN-SUFFIX,v.smtcdns.com,REJECT",
+            "DOMAIN,e.jparking.cn,REJECT",
+            "DOMAIN,lf-cdn-tos.bytescm.com,REJECT",
+            "DOMAIN,business.msstatic.com,REJECT",
+            "DOMAIN,mercury-gateway.ixiaochuan.cn,REJECT",
+            "[Rewrite]",
+            r"request if \${url} ~= /^https?:\\/\\/amap-aos-info-nogw\\.amap\\.com\\/ws\\/aos\\/alimama\\/splash_screen_rt/ then reject(404)",
+            r"request if \${url} ~= /^https?:\\/\\/apd-\\w+\\.v\\.smtcdns\\.com\\/(defaultts|omts|vmind\\.qqvideo)\\.tc\\.qq\\.com\\// then reject(404)",
+            r"^https?:\\/\\/e\\.jparking\\.cn\\/ad-api reject-dict",
+            r"request if \${url} ~= /^https?:\\/\\/e\\.jparking\\.cn\\/abTest-gateway\\/abTest-api/ then reject(404)",
+            r"request if \${url} ~= /^https?:\\/\\/lf-cdn-tos\\.bytescm\\.com\\/obj\\/static\\/ad/ then reject(404)",
+            r"request if \${url} ~= /^https?:\\/\\/lf-cdn-tos\\.bytescm\\.com\\/obj\\/static\\/ad\\// then reject(404)",
+            r"^https?:\\/\\/business\\.msstatic\\.com\\/advertiser reject-200",
+            r"request if \${url} ~= /^https?:\\/\\/mercury-gateway\\.ixiaochuan\\.cn\\/mercury\\/v\\d\\/ad\\// then reject(404)",
+            r"request if \${url} ~= /^http:\\/\\/mercury-gateway\\.ixiaochuan\\.cn\\/mercury\\/v1\\/ad\\//i then reject(404)",
+            "[MITM]",
+            "hostname = amap-aos-info-nogw.amap.com, *.v.smtcdns.com, e.jparking.cn, lf-cdn-tos.bytescm.com, business.msstatic.com, mercury-gateway.ixiaochuan.cn",
+        ]
+        cleaned, removed = remove_shared_host_domain_rejects(fixture)
+        self.assertEqual(removed, 6)
+        for broad in (
+            "DOMAIN,amap-aos-info-nogw.amap.com,REJECT",
+            "DOMAIN-SUFFIX,v.smtcdns.com,REJECT",
+            "DOMAIN,e.jparking.cn,REJECT",
+            "DOMAIN,lf-cdn-tos.bytescm.com,REJECT",
+            "DOMAIN,business.msstatic.com,REJECT",
+            "DOMAIN,mercury-gateway.ixiaochuan.cn,REJECT",
+        ):
+            self.assertNotIn(broad, cleaned)
+        self.assertFalse(any("abTest-gateway/abTest-api" in line for line in cleaned))
+        self.assertFalse(any("lf-cdn-tos.bytescm.com" in line and "/obj/static/ad//" in line.replace("\\", "") for line in cleaned))
+        self.assertFalse(any("http://mercury-gateway.ixiaochuan.cn" in line for line in cleaned))
+        for marker in ("alimama", "defaultts|omts|vmind", "e.jparking.cn/ad-api",
+                       "lf-cdn-tos.bytescm.com/obj/static/ad", "business.msstatic.com/advertiser",
+                       "mercury-gateway.ixiaochuan.cn/mercury"):
+            self.assertTrue(any(marker in line.replace("\\", "") for line in cleaned), marker)
+        self.assertEqual(remove_shared_host_domain_rejects(cleaned), (cleaned, 0))
+
+    def test_shared_host_domain_reject_is_preserved_without_path_guard_or_mitm(self):
+        from apply_local_overrides import remove_shared_host_domain_rejects
+        broad = "DOMAIN,amap-aos-info-nogw.amap.com,REJECT"
+        no_guard = ["[Rule]", broad, "[Rewrite]", "[MITM]", "hostname = amap-aos-info-nogw.amap.com"]
+        no_mitm = ["[Rule]", broad, "[Rewrite]",
+            r"request if \${url} ~= /^https?:\\/\\/amap-aos-info-nogw\\.amap\\.com\\/ws\\/aos\\/alimama\\/splash_screen_rt/ then reject(404)",
+            "[MITM]", "hostname = other.example.com"]
+        self.assertEqual(remove_shared_host_domain_rejects(no_guard), (no_guard, 0))
+        self.assertEqual(remove_shared_host_domain_rejects(no_mitm), (no_mitm, 0))
+
+    def test_shared_host_domain_reject_duplicate_fails_closed(self):
+        from apply_local_overrides import remove_shared_host_domain_rejects
+        fixture = ["[Rule]", "DOMAIN,amap-aos-info-nogw.amap.com,REJECT",
+                   "DOMAIN,amap-aos-info-nogw.amap.com,REJECT"]
+        with self.assertRaisesRegex(ValueError, "duplicate shared-host domain REJECT"):
+            remove_shared_host_domain_rejects(fixture)
+
     def test_removes_only_reviewed_non_ad_telemetry_domain_blocks(self):
         from apply_local_overrides import (
             NON_AD_TELEMETRY_DOMAIN_BLOCK_RULES,
