@@ -7860,8 +7860,6 @@ REDUNDANT_DOMAIN_REJECT_MITM_HOSTS = {
 
 PANGOLIN_BROAD_AD_REQUEST = r"request if ${url} ~= /^https?:\/\/api-access\.pangolin-sdk-toutiao\.com\/api\/ad\/.+/ then reject(404)"
 PANGOLIN_DUPLICATE_UNION_REQUEST = r"request if ${url} ~= /^https?:\/\/api-access\.pangolin-sdk-toutiao\.com\/api\/ad\/union\/sdk/i then reject(404)"
-PANGOLIN_OPTIONAL_VERSION_REQUEST = r"request if ${url} ~= /^https?:\/\/api-access\.pangolin-sdk-toutiao(?:1)?\.com\/api\/ad\/union\/sdk\/.*/i then reject(404)"
-PANGOLIN_VERSION_ONE_REQUEST = r"request if ${url} ~= /^https?:\/\/api-access\.pangolin-sdk-toutiao1\.com\/api\/ad\/union\/sdk\/.*/i then reject(404)"
 PANGOLIN_UNREACHABLE_RESPONSE = r"http-response ^https?:\/\/api-access\.pangolin-sdk-toutiao\.com\/api\/ad\/union\/sdk\/get_ads script-path=https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/adsense.js,tag=BYTEDANCE,requires-body=true"
 
 
@@ -7873,8 +7871,6 @@ def remove_pangolin_shadowed_ad_handlers(lines):
     expected = {
         "broad": normalize(PANGOLIN_BROAD_AD_REQUEST),
         "duplicate": normalize(PANGOLIN_DUPLICATE_UNION_REQUEST),
-        "optional": normalize(PANGOLIN_OPTIONAL_VERSION_REQUEST),
-        "version_one": normalize(PANGOLIN_VERSION_ONE_REQUEST),
         "response": normalize(PANGOLIN_UNREACHABLE_RESPONSE),
     }
     counts = {key: 0 for key in expected}
@@ -7885,14 +7881,14 @@ def remove_pangolin_shadowed_ad_handlers(lines):
             continue
         value = normalize(line)
         if section == "Rewrite":
-            for key in ("broad", "duplicate", "optional", "version_one"):
+            for key in ("broad", "duplicate"):
                 counts[key] += value == expected[key]
         elif section == "Script":
             counts["response"] += value == expected["response"]
 
     if any(value > 1 for value in counts.values()):
         raise ValueError("duplicate Pangolin shadowed-handler inventory; refusing cleanup")
-    if (counts["duplicate"] or counts["response"] or counts["optional"]) and not counts["broad"]:
+    if (counts["duplicate"] or counts["response"]) and not counts["broad"]:
         raise ValueError("Pangolin covering request reject missing; refusing cleanup")
 
     output, section, removed = [], "", 0
@@ -7903,10 +7899,6 @@ def remove_pangolin_shadowed_ad_handlers(lines):
             continue
         value = normalize(line)
         if section == "Rewrite" and value == expected["duplicate"] and counts["broad"]:
-            removed += 1
-            continue
-        if section == "Rewrite" and value == expected["optional"] and counts["broad"]:
-            output.append(PANGOLIN_VERSION_ONE_REQUEST)
             removed += 1
             continue
         if section == "Script" and value == expected["response"] and counts["broad"]:
