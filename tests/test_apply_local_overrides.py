@@ -20,6 +20,52 @@ hostname = creditcard.bankcomm.cn, creditcard.bankcomm.com, creditcardapp.bankco
 
 class LocalOverrideTests(unittest.TestCase):
 
+    def test_non_ad_toblog_telemetry_rule_and_orphan_mitm_hosts_are_removed(self):
+        from apply_local_overrides import (
+            remove_non_ad_telemetry_domain_blocks,
+            remove_non_ad_telemetry_rewrite_rules,
+            remove_orphaned_retired_mitm_hosts,
+        )
+        fixture = [
+            "[Rule]",
+            "DOMAIN-SUFFIX,ctobsnssdk.com,REJECT",
+            "[Rewrite]",
+            r"request if ${url} ~= /^https?:\\/\\/toblog\\.ctobsnssdk\\.com/i then reject(200)",
+            "[Script]",
+            "[MITM]",
+            "hostname = gurd.snssdk.com, tnc3-alisc1.zijieapi.com, toblog.ctobsnssdk.com, active.example.com",
+        ]
+        cleaned, removed_rules = remove_non_ad_telemetry_domain_blocks(fixture)
+        cleaned, removed_rewrites = remove_non_ad_telemetry_rewrite_rules(cleaned)
+        cleaned, removed_hosts = remove_orphaned_retired_mitm_hosts(cleaned)
+        self.assertEqual((removed_rules, removed_rewrites, removed_hosts), (1, 1, 3))
+        self.assertNotIn("DOMAIN-SUFFIX,ctobsnssdk.com,REJECT", cleaned)
+        self.assertFalse(any("toblog.ctobsnssdk.com" in line for line in cleaned))
+        self.assertFalse(any("gurd.snssdk.com" in line or "tnc3-alisc1.zijieapi.com" in line for line in cleaned))
+        self.assertIn("hostname = active.example.com", cleaned)
+
+    def test_retired_mitm_host_is_preserved_when_a_live_handler_references_it(self):
+        from apply_local_overrides import remove_orphaned_retired_mitm_hosts
+        fixture = [
+            "[Rewrite]",
+            r"request if ${url} ~= /^https?:\\/\\/gurd\\.snssdk\\.com\\/src\\/server\\/v/ then reject(404)",
+            "[MITM]",
+            "hostname = gurd.snssdk.com, tnc3-alisc1.zijieapi.com",
+        ]
+        cleaned, removed = remove_orphaned_retired_mitm_hosts(fixture)
+        self.assertEqual(removed, 1)
+        self.assertTrue(any("gurd.snssdk.com" in line for line in cleaned))
+        self.assertFalse(any("tnc3-alisc1.zijieapi.com" in line for line in cleaned))
+
+    def test_non_ad_toblog_rewrite_cleanup_fails_closed_on_changed_matcher(self):
+        from apply_local_overrides import remove_non_ad_telemetry_rewrite_rules
+        fixture = [
+            "[Rewrite]",
+            r"request if ${url} ~= /^https?:\\/\\/toblog\\.ctobsnssdk\\.com\\/v2/i then reject(200)",
+        ]
+        with self.assertRaisesRegex(ValueError, "unreviewed ctobsnssdk Rewrite variant"):
+            remove_non_ad_telemetry_rewrite_rules(fixture)
+
     def test_shared_host_rejects_are_narrowed_only_with_ad_path_and_mitm_coverage(self):
         from apply_local_overrides import remove_shared_host_domain_rejects
         fixture = [
