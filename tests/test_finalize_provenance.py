@@ -8,6 +8,51 @@ from finalize_provenance import reconcile
 
 class FinalizeProvenanceTests(unittest.TestCase):
 
+    def test_records_all_reviewed_non_ad_telemetry_removals_instead_of_unclassified_drops(self):
+        from apply_local_overrides import NON_AD_TELEMETRY_DOMAIN_BLOCK_RULES
+        from finalize_provenance import VERIFIED_LOCAL_RULE_EXCLUSIONS
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            before, after, final, provenance = [root / name for name in (
+                "before.plugin", "after.plugin", "final.plugin", "provenance.json"
+            )]
+            source = "[Rule]\n" + "\n".join(sorted(NON_AD_TELEMETRY_DOMAIN_BLOCK_RULES)) + "\n"
+            before.write_text(source, encoding="utf-8")
+            after.write_text(source, encoding="utf-8")
+            final.write_text("[Rule]\n", encoding="utf-8")
+            events = [
+                {
+                    "status": "included",
+                    "output_line": rule,
+                    "source": "test-source",
+                    "source_file": "test.plugin",
+                    "source_raw_line": rule,
+                    "original_input_line": rule,
+                    "normalized_line": rule,
+                }
+                for rule in NON_AD_TELEMETRY_DOMAIN_BLOCK_RULES
+            ]
+            provenance.write_text(json.dumps({
+                "rewrite": [], "script": [], "rule_events": events
+            }), encoding="utf-8")
+            report = reconcile(before, after, final, provenance)
+            excluded = [
+                event for event in report["rule_events"]
+                if event.get("status") == "excluded_local_override"
+            ]
+            self.assertEqual(len(excluded), len(NON_AD_TELEMETRY_DOMAIN_BLOCK_RULES))
+            self.assertEqual(
+                {event["excluded_after_merge_line"] for event in excluded},
+                set(NON_AD_TELEMETRY_DOMAIN_BLOCK_RULES),
+            )
+            self.assertEqual(report["summary"]["unclassified_removed_rule_entries"], 0)
+            self.assertTrue(
+                set(NON_AD_TELEMETRY_DOMAIN_BLOCK_RULES).issubset(VERIFIED_LOCAL_RULE_EXCLUSIONS)
+            )
+
+
+
+
 
     def test_records_only_exact_verified_kugou_and_jin10_coverage(self):
         kugou_old = "^https:\\/\\/gateway(retry)?\\.kugou\\.com\\/adp\\/ad\\/ reject-dict"

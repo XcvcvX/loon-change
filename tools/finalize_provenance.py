@@ -6,6 +6,8 @@ import collections
 import json
 from pathlib import Path
 
+from apply_local_overrides import NON_AD_TELEMETRY_DOMAIN_BLOCK_RULES
+
 SECTIONS = ("Rewrite", "Script", "Rule")
 
 
@@ -138,6 +140,23 @@ VERIFIED_LOCAL_RULE_EXCLUSIONS.update({
     "source_file": "tools/optimize_jd.py"
   }
 })
+
+# Exact host-wide telemetry/attribution/diagnostic rules removed by the
+# reviewed non-ad cleanup. Keep these removals attributable in the provenance
+# ledger so source-health publication does not mistake intentional cleanup for
+# accidental loss of upstream Rule coverage.
+VERIFIED_LOCAL_RULE_EXCLUSIONS.update({
+    rule: {
+        "reason": (
+            "Removed by the reviewed non-ad telemetry cleanup: this exact host-wide "
+            "analytics, event/log reporting, APM/crash diagnostics, attribution, or "
+            "general SDK endpoint is not required to deliver or remove splash ads."
+        ),
+        "source_file": "tools/apply_local_overrides.py",
+    }
+    for rule in NON_AD_TELEMETRY_DOMAIN_BLOCK_RULES
+})
+
 
 VERIFIED_LOCAL_RULE_TRANSFORMS = {
     "AND, ((URL-REGEX, \"^http:\\/\\/((25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\\.){3}(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\\/d(\\d)?\"), (USER-AGENT, \"*com.xunmeng.pinduoduo*\")), REJECT": {

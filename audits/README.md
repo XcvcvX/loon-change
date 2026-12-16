@@ -16,6 +16,10 @@
 - [optimization history part2](optimization-history-part2.md)
 - [optimization history part3](optimization-history-part3.md)
 
+## 当前审计（2026-12-16）
+
+- [非广告遥测类全局域名拦截清理（2026-12-16）](non-ad-telemetry-domain-block-cleanup-2026-12-16.md)：审计并移除 86 条与开屏广告交付无直接关系的全局统计、事件、日志、性能诊断及归因/SDK 域名拦截，同时保留实际广告投放与开屏素材规则。
+
 ## 当前审计（2026-12-14）
 
 - [本地 Rule 排除项逐条来源核对（2026-12-14）](local-rule-exclusion-audit-2026-12-14.md)：核对 25 条本地排除的上游固定版本、原始文件/行号、守卫代码与理由。
