@@ -27,7 +27,9 @@
         "e\\\\.jparking\\\\.cn\\\\/ad-api",
         "lf-cdn-tos\\\\.bytescm\\\\.com\\\\/obj\\\\/static\\\\/ad",
         "business\\\\.msstatic\\\\.com\\\\/advertiser",
-        "mercury-gateway\\\\.ixiaochuan\\\\.cn\\\\/mercury\\\\/v\\\\d\\\\/ad"
+        "mercury-gateway\\\\.ixiaochuan\\\\.cn\\\\/mercury\\\\/v\\\\d\\\\/ad",
+        "ad\\\\.shunchangzhixing\\\\.com\\\\/getAd",
+        "api\\\\.sogaha\\\\.cn\\\\/ssp\\\\/ad\\\\/get\\\\?ip"
       ],
       "forbidden": [
         "pdd-homepage.js",
@@ -153,7 +155,9 @@
         "DOMAIN,mercury-gateway.ixiaochuan.cn,REJECT",
         "abTest-gateway\\\\/abTest-api",
         "lf-cdn-tos\\\\.bytescm\\\\.com\\\\/obj\\\\/static\\\\/ad\\\\/",
-        "http:\\\\/\\\\/mercury-gateway\\\\.ixiaochuan\\\\.cn\\\\/mercury\\\\/v1\\\\/ad"
+        "http:\\\\/\\\\/mercury-gateway\\\\.ixiaochuan\\\\.cn\\\\/mercury\\\\/v1\\\\/ad",
+        "DOMAIN-SUFFIX,shunchangzhixing.com,REJECT",
+        "DOMAIN-SUFFIX,sogaha.cn,REJECT"
       ]
     }
   ]

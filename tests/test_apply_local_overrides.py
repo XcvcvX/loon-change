@@ -30,6 +30,8 @@ class LocalOverrideTests(unittest.TestCase):
             "DOMAIN,lf-cdn-tos.bytescm.com,REJECT",
             "DOMAIN,business.msstatic.com,REJECT",
             "DOMAIN,mercury-gateway.ixiaochuan.cn,REJECT",
+            "DOMAIN-SUFFIX,shunchangzhixing.com,REJECT",
+            "DOMAIN-SUFFIX,sogaha.cn,REJECT",
             "[Rewrite]",
             r"request if ${url} ~= /^https?:\\/\\/amap-aos-info-nogw\\.amap\\.com\\/ws\\/aos\\/alimama\\/splash_screen_rt/ then reject(404)",
             r"request if ${url} ~= /^https?:\\/\\/apd-\\w+\\.v\\.smtcdns\\.com\\/(defaultts|omts|vmind\\.qqvideo)\\.tc\\.qq\\.com\\// then reject(404)",
@@ -39,12 +41,14 @@ class LocalOverrideTests(unittest.TestCase):
             r"request if ${url} ~= /^https?:\\/\\/lf-cdn-tos\\.bytescm\\.com\\/obj\\/static\\/ad\\// then reject(404)",
             r"^https?:\\/\\/business\\.msstatic\\.com\\/advertiser reject-200",
             r"request if ${url} ~= /^https?:\\/\\/mercury-gateway\\.ixiaochuan\\.cn\\/mercury\\/v\\d\\/ad\\// then reject(404)",
+            r"^https?:\\/\\/ad\\.shunchangzhixing\\.com\\/getAd reject-dict",
+            r"^https?:\\/\\/api\\.sogaha\\.cn\\/ssp\\/ad\\/get\\?ip reject-dict",
             r"request if ${url} ~= /^http:\\/\\/mercury-gateway\\.ixiaochuan\\.cn\\/mercury\\/v1\\/ad\\//i then reject(404)",
             "[MITM]",
             "hostname = amap-aos-info-nogw.amap.com, *.v.smtcdns.com, e.jparking.cn, lf-cdn-tos.bytescm.com, business.msstatic.com, mercury-gateway.ixiaochuan.cn",
         ]
         cleaned, removed = remove_shared_host_domain_rejects(fixture)
-        self.assertEqual(removed, 6)
+        self.assertEqual(removed, 8)
         for broad in (
             "DOMAIN,amap-aos-info-nogw.amap.com,REJECT",
             "DOMAIN-SUFFIX,v.smtcdns.com,REJECT",
@@ -52,6 +56,8 @@ class LocalOverrideTests(unittest.TestCase):
             "DOMAIN,lf-cdn-tos.bytescm.com,REJECT",
             "DOMAIN,business.msstatic.com,REJECT",
             "DOMAIN,mercury-gateway.ixiaochuan.cn,REJECT",
+            "DOMAIN-SUFFIX,shunchangzhixing.com,REJECT",
+            "DOMAIN-SUFFIX,sogaha.cn,REJECT",
         ):
             self.assertNotIn(broad, cleaned)
         self.assertFalse(any("abTest-gateway/abTest-api" in line for line in cleaned))
@@ -59,7 +65,8 @@ class LocalOverrideTests(unittest.TestCase):
         self.assertFalse(any("http://mercury-gateway.ixiaochuan.cn" in line for line in cleaned))
         for marker in ("alimama", "defaultts|omts|vmind", "e.jparking.cn/ad-api",
                        "lf-cdn-tos.bytescm.com/obj/static/ad", "business.msstatic.com/advertiser",
-                       "mercury-gateway.ixiaochuan.cn/mercury"):
+                       "mercury-gateway.ixiaochuan.cn/mercury", "ad.shunchangzhixing.com/getAd",
+                       "api.sogaha.cn/ssp/ad/get?ip"):
             self.assertTrue(any(marker in line.replace("\\", "") for line in cleaned), marker)
         self.assertEqual(remove_shared_host_domain_rejects(cleaned), (cleaned, 0))
 
