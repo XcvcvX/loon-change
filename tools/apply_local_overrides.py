@@ -7850,12 +7850,12 @@ REDUNDANT_DOMAIN_REJECT_SCRIPTS = {
         "http-response ^https?://mi.gdt.qq.com/gdt_mview script-path=https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/adsense.js,tag=TENCENT,requires-body=true",
     ),
 }
-REDUNDANT_DOMAIN_REJECT_MITM_HOSTS = (
-    "ad.maoyan.com",
-    "ad.chelaile.net.cn",
-    "mi.gdt.qq.com",
-    "zlsdk.1rtb.net",
-)
+REDUNDANT_DOMAIN_REJECT_MITM_HOSTS = {
+    "ad.maoyan.com": "DOMAIN,ad.maoyan.com,REJECT",
+    "ad.chelaile.net.cn": "DOMAIN,ad.chelaile.net.cn,REJECT",
+    "mi.gdt.qq.com": "DOMAIN-SUFFIX,gdt.qq.com,REJECT",
+    "zlsdk.1rtb.net": "DOMAIN-SUFFIX,1rtb.net,REJECT",
+}
 
 
 def remove_redundant_domain_reject_layers(lines):
@@ -7952,7 +7952,8 @@ def remove_redundant_domain_reject_layers(lines):
                     host_counts[normalized_host] += 1
                     if host_counts[normalized_host] > 1:
                         raise ValueError("duplicate redundant MITM hostname: " + normalized_host)
-                    if normalized_host not in surviving_handlers:
+                    if (REDUNDANT_DOMAIN_REJECT_MITM_HOSTS[normalized_host] in present_rules
+                            and normalized_host not in surviving_handlers):
                         removed_hosts += 1
                         continue
                 kept.append(host)
