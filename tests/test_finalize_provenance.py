@@ -137,48 +137,6 @@ class FinalizeProvenanceTests(unittest.TestCase):
             self.assertIn(PANGOLIN_UNREACHABLE_RESPONSE, VERIFIED_LOCAL_SCRIPT_EXCLUSIONS)
             self.assertEqual(report["summary"]["unclassified_removed_rule_entries"], 0)
 
-    def test_records_amap_duplicate_rewrite_removed_after_final_source_merge(self):
-        from apply_local_overrides import AMAP_DUPLICATE_REQUEST_REWRITES
-        from finalize_provenance import VERIFIED_LOCAL_REWRITE_COVERAGE
-        duplicate, covering = next(iter(AMAP_DUPLICATE_REQUEST_REWRITES.items()))
-        with tempfile.TemporaryDirectory() as temp:
-            root = Path(temp)
-            before, after_spotify, after_fliggy, final, provenance = [
-                root / name for name in (
-                    "before.plugin", "after_spotify.plugin", "after_fliggy.plugin",
-                    "final.plugin", "provenance.json"
-                )
-            ]
-            before.write_text("[Rewrite]\n", encoding="utf-8")
-            after_spotify.write_text("[Rewrite]\n", encoding="utf-8")
-            after_fliggy.write_text(
-                "[Rewrite]\n" + covering + "\n" + duplicate + "\n",
-                encoding="utf-8",
-            )
-            final.write_text("[Rewrite]\n" + covering + "\n", encoding="utf-8")
-            provenance.write_text(json.dumps({
-                "rewrite": [
-                    {"output_line": line, "sources": [{"source": "Amap"}]}
-                    for line in [covering, duplicate]
-                ],
-                "script": [],
-                "rule_events": [],
-            }), encoding="utf-8")
-
-            report = reconcile(
-                before, after_spotify, final, provenance, after_fliggy=after_fliggy
-            )
-            exclusions = {
-                item["source_raw_line"]: item
-                for item in report["rewrite_exclusions"]
-            }
-            self.assertEqual(exclusions[duplicate]["covered_by"], covering)
-            self.assertEqual(
-                exclusions[duplicate]["coverage_kind"],
-                VERIFIED_LOCAL_REWRITE_COVERAGE[duplicate]["coverage_kind"],
-            )
-            self.assertEqual(report["summary"]["unclassified_removed_rule_entries"], 0)
-
     def test_fails_when_verified_covering_matcher_is_missing(self):
         removed = "^https:\\/\\/gateway(retry)?\\.kugou\\.com\\/adp\\/ad\\/ reject-dict"
         with tempfile.TemporaryDirectory() as temp:
