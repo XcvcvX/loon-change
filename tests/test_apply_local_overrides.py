@@ -6571,6 +6571,46 @@ class PeiyinxiuNoopResponseTriggerTests(unittest.TestCase):
             for tag, path in PEIYINXIU_TRIGGER_PATHS.items()
         ] + ["[MITM]"]
 
+    def test_prunes_only_pangolin_handlers_shadowed_by_broad_request_reject(self):
+        from apply_local_overrides import (
+            PANGOLIN_BROAD_AD_REQUEST,
+            PANGOLIN_DUPLICATE_UNION_REQUEST,
+            PANGOLIN_UNREACHABLE_RESPONSE,
+            remove_pangolin_shadowed_ad_handlers,
+        )
+        optional_version = r"request if ${url} ~= /^https?:\/\/api-access\.pangolin-sdk-toutiao(?:1)?\.com\/api\/ad\/union\/sdk\/.*/i then reject(404)"
+        other_script = r"http-response ^https?:\/\/is\.snssdk\.com\/api\/ad\/union\/sdk script-path=https://example.com/ads.js"
+        fixture = [
+            "[Rewrite]",
+            PANGOLIN_BROAD_AD_REQUEST,
+            PANGOLIN_DUPLICATE_UNION_REQUEST,
+            optional_version,
+            "[Script]",
+            PANGOLIN_UNREACHABLE_RESPONSE,
+            other_script,
+        ]
+        cleaned, removed = remove_pangolin_shadowed_ad_handlers(fixture)
+        self.assertEqual(removed, 2)
+        self.assertIn(PANGOLIN_BROAD_AD_REQUEST, cleaned)
+        self.assertNotIn(PANGOLIN_DUPLICATE_UNION_REQUEST, cleaned)
+        self.assertIn(optional_version, cleaned)
+        self.assertNotIn(PANGOLIN_UNREACHABLE_RESPONSE, cleaned)
+        self.assertIn(other_script, cleaned)
+        again, second_removed = remove_pangolin_shadowed_ad_handlers(cleaned)
+        self.assertEqual(again, cleaned)
+        self.assertEqual(second_removed, 0)
+
+    def test_pangolin_cleanup_fails_closed_without_covering_request_reject(self):
+        from apply_local_overrides import (
+            PANGOLIN_DUPLICATE_UNION_REQUEST,
+            remove_pangolin_shadowed_ad_handlers,
+        )
+        with self.assertRaisesRegex(ValueError, "covering request reject missing"):
+            remove_pangolin_shadowed_ad_handlers([
+                "[Rewrite]",
+                PANGOLIN_DUPLICATE_UNION_REQUEST,
+            ])
+
     def test_removes_only_four_response_hooks_that_never_change_the_body(self):
         from apply_local_overrides import (
             PEIYINXIU_SCRIPT_URL, remove_noop_peiyinxiu_response_triggers,
