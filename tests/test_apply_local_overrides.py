@@ -31,15 +31,15 @@ class LocalOverrideTests(unittest.TestCase):
             "DOMAIN,business.msstatic.com,REJECT",
             "DOMAIN,mercury-gateway.ixiaochuan.cn,REJECT",
             "[Rewrite]",
-            r"request if \${url} ~= /^https?:\\/\\/amap-aos-info-nogw\\.amap\\.com\\/ws\\/aos\\/alimama\\/splash_screen_rt/ then reject(404)",
-            r"request if \${url} ~= /^https?:\\/\\/apd-\\w+\\.v\\.smtcdns\\.com\\/(defaultts|omts|vmind\\.qqvideo)\\.tc\\.qq\\.com\\// then reject(404)",
+            r"request if ${url} ~= /^https?:\\/\\/amap-aos-info-nogw\\.amap\\.com\\/ws\\/aos\\/alimama\\/splash_screen_rt/ then reject(404)",
+            r"request if ${url} ~= /^https?:\\/\\/apd-\\w+\\.v\\.smtcdns\\.com\\/(defaultts|omts|vmind\\.qqvideo)\\.tc\\.qq\\.com\\// then reject(404)",
             r"^https?:\\/\\/e\\.jparking\\.cn\\/ad-api reject-dict",
-            r"request if \${url} ~= /^https?:\\/\\/e\\.jparking\\.cn\\/abTest-gateway\\/abTest-api/ then reject(404)",
-            r"request if \${url} ~= /^https?:\\/\\/lf-cdn-tos\\.bytescm\\.com\\/obj\\/static\\/ad/ then reject(404)",
-            r"request if \${url} ~= /^https?:\\/\\/lf-cdn-tos\\.bytescm\\.com\\/obj\\/static\\/ad\\// then reject(404)",
+            r"request if ${url} ~= /^https?:\\/\\/e\\.jparking\\.cn\\/abTest-gateway\\/abTest-api/ then reject(404)",
+            r"request if ${url} ~= /^https?:\\/\\/lf-cdn-tos\\.bytescm\\.com\\/obj\\/static\\/ad/ then reject(404)",
+            r"request if ${url} ~= /^https?:\\/\\/lf-cdn-tos\\.bytescm\\.com\\/obj\\/static\\/ad\\// then reject(404)",
             r"^https?:\\/\\/business\\.msstatic\\.com\\/advertiser reject-200",
-            r"request if \${url} ~= /^https?:\\/\\/mercury-gateway\\.ixiaochuan\\.cn\\/mercury\\/v\\d\\/ad\\// then reject(404)",
-            r"request if \${url} ~= /^http:\\/\\/mercury-gateway\\.ixiaochuan\\.cn\\/mercury\\/v1\\/ad\\//i then reject(404)",
+            r"request if ${url} ~= /^https?:\\/\\/mercury-gateway\\.ixiaochuan\\.cn\\/mercury\\/v\\d\\/ad\\// then reject(404)",
+            r"request if ${url} ~= /^http:\\/\\/mercury-gateway\\.ixiaochuan\\.cn\\/mercury\\/v1\\/ad\\//i then reject(404)",
             "[MITM]",
             "hostname = amap-aos-info-nogw.amap.com, *.v.smtcdns.com, e.jparking.cn, lf-cdn-tos.bytescm.com, business.msstatic.com, mercury-gateway.ixiaochuan.cn",
         ]
@@ -68,7 +68,7 @@ class LocalOverrideTests(unittest.TestCase):
         broad = "DOMAIN,amap-aos-info-nogw.amap.com,REJECT"
         no_guard = ["[Rule]", broad, "[Rewrite]", "[MITM]", "hostname = amap-aos-info-nogw.amap.com"]
         no_mitm = ["[Rule]", broad, "[Rewrite]",
-            r"request if \${url} ~= /^https?:\\/\\/amap-aos-info-nogw\\.amap\\.com\\/ws\\/aos\\/alimama\\/splash_screen_rt/ then reject(404)",
+            r"request if ${url} ~= /^https?:\\/\\/amap-aos-info-nogw\\.amap\\.com\\/ws\\/aos\\/alimama\\/splash_screen_rt/ then reject(404)",
             "[MITM]", "hostname = other.example.com"]
         self.assertEqual(remove_shared_host_domain_rejects(no_guard), (no_guard, 0))
         self.assertEqual(remove_shared_host_domain_rejects(no_mitm), (no_mitm, 0))
