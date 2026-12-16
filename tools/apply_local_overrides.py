@@ -7543,6 +7543,118 @@ def remove_orphan_didi_mitm_host(lines):
     return output, removed
 
 
+
+# Host-wide telemetry / attribution / diagnostics blocks are not ad delivery.
+# Remove only this reviewed exact inventory; keep ad-serving and path-scoped splash rules.
+NON_AD_TELEMETRY_DOMAIN_BLOCK_RULES = frozenset([
+    "DOMAIN,adtrack.xiaojukeji.com,REJECT",
+    "DOMAIN,apm.pinduoduo.com,REJECT",
+    "DOMAIN,apm-a.pinduoduo.com,REJECT",
+    "DOMAIN,adashx.m.taobao.com,REJECT",
+    "DOMAIN,h-adashx.ut.taobao.com,REJECT",
+    "DOMAIN,ut.taobao.com,REJECT",
+    "DOMAIN,atrace.chelaile.net.cn,REJECT",
+    "DOMAIN,logs.chelaile.net.cn,REJECT",
+    "DOMAIN,apmplus.volces.com,REJECT",
+    "DOMAIN,ali-stats.jpush.cn,REJECT",
+    "DOMAIN,gd-stats.jpush.cn,REJECT",
+    "DOMAIN,analytics.oceanengine.com,REJECT",
+    "DOMAIN,mobads-logs.baidu.com,REJECT",
+    "DOMAIN,extlog.snssdk.com,REJECT",
+    "DOMAIN,mcs.snssdk.com,REJECT",
+    "DOMAIN,adtrack.e.kuaishou.com,REJECT",
+    "DOMAIN,click-bes.baidu.com,REJECT",
+    "DOMAIN,eclick.baidu.com,REJECT",
+    "DOMAIN,hm.baidu.com,REJECT",
+    "DOMAIN,ios.bugly.qq.com,REJECT",
+    "DOMAIN,pro.bugly.qq.com,REJECT",
+    "DOMAIN,otheve.beacon.qq.com,REJECT",
+    "DOMAIN,rmonitor.qq.com,REJECT",
+    "DOMAIN,tpstelemetry.tencent.com,REJECT",
+    "DOMAIN,stat.y.qq.com,REJECT",
+    "DOMAIN,stat6.y.qq.com,REJECT",
+    "DOMAIN,oth.str.mdt.qq.com,REJECT",
+    "DOMAIN,h.trace.qq.com,REJECT",
+    "DOMAIN-KEYWORD,trace.qq.com,REJECT",
+    "DOMAIN-KEYWORD,trace.video.qq.com,REJECT",
+    "DOMAIN-SUFFIX,staevent.work,REJECT",
+    "DOMAIN-SUFFIX,statchannel.store,REJECT",
+    "DOMAIN-SUFFIX,openinstall.online,REJECT",
+    "DOMAIN-SUFFIX,oplinking.com,REJECT",
+    "DOMAIN-SUFFIX,deepinstall.com,REJECT",
+    "DOMAIN-SUFFIX,openinstall.com,REJECT",
+    "DOMAIN-SUFFIX,installtongji.top,REJECT",
+    "DOMAIN-SUFFIX,openlink.cc,REJECT",
+    "DOMAIN-SUFFIX,opstatistics.com,REJECT",
+    "DOMAIN-SUFFIX,installtongji.online,REJECT",
+    "DOMAIN-SUFFIX,statschannel.xyz,REJECT",
+    "DOMAIN-SUFFIX,staevent.xyz,REJECT",
+    "DOMAIN-SUFFIX,opstatistics.cn,REJECT",
+    "DOMAIN-SUFFIX,openinstall.top,REJECT",
+    "DOMAIN-SUFFIX,openinstall.io,REJECT",
+    "DOMAIN-SUFFIX,statsinstall.xyz,REJECT",
+    "DOMAIN-SUFFIX,statchannel.top,REJECT",
+    "DOMAIN-SUFFIX,getui.com,REJECT",
+    "DOMAIN-SUFFIX,getui.net,REJECT",
+    "DOMAIN-SUFFIX,igexin.com,REJECT",
+    "DOMAIN-SUFFIX,jiguang.cn,REJECT",
+    "DOMAIN-SUFFIX,jpush.cn,REJECT",
+    "DOMAIN-SUFFIX,jpush.io,REJECT",
+    "DOMAIN-SUFFIX,mob.com,REJECT",
+    "DOMAIN-SUFFIX,umtrack.com,REJECT",
+    "DOMAIN-SUFFIX,umeng.com,REJECT",
+    "DOMAIN-SUFFIX,umsns.com,REJECT",
+    "DOMAIN-SUFFIX,umtrack1.com,REJECT",
+    "DOMAIN-SUFFIX,umtrack0.com,REJECT",
+    "DOMAIN-SUFFIX,umtrack2.com,REJECT",
+    "DOMAIN-SUFFIX,umengcloud.com,REJECT",
+    "DOMAIN-SUFFIX,um0.cn,REJECT",
+    "DOMAIN-SUFFIX,umv0.com,REJECT",
+    "DOMAIN-SUFFIX,umv5.com,REJECT",
+    "DOMAIN-SUFFIX,um1.cn,REJECT",
+    "DOMAIN,beacon-api.aliyuncs.com,REJECT",
+    "DOMAIN,adash.man.aliyuncs.com,REJECT",
+    "DOMAIN,applog.uc.cn,REJECT",
+    "DOMAIN,sdk-log.partner.sm.cn,REJECT",
+    "DOMAIN,logrcv.aiclk.com,REJECT",
+    "DOMAIN,retcode.alicdn.com,REJECT",
+    "DOMAIN,arms-retcode.aliyuncs.com,REJECT",
+    "DOMAIN,xlog.jd.com,REJECT",
+    "DOMAIN-SUFFIX,adjust.com,REJECT",
+    "DOMAIN-SUFFIX,adjust.io,REJECT",
+    "DOMAIN-SUFFIX,adjust.net.in,REJECT",
+    "DOMAIN,app-analytics-services.com,REJECT",
+    "DOMAIN,firebaselogging-pa.googleapis.com,REJECT",
+    "DOMAIN,firebaseinappmessaging.googleapis.com,REJECT",
+    "DOMAIN-SUFFIX,appsflyersdk.com,REJECT",
+    "DOMAIN-SUFFIX,amplitude.com,REJECT",
+    "DOMAIN,data.mistat.xiaomi.com,REJECT",
+    "DOMAIN,tracking.intl.miui.com,REJECT",
+    "DOMAIN,statis.miwuad.com,REJECT",
+    "DOMAIN-SUFFIX,statisticslinks.com,REJECT",
+    "AND, ((DOMAIN-KEYWORD, adash), (DOMAIN-SUFFIX, ut.taobao.com)), REJECT"
+])
+
+
+def remove_non_ad_telemetry_domain_blocks(lines):
+    """Drop reviewed analytics/telemetry host rejects from [Rule], never ad delivery rules."""
+    output, section, removed = [], "", []
+    for line in lines:
+        if line.startswith("[") and line.endswith("]"):
+            section = line[1:-1]
+            output.append(line)
+            continue
+        normalized = re.sub(r"\\s+", "", line.strip())
+        if section == "Rule" and normalized in NON_AD_TELEMETRY_DOMAIN_BLOCK_RULES:
+            removed.append(normalized)
+            continue
+        output.append(line)
+    duplicates = sorted({item for item in removed if removed.count(item) > 1})
+    if duplicates:
+        raise ValueError("duplicate reviewed telemetry block rules: " + ", ".join(duplicates))
+    return output, len(removed)
+
+
 def apply(text: str) -> str:
     if "[Script]" not in text or "[MITM]" not in text or "[Rewrite]" not in text:
         raise ValueError("plugin missing [Rewrite], [Script] or [MITM] section")
@@ -7597,6 +7709,7 @@ def apply(text: str) -> str:
             line = key + "= " + ", ".join(hosts)
         lines.append(line)
 
+    lines, _ = remove_non_ad_telemetry_domain_blocks(lines)
     lines, _ = remove_github_website_compatibility_overrides(lines)
     lines, _ = scope_taobao_ossgw_ad_assets(lines)
     lines, _ = allow_jd_product_detail_recommendation_api(lines)
