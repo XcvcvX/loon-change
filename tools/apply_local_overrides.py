@@ -7667,6 +7667,8 @@ SHARED_HOST_AD_SCOPE_RULES = (
     ("DOMAIN,lf-cdn-tos.bytescm.com,REJECT", "lf-cdn-tos.bytescm.com/obj/static/ad", "lf-cdn-tos.bytescm.com"),
     ("DOMAIN,business.msstatic.com,REJECT", "business.msstatic.com/advertiser", "business.msstatic.com"),
     ("DOMAIN,mercury-gateway.ixiaochuan.cn,REJECT", "mercury-gateway.ixiaochuan.cn/mercury/v", "mercury-gateway.ixiaochuan.cn"),
+    ("DOMAIN-SUFFIX,shunchangzhixing.com,REJECT", "ad.shunchangzhixing.com/getAd", "ad.shunchangzhixing.com"),
+    ("DOMAIN-SUFFIX,sogaha.cn,REJECT", "api.sogaha.cn/ssp/ad/get?ip", "api.sogaha.cn"),
 )
 SHARED_HOST_NON_AD_REWRITE_MARKERS = ("e.jparking.cn/abtest-gateway/abtest-api",)
 
