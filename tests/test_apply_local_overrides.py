@@ -468,6 +468,57 @@ hostname = acs.m.taobao.com, creditcard.bankcomm.cn, creditcard.bankcomm.com, cr
         with self.assertRaises(ValueError):
             apply(base)
 
+    def test_removes_only_exact_handlers_already_covered_by_domain_reject(self):
+        from apply_local_overrides import remove_redundant_domain_reject_layers
+
+        maoyan = r"request if ${url} ~= /^https:\/\/ad\.maoyan\.com\/api\/position\/detail/i then reject_dict(200)"
+        zlsdk = r"^https?:\/\/zlsdk\.1rtb\.net\/sdk\/req_ad\?sdk_version=\d+\.\d+\.\d+\.\d+&device_os=iOS&accept_ad_type=\d+&app_id=\d+&pid=\d+&sdk_version_code=\d+ reject-dict"
+        gdt_script = r"http-response ^https?:\/\/mi\.gdt\.qq\.com\/gdt_mview script-path=https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/adsense.js,tag=TENCENT,requires-body=true"
+        fixture = [
+            "[Rule]",
+            "DOMAIN-SUFFIX,gdt.qq.com,REJECT",
+            "DOMAIN,mi.gdt.qq.com,REJECT",
+            "DOMAIN,v2mi.gdt.qq.com,REJECT",
+            "DOMAIN-SUFFIX,1rtb.net,REJECT",
+            "DOMAIN,sdk.1rtb.net,REJECT",
+            "DOMAIN,ad.maoyan.com,REJECT",
+            "DOMAIN,ad.chelaile.net.cn,REJECT",
+            "[Rewrite]",
+            maoyan,
+            zlsdk,
+            "[Script]",
+            gdt_script,
+            "[MITM]",
+            "hostname = ad.maoyan.com, ad.chelaile.net.cn, mi.gdt.qq.com, zlsdk.1rtb.net, keep.example.com",
+        ]
+
+        cleaned, removed = remove_redundant_domain_reject_layers(fixture)
+        self.assertEqual(removed, 10)
+        self.assertNotIn("DOMAIN,mi.gdt.qq.com,REJECT", cleaned)
+        self.assertNotIn("DOMAIN,v2mi.gdt.qq.com,REJECT", cleaned)
+        self.assertNotIn("DOMAIN,sdk.1rtb.net,REJECT", cleaned)
+        self.assertNotIn(maoyan, cleaned)
+        self.assertNotIn(zlsdk, cleaned)
+        self.assertNotIn(gdt_script, cleaned)
+        mitm = next(line for line in cleaned if line.startswith("hostname ="))
+        self.assertEqual(mitm, "hostname = keep.example.com")
+        again, second_removed = remove_redundant_domain_reject_layers(cleaned)
+        self.assertEqual(again, cleaned)
+        self.assertEqual(second_removed, 0)
+
+    def test_keeps_mitm_when_the_covering_domain_reject_is_missing(self):
+        from apply_local_overrides import remove_redundant_domain_reject_layers
+
+        fixture = [
+            "[Rewrite]",
+            "[Script]",
+            "[MITM]",
+            "hostname = ad.maoyan.com, keep.example.com",
+        ]
+        cleaned, removed = remove_redundant_domain_reject_layers(fixture)
+        self.assertEqual(removed, 0)
+        self.assertIn("hostname = ad.maoyan.com, keep.example.com", cleaned)
+
     def test_removes_pr129_hellobike_integration_and_preserves_existing_hosts(self):
         result = apply(BASE)
         self.assertIn(RULE, result)
