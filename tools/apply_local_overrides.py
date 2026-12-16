@@ -1934,6 +1934,46 @@ def optimize_amap_response_script_overlaps(lines):
     return result, removed
 
 
+
+# These Amap request filters are exact duplicates (or strict subsets) of
+# earlier, same-action filters from the merged base rules. Keep the earlier
+# entries: they are encountered sooner on the hot path.
+AMAP_DUPLICATE_REQUEST_REWRITES = {
+    r"request if ${url} ~= /^https:\/\/m5\.amap\.com\/ws\/faas\/amap-navigation\/card-service-(?:car-end|route-plan)/i then reject_dict(200)":
+        r"request if ${url} ~= /^https:\/\/m5\.amap\.com\/ws\/faas\/amap-navigation\/card-service-(car-end|route-plan)/i then reject_dict(200)",
+    r"request if ${url} ~= /^https:\/\/m5\.amap\.com\/ws\/(?:mapapi\/hint_text\/offline_data|message\/notice\/list|shield\/search\/new_hotword)/i then reject_dict(200)":
+        r"request if ${url} ~= /^https:\/\/m5\.amap\.com\/ws\/(mapapi\/hint_text\/offline_data|message\/notice\/list|shield\/search\/new_hotword)/i then reject_dict(200)",
+    r"request if ${url} ~= /^https:\/\/m5\.amap\.com\/ws\/info_bff\/rankingCard\?/i then reject_dict(200)":
+        r"request if ${url} ~= /^https:\/\/m5\.amap\.com\/ws\/info_bff\/rankingCard/i then reject_dict(200)",
+}
+
+
+def remove_redundant_amap_request_rewrites(lines):
+    """Remove only reviewed later Amap request matchers already covered earlier."""
+    counts = {line: 0 for pair in AMAP_DUPLICATE_REQUEST_REWRITES.items() for line in pair}
+    for line in lines:
+        value = line.strip()
+        for expected in counts:
+            counts[expected] += value == expected
+
+    if any(count > 1 for count in counts.values()):
+        raise ValueError("duplicate Amap request rewrite inventory; refusing cleanup")
+    for duplicate, covering in AMAP_DUPLICATE_REQUEST_REWRITES.items():
+        if counts[duplicate] and counts[covering] != 1:
+            raise ValueError("Amap covering request rewrite missing or ambiguous: " + duplicate)
+
+    output, removed = [], 0
+    for line in lines:
+        if any(
+            line.strip() == duplicate and counts[covering] == 1
+            for duplicate, covering in AMAP_DUPLICATE_REQUEST_REWRITES.items()
+        ):
+            removed += 1
+            continue
+        output.append(line)
+    return output, removed
+
+
 AMAP_LEGACY_SCRIPT_EXPECTED_COUNT = None
 AMAP_LEGACY_SCRIPT_PATH_MARKERS = (
     "/ws/aos/perception/publictravel/beforenavi",
@@ -8205,6 +8245,7 @@ def apply(text: str) -> str:
             rewrite_lines.append(GUIDERANK_HOMEPAGE_NATIVE_RULE)
         existing_rewrites = {item.strip() for item in rewrite_lines}
         rewrite_lines.extend(rule for rule in GAODING_NATIVE_RULES if rule not in existing_rewrites and ((rule == GAODING_NATIVE_RULES[0] and GAODING_TEMPLATE_SCRIPT_TRIGGER in gaoding_converted_triggers) or (rule == GAODING_NATIVE_RULES[1] and GAODING_MINE_SCRIPT_TRIGGER in gaoding_converted_triggers)))
+        rewrite_lines, _ = remove_redundant_amap_request_rewrites(rewrite_lines)
         return rewrite_lines
 
     result_lines, rewrite_lines = [], []

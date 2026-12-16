@@ -5306,6 +5306,47 @@ class DouyinNonSplashRewriteCleanupTests(unittest.TestCase):
         self.assertEqual(apply(result), result)
 
 
+
+class AmapDuplicateRequestRewriteTests(unittest.TestCase):
+    def test_removes_only_later_duplicate_or_subset_amap_request_filters(self):
+        from apply_local_overrides import (
+            AMAP_DUPLICATE_REQUEST_REWRITES,
+            remove_redundant_amap_request_rewrites,
+        )
+        covering = list(AMAP_DUPLICATE_REQUEST_REWRITES.values())
+        duplicates = list(AMAP_DUPLICATE_REQUEST_REWRITES.keys())
+        unrelated = r"request if ${url} ~= /^https?:\\/\\/m5\\.amap\\.com\\/ws\\/keep/ then reject_dict(200)"
+        fixture = ["[Rewrite]", *covering, *duplicates, unrelated]
+        cleaned, removed = remove_redundant_amap_request_rewrites(fixture)
+        self.assertEqual(removed, 3)
+        for line in covering:
+            self.assertIn(line, cleaned)
+        for line in duplicates:
+            self.assertNotIn(line, cleaned)
+        self.assertIn(unrelated, cleaned)
+        again, second_removed = remove_redundant_amap_request_rewrites(cleaned)
+        self.assertEqual(again, cleaned)
+        self.assertEqual(second_removed, 0)
+
+    def test_fails_closed_when_an_earlier_amap_covering_rule_is_missing(self):
+        from apply_local_overrides import (
+            AMAP_DUPLICATE_REQUEST_REWRITES,
+            remove_redundant_amap_request_rewrites,
+        )
+        duplicate, covering = next(iter(AMAP_DUPLICATE_REQUEST_REWRITES.items()))
+        with self.assertRaisesRegex(ValueError, "covering request rewrite missing"):
+            remove_redundant_amap_request_rewrites(["[Rewrite]", duplicate])
+
+    def test_checked_in_plugin_cleanup_keeps_earlier_covering_rules(self):
+        from pathlib import Path
+        from apply_local_overrides import AMAP_DUPLICATE_REQUEST_REWRITES, apply
+        plugin = Path(__file__).resolve().parents[1] / "allAdRewrite.plugin"
+        cleaned = apply(plugin.read_text(encoding="utf-8"))
+        for duplicate, covering in AMAP_DUPLICATE_REQUEST_REWRITES.items():
+            self.assertNotIn(duplicate, cleaned)
+            self.assertIn(covering, cleaned)
+
+
 if __name__ == "__main__":
     unittest.main()
 
