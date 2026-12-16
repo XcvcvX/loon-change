@@ -5773,23 +5773,6 @@
       "trace_status": "mapped"
     },
     {
-      "canonical_key": "('guarded', '^https?://zlsdk\\\\.1rtb\\\\.net/sdk/req_ad\\\\?sdk_version=\\\\d+\\\\.\\\\d+\\\\.\\\\d+\\\\.\\\\d+&device_os=iOS&accept_ad_type=\\\\d+&app_id=\\\\d+&pid=\\\\d+&sdk_version_code=\\\\d+', ('REJECT', 'reject_dict', 'reject_dict(200)'))",
-      "output_entry_index": 333,
-      "output_line": "^https?:\\/\\/zlsdk\\.1rtb\\.net\\/sdk\\/req_ad\\?sdk_version=\\d+\\.\\d+\\.\\d+\\.\\d+&device_os=iOS&accept_ad_type=\\d+&app_id=\\d+&pid=\\d+&sdk_version_code=\\d+ reject-dict",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "^https?:\\/\\/zlsdk\\.1rtb\\.net\\/sdk\\/req_ad\\?sdk_version=\\d+\\.\\d+\\.\\d+\\.\\d+&device_os=iOS&accept_ad_type=\\d+&app_id=\\d+&pid=\\d+&sdk_version_code=\\d+ reject-dict",
-          "input_section": "Rewrite",
-          "priority": 4,
-          "source": "base",
-          "source_entry_index": 333
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
       "canonical_key": "('guarded', '^https?://haojia\\\\.m\\\\.smzdm\\\\.com/detail_modul/other_modul\\\\?', ('REJECT', 'reject_dict', 'reject_dict(200)'))",
       "output_entry_index": 334,
       "output_line": "^https?:\\/\\/haojia\\.m\\.smzdm\\.com\\/detail_modul\\/other_modul\\? reject-dict",
@@ -32688,27 +32671,6 @@
       "trace_status": "mapped"
     },
     {
-      "canonical_key": "('guarded', '^https://ad\\\\.maoyan\\\\.com/api/position/detail', ('REJECT', 'reject_dict', 'reject_dict(200)'))",
-      "output_entry_index": 1971,
-      "output_line": "request if ${url} ~= /^https:\\/\\/ad\\.maoyan\\.com\\/api\\/position\\/detail/i then reject_dict(200)",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "request if ${url} ~= /^https:\\/\\/ad\\.maoyan\\.com\\/api\\/position\\/detail/i then reject_dict(200)",
-          "input_section": "Rewrite",
-          "priority": 2,
-          "source": "aoomee",
-          "source_entry_index": 107,
-          "source_file": "plugins/WexinMiniPrograms_Remove_ads.lpx",
-          "source_line_number": 169,
-          "source_original_section": "Rewrite",
-          "source_raw_line": "request if ${url} ~= /^https:\\/\\/ad\\.maoyan\\.com\\/api\\/position\\/detail/i then reject_dict(200)"
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
       "canonical_key": "('guarded', '^https://wx\\\\.maoyan\\\\.com/maoyansh/api/mobile/(hotMatchList|eSportsIps)', ('REJECT', 'reject_dict', 'reject_dict(200)'))",
       "output_entry_index": 1972,
       "output_line": "request if ${url} ~= /^https:\\/\\/wx\\.maoyan\\.com\\/maoyansh\\/api\\/mobile\\/(hotMatchList|eSportsIps)/i then reject_dict(200)",
@@ -39820,6 +39782,18 @@
       "source_section": "Rewrite",
       "source_section_entry_index": 1,
       "status": "excluded_semantic_duplicate"
+    },
+    {
+      "coverage_kind": "suffix_reject_terminates_before_rewrite",
+      "covered_by": "DOMAIN-SUFFIX,1rtb.net,REJECT",
+      "covered_by_section": "Rule",
+      "input_line": "^https?:\\/\\/zlsdk\\.1rtb\\.net\\/sdk\\/req_ad\\?sdk_version=\\d+\\.\\d+\\.\\d+\\.\\d+&device_os=iOS&accept_ad_type=\\d+&app_id=\\d+&pid=\\d+&sdk_version_code=\\d+ reject-dict",
+      "reason": "The retained 1rtb.net suffix Rule already blocks this SDK ad host; the path-specific Rewrite and its MITM entry are unreachable.",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "source_raw_line": "^https?:\\/\\/zlsdk\\.1rtb\\.net\\/sdk\\/req_ad\\?sdk_version=\\d+\\.\\d+\\.\\d+\\.\\d+&device_os=iOS&accept_ad_type=\\d+&app_id=\\d+&pid=\\d+&sdk_version_code=\\d+ reject-dict",
+      "status": "excluded_unreachable_domain_reject",
+      "transform_stage": "local_overrides"
     }
   ],
   "rule_events": [
@@ -42017,19 +41991,6 @@
       "status": "included"
     },
     {
-      "normalized_line": "DOMAIN,mi.gdt.qq.com,REJECT",
-      "original_input_line": "DOMAIN,mi.gdt.qq.com,REJECT",
-      "output_entry_index": 56,
-      "output_line": "DOMAIN,mi.gdt.qq.com,REJECT",
-      "source": "aoomee",
-      "source_entry_index": 34,
-      "source_file": "plugins/chelaile2.plugin",
-      "source_line_number": 41,
-      "source_original_section": "Rule",
-      "source_raw_line": "DOMAIN,mi.gdt.qq.com,REJECT",
-      "status": "included"
-    },
-    {
       "normalized_line": "DOMAIN,win.gdt.qq.com,REJECT",
       "original_input_line": "DOMAIN,win.gdt.qq.com,REJECT",
       "output_entry_index": 57,
@@ -42040,19 +42001,6 @@
       "source_line_number": 42,
       "source_original_section": "Rule",
       "source_raw_line": "DOMAIN,win.gdt.qq.com,REJECT",
-      "status": "included"
-    },
-    {
-      "normalized_line": "DOMAIN,v2mi.gdt.qq.com,REJECT",
-      "original_input_line": "DOMAIN,v2mi.gdt.qq.com,REJECT",
-      "output_entry_index": 58,
-      "output_line": "DOMAIN,v2mi.gdt.qq.com,REJECT",
-      "source": "aoomee",
-      "source_entry_index": 36,
-      "source_file": "plugins/chelaile2.plugin",
-      "source_line_number": 43,
-      "source_original_section": "Rule",
-      "source_raw_line": "DOMAIN,v2mi.gdt.qq.com,REJECT",
       "status": "included"
     },
     {
@@ -42872,19 +42820,6 @@
       "source_line_number": 17,
       "source_original_section": "Rule",
       "source_raw_line": "DOMAIN-SUFFIX,zhangyuyidong.cn,REJECT",
-      "status": "included"
-    },
-    {
-      "normalized_line": "DOMAIN,sdk.1rtb.net,REJECT",
-      "original_input_line": "DOMAIN,sdk.1rtb.net,REJECT",
-      "output_entry_index": 126,
-      "output_line": "DOMAIN,sdk.1rtb.net,REJECT",
-      "source": "aoomee",
-      "source_entry_index": 109,
-      "source_file": "plugins/leisu.lpx",
-      "source_line_number": 18,
-      "source_original_section": "Rule",
-      "source_raw_line": "DOMAIN,sdk.1rtb.net,REJECT",
       "status": "included"
     },
     {
@@ -49582,6 +49517,36 @@
       "transform_stage": "local_overrides"
     },
     {
+      "excluded_after_merge_line": "DOMAIN,mi.gdt.qq.com,REJECT",
+      "exclusion_source_file": "tools/apply_local_overrides.py",
+      "normalized_line": "DOMAIN,mi.gdt.qq.com,REJECT",
+      "original_input_line": "DOMAIN,mi.gdt.qq.com,REJECT",
+      "reason": "Redundant exact host rule: DOMAIN-SUFFIX,gdt.qq.com,REJECT already blocks this host.",
+      "source": "aoomee",
+      "source_entry_index": 34,
+      "source_file": "plugins/chelaile2.plugin",
+      "source_line_number": 41,
+      "source_original_section": "Rule",
+      "source_raw_line": "DOMAIN,mi.gdt.qq.com,REJECT",
+      "status": "excluded_local_override",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "excluded_after_merge_line": "DOMAIN,v2mi.gdt.qq.com,REJECT",
+      "exclusion_source_file": "tools/apply_local_overrides.py",
+      "normalized_line": "DOMAIN,v2mi.gdt.qq.com,REJECT",
+      "original_input_line": "DOMAIN,v2mi.gdt.qq.com,REJECT",
+      "reason": "Redundant exact host rule: DOMAIN-SUFFIX,gdt.qq.com,REJECT already blocks this host.",
+      "source": "aoomee",
+      "source_entry_index": 36,
+      "source_file": "plugins/chelaile2.plugin",
+      "source_line_number": 43,
+      "source_original_section": "Rule",
+      "source_raw_line": "DOMAIN,v2mi.gdt.qq.com,REJECT",
+      "status": "excluded_local_override",
+      "transform_stage": "local_overrides"
+    },
+    {
       "excluded_after_merge_line": "DOMAIN,mobads-logs.baidu.com,REJECT",
       "exclusion_source_file": "tools/apply_local_overrides.py",
       "normalized_line": "DOMAIN,mobads-logs.baidu.com,REJECT",
@@ -49638,6 +49603,21 @@
       "source_line_number": 14,
       "source_original_section": "Rule",
       "source_raw_line": "DOMAIN-SUFFIX,shunchangzhixing.com,REJECT",
+      "status": "excluded_local_override",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "excluded_after_merge_line": "DOMAIN,sdk.1rtb.net,REJECT",
+      "exclusion_source_file": "tools/apply_local_overrides.py",
+      "normalized_line": "DOMAIN,sdk.1rtb.net,REJECT",
+      "original_input_line": "DOMAIN,sdk.1rtb.net,REJECT",
+      "reason": "Redundant exact host rule: DOMAIN-SUFFIX,1rtb.net,REJECT already blocks this host.",
+      "source": "aoomee",
+      "source_entry_index": 109,
+      "source_file": "plugins/leisu.lpx",
+      "source_line_number": 18,
+      "source_original_section": "Rule",
+      "source_raw_line": "DOMAIN,sdk.1rtb.net,REJECT",
       "status": "excluded_local_override",
       "transform_stage": "local_overrides"
     },
@@ -52236,23 +52216,6 @@
           "priority": 4,
           "source": "base",
           "source_entry_index": 105
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https?://mi\\\\.gdt\\\\.qq\\\\.com/gdt_mview', ('^https?:\\\\/\\\\/mi\\\\.gdt\\\\.qq\\\\.com\\\\/gdt_mview', '^https?:\\\\/\\\\/mi\\\\.gdt\\\\.qq\\\\.com\\\\/gdt_mview script-path=https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/adsense.js,tag=TENCENT,requires-body=true'))",
-      "output_entry_index": 107,
-      "output_line": "http-response ^https?:\\/\\/mi\\.gdt\\.qq\\.com\\/gdt_mview script-path=https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/adsense.js,tag=TENCENT,requires-body=true",
-      "section": "Script",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "http-response ^https?:\\/\\/mi\\.gdt\\.qq\\.com\\/gdt_mview script-path=https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/adsense.js,tag=TENCENT,requires-body=true",
-          "input_section": "Script",
-          "priority": 4,
-          "source": "base",
-          "source_entry_index": 106
         }
       ],
       "trace_status": "mapped"
@@ -55767,6 +55730,18 @@
       ]
     }
   ],
+  "script_exclusions": [
+    {
+      "covered_by": "DOMAIN-SUFFIX,gdt.qq.com,REJECT",
+      "covered_by_section": "Rule",
+      "input_line": "http-response ^https?:\\/\\/mi\\.gdt\\.qq\\.com\\/gdt_mview script-path=https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/adsense.js,tag=TENCENT,requires-body=true",
+      "reason": "DOMAIN-SUFFIX,gdt.qq.com,REJECT already blocks this ad host before a response handler can run; the trigger and its exclusive MITM hostname are redundant.",
+      "source": "local_overrides",
+      "source_file": "tools/apply_local_overrides.py",
+      "source_raw_line": "http-response ^https?:\\/\\/mi\\.gdt\\.qq\\.com\\/gdt_mview script-path=https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/adsense.js,tag=TENCENT,requires-body=true",
+      "transform_stage": "local_overrides"
+    }
+  ],
   "source_catalog": {
     "alipayadblock": {
       "cache": "sources/alipayAdBlock/alipayAdBlock.lpx",
@@ -55802,7 +55777,7 @@
       "safe_unique_v2_rewrite_added": 0,
       "script_skipped_existing_handler": 1
     },
-    "excluded_local_override_rule_entries": 120,
+    "excluded_local_override_rule_entries": 123,
     "myblockads_input_entries": {
       "mitm_hosts_declared": 0,
       "rewrite": 0,
@@ -55817,14 +55792,14 @@
     },
     "post_transform_reconciled": true,
     "restored_local_rule_entries": 0,
-    "rewrite_output_entries": 2260,
+    "rewrite_output_entries": 2258,
     "rule_covered_or_duplicate_events": 121,
     "rule_included_events": 722,
-    "rule_output_entries": 604,
+    "rule_output_entries": 601,
     "rule_safety_excluded_events": 4,
     "rule_scope_adjustments": 0,
     "rule_source_events": 847,
-    "script_output_entries": 313,
+    "script_output_entries": 312,
     "transformed_local_override_rule_entries": 1,
     "unclassified_removed_rule_entries": 0
   },
