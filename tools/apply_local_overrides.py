@@ -7628,7 +7628,7 @@ NON_AD_TELEMETRY_DOMAIN_BLOCK_RULES = frozenset([
     "DOMAIN,firebaseinappmessaging.googleapis.com,REJECT",
     "DOMAIN-SUFFIX,appsflyersdk.com,REJECT",
     "DOMAIN-SUFFIX,amplitude.com,REJECT",
-    "DOMAIN-SUFFIX,ctobsnssdk.com,REJECT"
+    "DOMAIN-SUFFIX,ctobsnssdk.com,REJECT",
     "DOMAIN,data.mistat.xiaomi.com,REJECT",
     "DOMAIN,tracking.intl.miui.com,REJECT",
     "DOMAIN,statis.miwuad.com,REJECT",
