@@ -69,8 +69,6 @@
 
 ### 统计、安装归因、渠道与推送 SDK 的宽泛后缀封锁
 
-- `DOMAIN,ali-stats.jpush.cn,REJECT`
-- `DOMAIN,gd-stats.jpush.cn,REJECT`
 - `DOMAIN-SUFFIX,staevent.work,REJECT`
 - `DOMAIN-SUFFIX,statchannel.store,REJECT`
 - `DOMAIN-SUFFIX,openinstall.online,REJECT`

@@ -10,6 +10,7 @@ from optimize_weibo_rstore import SEARCHALL_GROUP_MBLOG_CACHE_MARKER, SEARCHALL_
 from optimize_weibo_rstore import WEIBO_ROUTE_SCOPED_COMPACTION_MARKER, optimize_route_scoped_compaction_helper, LOCAL, REMOTE, MARKER, LAZY_MARKER, GUARD_DECLARATION, HELPER, LEGACY_HELPER, optimize_source, HOT_LOOP_SUBSTRING_MARKER, optimize_hot_loop_substring_checks, rewrite_plugin, optimize_page_filter_cached_itemid, TOPIC_GROUP_MARKER, optimize_topic_group_in_place, COMMENT_DATA_CACHE_MARKER, COMMENT_DATA_CACHE_OLD, COMMENT_DATA_CACHE_NEW, optimize_comment_data_reference_cache, REMOVE_AVATAR_USER_CACHE_MARKER, COMMENT_USER_CACHE_MARKER, COMMENT_USER_CACHE_OLD, COMMENT_USER_CACHE_NEW, optimize_comment_user_reference_cache, TOPIC_GROUP_NESTED_DATA_MARKER, optimize_topic_group_nested_data_cache, ROOT_COMMENT_USER_CACHE_MARKER, optimize_root_comment_user_cache, REMOVE_AVATAR_PROPERTY_CACHE_MARKER, REMOVE_AVATAR_HELPER_NEW, optimize_remove_avatar_property_cache, COMMENT_DECORATION_SINGLE_READ_MARKER, ROOT_COMMENT_DECORATION_SINGLE_READ_MARKER, REPLY_DECORATION_SINGLE_READ_MARKER, ROOT_COMMENT_BUBBLE_SINGLE_READ_MARKER, optimize_comment_decoration_single_read, COMMENT_ARRAY_REFERENCE_CACHE_MARKER, optimize_comment_array_reference_cache, FOLLOWING_TIMELINE_DATA_CACHE_MARKER, optimize_following_timeline_data_cache, HOT_TIMELINE_DATA_CACHE_MARKER, optimize_hot_timeline_data_cache, FLOWLIST_ASYN_REFERENCE_CACHE_MARKER, optimize_flowlist_asyn_nested_reference_cache, SEARCH_TIMELINE_REFERENCE_CACHE_MARKER, optimize_search_timeline_nested_reference_cache, SEARCH_TIMELINE_CATEGORY_CACHE_MARKER, optimize_search_timeline_category_cache, PROFILE_TIMELINE_PROPERTY_CACHE_MARKER, optimize_profile_timeline_property_cache, IS_AD_PROPERTY_CACHE_MARKER, optimize_is_ad_property_cache, REMOVE_FEED_AD_CACHE_MARKER, optimize_shared_feed_cleanup_cache, VOTE_INFO_NESTED_REFERENCE_CACHE_MARKER, optimize_vote_info_nested_reference_cache, CARDLIST_ARRAY_CACHE_MARKER, optimize_cardlist_array_reference_length_cache, CARDLIST_MBLOG_REFERENCE_CACHE_MARKER, optimize_cardlist_mblog_reference_cache, PAGE_ROUTE_ARRAY_CACHE_MARKER, optimize_page_route_array_reference_cache, STATUS_EXTEND_MENU_COMPACTION_MARKER, optimize_status_extend_menu_compaction, SEARCHALL_CARD_MBLOG_CACHE_MARKER, optimize_searchall_card_mblog_cache, TOPIC_FEED_ITEM_CACHE_MARKER, optimize_topic_feed_item_cache, CHECKIN_LAZY_MARKER, optimize_checkin_lazy_serialization
 
 from optimize_weibo_rstore import optimize_detail_routes_lazy_serialization
+from optimize_weibo_rstore import WEIBO_TOPIC_FEED_LAZY_SERIALIZATION_MARKER, optimize_topic_feed_lazy_serialization
 from optimize_weibo_rstore import WEIBO_PUSH_ACTIVE_LAZY_MARKER, PUSH_ACTIVE_OLD, PUSH_ACTIVE_NEW, optimize_push_active_lazy_serialization
 
 ROOT = Path(__file__).resolve().parent
@@ -630,6 +631,26 @@ process.stdout.write(JSON.stringify({counts,modified:context.modified,body:conte
         legacy = source.replace(LAZY_MARKER + "\n", "", 1)
         legacy = legacy.replace(GUARD_DECLARATION + "\n", "", 1)
         legacy = legacy.replace(HELPER, LEGACY_HELPER, 1)
+        legacy = legacy.replace(
+            "    " + WEIBO_TOPIC_FEED_LAZY_SERIALIZATION_MARKER + "\n    modified = false;\n",
+            "",
+            1,
+        )
+        legacy = legacy.replace(
+            "              if (groupWrite !== groupLength) {\n                groupItems.length = groupWrite;\n                modified = true;\n              }",
+            "              groupItems.length = groupWrite;",
+            1,
+        )
+        legacy = legacy.replace(
+            '                    if (itemData?.hotwords) {\n                      // 删除热搜词\n                      modified = true;\n                      itemData.hotwords = [{word: "搜索超话"}];\n                    }',
+            '                    if (itemData?.hotwords) {\n                      // 删除热搜词\n                      itemData.hotwords = [{word: "搜索超话"}];\n                    }',
+            1,
+        )
+        legacy = legacy.replace(
+            "      if (__loonWrite1 !== __loonLength1) {\n        __loonSource1.length = __loonWrite1;\n        modified = true;\n      }",
+            "      __loonSource1.length = __loonWrite1;\n      if (__loonWrite1 !== __loonLength1) modified = true;",
+            1,
+        )
         legacy = re.sub(r"(?m)^([ \t]*)if \(__loonWrite\d+ !== __loonLength\d+\) modified = true;\n", "", legacy)
         legacy = re.sub(r"(?m)^([ \t]*)modified = true;\n([ \t]*delete .+;)$", r"\2", legacy)
         legacy = legacy.replace("$done(modified ? {body: JSON.stringify(obj)} : {});", "$done({body: JSON.stringify(obj)});", 1)
@@ -3607,3 +3628,84 @@ process.stdout.write(nativeStringify(results));
         self.assertEqual([item["title"] for item in topic["channelInfo"]["channel_list"]], ["推荐"])
         self.assertTrue(topic["keep"])
 
+
+
+class WeiboTopicFeedLazySerializationTests(unittest.TestCase):
+    def test_optimizer_is_idempotent_and_fails_closed(self):
+        source = SCRIPT.read_text(encoding="utf-8")
+        self.assertEqual(optimize_topic_feed_lazy_serialization(source), source)
+        self.assertEqual(source.count(WEIBO_TOPIC_FEED_LAZY_SERIALIZATION_MARKER), 1)
+        damaged = source.replace(WEIBO_TOPIC_FEED_LAZY_SERIALIZATION_MARKER, "", 1)
+        with self.assertRaisesRegex(ValueError, "partial lazy-serialization state"):
+            optimize_topic_feed_lazy_serialization(damaged)
+
+    @unittest.skipUnless(NODE, "Node.js is required for Weibo topic-feed lazy-serialization tests")
+    def test_clean_topic_feed_skips_stringify_and_dirty_topic_feed_serializes_once(self):
+        runner = r"""
+const fs=require("fs"),vm=require("vm"),source=fs.readFileSync(process.argv[1],"utf8");
+const cases=JSON.parse(fs.readFileSync(0,"utf8"));
+const nativeParse=JSON.parse.bind(JSON),nativeStringify=JSON.stringify.bind(JSON);
+const results=cases.map(payload=>{
+  let parseCount=0,stringifyCount=0,doneResult;
+  const trackedJSON={
+    parse(raw){parseCount++;return nativeParse(raw);},
+    stringify(value){stringifyCount++;return nativeStringify(value);}
+  };
+  const context={
+    JSON:trackedJSON,
+    $request:{url:"https://api.weibo.cn/2/statuses/container_timeline_topic?fixture=1"},
+    $response:{body:nativeStringify(payload)},
+    $done(value){doneResult=value;},
+    console:{log(){},warn(){},error(){}}
+  };
+  vm.runInNewContext(source,context,{timeout:5000});
+  return {parseCount,stringifyCount,doneResult};
+});
+process.stdout.write(nativeStringify(results));
+"""
+        clean = {
+            "items": [{"category": "feed", "data": {"title": {"text": "普通内容"}}}],
+            "keep": "unchanged",
+        }
+        dirty = {
+            "header": {"data": {"follow_guide_info": {"show": True}}},
+            "items": [
+                {"category": "feed", "data": {"title": {"text": "新人导师活动"}}},
+                {
+                    "category": "group", "itemId": None,
+                    "items": [
+                        {"data": {"itemid": "tab_search_input", "hotwords": [{"word": "旧热词"}]}},
+                        {"data": {"itemid": "remove_me"}},
+                    ],
+                    "style": {"topHover": "https://example.invalid/bg.png"},
+                },
+                {
+                    "category": "group", "itemId": "regular",
+                    "items": [{"data": {"common_struct": {"ad": True}, "keep": 1}}],
+                },
+                {"category": "other", "data": {"keep": True}},
+            ],
+            "keep": "preserved",
+        }
+        completed = subprocess.run(
+            [NODE, "-e", runner, str(SCRIPT)],
+            input=json.dumps([clean, dirty]),
+            capture_output=True, text=True, check=False, timeout=10,
+        )
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        results = json.loads(completed.stdout)
+        self.assertEqual(results[0]["parseCount"], 1)
+        self.assertEqual(results[0]["stringifyCount"], 0)
+        self.assertEqual(results[0]["doneResult"], {})
+        self.assertEqual(results[1]["parseCount"], 1)
+        self.assertEqual(results[1]["stringifyCount"], 1)
+        output = json.loads(results[1]["doneResult"]["body"])
+        self.assertNotIn("follow_guide_info", output["header"]["data"])
+        self.assertNotIn("title", output["items"][0]["data"])
+        group = output["items"][1]
+        self.assertEqual(len(group["items"]), 1)
+        self.assertEqual(group["items"][0]["data"]["hotwords"], [{"word": "搜索超话"}])
+        self.assertNotIn("topHover", group["style"])
+        self.assertNotIn("common_struct", output["items"][2]["items"][0]["data"])
+        self.assertEqual(len(output["items"]), 3)
+        self.assertEqual(output["keep"], "preserved")

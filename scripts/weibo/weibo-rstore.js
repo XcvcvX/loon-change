@@ -1469,9 +1469,12 @@ if (url.includes("/interface/sdk/sdkad.php")) {
       if (__loonWrite2 !== __loonLength2) modified = true;
     }
   } else if (url.includes("/2/statuses/container_timeline_topic")) {
+    // loon-change: Weibo topic-feed lazy response serialization v1
+    modified = false;
     // 超话信息流
     if (obj?.header?.data?.follow_guide_info) {
       // 底部弹出的关注按钮
+      modified = true;
       delete obj.header.data.follow_guide_info;
     }
     if (obj?.items?.length > 0) {
@@ -1490,6 +1493,7 @@ if (url.includes("/interface/sdk/sdkad.php")) {
             if (!isAd(itemData)) {
               if (itemData?.title?.text?.includes("新人导师")) {
                 // 萌新帖 互动赢新人导师
+                modified = true;
                 delete itemData.title;
               }
               __loonSource1[__loonWrite1++] = item;
@@ -1527,6 +1531,7 @@ if (url.includes("/interface/sdk/sdkad.php")) {
                     // 保留搜索框
                     if (itemData?.hotwords) {
                       // 删除热搜词
+                      modified = true;
                       itemData.hotwords = [{word: "搜索超话"}];
                     }
                     keep = true;
@@ -1542,7 +1547,10 @@ if (url.includes("/interface/sdk/sdkad.php")) {
                 // 头像挂件,关注按钮
                 removeAvatar(itemData);
               }
-              groupItems.length = groupWrite;
+              if (groupWrite !== groupLength) {
+                groupItems.length = groupWrite;
+                modified = true;
+              }
             } else {
               // loon-change: Weibo topic-group nested data reference cache v1
               const nestedLength = nestedItems.length;
@@ -1553,6 +1561,7 @@ if (url.includes("/interface/sdk/sdkad.php")) {
                   removeAvatar(iiData);
                   const commonStruct = iiData.common_struct;
                   if (commonStruct) {
+                    modified = true;
                     delete iiData.common_struct;
                   }
                 }
@@ -1561,6 +1570,7 @@ if (url.includes("/interface/sdk/sdkad.php")) {
           }
           if (item?.style?.topHover) {
             // 空降发帖背景图
+            modified = true;
             delete item.style.topHover;
           }
           if (item?.header?.arrayText?.contents?.length > 0) {
@@ -1573,8 +1583,10 @@ if (url.includes("/interface/sdk/sdkad.php")) {
           continue;
         }
       }
-      __loonSource1.length = __loonWrite1;
-      if (__loonWrite1 !== __loonLength1) modified = true;
+      if (__loonWrite1 !== __loonLength1) {
+        __loonSource1.length = __loonWrite1;
+        modified = true;
+      }
     }
   } else if (url.includes("/2/statuses/extend")) {
     // loon-change: Weibo status-extend lazy response serialization v1
