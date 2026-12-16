@@ -7668,7 +7668,7 @@ SHARED_HOST_AD_SCOPE_RULES = (
     ("DOMAIN,business.msstatic.com,REJECT", "business.msstatic.com/advertiser", "business.msstatic.com"),
     ("DOMAIN,mercury-gateway.ixiaochuan.cn,REJECT", "mercury-gateway.ixiaochuan.cn/mercury/v", "mercury-gateway.ixiaochuan.cn"),
 )
-SHARED_HOST_NON_AD_REWRITE_MARKERS = ("e.jparking.cn/abTest-gateway/abTest-api",)
+SHARED_HOST_NON_AD_REWRITE_MARKERS = ("e.jparking.cn/abtest-gateway/abtest-api",)
 
 
 def remove_shared_host_domain_rejects(lines):
