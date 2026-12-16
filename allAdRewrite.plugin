@@ -31,9 +31,7 @@ debug=switch,false,true,tag=启用调试模式, desc=启用调试模式
 
 [Rule]
 AND, ((URL-REGEX, "^http:\/\/.+\/amdc\/mobileDispatch"), (USER-AGENT, "AMapiPhone*")), REJECT
-DOMAIN,amap-aos-info-nogw.amap.com,REJECT
 DOMAIN,free-aos-cdn-image.amap.com,REJECT
-DOMAIN-SUFFIX,v.smtcdns.com,REJECT
 DOMAIN,gwp.xiaojukeji.com,REJECT
 DOMAIN,gwpgz.diditaxi.com.cn,REJECT
 AND, ((URL-REGEX, "^http:\/\/((25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\/d(\d)?(?:\?|$)"), (USER-AGENT, "*com.xunmeng.pinduoduo*")), REJECT
@@ -57,7 +55,6 @@ DOMAIN-SUFFIX,wxs.qq.com,REJECT
 DOMAIN,wxsmsdy.video.qq.com,REJECT
 DOMAIN,ads-shopping.shouqianba.com,REJECT
 DOMAIN,ad.maoyan.com,REJECT
-DOMAIN,e.jparking.cn,REJECT
 DOMAIN,iisp-oidea.mbs.boc.cn,REJECT
 DOMAIN,iisp.mbs.boc.cn,REJECT
 DOMAIN,ad.chelaile.net.cn,REJECT
@@ -71,7 +68,6 @@ DOMAIN-SUFFIX,sofire.baidu.com,REJECT
 DOMAIN-SUFFIX,smartimg.chelaile.net.cn,REJECT
 DOMAIN-SUFFIX,pglstatp-toutiao.com,REJECT
 DOMAIN-SUFFIX,ctobsnssdk.com,REJECT
-DOMAIN,lf-cdn-tos.bytescm.com,REJECT
 DOMAIN,mssdk.volces.com,REJECT
 DOMAIN,vod-license-m.volccdn.com,REJECT
 DOMAIN,mi.gdt.qq.com,REJECT
@@ -565,7 +561,6 @@ DOMAIN-SUFFIX,sigmob.cn,REJECT
 DOMAIN-SUFFIX,richmob.cn,REJECT
 DOMAIN,api.touch-moblie.com,REJECT
 DOMAIN-SUFFIX,api.touch-moblie.com,REJECT
-DOMAIN,mercury-gateway.ixiaochuan.cn,REJECT
 DOMAIN,adapi.izuiyou.com,REJECT
 DOMAIN-SUFFIX,domob.cn,REJECT
 DOMAIN-SUFFIX,adwangmai.com,REJECT
@@ -626,7 +621,6 @@ DOMAIN,ep7.facebook.com,REJECT
 DOMAIN,acdn.adnxs.com,REJECT
 DOMAIN,mediation.adnxs.com,REJECT
 DOMAIN,sin3-ib.adnxs.com,REJECT
-DOMAIN,business.msstatic.com,REJECT
 DOMAIN-SUFFIX,v1d.szbdyd.com,REJECT
 URL-REGEX, "^http:\/\/cdn\.wup\.huya\.com\/launch\/queryHttpDns$", REJECT
 DOMAIN-SUFFIX,m1.ad.10010.com,REJECT
@@ -1325,7 +1319,6 @@ request if ${url} ~= /^https?:\/\/dict-mobile\.iciba\.com\/interface\/index\.php
 request if ${url} ~= /^https?:\/\/mobile-pic\.cache\.iciba\.com\/feeds_ad\// then reject(404)
 ^https?:\/\/service\.iciba\.com\/popo\/open\/screens\/v\d\?adjson reject-200
 ^https?:\/\/e\.jparking\.cn\/ad-api reject-dict
-request if ${url} ~= /^https?:\/\/e\.jparking\.cn\/abTest-gateway\/abTest-api/ then reject(404)
 request if ${url} ~= /^https?:\/\/sytgate\.jslife\.com\.cn\/base-gateway\/config\/queryAppNewVersion/ then reject(404)
 request if ${url} ~= /^https?:\/\/sytgate\.jslife\.com\.cn\/data-report-gateway\/syt-data-report\/receive/ then reject(404)
 ^https?:\/\/ios\.jjwxc\.com\/appAdIos reject-dict
@@ -1487,7 +1480,6 @@ request if ${url} ~= /^https?:\/\/e\.dangdang\.com\/.+?getDeviceStartPage/ then 
 request if ${url} ~= /^https?:\/\/api\.dangdang\.com\/mapi\d\/mobile\/init/ then reject(404)
 request if ${url} ~= /^https?:\/\/mapi\.dangdang\.com\/index\.php\?action=init/ then reject(404)
 ^https?:\/\/tv\.qiaohuapp\.com\/api\/v\d\.\d\/advert reject-dict
-request if ${url} ~= /^https?:\/\/lf-cdn-tos\.bytescm\.com\/obj\/static\/ad\// then reject(404)
 ^https?:\/\/facade-api\.black-unique\.com\/app\/v\d\/startScreen\?.* reject-dict
 ^https?:\/\/facade-api\.black-unique\.com\/advertise\/v\d\/get\?.* reject-dict
 request if ${url} ~= /^https?:\/\/qadx\.qinlinad\.com\/ad\// then reject(404)
@@ -2384,7 +2376,6 @@ request if ${url} ~= /^https:\/\/ucdc\d?-upaas\.uc\.cn\/api\/v\d\/dns_query\?/i 
 request if ${url} ~= /^https:\/\/gw-cn\.jiaoliuqu\.com\/taqu-im-broadcast-srv\/v\d\/Comet\/get\?/i then reject_dict(200)
 request if ${url} ~= /^https?:\/\/api-access\.pangolin-sdk-toutiao\.com\/api\/ad\/union\/sdk/i then reject(404)
 request if ${url} ~= /^https:\/\/cdn\.web\.chelaile\.net\.cn\/info-flow\/index\.html/i then reject(404)
-request if ${url} ~= /^http:\/\/mercury-gateway\.ixiaochuan\.cn\/mercury\/v1\/ad\//i then reject(404)
 request if ${url} ~= /^https?:\/\/api\.jr\.mi\.com\/v\d\/adv\//i then reject(200)
 request if ${url} ~= /^https?:\/\/api-mifit.+?\.huami\.com\/discovery\/mi\/discovery\/.+?_ad\?/i then reject(200)
 request if ${url} ~= /^https?:\/\/home\.mi\.com\/cgi-op\/api\/v\d\/recommendation\/banner/i then reject(404)

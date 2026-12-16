@@ -21,7 +21,13 @@
         "bizad_brandCpt_\\d+\\.jpg",
         "api\\/v7\\/(loadInfo|openscreen|startpicture)",
         "reject_dict(200)",
-        "DOMAIN,impdsp.meituan.com,REJECT"
+        "DOMAIN,impdsp.meituan.com,REJECT",
+        "amap-aos-info-nogw\\\\.amap\\\\.com\\\\/ws\\\\/aos\\\\/alimama\\\\/splash_screen_rt",
+        "apd-\\\\w+\\\\.v\\\\.smtcdns\\\\.com",
+        "e\\\\.jparking\\\\.cn\\\\/ad-api",
+        "lf-cdn-tos\\\\.bytescm\\\\.com\\\\/obj\\\\/static\\\\/ad",
+        "business\\\\.msstatic\\\\.com\\\\/advertiser",
+        "mercury-gateway\\\\.ixiaochuan\\\\.cn\\\\/mercury\\\\/v\\\\d\\\\/ad"
       ],
       "forbidden": [
         "pdd-homepage.js",
@@ -138,7 +144,16 @@
         "DOMAIN,tracking.intl.miui.com,REJECT",
         "DOMAIN,statis.miwuad.com,REJECT",
         "DOMAIN-SUFFIX,statisticslinks.com,REJECT",
-        "AND, ((DOMAIN-KEYWORD, adash), (DOMAIN-SUFFIX, ut.taobao.com)), REJECT"
+        "AND, ((DOMAIN-KEYWORD, adash), (DOMAIN-SUFFIX, ut.taobao.com)), REJECT",
+        "DOMAIN,amap-aos-info-nogw.amap.com,REJECT",
+        "DOMAIN-SUFFIX,v.smtcdns.com,REJECT",
+        "DOMAIN,e.jparking.cn,REJECT",
+        "DOMAIN,lf-cdn-tos.bytescm.com,REJECT",
+        "DOMAIN,business.msstatic.com,REJECT",
+        "DOMAIN,mercury-gateway.ixiaochuan.cn,REJECT",
+        "abTest-gateway\\\\/abTest-api",
+        "lf-cdn-tos\\\\.bytescm\\\\.com\\\\/obj\\\\/static\\\\/ad\\\\/",
+        "http:\\\\/\\\\/mercury-gateway\\\\.ixiaochuan\\\\.cn\\\\/mercury\\\\/v1\\\\/ad"
       ]
     }
   ]
