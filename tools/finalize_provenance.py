@@ -397,21 +397,49 @@ VERIFIED_LOCAL_REWRITE_COVERAGE = {
         "coverage_kind": "suffix_reject_terminates_before_rewrite",
         "reason": "The retained mobads.baidu.com suffix Rule blocks the entire ad host; the path-specific Rewrite is unreachable.",
     },
-    "request if ${url} ~= /^https?:\\/\\/sf3-be-pack\\.pglstatp-toutiao\\.com\\/img\\/ad\\.union\\.api then reject(404)": {
+    "request if ${url} ~= /^https?:\\/\\/adx\\.yg84\\.com\\/sdk\\/ad\\/.*/i then reject(404)": {
+        "status": "excluded_unreachable_domain_reject",
+        "covered_by": "DOMAIN-SUFFIX,yg84.com,REJECT",
+        "covered_by_section": "Rule",
+        "coverage_kind": "suffix_reject_terminates_before_rewrite",
+        "reason": "The retained yg84.com suffix Rule blocks the complete ad host before request Rewrite processing.",
+    },
+    "request if ${url} ~= /^https?:\\/\\/mobads\\.baidu\\.com\\/.*/i then reject(404)": {
+        "status": "excluded_unreachable_domain_reject",
+        "covered_by": "DOMAIN-SUFFIX,mobads.baidu.com,REJECT",
+        "covered_by_section": "Rule",
+        "coverage_kind": "suffix_reject_terminates_before_rewrite",
+        "reason": "The retained mobads.baidu.com suffix Rule blocks the complete ad host before request Rewrite processing.",
+    },
+    "^https?:\\/\\/ssp\\.soulapp\\.cn\\/api\\/q reject-dict": {
+        "status": "excluded_unreachable_domain_reject",
+        "covered_by": "DOMAIN,ssp.soulapp.cn,REJECT",
+        "covered_by_section": "Rule",
+        "coverage_kind": "domain_reject_terminates_before_rewrite",
+        "reason": "The exact Soul SSP host Rule blocks all requests before the legacy Rewrite.",
+    },
+    "^https?:\\/\\/us\\.l\\.qq\\.com\\/exapp reject-200": {
+        "status": "excluded_unreachable_domain_reject",
+        "covered_by": "DOMAIN-SUFFIX,l.qq.com,REJECT",
+        "covered_by_section": "Rule",
+        "coverage_kind": "suffix_reject_terminates_before_rewrite",
+        "reason": "The retained l.qq.com suffix Rule blocks the complete host before the legacy Rewrite.",
+    },
+    "request if ${url} ~= /^https?:\\/\\/sf3-be-pack\\.pglstatp-toutiao\\.com\\/img\\/ad\\.union\\.api/ then reject(404)": {
         "status": "excluded_unreachable_domain_reject",
         "covered_by": "DOMAIN-SUFFIX,pglstatp-toutiao.com,REJECT",
         "covered_by_section": "Rule",
         "coverage_kind": "suffix_reject_terminates_before_rewrite",
         "reason": "The retained PGLStatp suffix Rule blocks this host before the path-specific ad Rewrite.",
     },
-    "request if ${url} ~= /^https?:\\/\\/tower\\.ubixioe\\.com\\/mob\\/mediation then reject(404)": {
+    "request if ${url} ~= /^https?:\\/\\/tower\\.ubixioe\\.com\\/mob\\/mediation/ then reject(404)": {
         "status": "excluded_unreachable_domain_reject",
         "covered_by": "DOMAIN-SUFFIX,ubixioe.com,REJECT",
         "covered_by_section": "Rule",
         "coverage_kind": "suffix_reject_terminates_before_rewrite",
         "reason": "The retained ubixioe.com suffix Rule blocks this host before the path-specific Rewrite.",
     },
-    "^https?:\\/\\/ssp\\.soulapp\\.cn\\/api\\/q reject-dict": {
+    "request if ${url} ~= /^https:\\/\\/ssp\\.soulapp\\.cn\\/api/i then reject_dict(200)": {
         "status": "excluded_unreachable_domain_reject",
         "covered_by": "DOMAIN,ssp.soulapp.cn,REJECT",
         "covered_by_section": "Rule",
@@ -453,21 +481,21 @@ VERIFIED_LOCAL_REWRITE_COVERAGE = {
         "coverage_kind": "domain_reject_terminates_before_rewrite",
         "reason": "The exact BCE MobAds preload host Rule blocks all requests before this request Rewrite.",
     },
-    "^https?:\\/\\/us\\.l\\.qq\\.com\\/exapp reject-200": {
+    "request if ${url} ~= /^https?:\\/\\/us\\.l\\.qq\\.com\\/exapp/ then reject(404)": {
         "status": "excluded_unreachable_domain_reject",
         "covered_by": "DOMAIN-SUFFIX,l.qq.com,REJECT",
         "covered_by_section": "Rule",
         "coverage_kind": "suffix_reject_terminates_before_rewrite",
         "reason": "The retained l.qq.com suffix Rule blocks this host before the legacy Rewrite.",
     },
-    "request if ${url} ~= /^https?:\\/\\/huichuan\\.sm\\.cn\\/nativead then reject(404)": {
+    "request if ${url} ~= /^https?:\\/\\/huichuan\\.sm\\.cn\\/nativead/ then reject(404)": {
         "status": "excluded_unreachable_domain_reject",
         "covered_by": "DOMAIN,huichuan.sm.cn,REJECT",
         "covered_by_section": "Rule",
         "coverage_kind": "domain_reject_terminates_before_rewrite",
         "reason": "The exact Huichuan host Rule blocks all requests before this ad-path Rewrite.",
     },
-    "request if ${url} ~= /^https?:\\/\\/nex\\.163\\.com\\/q then reject(404)": {
+    "request if ${url} ~= /^https?:\\/\\/nex\\.163\\.com\\/q/ then reject(404)": {
         "status": "excluded_unreachable_domain_reject",
         "covered_by": "DOMAIN,nex.163.com,REJECT",
         "covered_by_section": "Rule",
@@ -481,7 +509,7 @@ VERIFIED_LOCAL_REWRITE_COVERAGE = {
         "coverage_kind": "domain_reject_terminates_before_rewrite",
         "reason": "The exact Zuiyou ad API host Rule blocks all requests before the path-specific Rewrite.",
     },
-    "request if ${url} ~= /^https?:\\/\\/.*\\.i18n-pglstatp\\.com\\/obj\\/ad-pattern-sg then reject(404)": {
+    "request if ${url} ~= /^https?:\\/\\/.*\\.i18n-pglstatp\\.com\\/obj\\/ad-pattern-sg/ then reject(404)": {
         "status": "excluded_unreachable_domain_reject",
         "covered_by": "DOMAIN-KEYWORD,pglstatp,REJECT",
         "covered_by_section": "Rule",

@@ -7967,23 +7967,32 @@ REDUNDANT_DOMAIN_REJECT_REWRITES = {
     ),
     "adx.yg84.com": (
         "DOMAIN-SUFFIX,yg84.com,REJECT",
-        r"request if ${url} ~= /^https?:\\/\\/adx\\.yg84\\.com\\/sdk\\/ad\\/.* then reject(404)",
+        (
+            r"request if ${url} ~= /^https?:\\/\\/adx\\.yg84\\.com\\/sdk\\/ad\\/.* then reject(404)",
+            r"request if ${url} ~= /^https?:\\/\\/adx\\.yg84\\.com\\/sdk\\/ad\\/.*/i then reject(404)",
+        ),
     ),
     "mobads.baidu.com": (
         "DOMAIN-SUFFIX,mobads.baidu.com,REJECT",
-        r"request if ${url} ~= /^https?:\\/\\/mobads\\.baidu\\.com\\/.* then reject(404)",
+        (
+            r"request if ${url} ~= /^https?:\\/\\/mobads\\.baidu\\.com\\/.* then reject(404)",
+            r"request if ${url} ~= /^https?:\\/\\/mobads\\.baidu\\.com\\/.*/i then reject(404)",
+        ),
     ),
     "sf3-be-pack.pglstatp-toutiao.com": (
         "DOMAIN-SUFFIX,pglstatp-toutiao.com,REJECT",
-        r"request if ${url} ~= /^https?:\\/\\/sf3-be-pack\\.pglstatp-toutiao\\.com\\/img\\/ad\\.union\\.api then reject(404)",
+        r"request if ${url} ~= /^https?:\\/\\/sf3-be-pack\\.pglstatp-toutiao\\.com\\/img\\/ad\\.union\\.api/ then reject(404)",
     ),
     "tower.ubixioe.com": (
         "DOMAIN-SUFFIX,ubixioe.com,REJECT",
-        r"request if ${url} ~= /^https?:\\/\\/tower\\.ubixioe\\.com\\/mob\\/mediation then reject(404)",
+        r"request if ${url} ~= /^https?:\\/\\/tower\\.ubixioe\\.com\\/mob\\/mediation/ then reject(404)",
     ),
     "ssp.soulapp.cn": (
         "DOMAIN,ssp.soulapp.cn,REJECT",
-        r"^https?:\\/\\/ssp\\.soulapp\\.cn\\/api\\/q reject-dict",
+        (
+            r"request if ${url} ~= /^https:\\/\\/ssp\\.soulapp\\.cn\\/api/i then reject_dict(200)",
+            r"^https?:\\/\\/ssp\\.soulapp\\.cn\\/api\\/q reject-dict",
+        ),
     ),
     "hd.xiaojukeji.com": (
         "DOMAIN,hd.xiaojukeji.com,REJECT",
@@ -8006,16 +8015,19 @@ REDUNDANT_DOMAIN_REJECT_REWRITES = {
     ),
     "us.l.qq.com": (
         "DOMAIN-SUFFIX,l.qq.com,REJECT",
-        r"^https?:\\/\\/us\\.l\\.qq\\.com\\/exapp reject-200",
+        (
+            r"request if ${url} ~= /^https?:\\/\\/us\\.l\\.qq\\.com\\/exapp/ then reject(404)",
+            r"^https?:\\/\\/us\\.l\\.qq\\.com\\/exapp reject-200",
+        ),
     ),
     "huichuan.sm.cn": (
         "DOMAIN,huichuan.sm.cn,REJECT",
-        r"request if ${url} ~= /^https?:\\/\\/huichuan\\.sm\\.cn\\/nativead then reject(404)",
+        r"request if ${url} ~= /^https?:\\/\\/huichuan\\.sm\\.cn\\/nativead/ then reject(404)",
     ),
     "nex.163.com": (
         "DOMAIN,nex.163.com,REJECT",
         (
-            r"request if ${url} ~= /^https?:\\/\\/nex\\.163\\.com\\/q then reject(404)",
+            r"request if ${url} ~= /^https?:\\/\\/nex\\.163\\.com\\/q/ then reject(404)",
         ),
     ),
     "adapi.izuiyou.com": (
@@ -8024,7 +8036,7 @@ REDUNDANT_DOMAIN_REJECT_REWRITES = {
     ),
     "i18n-pglstatp.com": (
         "DOMAIN-KEYWORD,pglstatp,REJECT",
-        r"request if ${url} ~= /^https?:\\/\\/.*\\.i18n-pglstatp\\.com\\/obj\\/ad-pattern-sg then reject(404)",
+        r"request if ${url} ~= /^https?:\\/\\/.*\\.i18n-pglstatp\\.com\\/obj\\/ad-pattern-sg/ then reject(404)",
     ),
 }
 REDUNDANT_DOMAIN_REJECT_SCRIPTS = {

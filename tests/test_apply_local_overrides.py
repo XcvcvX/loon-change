@@ -7114,3 +7114,44 @@ class JDPureAllAdIntegrationTests(unittest.TestCase):
         self.assertIn(markers[0], cleaned)
         self.assertIn(markers[1], cleaned)
         self.assertIn("api-access.pangolin-sdk-toutiao.com", cleaned[-1])
+
+
+    def test_sync_workflow_runs_final_cross_layer_cleanup_after_all_app_optimizers(self):
+        from pathlib import Path
+        workflow = (Path(__file__).resolve().parents[1] / ".github" / "workflows" / "sync.yml").read_text(encoding="utf-8")
+        final_optimizer = workflow.index("python3 tools/optimize_splash_rules.py --plugin /tmp/loon-build/allAdRewrite.plugin")
+        final_cleanup = workflow.index(
+            "python3 tools/apply_local_overrides.py --plugin /tmp/loon-build/allAdRewrite.plugin",
+            final_optimizer,
+        )
+        next_stage = workflow.index("# Pin remaining Romeo raw URLs", final_cleanup)
+        self.assertLess(final_optimizer, final_cleanup)
+        self.assertLess(final_cleanup, next_stage)
+
+
+    def test_removes_final_optimizer_emitted_legacy_domain_reject_matchers(self):
+        from apply_local_overrides import remove_redundant_domain_reject_layers
+
+        adx = r"request if ${url} ~= /^https?:\\/\\/adx\\.yg84\\.com\\/sdk\\/ad\\/.*/i then reject(404)"
+        mobads = r"request if ${url} ~= /^https?:\\/\\/mobads\\.baidu\\.com\\/.*/i then reject(404)"
+        soul = r"^https?:\\/\\/ssp\\.soulapp\\.cn\\/api\\/q reject-dict"
+        qq = r"^https?:\\/\\/us\\.l\\.qq\\.com\\/exapp reject-200"
+        fixture = [
+            "[Rule]",
+            "DOMAIN-SUFFIX,yg84.com,REJECT",
+            "DOMAIN-SUFFIX,mobads.baidu.com,REJECT",
+            "DOMAIN,ssp.soulapp.cn,REJECT",
+            "DOMAIN-SUFFIX,l.qq.com,REJECT",
+            "[Rewrite]", adx, mobads, soul, qq,
+            "[Script]",
+            "[MITM]",
+            "hostname = adx.yg84.com, mobads.baidu.com, ssp.soulapp.cn, us.l.qq.com, keep.example.com",
+        ]
+        cleaned, removed = remove_redundant_domain_reject_layers(fixture)
+        for handler in (adx, mobads, soul, qq):
+            self.assertNotIn(handler, cleaned)
+        self.assertEqual(
+            next(line for line in cleaned if line.startswith("hostname =")),
+            "hostname = keep.example.com",
+        )
+        self.assertEqual(removed, 8)
