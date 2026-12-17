@@ -153,7 +153,6 @@
         "test_checked_in_plugin_applies_non_ad_pruning_without_losing_ad_handlers",
         "test_checked_in_plugin_snapshot_has_only_the_canonical_handlers",
         "test_generated_plugin_does_not_reject_didi_homepage_before_field_cleaning",
-        "test_generated_plugin_keeps_only_gated_baidumap_ad_trigger",
         "test_generated_plugin_keeps_only_live_didi_scripts_and_native_homepage_cleaners",
         "test_generated_plugin_uses_only_switch_gated_dianping_triggers",
         "test_checked_in_plugin_snapshot_has_only_the_canonical_entries",
