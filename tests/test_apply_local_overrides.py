@@ -6710,6 +6710,38 @@ class MeituanLegacyHttpdnsIPRuleTests(unittest.TestCase):
         self.assertEqual(second_removed, 0)
 
 
+class BaiduHttpdns180IPRejectCleanupTests(unittest.TestCase):
+    def test_removes_only_the_180_76_76_200_reject_and_preserves_other_rules(self):
+        from apply_local_overrides import remove_baidu_httpdns_180_ip_reject
+
+        target = "IP-CIDR,180.76.76.200/32,REJECT,no-resolve"
+        spaced_target = "IP-CIDR, 180.76.76.200/32, REJECT, no-resolve"
+        direct = "IP-CIDR,180.76.76.200/32,DIRECT,no-resolve"
+        other_httpdns_ip = "IP-CIDR,186.76.76.200/32,REJECT,no-resolve"
+        fixture = [
+            "[Rule]",
+            target,
+            spaced_target,
+            direct,
+            other_httpdns_ip,
+            "[Rewrite]",
+            target,
+        ]
+
+        result, removed = remove_baidu_httpdns_180_ip_reject(fixture)
+        self.assertEqual(removed, 2)
+        self.assertNotIn(target, result)
+        self.assertNotIn(spaced_target, result)
+        self.assertIn(direct, result)
+        self.assertIn(other_httpdns_ip, result)
+        self.assertIn("[Rewrite]", result)
+        self.assertIn(target, result[result.index("[Rewrite]") + 1:])
+
+        again, second_removed = remove_baidu_httpdns_180_ip_reject(result)
+        self.assertEqual(again, result)
+        self.assertEqual(second_removed, 0)
+
+
 class MeituanMitmNarrowingTests(unittest.TestCase):
     def test_keeps_only_path_scoped_waimai_image_hosts_and_narrows_dianping_wildcard(self):
         from apply_local_overrides import narrow_meituan_mitm_hosts, MEITUAN_WAIMAI_MITM_HOSTS
