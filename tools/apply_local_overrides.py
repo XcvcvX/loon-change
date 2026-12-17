@@ -8279,22 +8279,22 @@ def remove_soul_ip_redundant_handlers(lines):
 # Didi activity endpoint: the native Rewrite covers HTTP/HTTPS mget and xpget,
 # while three HTTPS-only Script triggers duplicate its mget coverage.
 DIDI_ACTIVITY_MGET_REWRITE = r"^https?:\\/\\/res\\.xiaojukeji\\.com\\/resapi\\/activity\\/(?:m|xp)get reject-dict"
-DIDI_ACTIVITY_MGET_SCRIPT_RULES = (
+DIDI_ACTIVITY_MGET_REQUEST_RULES = (
     r"request if ${url} ~= /^https:\\/\\/res\\.xiaojukeji\\.com\\/resapi\\/activity\\/mget/i then reject_dict(200)",
     r"request if ${url} ~= /^https:\\/\\/res\\.xiaojukeji\\.com\\/resapi\\/activity\\/mget\\?/i then reject_dict(200)",
     r"request if ${url} ~= /^https:\\/\\/res\\.xiaojukeji\\.com\\/resapi\\/activity\\/mget$/i then reject_dict(200)",
 )
 
 
-def remove_didi_activity_mget_script_duplicates(lines):
+def remove_didi_activity_mget_request_duplicates(lines):
     """Drop only the reviewed HTTPS mget Script duplicates when native Rewrite exists."""
     def normalize(value):
         return value.strip().replace("\\", "").lower()
 
     expected_rewrite = normalize(DIDI_ACTIVITY_MGET_REWRITE)
-    expected_scripts = {normalize(item): item for item in DIDI_ACTIVITY_MGET_SCRIPT_RULES}
+    expected_requests = {normalize(item): item for item in DIDI_ACTIVITY_MGET_REQUEST_RULES}
     rewrite_count = 0
-    script_counts = {key: 0 for key in expected_scripts}
+    request_counts = {key: 0 for key in expected_requests}
     section = ""
     for line in lines:
         if line.startswith("[") and line.endswith("]"):
@@ -8303,10 +8303,10 @@ def remove_didi_activity_mget_script_duplicates(lines):
         value = normalize(line)
         if section == "Rewrite" and value == expected_rewrite:
             rewrite_count += 1
-        elif section == "Script" and value in script_counts:
+        elif section == "Rewrite" and value in request_counts:
             script_counts[value] += 1
 
-    if rewrite_count > 1 or any(count > 1 for count in script_counts.values()):
+    if rewrite_count > 1 or any(count > 1 for count in request_counts.values()):
         raise ValueError("duplicate Didi activity mget inventory; refusing ambiguous cleanup")
     if rewrite_count != 1:
         return list(lines), 0
@@ -8317,7 +8317,7 @@ def remove_didi_activity_mget_script_duplicates(lines):
             section = line[1:-1]
             output.append(line)
             continue
-        if section == "Script" and normalize(line) in expected_scripts:
+        if section == "Rewrite" and normalize(line) in expected_requests:
             removed += 1
             continue
         output.append(line)
@@ -8543,7 +8543,7 @@ def apply(text: str) -> str:
     result_lines, _ = narrow_meituan_mitm_hosts(result_lines)
     result_lines, _ = migrate_didiads_common_v5_to_local(result_lines)
     result_lines, _ = apply_baidumap_native_integration(result_lines)
-    result_lines, _ = remove_didi_activity_mget_script_duplicates(result_lines)
+    result_lines, _ = remove_didi_activity_mget_request_duplicates(result_lines)
     result = "\n".join(result_lines)
     # Scope YYting to the two confirmed hosts. Upstream and generated plugin
     # text may encode URL slashes with one or multiple backslashes; normalize
