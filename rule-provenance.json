@@ -49262,6 +49262,27 @@
       "transform_stage": "fliggy_integration"
     },
     {
+      "output_line": "DOMAIN,afdconf.baidu.com,REJECT",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "status": "included",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "output_line": "DOMAIN,httpdns.baidubce.com,REJECT",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "status": "included",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "output_line": "DOMAIN,lc.map.baidu.com,REJECT",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "status": "included",
+      "transform_stage": "local_overrides"
+    },
+    {
       "excluded_after_merge_line": "DOMAIN,amap-aos-info-nogw.amap.com,REJECT",
       "exclusion_source_file": "tools/apply_local_overrides.py",
       "normalized_line": "DOMAIN,amap-aos-info-nogw.amap.com,REJECT",
@@ -53664,7 +53685,7 @@
       "trace_status": "mapped"
     },
     {
-      "output_line": "http-response ^https?:\\/\\/newclient\\.map\\.baidu\\.com\\/client\\/phpui2\\/\\?qt=ads script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/baidumap/baidu-map-protobuf.js,tag=BAIDUMAP,requires-body=true,binary-body-mode=true",
+      "output_line": "response if ${url} ~= /^https?:\\/\\/newclient\\.map\\.baidu\\.com\\/client\\/phpui2\\/\\?qt=ads/i then script(\"https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/baidumap/zirawell_baiduMap.js\") with tag=\"baidumap\", requires_body=true",
       "provenance_kind": "post_merge_transform",
       "sources": [
         {
@@ -55765,7 +55786,7 @@
     "rewrite_output_entries": 2254,
     "rule_covered_or_duplicate_events": 121,
     "rule_included_events": 722,
-    "rule_output_entries": 601,
+    "rule_output_entries": 604,
     "rule_safety_excluded_events": 4,
     "rule_scope_adjustments": 0,
     "rule_source_events": 847,

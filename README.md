@@ -157,7 +157,7 @@ HTTPDNS、QUIC 和明确域名规则继续作为常规审查项，但在没有�
 | 区块 | 条目数 |
 |---|---:|
 | [Argument] | 21 |
-| [Rule] | 601 |
+| [Rule] | 604 |
 | [Rewrite] | 2254 |
 | [Script] | 311 |
 | [MITM] hostname 条目 | 1184 |
