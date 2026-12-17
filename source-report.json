@@ -17,7 +17,7 @@
       "search_poi_detail.jq"
     ],
     "upstream_repository": "https://github.com/ifflagged/Romeo",
-    "upstream_commit": "9becb60247087af8393a85cc0aa2244620a5057e",
+    "upstream_commit": "2b5ad619e299964b7474f3bf4323d0d63dca7f42",
     "plugin": {
       "bytes": 15000,
       "sha256": "5d9c0f57e18de06cc61844c5484e4e4d22b533c81ba3fe4e8cb30cdffce6f1bb",
@@ -51,11 +51,11 @@
     }
   },
   "aoomee": {
-    "commit": "9becb60247087af8393a85cc0aa2244620a5057e",
+    "commit": "2b5ad619e299964b7474f3bf4323d0d63dca7f42",
     "plugin_files": 32,
     "rule_lines": 692,
     "upstream_repository": "https://github.com/ifflagged/Romeo",
-    "upstream_commit": "9becb60247087af8393a85cc0aa2244620a5057e",
+    "upstream_commit": "2b5ad619e299964b7474f3bf4323d0d63dca7f42",
     "source_mode": "Romeo Modules/Loon (including Kelee WeChat/Weidian plugins) + watched AOOMEE compatibility snapshots",
     "legacy_snapshot_files": [
       "51cg.plugin",
@@ -161,7 +161,7 @@
     "compatibility_key": "aoomee (retained only to preserve historical provenance continuity)"
   },
   "zmjde": {
-    "commit": "9becb60247087af8393a85cc0aa2244620a5057e",
+    "commit": "2b5ad619e299964b7474f3bf4323d0d63dca7f42",
     "required_plugins": 8,
     "rule_lines": 766,
     "upstream_repository": "https://github.com/ifflagged/Romeo",
@@ -320,19 +320,19 @@
         "reason": "Nested page chunk rewritten by the Pinduoduo response script; no matching standalone asset is present in the Romeo Git tree."
       }
     ],
-    "upstream_commit": "9becb60247087af8393a85cc0aa2244620a5057e",
+    "upstream_commit": "2b5ad619e299964b7474f3bf4323d0d63dca7f42",
     "compatibility_key": "zmjde (retained only for historical merge/provenance continuity)"
   },
   "GuaZiVideoAds": {
     "bytes": 3448,
     "entries": 6,
     "upstream_repository": "https://github.com/ifflagged/Romeo",
-    "upstream_commit": "9becb60247087af8393a85cc0aa2244620a5057e",
+    "upstream_commit": "2b5ad619e299964b7474f3bf4323d0d63dca7f42",
     "upstream_path": "Modules/QuantumultX/ddgksf2013/Official/GuaZiVideoAds.conf"
   },
   "R-Store": {
     "upstream_repository": "https://github.com/zirawell/R-Store",
-    "upstream_commit": "c3364aa3ca23a104d135edd2d03ea20ff2c2ca59",
+    "upstream_commit": "99d1d984f1bcf801072b0935686359c31ad579d9",
     "upstream_default_branch": "main",
     "update_policy": "clone current default branch and record exact commit for every production build",
     "source_file_count": 14,
@@ -344,8 +344,8 @@
       },
       {
         "upstream_path": "Rule/QuanX/Adblock/All/rewrite/allAdRewrite.conf",
-        "upstream_git_blob_sha1": "c31a567d20f99b49080b3697498b849a9e6e8712",
-        "upstream_bytes": 255865
+        "upstream_git_blob_sha1": "a2167d678e1a1b744d27fd4d420b65d09cdccf4a",
+        "upstream_bytes": 255948
       }
     ],
     "runtime_asset_count": 12,
@@ -356,8 +356,8 @@
         "upstream_bytes": 8350,
         "local_path": "scripts/zhihu/zhihu.js",
         "local_bytes": 12543,
-        "local_sha256": "f7be327bfd40f07ceae7e71c25be46ba8aa098eceeeb65493de3c8d76c5d880d",
-        "local_git_blob_sha1": "bd83b1d8169668fc14f4e3c17718794da19c7daf"
+        "local_sha256": "70fe9d81da4e4549ad99c8858ba4b48f2965a2fb70077fec9b984956a2b0f695",
+        "local_git_blob_sha1": "a667561905134095b2031ee302204c2a82a6144a"
       },
       {
         "upstream_path": "Res/Scripts/AntiAd/cntv.js",
@@ -365,8 +365,8 @@
         "upstream_bytes": 32538,
         "local_path": "scripts/cntv/cntv.js",
         "local_bytes": 32059,
-        "local_sha256": "083953c87a024aa7ddedf75c3cdd7487d863c91591fe199c94eb5ab9764d9125",
-        "local_git_blob_sha1": "a4c452f0310b4f32b672cb7eb1f443113acbf1af"
+        "local_sha256": "e8c9f51309591b5e439d3b265f866015895ffc47ea6c568a10add6ea6954eedc",
+        "local_git_blob_sha1": "6f840193380b86648c01ca26773a375026c3a638"
       },
       {
         "upstream_path": "Res/Scripts/AntiAd/amap.js",
@@ -374,8 +374,8 @@
         "upstream_bytes": 21690,
         "local_path": "scripts/amap/amap.js",
         "local_bytes": 31300,
-        "local_sha256": "39e22b4c94a1ec31938ccfb8227319b1994d3ef060165230b25205589a64455d",
-        "local_git_blob_sha1": "360fbe5cdb37a32f4d562ef5e761010cb0261134"
+        "local_sha256": "57db263699e716bd79a531dec02359fc636a735f2487ecba13d348f78acc3249",
+        "local_git_blob_sha1": "5a07ca073fb9ead329af83534cfb839747114052"
       },
       {
         "upstream_path": "Res/Scripts/AntiAd/didi.js",
@@ -383,8 +383,8 @@
         "upstream_bytes": 2965,
         "local_path": "scripts/didi/didi.js",
         "local_bytes": 6423,
-        "local_sha256": "3b7085831c4d3fb3d0e6531f31080c198ec4531c7e696dd669865ade29a5675a",
-        "local_git_blob_sha1": "0a4ce761cf41ef3cc3b099ba47d731f42ba111a5"
+        "local_sha256": "264d6e5cc0c74c9b0ffdd8c5ab6ed1357fbe0774368fe1e09541d3604abc4d94",
+        "local_git_blob_sha1": "db6057ce8947a36cfee553f8e78850ec69f36cb2"
       },
       {
         "upstream_path": "Res/Scripts/AntiAd/jd.js",
@@ -392,8 +392,8 @@
         "upstream_bytes": 6421,
         "local_path": "scripts/jingdong/jd.js",
         "local_bytes": 10214,
-        "local_sha256": "cbf80d07648074cfefe507addd0f41bc9243b86f845e1359dc31c19447b55ba4",
-        "local_git_blob_sha1": "e600341b1defeefedb3da537e1664d37bfb32af3"
+        "local_sha256": "6196fbca87fdbdd351498a4133eb8b1c7381ca28d7569d74bc24a8c1933a306c",
+        "local_git_blob_sha1": "a15c69ee31f49e02e114267782a2418bffb2a4b5"
       },
       {
         "upstream_path": "Res/Scripts/AntiAd/xiaohongshu.js",
@@ -401,8 +401,8 @@
         "upstream_bytes": 24734,
         "local_path": "scripts/xiaohongshu/xiaohongshu-rstore.js",
         "local_bytes": 40522,
-        "local_sha256": "2f82640d143c6ba920f59c92f746654bfa9638ddfc1d346d1e6f145c8c17d9d5",
-        "local_git_blob_sha1": "4e475db920214e329c90686ebbb07e111c7905ce"
+        "local_sha256": "8c8aec07a61324a17eba353a5c19ddb157ca56454136350fc0e6e865ea42a6db",
+        "local_git_blob_sha1": "7cff998fde9c9cc8e4261062354af3f3a4cd7ae2"
       },
       {
         "upstream_path": "Res/Scripts/AntiAd/weibo.js",
@@ -410,8 +410,8 @@
         "upstream_bytes": 44872,
         "local_path": "scripts/weibo/weibo-rstore.js",
         "local_bytes": 75450,
-        "local_sha256": "fd7868d119f7eb8f6618c56073abc03588f5af3e8e9ec6f860d06418ed5168fc",
-        "local_git_blob_sha1": "9734b722c9e2b7be25cfeb53d75b622ff82abe43"
+        "local_sha256": "9a06ad9f32b69baae52dc114e192c8bbba7cbed1a03dda6891ed0189ae5bd1f7",
+        "local_git_blob_sha1": "70a718cda644ae8f025a5dd422b44968c0bba3d8"
       },
       {
         "upstream_path": "Res/Scripts/AntiAd/smzdm.js",
@@ -419,8 +419,8 @@
         "upstream_bytes": 4870,
         "local_path": "scripts/smzdm/smzdm.js",
         "local_bytes": 9453,
-        "local_sha256": "c39665c3874f66eb26cdf3273b2967a0d1215e47965246de3b51ace91b51164b",
-        "local_git_blob_sha1": "44abd273e647a228f6726e58cd0d2d42dbe2b715"
+        "local_sha256": "51171d8c7cfa80b62702be4c0c6bf4f52d42a10b03a67e72cb35134b232c9493",
+        "local_git_blob_sha1": "48efc02d6ec9e83ee0d18d62dca73813289fe2d8"
       },
       {
         "upstream_path": "Res/Scripts/AntiAd/rrtv.js",
@@ -428,8 +428,8 @@
         "upstream_bytes": 26493,
         "local_path": "scripts/rrtv/rrtv.js",
         "local_bytes": 17404,
-        "local_sha256": "b52118eefba8d4d85f0fece753939ff9a7fbc40082f8fe5e70e1e5741f2e20ba",
-        "local_git_blob_sha1": "9b5cacfb65e5a4b37b0d9329e7cef4741f542e21"
+        "local_sha256": "c29cc5fea78484f92f739ad162b71192937abd770d81d72663dbace1249b0518",
+        "local_git_blob_sha1": "ddc47cebcc6a1c38b8537da8ee0f95035258a269"
       },
       {
         "upstream_path": "Res/Scripts/AntiAd/soul.js",
@@ -437,8 +437,8 @@
         "upstream_bytes": 15481,
         "local_path": "scripts/soul/soul.js",
         "local_bytes": 5308,
-        "local_sha256": "62ebfdc149c3f4350eb5c9bc26230f0c9884bee7cfebd3b7fd51c2ac74941e25",
-        "local_git_blob_sha1": "64bd5ff0e943bac6d42a56c811310e4bf8a29e54"
+        "local_sha256": "1a1eb08fe8e749e9ea110f67d86e342586325c100c45c18ee5b45327ea122a44",
+        "local_git_blob_sha1": "c3668a67968b3940f2c51254a7a203f48797f69e"
       },
       {
         "upstream_path": "Res/Scripts/AntiAd/xmly.js",
@@ -446,8 +446,8 @@
         "upstream_bytes": 3166,
         "local_path": "scripts/xmly/xmly.js",
         "local_bytes": 3907,
-        "local_sha256": "79516a2174d546c31fd14da99f08301615236cac046b9b5f6fc8232966edddac",
-        "local_git_blob_sha1": "f85eaefb99fc76a1d23bc702566f958882e9dc18"
+        "local_sha256": "92e41b0edb0427b2920d858b80749b66d3c3ac9cb140e428467ddb8ba78e8d78",
+        "local_git_blob_sha1": "6a2e79d6d66df3fb405a4fba0e14d99679c0683a"
       },
       {
         "upstream_path": "Res/Scripts/AntiAd/dushu365.js",
@@ -455,8 +455,8 @@
         "upstream_bytes": 10828,
         "local_path": "scripts/dushu365/dushu365.js",
         "local_bytes": 5250,
-        "local_sha256": "d8274003897a59e11f813101b6fdbe4361822ca30febef6c918f761bcbd8f207",
-        "local_git_blob_sha1": "9b70cd190f06467fa32b6a25a04f922ce31b9169"
+        "local_sha256": "9b4cd7ad579b543e40e419e045c0251482deaca49171929a2d839d326ef10eee",
+        "local_git_blob_sha1": "d65e4bc5d15e0f4cf254152291ab1f99c4490a1a"
       }
     ]
   },
@@ -509,7 +509,7 @@
       "m5-zb.amap.com"
     ],
     "upstream_repository": "https://github.com/ifflagged/Romeo",
-    "upstream_commit": "9becb60247087af8393a85cc0aa2244620a5057e",
+    "upstream_commit": "2b5ad619e299964b7474f3bf4323d0d63dca7f42",
     "upstream_path": "Modules/Loon/zirawell/Beta/alipayAdBlock.lpx"
   },
   "Fliggy": {
