@@ -7203,8 +7203,9 @@ class JDPureAllAdIntegrationTests(unittest.TestCase):
         lines = plugin_path.read_text(encoding="utf-8").splitlines()
         actual_mget_scripts = [
             line for line in lines
-            if "res.xiaojukeji.com" in line
-            and "/resapi/activity/" in line
+            if "xiaojukeji" in line
+            and "resapi" in line
+            and "activity" in line
             and "mget" in line
         ]
         self.assertEqual(len(actual_mget_scripts), 3)
@@ -7216,8 +7217,9 @@ class JDPureAllAdIntegrationTests(unittest.TestCase):
         self.assertIn("getInsActivityV2", cleaned_text)
         self.assertIn("reject-dict", cleaned_text)
         self.assertFalse(any(
-            "res.xiaojukeji.com" in line
-            and "/resapi/activity/" in line
+            "xiaojukeji" in line
+            and "resapi" in line
+            and "activity" in line
             and "mget" in line
             for line in cleaned
         ))
