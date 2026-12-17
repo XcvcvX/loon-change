@@ -5208,22 +5208,25 @@ class RewriteOverlapCleanupTests(unittest.TestCase):
         self.assertIn(QUERY_ENDPOINT_RULE, final)
         self.assertEqual(apply(final), final)
 
-    def test_removes_wechat_relatedsearch_duplicate_only_when_broad_rule_survives(self):
+    def test_removes_wechat_endpoint_duplicates_only_when_broad_rule_survives(self):
         from apply_local_overrides import (
             WECHAT_RELATEDSEARCH_BROAD_RULE,
             WECHAT_RELATEDSEARCH_NARROW_RULE,
+            WECHAT_MP_ENDPOINT_NARROW_RULE,
             remove_redundant_wechat_relatedsearch_rule,
         )
         fixture = ["[Rewrite]", WECHAT_RELATEDSEARCH_BROAD_RULE,
-                   WECHAT_RELATEDSEARCH_NARROW_RULE, "[Script]"]
+                   WECHAT_RELATEDSEARCH_NARROW_RULE,
+                   WECHAT_MP_ENDPOINT_NARROW_RULE, "[Script]"]
         result, removed = remove_redundant_wechat_relatedsearch_rule(fixture)
-        self.assertEqual(removed, 1)
+        self.assertEqual(removed, 2)
         self.assertIn(WECHAT_RELATEDSEARCH_BROAD_RULE, result)
         self.assertNotIn(WECHAT_RELATEDSEARCH_NARROW_RULE, result)
+        self.assertNotIn(WECHAT_MP_ENDPOINT_NARROW_RULE, result)
         self.assertEqual(remove_redundant_wechat_relatedsearch_rule(result), (result, 0))
         with self.assertRaisesRegex(ValueError, "broad matcher missing"):
             remove_redundant_wechat_relatedsearch_rule(
-                ["[Rewrite]", WECHAT_RELATEDSEARCH_NARROW_RULE, "[Script]"]
+                ["[Rewrite]", WECHAT_MP_ENDPOINT_NARROW_RULE, "[Script]"]
             )
 
     def test_checked_in_plugin_applies_rewrite_overlap_cleanup_idempotently(self):
@@ -5231,6 +5234,7 @@ class RewriteOverlapCleanupTests(unittest.TestCase):
         from apply_local_overrides import (
             WECHAT_RELATEDSEARCH_NARROW_RULE,
             WECHAT_RELATEDSEARCH_BROAD_RULE,
+            WECHAT_MP_ENDPOINT_NARROW_RULE,
             apply,
         )
         from optimize_pinduoduo import QUERY_ENDPOINT_RULE
@@ -5238,6 +5242,7 @@ class RewriteOverlapCleanupTests(unittest.TestCase):
         result = apply(plugin)
         self.assertIn(QUERY_ENDPOINT_RULE, result)
         self.assertNotIn(WECHAT_RELATEDSEARCH_NARROW_RULE, result)
+        self.assertNotIn(WECHAT_MP_ENDPOINT_NARROW_RULE, result)
         self.assertIn(WECHAT_RELATEDSEARCH_BROAD_RULE, result)
         self.assertEqual(apply(result), result)
 
