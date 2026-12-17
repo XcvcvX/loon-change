@@ -878,5 +878,32 @@ request if ${url} ~= /^https:\\/\\/api\\.example\\.com\\/ad$/ then future-action
         self.assertIn('`preserve_original`', rendered)
         self.assertIn('不生成用户待办', rendered)
 
+    def test_ip_cidr_reject_overlapping_mitm_and_literal_ip_rewrite_is_cross_layer_candidate(self):
+        from deep_audit import audit_rule_mitm_interactions
+        rules = [(4, "IP-CIDR,47.110.187.87/32,REJECT,no-resolve")]
+        mitm = [(20, "hostname = 47.110.187.87, api.soulapp.cn")]
+        rewrite = [
+            (30, r'request if ${url} ~= /^https:\/\/47\.110\.187\.87\/winterfell\/(?:v2\/)?getIpByDomain/i then reject_dict(200)')
+        ]
+        report = audit_rule_mitm_interactions(rules, mitm, rewrite, [])
+        finding = report["rule_mitm_interaction_candidates"][0]
+        self.assertEqual(finding["rule_type"], "IP-CIDR")
+        self.assertEqual(finding["overlapping_mitm_hosts"], ["47.110.187.87"])
+        self.assertTrue(finding["cross_layer_conflict_candidate"])
+        self.assertEqual(report["rule_mitm_interaction_summary"]["ip_cidr_reject_rules_overlapping_mitm"], 1)
+
+    def test_ip_cidr_audit_detects_contained_ip_but_not_unrelated_ip(self):
+        from deep_audit import audit_rule_mitm_interactions
+        rules = [(1, "IP-CIDR,47.110.187.0/24,REJECT,no-resolve")]
+        mitm = [(2, "hostname = 47.110.187.87, 47.110.188.10")]
+        report = audit_rule_mitm_interactions(rules, mitm)
+        self.assertEqual(report["rule_mitm_interaction_candidates"][0]["overlapping_mitm_hosts"], ["47.110.187.87"])
+
+    def test_ip_cidr_rule_without_mitm_or_trigger_is_not_reported_as_cross_layer_overlap(self):
+        from deep_audit import audit_rule_mitm_interactions
+        report = audit_rule_mitm_interactions([(1, "IP-CIDR,47.110.187.87/32,REJECT,no-resolve")], [(2, "hostname = api.soulapp.cn")])
+        self.assertEqual(report["rule_mitm_interaction_candidates"], [])
+
+
 if __name__ == '__main__':
     unittest.main()
