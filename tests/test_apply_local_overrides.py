@@ -7132,8 +7132,8 @@ class JDPureAllAdIntegrationTests(unittest.TestCase):
     def test_removes_final_optimizer_emitted_legacy_domain_reject_matchers(self):
         from apply_local_overrides import remove_redundant_domain_reject_layers
 
-        adx = r"request if ${url} ~= /^https?:\\/\\/adx\\.yg84\\.com\\/sdk\\/ad\\/.* then reject(404)"
-        mobads = r"request if ${url} ~= /^https?:\\/\\/mobads\\.baidu\\.com\\/.* then reject(404)"
+        adx = r"request if ${url} ~= /^https?:\\/\\/adx\\.yg84\\.com\\/sdk\\/ad\\/.*/i then reject(404)"
+        mobads = r"request if ${url} ~= /^https?:\\/\\/mobads\\.baidu\\.com\\/.*/i then reject(404)"
         soul = r"^https?:\\/\\/ssp\\.soulapp\\.cn\\/api\\/q reject-dict"
         qq = r"^https?:\\/\\/us\\.l\\.qq\\.com\\/exapp reject-200"
         fixture = [
