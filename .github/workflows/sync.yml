@@ -485,6 +485,10 @@ jobs:
           python3 tools/fix_script_configs.py --plugin /tmp/loon-build/allAdRewrite.plugin
           python3 tools/meituan_splash_filter.py --plugin /tmp/loon-build/allAdRewrite.plugin
           python3 tools/optimize_splash_rules.py --plugin /tmp/loon-build/allAdRewrite.plugin
+          # Final cross-layer pruning must run after every app optimizer, because
+          # later optimizers can reintroduce Rewrite/Script/MITM entries already
+          # shadowed by retained host-wide REJECT rules.
+          python3 tools/apply_local_overrides.py --plugin /tmp/loon-build/allAdRewrite.plugin
           # Pin remaining Romeo raw URLs used by retained standalone App plugins to the same ROMEO_SHA.
           python3 - <<'PY'
           import os
