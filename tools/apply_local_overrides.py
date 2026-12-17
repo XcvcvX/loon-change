@@ -8157,7 +8157,7 @@ def remove_redundant_domain_reject_layers(lines):
         if all(rule in present_rules for rule in required_rules(covering))
     }
     script_markers = {
-        host: (required_rules(covering), marker_values(marker, lambda item: item.lower()))
+        host: (required_rules(covering), marker_values(marker, normalized))
         for host, (covering, marker) in REDUNDANT_DOMAIN_REJECT_SCRIPTS.items()
         if all(rule in present_rules for rule in required_rules(covering))
     }
