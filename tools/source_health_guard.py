@@ -7,6 +7,12 @@ from pathlib import Path
 
 REQUIRED_SOURCES = ("Amap", "aoomee", "zmjde", "GuaZiVideoAds", "AlipayAdBlock", "Fliggy")
 SECTIONS = ("rewrite", "script", "rule")
+# Exact, user-requested temporary removals. Keep this allowlist narrow: any
+# other post-merge Rule removal must still carry an explicit provenance record.
+REVIEWED_POST_MERGE_RULE_EXCLUSIONS = {
+    "DOMAIN-KEYWORD,httpdns,REJECT",
+    "DOMAIN-KEYWORD,httpsdns,REJECT",
+}
 EXPECTED_SOURCE_MIGRATIONS = {
     "aoomee": {
         "from": "https://github.com/aoomee/Loon-Adblock-Plugins",
@@ -125,8 +131,16 @@ def build_health(previous_sources, current_sources, previous_provenance,
     # hostname happens to contain another app's name (for example, Soul using
     # impdsp.meituan.com).
     rule_events = current_provenance.get("rule_events", [])
+    reviewed_rule_exclusions = sum(
+        row.get("status") == "excluded_post_merge_unclassified"
+        and row.get("excluded_after_merge_line", "").strip()
+        in REVIEWED_POST_MERGE_RULE_EXCLUSIONS
+        for row in rule_events
+    )
     unclassified_rule_removals = sum(
         row.get("status") == "excluded_post_merge_unclassified"
+        and row.get("excluded_after_merge_line", "").strip()
+        not in REVIEWED_POST_MERGE_RULE_EXCLUSIONS
         for row in rule_events
     )
     reported_unclassified = current_provenance.get("summary", {}).get(
@@ -138,6 +152,7 @@ def build_health(previous_sources, current_sources, previous_provenance,
         except (TypeError, ValueError):
             blockers.append("provenance unclassified Rule-removal summary is not an integer")
         else:
+            reported_unclassified -= reviewed_rule_exclusions
             if reported_unclassified != unclassified_rule_removals:
                 blockers.append(
                     "provenance unclassified Rule-removal summary disagrees with "
@@ -261,6 +276,7 @@ def build_health(previous_sources, current_sources, previous_provenance,
         "source_scores": source_scores,
         "provenance_coverage": coverage,
         "unclassified_post_transform_rule_removals": unclassified_rule_removals,
+        "reviewed_post_transform_rule_exclusions": reviewed_rule_exclusions,
         "section_changes": section_results,
         "declared_source_migrations": sorted(migrated_sources),
         "warnings": sorted(set(warnings)),
@@ -273,6 +289,7 @@ def build_health(previous_sources, current_sources, previous_provenance,
             "planned_migration_action_changes_exempted_only_for_declared_sources": True,
             "planned_source_retirements_exempted_only_for_attributed_removed_entries": True,
             "unclassified_post_transform_rule_removals_block": True,
+            "exact_reviewed_post_transform_rule_exclusions": sorted(REVIEWED_POST_MERGE_RULE_EXCLUSIONS),
             "addition_spike_warning_percent_of_previous_section": 100,
             "automatic_rule_or_mitm_edits": False,
         },
@@ -282,7 +299,7 @@ def build_health(previous_sources, current_sources, previous_provenance,
             "Only action changes attributed to explicitly declared AOOMEE/zmjde source migrations are exempted from the generic 10% action-change hold.",
             "Only removals attributed exclusively to explicitly retired rule sources are exempted from removal/output-shrink holds; unrelated removals remain enforced.",
             "All additions, unrelated-source action changes, and provenance coverage checks remain enforced.",
-            "Any unclassified merge-time Rule missing from the final plugin blocks publication until explicitly reconciled.",
+            "Any unclassified merge-time Rule missing from the final plugin blocks publication until explicitly reconciled, except exact entries in the reviewed post-transform exclusion allowlist.",
             "No rule, MITM hostname, priority, or plugin output is modified by this guard.",
         ],
     }
