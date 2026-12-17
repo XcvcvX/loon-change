@@ -42,6 +42,10 @@ VERIFIED_LOCAL_RULE_EXCLUSIONS = {
         "reason": "Temporarily excluded by the reviewed Meituan 3.5.4.1028 checkout-isolation override; this is a deliberate policy exclusion, not an upstream omission.",
         "source_file": "tools/apply_local_overrides.py",
     },
+    "IP-CIDR,180.76.76.200/32,REJECT,no-resolve": {
+        "reason": "User device testing confirmed that routing 180.76.76.200 directly stopped the repeated HTTPDNS reject requests without affecting Baidu Maps splash-ad blocking; remove only this IP-level reject.",
+        "source_file": "tools/apply_local_overrides.py",
+    },
 }
 
 # Exact reviewed post-merge Rule exclusions. These are recorded so audit output
