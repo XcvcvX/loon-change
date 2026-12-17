@@ -44654,32 +44654,6 @@
       "status": "included"
     },
     {
-      "normalized_line": "DOMAIN-KEYWORD,httpdns,REJECT",
-      "original_input_line": "DOMAIN-KEYWORD, httpdns, REJECT",
-      "output_entry_index": 284,
-      "output_line": "DOMAIN-KEYWORD,httpdns,REJECT",
-      "source": "zmjgen",
-      "source_entry_index": 0,
-      "source_file": "Plugin/Block_HTTPDNS.lpx",
-      "source_line_number": 14,
-      "source_original_section": "Rule",
-      "source_raw_line": "DOMAIN-KEYWORD, httpdns, REJECT",
-      "status": "included"
-    },
-    {
-      "normalized_line": "DOMAIN-KEYWORD,httpsdns,REJECT",
-      "original_input_line": "DOMAIN-KEYWORD, httpsdns, REJECT",
-      "output_entry_index": 285,
-      "output_line": "DOMAIN-KEYWORD,httpsdns,REJECT",
-      "source": "zmjgen",
-      "source_entry_index": 1,
-      "source_file": "Plugin/Block_HTTPDNS.lpx",
-      "source_line_number": 15,
-      "source_original_section": "Rule",
-      "source_raw_line": "DOMAIN-KEYWORD, httpsdns, REJECT",
-      "status": "included"
-    },
-    {
       "normalized_line": "USER-AGENT, \"httpdns*\", REJECT",
       "original_input_line": "USER-AGENT, \"httpdns*\", REJECT",
       "output_entry_index": 286,
@@ -49865,6 +49839,34 @@
       "source_original_section": "Rule",
       "source_raw_line": "IP-CIDR,103.37.155.60/32,REJECT,no-resolve",
       "status": "excluded_local_override",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "excluded_after_merge_line": "DOMAIN-KEYWORD,httpdns,REJECT",
+      "normalized_line": "DOMAIN-KEYWORD,httpdns,REJECT",
+      "original_input_line": "DOMAIN-KEYWORD, httpdns, REJECT",
+      "reason": "This merge-time Rule entry is absent from the final plugin; no exact reviewed exclusion contract matched it.",
+      "source": "zmjgen",
+      "source_entry_index": 0,
+      "source_file": "Plugin/Block_HTTPDNS.lpx",
+      "source_line_number": 14,
+      "source_original_section": "Rule",
+      "source_raw_line": "DOMAIN-KEYWORD, httpdns, REJECT",
+      "status": "excluded_post_merge_unclassified",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "excluded_after_merge_line": "DOMAIN-KEYWORD,httpsdns,REJECT",
+      "normalized_line": "DOMAIN-KEYWORD,httpsdns,REJECT",
+      "original_input_line": "DOMAIN-KEYWORD, httpsdns, REJECT",
+      "reason": "This merge-time Rule entry is absent from the final plugin; no exact reviewed exclusion contract matched it.",
+      "source": "zmjgen",
+      "source_entry_index": 1,
+      "source_file": "Plugin/Block_HTTPDNS.lpx",
+      "source_line_number": 15,
+      "source_original_section": "Rule",
+      "source_raw_line": "DOMAIN-KEYWORD, httpsdns, REJECT",
+      "status": "excluded_post_merge_unclassified",
       "transform_stage": "local_overrides"
     },
     {
@@ -55798,13 +55800,13 @@
     "rewrite_output_entries": 2255,
     "rule_covered_or_duplicate_events": 121,
     "rule_included_events": 722,
-    "rule_output_entries": 603,
+    "rule_output_entries": 601,
     "rule_safety_excluded_events": 4,
     "rule_scope_adjustments": 0,
     "rule_source_events": 847,
     "script_output_entries": 310,
     "transformed_local_override_rule_entries": 1,
-    "unclassified_removed_rule_entries": 0
+    "unclassified_removed_rule_entries": 2
   },
   "upstream_revisions": {
     "AlipayAdBlock": {
