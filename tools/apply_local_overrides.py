@@ -7983,6 +7983,10 @@ REDUNDANT_DOMAIN_REJECT_REWRITES = {
         "DOMAIN-SUFFIX,pglstatp-toutiao.com,REJECT",
         r"request if ${url} ~= /^https?:\\/\\/sf3-be-pack\\.pglstatp-toutiao\\.com\\/img\\/ad\\.union\\.api/ then reject(404)",
     ),
+    "*.pglstatp-toutiao.com": (
+        "DOMAIN-SUFFIX,pglstatp-toutiao.com,REJECT",
+        r"request if ${url} ~= /^https?:\\/\\/.+\\.pglstatp-toutiao\\.com/ then reject(404)",
+    ),
     "tower.ubixioe.com": (
         "DOMAIN-SUFFIX,ubixioe.com,REJECT",
         r"request if ${url} ~= /^https?:\\/\\/tower\\.ubixioe\\.com\\/mob\\/mediation/ then reject(404)",
