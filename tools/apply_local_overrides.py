@@ -43,9 +43,10 @@ REQUIRED_MANHUAREN_SPLASH_MITM_HOSTS = {
     "tel.mangaapi.manhuaren.com",
 }
 
-def remove_mitm_hosts_covered_by_wildcards(hosts, preserve=REQUIRED_BANKCOMM_MITM_HOSTS):
-    """Drop only positive MITM entries fully subsumed by an existing wildcard."""
+def remove_mitm_hosts_covered_by_wildcards(hosts, preserve=()):
+    """Drop positive MITM entries subsumed by wildcards; keep fallbacks without coverage."""
     import fnmatch
+    preserve = set(preserve)
     values = [host.strip() for host in hosts if host.strip()]
     wildcards = [host.lower() for host in values
                  if not host.startswith('-') and ('*' in host or '?' in host)]
@@ -8368,7 +8369,7 @@ def apply(text: str) -> str:
             key, value = line.split("=", 1)
             hosts = [host.strip() for host in value.split(",") if host.strip()]
             # This local script is retained independently of the removed MyBlockAds feed.
-            # Restore only its four exact HTTPS hosts instead of relying on an upstream feed.
+            # Restore exact HTTPS hosts as fallback; an existing wildcard may safely cover them.
             hosts.extend(sorted(REQUIRED_BANKCOMM_MITM_HOSTS - set(hosts)))
             # Enable the existing path-scoped Manhuaren splash request matcher.
             hosts.extend(sorted(REQUIRED_MANHUAREN_SPLASH_MITM_HOSTS - set(hosts)))
