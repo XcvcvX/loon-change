@@ -4262,23 +4262,6 @@
       "trace_status": "mapped"
     },
     {
-      "canonical_key": "('guarded', '^https?://.*\\\\.i18n-pglstatp\\\\.com/obj/ad-pattern-sg', ('REJECT', 'reject', 'reject(404)'))",
-      "output_entry_index": 242,
-      "output_line": "request if ${url} ~= /^https?:\\/\\/.*\\.i18n-pglstatp\\.com\\/obj\\/ad-pattern-sg/ then reject(404)",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "request if ${url} ~= /^https?:\\/\\/.*\\.i18n-pglstatp\\.com\\/obj\\/ad-pattern-sg/ then reject(404)",
-          "input_section": "Rewrite",
-          "priority": 4,
-          "source": "base",
-          "source_entry_index": 241
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
       "canonical_key": "('guarded', '^https?://mrobot\\\\.(?:pcauto|pconline)\\\\.com\\\\.cn/[a-z0-9-]+/onlineinfo/(ad|cms/launch)', ('REJECT', 'reject', 'reject(200)'))",
       "output_entry_index": 243,
       "output_line": "^https?:\\/\\/mrobot\\.(?:pcauto|pconline)\\.com\\.cn\\/[a-z0-9-]+\\/onlineinfo\\/(ad|cms\\/launch) reject-200",
@@ -5527,23 +5510,6 @@
       "trace_status": "mapped"
     },
     {
-      "canonical_key": "('guarded', '^https?://sf3-be-pack\\\\.pglstatp-toutiao\\\\.com/img/ad\\\\.union\\\\.api', ('REJECT', 'reject', 'reject(404)'))",
-      "output_entry_index": 319,
-      "output_line": "request if ${url} ~= /^https?:\\/\\/sf3-be-pack\\.pglstatp-toutiao\\.com\\/img\\/ad\\.union\\.api/ then reject(404)",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "request if ${url} ~= /^https?:\\/\\/sf3-be-pack\\.pglstatp-toutiao\\.com\\/img\\/ad\\.union\\.api/ then reject(404)",
-          "input_section": "Rewrite",
-          "priority": 4,
-          "source": "base",
-          "source_entry_index": 318
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
       "canonical_key": "('guarded', '^https?://sq\\\\.sljkj\\\\.com/api/sdk/ads', ('REJECT', 'reject', 'reject(404)'))",
       "output_entry_index": 321,
       "output_line": "request if ${url} ~= /^https?:\\/\\/sq\\.sljkj\\.com\\/api\\/sdk\\/ads/ then reject(404)",
@@ -5590,6 +5556,23 @@
           "priority": 4,
           "source": "base",
           "source_entry_index": 322
+        }
+      ],
+      "trace_status": "mapped"
+    },
+    {
+      "canonical_key": "('guarded', '^https?://.+\\\\.pglstatp-toutiao\\\\.com', ('REJECT', 'reject', 'reject(404)'))",
+      "output_entry_index": 324,
+      "output_line": "request if ${url} ~= /^https?:\\/\\/.+\\.pglstatp-toutiao\\.com/ then reject(404)",
+      "section": "Rewrite",
+      "sources": [
+        {
+          "disposition": "selected",
+          "input_line": "request if ${url} ~= /^https?:\\/\\/.+\\.pglstatp-toutiao\\.com/ then reject(404)",
+          "input_section": "Rewrite",
+          "priority": 4,
+          "source": "base",
+          "source_entry_index": 323
         }
       ],
       "trace_status": "mapped"
@@ -8340,23 +8323,6 @@
       "trace_status": "mapped"
     },
     {
-      "canonical_key": "('guarded', '^https?://nex.163.com/q', ('REJECT', 'reject', 'reject(404)'))",
-      "output_entry_index": 502,
-      "output_line": "request if ${url} ~= /^https?:\\/\\/nex.163.com\\/q/ then reject(404)",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "request if ${url} ~= /^https?:\\/\\/nex.163.com\\/q/ then reject(404)",
-          "input_section": "Rewrite",
-          "priority": 4,
-          "source": "base",
-          "source_entry_index": 502
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
       "canonical_key": "('guarded', '^https?://g1\\\\.163\\\\.com/madfeedback', ('REJECT', 'reject', 'reject(404)'))",
       "output_entry_index": 503,
       "output_line": "request if ${url} ~= /^https?:\\/\\/g1\\.163\\.com\\/madfeedback/ then reject(404)",
@@ -10596,31 +10562,6 @@
           "priority": 4,
           "source": "base",
           "source_entry_index": 656
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https?://tower\\\\.ubixioe\\\\.com/mob/mediation', ('REJECT', 'reject', 'reject(404)'))",
-      "output_entry_index": 658,
-      "output_line": "request if ${url} ~= /^https?:\\/\\/tower\\.ubixioe\\.com\\/mob\\/mediation/ then reject(404)",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "request if ${url} ~= /^https?:\\/\\/tower\\.ubixioe\\.com\\/mob\\/mediation/ then reject(404)",
-          "input_section": "Rewrite",
-          "priority": 4,
-          "source": "base",
-          "source_entry_index": 658
-        },
-        {
-          "disposition": "duplicate_same_semantics",
-          "input_line": "request if ${url} ~= /^https?:\\/\\/tower\\.ubixioe\\.com\\/mob\\/mediation/i then reject(404)",
-          "input_section": "Rewrite",
-          "priority": 6,
-          "source": "zmjgen",
-          "source_entry_index": 65
         }
       ],
       "trace_status": "mapped"
@@ -14376,23 +14317,6 @@
           "priority": 4,
           "source": "base",
           "source_entry_index": 898
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https?://us\\\\.l\\\\.qq\\\\.com/exapp', ('REJECT', 'reject', 'reject(404)'))",
-      "output_entry_index": 898,
-      "output_line": "request if ${url} ~= /^https?:\\/\\/us\\.l\\.qq\\.com\\/exapp/ then reject(404)",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "request if ${url} ~= /^https?:\\/\\/us\\.l\\.qq\\.com\\/exapp/ then reject(404)",
-          "input_section": "Rewrite",
-          "priority": 4,
-          "source": "base",
-          "source_entry_index": 899
         }
       ],
       "trace_status": "mapped"
@@ -19594,23 +19518,6 @@
           "priority": 4,
           "source": "base",
           "source_entry_index": 1210
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https?://huichuan\\\\.sm\\\\.cn/nativead', ('REJECT', 'reject', 'reject(404)'))",
-      "output_entry_index": 1206,
-      "output_line": "request if ${url} ~= /^https?:\\/\\/huichuan\\.sm\\.cn\\/nativead/ then reject(404)",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "request if ${url} ~= /^https?:\\/\\/huichuan\\.sm\\.cn\\/nativead/ then reject(404)",
-          "input_section": "Rewrite",
-          "priority": 4,
-          "source": "base",
-          "source_entry_index": 1211
         }
       ],
       "trace_status": "mapped"
@@ -33725,48 +33632,6 @@
       "trace_status": "mapped"
     },
     {
-      "canonical_key": "('guarded', '^https?://adx\\\\.yg84\\\\.com/sdk/ad/.*', ('REJECT', 'reject', 'reject(404)'))",
-      "output_entry_index": 2034,
-      "output_line": "request if ${url} ~= /^https?:\\/\\/adx\\.yg84\\.com\\/sdk\\/ad\\/.*/i then reject(404)",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "request if ${url} ~= /^https?:\\/\\/adx\\.yg84\\.com\\/sdk\\/ad\\/.*/i then reject(404)",
-          "input_section": "Rewrite",
-          "priority": 2,
-          "source": "aoomee",
-          "source_entry_index": 169,
-          "source_file": "plugins/chelaile.plugin",
-          "source_line_number": 37,
-          "source_original_section": "Rewrite",
-          "source_raw_line": "request if ${url} ~= /^https?:\\/\\/adx\\.yg84\\.com\\/sdk\\/ad\\/.*/i then reject(404)"
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https?://mobads\\\\.baidu\\\\.com/.*', ('REJECT', 'reject', 'reject(404)'))",
-      "output_entry_index": 2035,
-      "output_line": "request if ${url} ~= /^https?:\\/\\/mobads\\.baidu\\.com\\/.*/i then reject(404)",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "request if ${url} ~= /^https?:\\/\\/mobads\\.baidu\\.com\\/.*/i then reject(404)",
-          "input_section": "Rewrite",
-          "priority": 2,
-          "source": "aoomee",
-          "source_entry_index": 170,
-          "source_file": "plugins/chelaile.plugin",
-          "source_line_number": 38,
-          "source_original_section": "Rewrite",
-          "source_raw_line": "request if ${url} ~= /^https?:\\/\\/mobads\\.baidu\\.com\\/.*/i then reject(404)"
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
       "canonical_key": "('guarded', '^https?://(api|cdn\\\\.api)\\\\.chelaile\\\\.net\\\\.cn/goocity/flowPos/home', ('REJECT', 'reject', 'reject(404)'))",
       "output_entry_index": 2036,
       "output_line": "^https?:\\/\\/(api|cdn\\.api)\\.chelaile\\.net\\.cn\\/goocity\\/flowPos\\/home reject",
@@ -35980,27 +35845,6 @@
           "source_line_number": 27,
           "source_original_section": "Rewrite",
           "source_raw_line": "response if ${url} ~= /^https:\\/\\/chat-live\\.soulapp\\.cn\\/chatroom\\/getRoomTagInfo/i then response.json.jq(\".data.res |= map(.iconConfig = null)\")"
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https://ssp\\\\.soulapp\\\\.cn/api', ('REJECT', 'reject_dict', 'reject_dict(200)'))",
-      "output_entry_index": 2158,
-      "output_line": "request if ${url} ~= /^https:\\/\\/ssp\\.soulapp\\.cn\\/api/i then reject_dict(200)",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "request if ${url} ~= /^https:\\/\\/ssp\\.soulapp\\.cn\\/api/i then reject_dict(200)",
-          "input_section": "Rewrite",
-          "priority": 2,
-          "source": "aoomee",
-          "source_entry_index": 296,
-          "source_file": "plugins/soul-new.lpx",
-          "source_line_number": 28,
-          "source_original_section": "Rewrite",
-          "source_raw_line": "request if ${url} ~= /^https:\\/\\/ssp\\.soulapp\\.cn\\/api/i then reject_dict(200)"
         }
       ],
       "trace_status": "mapped"
@@ -39670,14 +39514,86 @@
       "transform_stage": "local_overrides"
     },
     {
+      "coverage_kind": "suffix_reject_terminates_before_rewrite",
+      "covered_by": "DOMAIN-SUFFIX,yg84.com,REJECT",
+      "covered_by_section": "Rule",
+      "input_line": "request if ${url} ~= /^https?:\\/\\/adx\\.yg84\\.com\\/sdk\\/ad\\/.*/i then reject(404)",
+      "reason": "The retained yg84.com suffix Rule blocks the complete ad host before request Rewrite processing.",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "source_raw_line": "request if ${url} ~= /^https?:\\/\\/adx\\.yg84\\.com\\/sdk\\/ad\\/.*/i then reject(404)",
+      "status": "excluded_unreachable_domain_reject",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "coverage_kind": "suffix_reject_terminates_before_rewrite",
+      "covered_by": "DOMAIN-SUFFIX,mobads.baidu.com,REJECT",
+      "covered_by_section": "Rule",
+      "input_line": "request if ${url} ~= /^https?:\\/\\/mobads\\.baidu\\.com\\/.*/i then reject(404)",
+      "reason": "The retained mobads.baidu.com suffix Rule blocks the complete ad host before request Rewrite processing.",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "source_raw_line": "request if ${url} ~= /^https?:\\/\\/mobads\\.baidu\\.com\\/.*/i then reject(404)",
+      "status": "excluded_unreachable_domain_reject",
+      "transform_stage": "local_overrides"
+    },
+    {
       "coverage_kind": "domain_reject_terminates_before_rewrite",
       "covered_by": "DOMAIN,ssp.soulapp.cn,REJECT",
       "covered_by_section": "Rule",
       "input_line": "^https?:\\/\\/ssp\\.soulapp\\.cn\\/api\\/q reject-dict",
-      "reason": "The exact Soul SSP host Rule blocks all requests before the path-specific Rewrite or MITM processing.",
+      "reason": "The exact Soul SSP host Rule blocks all requests before the legacy Rewrite.",
       "source": "local_overrides",
       "source_file": "apply_local_overrides.py",
       "source_raw_line": "^https?:\\/\\/ssp\\.soulapp\\.cn\\/api\\/q reject-dict",
+      "status": "excluded_unreachable_domain_reject",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "coverage_kind": "suffix_reject_terminates_before_rewrite",
+      "covered_by": "DOMAIN-SUFFIX,l.qq.com,REJECT",
+      "covered_by_section": "Rule",
+      "input_line": "^https?:\\/\\/us\\.l\\.qq\\.com\\/exapp reject-200",
+      "reason": "The retained l.qq.com suffix Rule blocks the complete host before the legacy Rewrite.",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "source_raw_line": "^https?:\\/\\/us\\.l\\.qq\\.com\\/exapp reject-200",
+      "status": "excluded_unreachable_domain_reject",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "coverage_kind": "suffix_reject_terminates_before_rewrite",
+      "covered_by": "DOMAIN-SUFFIX,pglstatp-toutiao.com,REJECT",
+      "covered_by_section": "Rule",
+      "input_line": "request if ${url} ~= /^https?:\\/\\/sf3-be-pack\\.pglstatp-toutiao\\.com\\/img\\/ad\\.union\\.api/ then reject(404)",
+      "reason": "The retained PGLStatp suffix Rule blocks this host before the path-specific ad Rewrite.",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "source_raw_line": "request if ${url} ~= /^https?:\\/\\/sf3-be-pack\\.pglstatp-toutiao\\.com\\/img\\/ad\\.union\\.api/ then reject(404)",
+      "status": "excluded_unreachable_domain_reject",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "coverage_kind": "suffix_reject_terminates_before_rewrite",
+      "covered_by": "DOMAIN-SUFFIX,ubixioe.com,REJECT",
+      "covered_by_section": "Rule",
+      "input_line": "request if ${url} ~= /^https?:\\/\\/tower\\.ubixioe\\.com\\/mob\\/mediation/ then reject(404)",
+      "reason": "The retained ubixioe.com suffix Rule blocks this host before the path-specific Rewrite.",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "source_raw_line": "request if ${url} ~= /^https?:\\/\\/tower\\.ubixioe\\.com\\/mob\\/mediation/ then reject(404)",
+      "status": "excluded_unreachable_domain_reject",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "coverage_kind": "domain_reject_terminates_before_rewrite",
+      "covered_by": "DOMAIN,ssp.soulapp.cn,REJECT",
+      "covered_by_section": "Rule",
+      "input_line": "request if ${url} ~= /^https:\\/\\/ssp\\.soulapp\\.cn\\/api/i then reject_dict(200)",
+      "reason": "The exact Soul SSP host Rule blocks all requests before the path-specific Rewrite or MITM processing.",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "source_raw_line": "request if ${url} ~= /^https:\\/\\/ssp\\.soulapp\\.cn\\/api/i then reject_dict(200)",
       "status": "excluded_unreachable_domain_reject",
       "transform_stage": "local_overrides"
     },
@@ -39745,11 +39661,23 @@
       "coverage_kind": "suffix_reject_terminates_before_rewrite",
       "covered_by": "DOMAIN-SUFFIX,l.qq.com,REJECT",
       "covered_by_section": "Rule",
-      "input_line": "^https?:\\/\\/us\\.l\\.qq\\.com\\/exapp reject-200",
+      "input_line": "request if ${url} ~= /^https?:\\/\\/us\\.l\\.qq\\.com\\/exapp/ then reject(404)",
       "reason": "The retained l.qq.com suffix Rule blocks this host before the legacy Rewrite.",
       "source": "local_overrides",
       "source_file": "apply_local_overrides.py",
-      "source_raw_line": "^https?:\\/\\/us\\.l\\.qq\\.com\\/exapp reject-200",
+      "source_raw_line": "request if ${url} ~= /^https?:\\/\\/us\\.l\\.qq\\.com\\/exapp/ then reject(404)",
+      "status": "excluded_unreachable_domain_reject",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "coverage_kind": "domain_reject_terminates_before_rewrite",
+      "covered_by": "DOMAIN,huichuan.sm.cn,REJECT",
+      "covered_by_section": "Rule",
+      "input_line": "request if ${url} ~= /^https?:\\/\\/huichuan\\.sm\\.cn\\/nativead/ then reject(404)",
+      "reason": "The exact Huichuan host Rule blocks all requests before this ad-path Rewrite.",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "source_raw_line": "request if ${url} ~= /^https?:\\/\\/huichuan\\.sm\\.cn\\/nativead/ then reject(404)",
       "status": "excluded_unreachable_domain_reject",
       "transform_stage": "local_overrides"
     },
@@ -39762,6 +39690,18 @@
       "source": "local_overrides",
       "source_file": "apply_local_overrides.py",
       "source_raw_line": "^https?:\\/\\/adapi\\.izuiyou\\.com\\/ad\\/fetch_api_ads\\? reject-dict",
+      "status": "excluded_unreachable_domain_reject",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "coverage_kind": "domain_keyword_reject_terminates_before_rewrite",
+      "covered_by": "DOMAIN-KEYWORD,pglstatp,REJECT",
+      "covered_by_section": "Rule",
+      "input_line": "request if ${url} ~= /^https?:\\/\\/.*\\.i18n-pglstatp\\.com\\/obj\\/ad-pattern-sg/ then reject(404)",
+      "reason": "The retained pglstatp keyword Rule blocks matching subdomains before the ad-pattern Rewrite.",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "source_raw_line": "request if ${url} ~= /^https?:\\/\\/.*\\.i18n-pglstatp\\.com\\/obj\\/ad-pattern-sg/ then reject(404)",
       "status": "excluded_unreachable_domain_reject",
       "transform_stage": "local_overrides"
     }
@@ -55755,7 +55695,7 @@
     },
     "post_transform_reconciled": true,
     "restored_local_rule_entries": 0,
-    "rewrite_output_entries": 2247,
+    "rewrite_output_entries": 2239,
     "rule_covered_or_duplicate_events": 121,
     "rule_included_events": 722,
     "rule_output_entries": 601,
