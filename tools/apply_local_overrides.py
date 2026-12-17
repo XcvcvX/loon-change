@@ -8178,7 +8178,7 @@ def remove_redundant_domain_reject_layers(lines):
                 removed += 1
                 continue
         if section == "Script":
-            if any(value.lower() in markers for _, markers in script_markers.values()):
+            if any(normalized_value in markers for _, markers in script_markers.values()):
                 removed += 1
                 continue
         output.append(line)
