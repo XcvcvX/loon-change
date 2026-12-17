@@ -98,11 +98,12 @@ class FinalizeProvenanceTests(unittest.TestCase):
                 "before.plugin", "after.plugin", "final.plugin", "provenance.json"
             )]
             source = (
-                "[Rewrite]\n" + PANGOLIN_BROAD_AD_REQUEST + "\n"
+                "[Rule]\nDOMAIN-KEYWORD,pangolin,REJECT\n"
+                + "[Rewrite]\n" + PANGOLIN_BROAD_AD_REQUEST + "\n"
                 + PANGOLIN_DUPLICATE_UNION_REQUEST + "\n"
                 + "[Script]\n" + PANGOLIN_UNREACHABLE_RESPONSE + "\n"
             )
-            final_text = "[Rewrite]\n" + PANGOLIN_BROAD_AD_REQUEST + "\n[Script]\n"
+            final_text = "[Rule]\nDOMAIN-KEYWORD,pangolin,REJECT\n[Rewrite]\n[Script]\n"
             before.write_text(source, encoding="utf-8")
             after.write_text(source, encoding="utf-8")
             final.write_text(final_text, encoding="utf-8")
@@ -126,13 +127,18 @@ class FinalizeProvenanceTests(unittest.TestCase):
                 item["source_raw_line"]: item for item in report["script_exclusions"]
             }
             self.assertEqual(
+                rewrite_exclusions[PANGOLIN_BROAD_AD_REQUEST]["covered_by"],
+                "DOMAIN-KEYWORD,pangolin,REJECT",
+            )
+            self.assertEqual(
                 rewrite_exclusions[PANGOLIN_DUPLICATE_UNION_REQUEST]["covered_by"],
-                PANGOLIN_BROAD_AD_REQUEST,
+                "DOMAIN-KEYWORD,pangolin,REJECT",
             )
             self.assertEqual(
                 script_exclusions[PANGOLIN_UNREACHABLE_RESPONSE]["covered_by"],
-                PANGOLIN_BROAD_AD_REQUEST,
+                "DOMAIN-KEYWORD,pangolin,REJECT",
             )
+            self.assertIn(PANGOLIN_BROAD_AD_REQUEST, VERIFIED_LOCAL_REWRITE_COVERAGE)
             self.assertIn(PANGOLIN_DUPLICATE_UNION_REQUEST, VERIFIED_LOCAL_REWRITE_COVERAGE)
             self.assertIn(PANGOLIN_UNREACHABLE_RESPONSE, VERIFIED_LOCAL_SCRIPT_EXCLUSIONS)
             self.assertEqual(report["summary"]["unclassified_removed_rule_entries"], 0)
