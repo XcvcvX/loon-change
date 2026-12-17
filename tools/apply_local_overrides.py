@@ -7979,7 +7979,7 @@ REDUNDANT_DOMAIN_REJECT_REWRITES = {
     ),
     "tower.ubixioe.com": (
         "DOMAIN-SUFFIX,ubixioe.com,REJECT",
-        r"request if ${url} ~= /^https?:\\/\\/tower\\.ubixioe\\.com\\/mob\\/mediation/ then reject(404)",
+        r"request if ${url} ~= /^https?:\\/\\/tower\\.ubixioe\\.com\\/mob\\/mediation then reject(404)",
     ),
     "ssp.soulapp.cn": (
         "DOMAIN,ssp.soulapp.cn,REJECT",
@@ -8015,7 +8015,7 @@ REDUNDANT_DOMAIN_REJECT_REWRITES = {
     "nex.163.com": (
         "DOMAIN,nex.163.com,REJECT",
         (
-            r"request if ${url} ~= /^https?:\\/\\/nex\\.163\\.com\\/q/ then reject(404)",
+            r"request if ${url} ~= /^https?:\\/\\/nex\\.163\\.com\\/q then reject(404)",
         ),
     ),
     "adapi.izuiyou.com": (
@@ -8024,7 +8024,7 @@ REDUNDANT_DOMAIN_REJECT_REWRITES = {
     ),
     "i18n-pglstatp.com": (
         "DOMAIN-KEYWORD,pglstatp,REJECT",
-        r"request if ${url} ~= /^https?:\\/\\/.*\\.i18n-pglstatp\\.com\\/obj\\/ad-pattern-sg/ then reject(404)",
+        r"request if ${url} ~= /^https?:\\/\\/.*\\.i18n-pglstatp\\.com\\/obj\\/ad-pattern-sg then reject(404)",
     ),
 }
 REDUNDANT_DOMAIN_REJECT_SCRIPTS = {
