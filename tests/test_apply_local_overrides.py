@@ -6743,12 +6743,15 @@ class BaiduHttpdns180IPRejectCleanupTests(unittest.TestCase):
 
         result, removed = remove_baidu_httpdns_180_ip_reject(fixture)
         self.assertEqual(removed, 2)
-        self.assertNotIn(target, result)
-        self.assertNotIn(spaced_target, result)
-        self.assertIn(direct, result)
-        self.assertIn(other_httpdns_ip, result)
-        self.assertIn("[Rewrite]", result)
-        self.assertIn(target, result[result.index("[Rewrite]") + 1:])
+        rule_start = result.index("[Rule]") + 1
+        rewrite_start = result.index("[Rewrite]")
+        rules = result[rule_start:rewrite_start]
+        rewrites = result[rewrite_start + 1:]
+        self.assertNotIn(target, rules)
+        self.assertNotIn(spaced_target, rules)
+        self.assertIn(direct, rules)
+        self.assertIn(other_httpdns_ip, rules)
+        self.assertIn(target, rewrites)
 
         again, second_removed = remove_baidu_httpdns_180_ip_reject(result)
         self.assertEqual(again, result)
