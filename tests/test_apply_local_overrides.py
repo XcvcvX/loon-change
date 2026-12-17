@@ -7065,7 +7065,7 @@ class JDPureAllAdIntegrationTests(unittest.TestCase):
         for covering in REDUNDANT_DOMAIN_REJECT_MITM_HOSTS.values():
             rules.update(as_tuple(covering))
 
-        fixture = 
+        fixture = [
             "[Rule]", *sorted(rules),
             "[Rewrite]", *rewrite_markers,
             "[Script]", *script_markers,
