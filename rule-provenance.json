@@ -36150,27 +36150,6 @@
       "trace_status": "mapped"
     },
     {
-      "canonical_key": "('guarded', '^https://47\\\\.110\\\\.187\\\\.87/winterfell/(?:v2/)?getIpByDomain', ('REJECT', 'reject_dict', 'reject_dict(200)'))",
-      "output_entry_index": 2159,
-      "output_line": "request if ${url} ~= /^https:\\/\\/47\\.110\\.187\\.87\\/winterfell\\/(?:v2\\/)?getIpByDomain/i then reject_dict(200)",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "request if ${url} ~= /^https:\\/\\/47\\.110\\.187\\.87\\/winterfell\\/(?:v2\\/)?getIpByDomain/i then reject_dict(200)",
-          "input_section": "Rewrite",
-          "priority": 2,
-          "source": "aoomee",
-          "source_entry_index": 297,
-          "source_file": "plugins/soul-new.lpx",
-          "source_line_number": 29,
-          "source_original_section": "Rewrite",
-          "source_raw_line": "request if ${url} ~= /^https:\\/\\/47\\.110\\.187\\.87\\/winterfell\\/(?:v2\\/)?getIpByDomain/i then reject_dict(200)"
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
       "canonical_key": "('guarded', '^https://post\\\\.soulapp\\\\.cn/v\\\\d/post/homepage/guide/card', ('REJECT', 'reject_dict', 'reject_dict(200)'))",
       "output_entry_index": 2160,
       "output_line": "request if ${url} ~= /^https:\\/\\/post\\.soulapp\\.cn\\/v\\d\\/post\\/homepage\\/guide\\/card/i then reject_dict(200)",
@@ -55814,7 +55793,7 @@
     },
     "post_transform_reconciled": true,
     "restored_local_rule_entries": 0,
-    "rewrite_output_entries": 2256,
+    "rewrite_output_entries": 2255,
     "rule_covered_or_duplicate_events": 121,
     "rule_included_events": 722,
     "rule_output_entries": 601,
