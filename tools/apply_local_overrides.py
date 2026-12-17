@@ -7962,7 +7962,7 @@ REDUNDANT_DOMAIN_REJECT_REWRITES = {
          "DOMAIN-SUFFIX,pangolin-sdk-toutiao1.com,REJECT"),
         (
             r"request if ${url} ~= /^https?:\\/\\/api-access\\.pangolin-sdk-toutiao\\.com\\/api\\/ad\\/.+/ then reject(404)",
-            r"request if ${url} ~= /^https?:\\/\\/api-access\\.pangolin-sdk-toutiao(?:1)?\\.com\\/api\\/ad\\/union\\/sdk\\/.*?/i then reject(404)",
+            r"request if ${url} ~= /^https?:\\/\\/api-access\\.pangolin-sdk-toutiao(?:1)?\\.com\\/api\\/ad\\/union\\/sdk\\/.*/i then reject(404)",
         ),
     ),
     "adx.yg84.com": (
