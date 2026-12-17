@@ -7157,7 +7157,7 @@ class JDPureAllAdIntegrationTests(unittest.TestCase):
         self.assertEqual(removed, 8)
 
 
-    def test_removes_all_three_didi_activity_mget_script_duplicates_only_with_native_rewrite(self):
+    def test_removes_all_three_didi_activity_mget_request_duplicates_only_with_native_rewrite(self):
         from apply_local_overrides import (
             DIDI_ACTIVITY_MGET_REWRITE,
             DIDI_ACTIVITY_MGET_REQUEST_RULES,
@@ -7165,7 +7165,7 @@ class JDPureAllAdIntegrationTests(unittest.TestCase):
         )
         fixture = [
             "[Rewrite]", DIDI_ACTIVITY_MGET_REWRITE,
-            "[Rewrite]", *DIDI_ACTIVITY_MGET_REQUEST_RULES,
+            *DIDI_ACTIVITY_MGET_REQUEST_RULES,
             "request if ${url} ~= /^https:\\/\\/res\\.xiaojukeji\\.com\\/resapi\\/activity\\/getInsActivityV2/i then reject_dict(200)",
             "[MITM]", "hostname = res.xiaojukeji.com, keep.example.com",
         ]
@@ -7190,7 +7190,7 @@ class JDPureAllAdIntegrationTests(unittest.TestCase):
             remove_didi_activity_mget_request_duplicates,
         )
         fixture = ["[Rewrite]", DIDI_ACTIVITY_MGET_REWRITE, DIDI_ACTIVITY_MGET_REWRITE,
-                   "[Rewrite]", *DIDI_ACTIVITY_MGET_REQUEST_RULES, "[Script]", "[MITM]"]
+                   *DIDI_ACTIVITY_MGET_REQUEST_RULES, "[Script]", "[MITM]"]
         with self.assertRaisesRegex(ValueError, "duplicate Didi activity mget inventory"):
             remove_didi_activity_mget_request_duplicates(fixture)
 
