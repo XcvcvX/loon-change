@@ -3,6 +3,7 @@
 """Read-only deep audit for Loon Rewrite, MITM and Script risk candidates."""
 import argparse
 import fnmatch
+import ipaddress
 import json
 import re
 from collections import Counter, defaultdict
@@ -888,7 +889,7 @@ def audit_rule_mitm_interactions(rule_rows, mitm_rows, rewrite_rows=(), script_r
                 matcher = re.sub(r'\s+(?:tag|requires-body|timeout|argument)\s*=.*$', '', matcher, flags=re.I)
                 action = None
             host, reason = extract_literal_matcher_host(matcher)
-            if not host or matcher_scheme_kind(matcher) == 'http_only' or is_ipv4_literal(host):
+            if not host or matcher_scheme_kind(matcher) == 'http_only':
                 continue
             triggers.append({
                 'source': source, 'line': number, 'phase': phase,
@@ -902,12 +903,17 @@ def audit_rule_mitm_interactions(rule_rows, mitm_rows, rewrite_rows=(), script_r
             return host == pattern or host.endswith('.' + pattern)
         if kind == 'DOMAIN-WILDCARD':
             return fnmatch.fnmatchcase(host, pattern)
+        if kind in {'IP-CIDR', 'IP-CIDR6'}:
+            try:
+                return ipaddress.ip_address(host) in ipaddress.ip_network(pattern, strict=False)
+            except ValueError:
+                return False
         return pattern in host
 
     findings = []
     for number, line in rule_rows:
         match = re.match(
-            r'^\s*(DOMAIN|DOMAIN-SUFFIX|DOMAIN-KEYWORD|DOMAIN-WILDCARD)\s*,\s*([^,]+)\s*,\s*([A-Za-z0-9_-]+)',
+            r'^\s*(DOMAIN|DOMAIN-SUFFIX|DOMAIN-KEYWORD|DOMAIN-WILDCARD|IP-CIDR6?)\s*,\s*([^,]+)\s*,\s*([A-Za-z0-9_-]+)',
             line, re.I
         )
         if not match:
@@ -921,7 +927,12 @@ def audit_rule_mitm_interactions(rule_rows, mitm_rows, rewrite_rows=(), script_r
         overlapping = []
         confidence = 'explicit'
         for entry in sorted(positive):
-            if kind == 'DOMAIN':
+            if kind in {'IP-CIDR', 'IP-CIDR6'}:
+                try:
+                    hit = ipaddress.ip_address(entry) in ipaddress.ip_network(value, strict=False)
+                except ValueError:
+                    hit = False
+            elif kind == 'DOMAIN':
                 hit = entry == value or (entry.startswith('*.') and fnmatch.fnmatchcase(value, entry))
             elif kind == 'DOMAIN-SUFFIX':
                 suffix = entry[2:] if entry.startswith('*.') else entry
@@ -968,12 +979,13 @@ def audit_rule_mitm_interactions(rule_rows, mitm_rows, rewrite_rows=(), script_r
 
     return {
         'rule_mitm_interaction_summary': {
-            'domain_reject_rules_overlapping_mitm': len(findings),
+            'domain_reject_rules_overlapping_mitm': sum(x['rule_type'] not in {'IP-CIDR', 'IP-CIDR6'} for x in findings),
+            'ip_cidr_reject_rules_overlapping_mitm': sum(x['rule_type'] in {'IP-CIDR', 'IP-CIDR6'} for x in findings),
             'keyword_based_candidates': sum(x['confidence'] == 'keyword_candidate' for x in findings),
             'cross_layer_rewrite_script_conflicts': sum(x['cross_layer_conflict_candidate'] for x in findings)
         },
         'rule_mitm_interaction_candidates': findings,
-        'rule_mitm_interaction_scope_note': '仅覆盖可静态识别的简单 DOMAIN/DOMAIN-SUFFIX/DOMAIN-KEYWORD/DOMAIN-WILDCARD REJECT 规则；复合 AND、URL-REGEX、IP-CIDR 与动态规则不据此判定。Rewrite/Script 仅采用可解析的字面 HTTPS/HTTP 主机。'
+        'rule_mitm_interaction_scope_note': '覆盖可静态识别的简单 DOMAIN/DOMAIN-SUFFIX/DOMAIN-KEYWORD/DOMAIN-WILDCARD/IP-CIDR/IP-CIDR6 REJECT 规则；复合 AND、URL-REGEX 与动态规则不据此判定。IP-CIDR 仅在 MITM hostname 和 Rewrite/Script 触发器均含可解析字面 IP 时判断。Rewrite/Script 仅采用可解析的字面 HTTPS/HTTP 主机。'
     }
 
 
