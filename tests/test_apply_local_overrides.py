@@ -7114,3 +7114,16 @@ class JDPureAllAdIntegrationTests(unittest.TestCase):
         self.assertIn(markers[0], cleaned)
         self.assertIn(markers[1], cleaned)
         self.assertIn("api-access.pangolin-sdk-toutiao.com", cleaned[-1])
+
+
+    def test_sync_workflow_runs_final_cross_layer_cleanup_after_all_app_optimizers(self):
+        from pathlib import Path
+        workflow = (Path(__file__).resolve().parents[1] / ".github" / "workflows" / "sync.yml").read_text(encoding="utf-8")
+        final_optimizer = workflow.index("python3 tools/optimize_splash_rules.py --plugin /tmp/loon-build/allAdRewrite.plugin")
+        final_cleanup = workflow.index(
+            "python3 tools/apply_local_overrides.py --plugin /tmp/loon-build/allAdRewrite.plugin",
+            final_optimizer,
+        )
+        next_stage = workflow.index("# Pin remaining Romeo raw URLs", final_cleanup)
+        self.assertLess(final_optimizer, final_cleanup)
+        self.assertLess(final_cleanup, next_stage)
