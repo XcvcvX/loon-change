@@ -7193,3 +7193,31 @@ class JDPureAllAdIntegrationTests(unittest.TestCase):
                    "[Script]", *DIDI_ACTIVITY_MGET_SCRIPT_RULES, "[MITM]"]
         with self.assertRaisesRegex(ValueError, "duplicate Didi activity mget inventory"):
             remove_didi_activity_mget_script_duplicates(fixture)
+
+
+    def test_didi_activity_cleanup_matches_real_generated_plugin_escaping(self):
+        from pathlib import Path
+        from apply_local_overrides import remove_didi_activity_mget_script_duplicates
+
+        plugin_path = Path(__file__).resolve().parents[1] / "allAdRewrite.plugin"
+        lines = plugin_path.read_text(encoding="utf-8").splitlines()
+        actual_mget_scripts = [
+            line for line in lines
+            if "res.xiaojukeji.com" in line
+            and "/resapi/activity/" in line
+            and "mget" in line
+        ]
+        self.assertEqual(len(actual_mget_scripts), 3)
+        cleaned, removed = remove_didi_activity_mget_script_duplicates(lines)
+        self.assertEqual(removed, 3)
+        cleaned_text = "\\n".join(cleaned)
+        self.assertIn("res.xiaojukeji.com", cleaned_text)
+        self.assertIn("activity", cleaned_text)
+        self.assertIn("getInsActivityV2", cleaned_text)
+        self.assertIn("reject-dict", cleaned_text)
+        self.assertFalse(any(
+            "res.xiaojukeji.com" in line
+            and "/resapi/activity/" in line
+            and "mget" in line
+            for line in cleaned
+        ))
