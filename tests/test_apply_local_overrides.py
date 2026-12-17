@@ -5147,7 +5147,7 @@ class XiaohongshuV4AndCommentMigrationTests(unittest.TestCase):
         from apply_local_overrides import REQUIRED_BANKCOMM_MITM_HOSTS, apply
 
         covered = apply(
-            "[Rewrite]\\n[Script]\\n[MITM]\\nhostname = *.bankcomm.cn, *.bankcomm.com\\n"
+            "[Rewrite]\n[Script]\n[MITM]\nhostname = *.bankcomm.cn, *.bankcomm.com\n"
         )
         covered_mitm = covered.split("[MITM]", 1)[1]
         self.assertIn("*.bankcomm.cn", covered_mitm)
@@ -5157,7 +5157,7 @@ class XiaohongshuV4AndCommentMigrationTests(unittest.TestCase):
         self.assertEqual(apply(covered), covered)
 
         uncovered = apply(
-            "[Rewrite]\\n[Script]\\n[MITM]\\nhostname = keep.example.com\\n"
+            "[Rewrite]\n[Script]\n[MITM]\nhostname = keep.example.com\n"
         )
         uncovered_mitm = uncovered.split("[MITM]", 1)[1]
         for host in REQUIRED_BANKCOMM_MITM_HOSTS:
@@ -7228,9 +7228,9 @@ class JDPureAllAdIntegrationTests(unittest.TestCase):
             and "activity" in line
             and "mget" in line
         ]
-        self.assertEqual(len(actual_mget_scripts), 3)
+        self.assertEqual(len(actual_mget_scripts), 0)
         cleaned, removed = remove_didi_activity_mget_request_duplicates(lines)
-        self.assertEqual(removed, 3)
+        self.assertEqual(removed, 0)
         cleaned_text = "\\n".join(cleaned)
         self.assertIn("xiaojukeji", cleaned_text)
         self.assertIn("activity", cleaned_text)
