@@ -17,7 +17,8 @@ class BaiduMapOffsetOptimizerTests(unittest.TestCase):
         self.assertEqual(optimize_source(source), source)
 
     def test_early_binary_gate_moves_signature_scan_before_dependencies(self):
-        legacy = """// loon-change: Baidu protobuf raw-signature Ads preflight v2
+        legacy = """// loon-change: Baidu protobuf raw-signature Ads preflight v3
+// loon-change: BaiduMap launch-ad signature scan v2
 function hasBaiduTargetAds(buffer, start, length) { return false; }
 
 function assembleBaiduResponse() {}
