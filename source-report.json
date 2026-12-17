@@ -17,7 +17,7 @@
       "search_poi_detail.jq"
     ],
     "upstream_repository": "https://github.com/ifflagged/Romeo",
-    "upstream_commit": "2b5ad619e299964b7474f3bf4323d0d63dca7f42",
+    "upstream_commit": "d010a17c1a8c56816949f8ae1ae3491da96df259",
     "plugin": {
       "bytes": 15000,
       "sha256": "5d9c0f57e18de06cc61844c5484e4e4d22b533c81ba3fe4e8cb30cdffce6f1bb",
@@ -51,11 +51,11 @@
     }
   },
   "aoomee": {
-    "commit": "2b5ad619e299964b7474f3bf4323d0d63dca7f42",
+    "commit": "d010a17c1a8c56816949f8ae1ae3491da96df259",
     "plugin_files": 32,
     "rule_lines": 692,
     "upstream_repository": "https://github.com/ifflagged/Romeo",
-    "upstream_commit": "2b5ad619e299964b7474f3bf4323d0d63dca7f42",
+    "upstream_commit": "d010a17c1a8c56816949f8ae1ae3491da96df259",
     "source_mode": "Romeo Modules/Loon (including Kelee WeChat/Weidian plugins) + watched AOOMEE compatibility snapshots",
     "legacy_snapshot_files": [
       "51cg.plugin",
@@ -161,7 +161,7 @@
     "compatibility_key": "aoomee (retained only to preserve historical provenance continuity)"
   },
   "zmjde": {
-    "commit": "2b5ad619e299964b7474f3bf4323d0d63dca7f42",
+    "commit": "d010a17c1a8c56816949f8ae1ae3491da96df259",
     "required_plugins": 8,
     "rule_lines": 766,
     "upstream_repository": "https://github.com/ifflagged/Romeo",
@@ -320,14 +320,14 @@
         "reason": "Nested page chunk rewritten by the Pinduoduo response script; no matching standalone asset is present in the Romeo Git tree."
       }
     ],
-    "upstream_commit": "2b5ad619e299964b7474f3bf4323d0d63dca7f42",
+    "upstream_commit": "d010a17c1a8c56816949f8ae1ae3491da96df259",
     "compatibility_key": "zmjde (retained only for historical merge/provenance continuity)"
   },
   "GuaZiVideoAds": {
     "bytes": 3448,
     "entries": 6,
     "upstream_repository": "https://github.com/ifflagged/Romeo",
-    "upstream_commit": "2b5ad619e299964b7474f3bf4323d0d63dca7f42",
+    "upstream_commit": "d010a17c1a8c56816949f8ae1ae3491da96df259",
     "upstream_path": "Modules/QuantumultX/ddgksf2013/Official/GuaZiVideoAds.conf"
   },
   "R-Store": {
@@ -462,7 +462,7 @@
   },
   "wool_scripts": {
     "upstream_repository": "https://github.com/fmz200/wool_scripts",
-    "upstream_commit": "ba0c19e22f5217f010d1e75f15ba74b95970f8ed",
+    "upstream_commit": "d44772c59fec0ec631dde9c02084e52010e62e6b",
     "upstream_default_branch": "main",
     "update_policy": "clone current default branch and record exact commit for every production build",
     "source_file_count": 2,
@@ -475,8 +475,8 @@
         "upstream_bytes": 31606,
         "local_path": "scripts/cnftp/cnftp.js",
         "local_bytes": 31277,
-        "local_sha256": "075276393b85220e36d3c7b291093147a1fecbde7866b3fd21f080ffc452315f",
-        "local_git_blob_sha1": "241990add2469cdbd7547e5e3b7e643161c37314"
+        "local_sha256": "f13ea478c3916357248cd305b487a7501d4961bfbd01f4d6827939b01f245852",
+        "local_git_blob_sha1": "3efbd419b21e330c5e019400e66d2732d8990622"
       },
       {
         "upstream_path": "Scripts/xiaohongshu/xiaohongshu.js",
@@ -484,8 +484,8 @@
         "upstream_bytes": 28643,
         "local_path": "scripts/xiaohongshu/xiaohongshu.js",
         "local_bytes": 34347,
-        "local_sha256": "554919bcd29cf258580b59d6415a42e4dd6ecd3dad84ff6d20217aa3e3d80e3e",
-        "local_git_blob_sha1": "e972d0d7bccd905c846c95f11941faeef882bb4f"
+        "local_sha256": "ce248bc702047e8b2c687e7d353ded4d2cfefadc374645a75e68fdffc039a26a",
+        "local_git_blob_sha1": "b7a9cf4402bccc99113c294306ac4a318f425212"
       }
     ]
   },
@@ -509,7 +509,7 @@
       "m5-zb.amap.com"
     ],
     "upstream_repository": "https://github.com/ifflagged/Romeo",
-    "upstream_commit": "2b5ad619e299964b7474f3bf4323d0d63dca7f42",
+    "upstream_commit": "d010a17c1a8c56816949f8ae1ae3491da96df259",
     "upstream_path": "Modules/Loon/zirawell/Beta/alipayAdBlock.lpx"
   },
   "Fliggy": {
