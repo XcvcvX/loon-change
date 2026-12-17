@@ -6391,6 +6391,19 @@ class BaiduMapNativePluginIntegrationTests(unittest.TestCase):
         self.assertFalse(script.exists())
 
 
+    def test_generated_plugin_removes_noisy_180_httpdns_reject_and_keeps_other_baidu_rules(self):
+        from pathlib import Path
+        from apply_local_overrides import BAIDU_HTTPDNS_180_IP_REJECT_RULE
+
+        plugin = Path(__file__).with_name("allAdRewrite.plugin")
+        result = apply(plugin.read_text(encoding="utf-8"))
+        self.assertNotIn(BAIDU_HTTPDNS_180_IP_REJECT_RULE, result)
+        self.assertIn("IP-CIDR,186.76.76.200/32,REJECT,no-resolve", result)
+        self.assertIn("DOMAIN,afd.baidu.com,REJECT", result)
+        self.assertIn("DOMAIN,afdconf.baidu.com,REJECT", result)
+        self.assertIn("DOMAIN,lc.map.baidu.com,REJECT", result)
+
+
 class TaobaoLocalScriptMigrationTests(unittest.TestCase):
     def test_migrates_two_canonical_triggers_and_remains_idempotent(self):
         from apply_local_overrides import (
@@ -6706,6 +6719,41 @@ class MeituanLegacyHttpdnsIPRuleTests(unittest.TestCase):
         self.assertIn("IP-CIDR,202.90.108.69/32,REJECT,no-resolve", result)
         self.assertIn("IP-CIDR,203.0.113.1/32,REJECT,no-resolve", result)
         again, second_removed = remove_meituan_legacy_httpdns_ip_rules(result)
+        self.assertEqual(again, result)
+        self.assertEqual(second_removed, 0)
+
+
+class BaiduHttpdns180IPRejectCleanupTests(unittest.TestCase):
+    def test_removes_only_the_180_76_76_200_reject_and_preserves_other_rules(self):
+        from apply_local_overrides import remove_baidu_httpdns_180_ip_reject
+
+        target = "IP-CIDR,180.76.76.200/32,REJECT,no-resolve"
+        spaced_target = "IP-CIDR, 180.76.76.200/32, REJECT, no-resolve"
+        direct = "IP-CIDR,180.76.76.200/32,DIRECT,no-resolve"
+        other_httpdns_ip = "IP-CIDR,186.76.76.200/32,REJECT,no-resolve"
+        fixture = [
+            "[Rule]",
+            target,
+            spaced_target,
+            direct,
+            other_httpdns_ip,
+            "[Rewrite]",
+            target,
+        ]
+
+        result, removed = remove_baidu_httpdns_180_ip_reject(fixture)
+        self.assertEqual(removed, 2)
+        rule_start = result.index("[Rule]") + 1
+        rewrite_start = result.index("[Rewrite]")
+        rules = result[rule_start:rewrite_start]
+        rewrites = result[rewrite_start + 1:]
+        self.assertNotIn(target, rules)
+        self.assertNotIn(spaced_target, rules)
+        self.assertIn(direct, rules)
+        self.assertIn(other_httpdns_ip, rules)
+        self.assertIn(target, rewrites)
+
+        again, second_removed = remove_baidu_httpdns_180_ip_reject(result)
         self.assertEqual(again, result)
         self.assertEqual(second_removed, 0)
 

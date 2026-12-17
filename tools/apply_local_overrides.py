@@ -7374,6 +7374,31 @@ MEITUAN_LEGACY_HTTPDNS_IP_RULES = {
 }
 
 
+BAIDU_HTTPDNS_180_IP_REJECT_RULE = "IP-CIDR,180.76.76.200/32,REJECT,no-resolve"
+
+
+def remove_baidu_httpdns_180_ip_reject(lines):
+    """Remove the device-verified noisy 180.76.76.200 HTTPDNS IP reject only."""
+    output = []
+    section = ""
+    removed = 0
+    target = ("IP-CIDR", "180.76.76.200/32", "REJECT", "no-resolve")
+    for line in lines:
+        stripped = line.strip()
+        if stripped.startswith("[") and stripped.endswith("]"):
+            section = stripped[1:-1]
+            output.append(line)
+            continue
+        parts = tuple(part.strip() for part in stripped.split(","))
+        if section == "Rule" and len(parts) == 4 and (
+            parts[0].upper(), parts[1], parts[2].upper(), parts[3].lower()
+        ) == target:
+            removed += 1
+            continue
+        output.append(line)
+    return output, removed
+
+
 def remove_meituan_legacy_httpdns_ip_rules(lines):
     """Remove legacy Meituan HTTPDNS IP blocks during checkout isolation."""
     output = []
@@ -8122,6 +8147,7 @@ def apply(text: str) -> str:
         lines.append(line)
 
     lines, _ = remove_non_ad_telemetry_domain_blocks(lines)
+    lines, _ = remove_baidu_httpdns_180_ip_reject(lines)
     lines, _ = remove_non_ad_telemetry_rewrite_rules(lines)
     lines, _ = remove_shared_host_domain_rejects(lines)
     lines, _ = remove_redundant_domain_reject_layers(lines)
