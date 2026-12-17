@@ -1788,6 +1788,10 @@ BAIDUMAP_MITM_HOSTS = (
 def apply_baidumap_native_integration(lines):
     """Integrate zirawell's tested BaiduMap rules, response handler and MITM hosts."""
     output = list(lines)
+    # Some unit tests pass deliberately minimal plugin fragments to exercise
+    # unrelated transforms. The full production artifact always has [Rule].
+    if not any(row.strip() == "[Rule]" for row in output):
+        return output, 0
 
     def bounds(name):
         start = next((i for i, row in enumerate(output) if row.strip() == "[" + name + "]"), None)
