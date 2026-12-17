@@ -1717,66 +1717,127 @@ def remove_redundant_dianping_scripts(lines):
 
 
 
-BAIDUMAP_LEGACY_SCRIPT_RULE = ("http-response ^https?:\\/\\/newclient\\.map\\.baidu\\.com\\/client\\/phpui2\\/\\?qt=ads script-path=https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/baiduMap.js,tag=BAIDUMAP,requires-body=true,binary-body-mode=true", "response if ${url} ~= /^https?:\\/\\/newclient\\.map\\.baidu\\.com\\/client\\/phpui2\\/\\?qt=ads/i then script(\"https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/baidumap.js\") with enable=bdduditu_enable, tag=\"百度地图广告\", timeout=60, requires_body=true", "newclient.map.baidu.com/qt=ads")
+BAIDUMAP_ROMEO_SCRIPT_URL = "https://raw.githubusercontent.com/ifflagged/Romeo/main/Modules/JavaScript/zirawell/baidumap/zirawell_baiduMap.js"
+BAIDUMAP_WOOL_SCRIPT_URL = "https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/baidumap.js"
 BAIDUMAP_RSTORE_SCRIPT_URL = "https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/baiduMap.js"
-BAIDUMAP_LOCAL_SCRIPT_URL = "https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/baidumap/baidu-map-protobuf.js"
-
-
-def remove_redundant_baidumap_script(lines):
-    """Remove the unconditional legacy Baidu Maps ad trigger when its gated twin exists."""
-    output = list(lines)
-    legacy, gated, label = BAIDUMAP_LEGACY_SCRIPT_RULE
-    legacy_positions = [i for i, line in enumerate(output) if line.strip() == legacy]
-    gated_positions = [i for i, line in enumerate(output) if line.strip() == gated]
-    if len(legacy_positions) > 1:
-        raise ValueError("duplicate legacy Baidu Maps script trigger: " + label)
-    if len(gated_positions) > 1:
-        raise ValueError("duplicate gated Baidu Maps script trigger: " + label)
-    if not legacy_positions:
-        return output, 0
-    if not gated_positions:
-        # Preserve the only remaining handler when upstream no longer ships a gated twin.
-        return output, 0
-    output = [line for line in output if line.strip() != legacy]
-    return output, 1
-
-
-
-
+BAIDUMAP_OLD_LOCAL_SCRIPT_URL = "https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/baidumap/baidu-map-protobuf.js"
+BAIDUMAP_LOCAL_SCRIPT_URL = "https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/baidumap/zirawell_baiduMap.js"
+BAIDUMAP_SCRIPT_TRIGGER = r'response if ${url} ~= /^https?:\/\/newclient\.map\.baidu\.com\/client\/phpui2\/\?qt=ads/i then script("' + BAIDUMAP_LOCAL_SCRIPT_URL + r'") with tag="baidumap", requires_body=true'
+BAIDUMAP_KNOWN_SCRIPT_SOURCES = (
+    BAIDUMAP_ROMEO_SCRIPT_URL, BAIDUMAP_WOOL_SCRIPT_URL,
+    BAIDUMAP_RSTORE_SCRIPT_URL, BAIDUMAP_OLD_LOCAL_SCRIPT_URL,
+    BAIDUMAP_LOCAL_SCRIPT_URL,
+)
 
 
 def migrate_baidumap_script_to_local(lines):
-    """Route the binary-body Baidu Maps handler to the reviewed local zero-copy version."""
-    output = list(lines)
+    """Replace legacy BaiduMap body handlers with the tested Loon response-script form."""
+    output = []
     section = ""
     candidates = []
-    for line in output:
+    for line in lines:
         stripped = line.strip()
         if stripped.startswith("[") and stripped.endswith("]"):
             section = stripped[1:-1]
+            output.append(line)
             continue
-        if section != "Script" or "tag=BAIDUMAP" not in stripped:
+        if section != "Script" or "newclient" not in stripped.lower() or "qt=ads" not in stripped.lower():
+            output.append(line)
             continue
-        if "newclient" not in stripped or "qt=ads" not in stripped:
-            continue
-        if "requires-body=true" not in stripped or "binary-body-mode=true" not in stripped:
-            raise ValueError("Baidu Maps trigger lost binary-body requirements; refusing migration")
-        if BAIDUMAP_RSTORE_SCRIPT_URL in stripped or BAIDUMAP_LOCAL_SCRIPT_URL in stripped:
-            candidates.append(line)
-        else:
-            raise ValueError("Baidu Maps script source changed; refusing local migration")
+        if not any(source in stripped for source in BAIDUMAP_KNOWN_SCRIPT_SOURCES):
+            raise ValueError("Baidu Maps script source changed; refusing unreviewed migration")
+        candidates.append(line)
+        output.append(line)
     if not candidates:
         return output, 0
-    if len(candidates) != 1:
-        raise ValueError("Baidu Maps binary response trigger duplicated; refusing local migration")
-    current = candidates[0]
-    if BAIDUMAP_LOCAL_SCRIPT_URL in current:
+    rebuilt = []
+    inserted = False
+    for line in output:
+        if line in candidates:
+            if not inserted:
+                rebuilt.append(BAIDUMAP_SCRIPT_TRIGGER)
+                inserted = True
+            continue
+        rebuilt.append(line)
+    changed = (1 if candidates[0].strip() != BAIDUMAP_SCRIPT_TRIGGER else 0) + max(0, len(candidates) - 1)
+    return rebuilt, changed
+
+
+BAIDUMAP_RULE_ENTRIES = (
+    "DOMAIN,afd.baidu.com,REJECT",
+    "DOMAIN,afdconf.baidu.com,REJECT",
+    "DOMAIN,httpdns.baidubce.com,REJECT",
+    "DOMAIN,lc.map.baidu.com,REJECT",
+    "IP-CIDR,186.76.76.200/32,REJECT,no-resolve",
+)
+BAIDUMAP_REWRITE_ENTRIES = (
+    r"^https?:\/\/dss0\.bdstatic\.com\/-0U0bnSm1A5BphGlnYG\/ reject-200",
+    r"request if ${url} ~= /^https?:\/\/dss0\.bdstatic\.com\/.+\/tam-ogel\/.+\.(?:jpg|mp4)/ then reject(404)",
+    r"request if ${url} ~= /^https?:\/\/tb1\.bdstatic\.com\/tb\/cms\/ngmis\/adsense\/*.jpg/ then reject(404)",
+    r"^https?:\/\/tb2\.bdstatic\.com\/tb\/mobile\/spb\/widget\/jump reject-img",
+    r"^https?:\/\/ss0\.bdstatic\.com/.+?_\d{3}_\d{4}\.jpg reject-200",
+    r"^https?:\/\/gss0\.bdstatic\.com\/.+?\/static\/wiseindex\/img\/bd_red_packet\.png reject-img",
+    r"^https?:\/\/newclient\.map\.baidu\.com\/feed\/govui\/rich_content reject-dict",
+)
+BAIDUMAP_MITM_HOSTS = (
+    "dss0.bdstatic.com", "tb1.bdstatic.com", "tb2.bdstatic.com",
+    "ss0.bdstatic.com", "gss0.bdstatic.com", "newclient.map.baidu.com",
+)
+
+
+def apply_baidumap_native_integration(lines):
+    """Integrate zirawell's tested BaiduMap rules, response handler and MITM hosts."""
+    output = list(lines)
+    # Some unit tests pass deliberately minimal plugin fragments to exercise
+    # unrelated transforms. The full production artifact always has [Rule].
+    if not any(row.strip() == "[Rule]" for row in output):
         return output, 0
-    return [
-        line.replace(BAIDUMAP_RSTORE_SCRIPT_URL, BAIDUMAP_LOCAL_SCRIPT_URL)
-        if line == current else line
-        for line in output
-    ], 1
+    active_section = ""
+    has_baidumap_trigger = False
+    for row in output:
+        if row.startswith("[") and row.endswith("]"):
+            active_section = row[1:-1]
+        elif active_section == "Script" and "newclient" in row.lower() and "qt=ads" in row.lower():
+            has_baidumap_trigger = True
+            break
+    if not has_baidumap_trigger:
+        return output, 0
+
+    def bounds(name):
+        start = next((i for i, row in enumerate(output) if row.strip() == "[" + name + "]"), None)
+        if start is None:
+            raise ValueError("BaiduMap integration requires [" + name + "]")
+        end = next((i for i in range(start + 1, len(output)) if output[i].startswith("[") and output[i].endswith("]")), len(output))
+        return start, end
+
+    for name, entries in (("Rule", BAIDUMAP_RULE_ENTRIES), ("Rewrite", BAIDUMAP_REWRITE_ENTRIES)):
+        start, end = bounds(name)
+        present = {row.strip() for row in output[start + 1:end]}
+        output[end:end] = [entry for entry in entries if entry not in present]
+
+    script_start, script_end = bounds("Script")
+    triggers = [row for row in output[script_start + 1:script_end] if "newclient" in row.lower() and "qt=ads" in row.lower()]
+    if triggers != [BAIDUMAP_SCRIPT_TRIGGER]:
+        raise ValueError("BaiduMap canonical qt=ads response script is missing or duplicated")
+    if any("baidu-map-protobuf.js" in row for row in output[script_start + 1:script_end]):
+        raise ValueError("obsolete BaiduMap Protobuf script trigger remains")
+
+    for i, row in enumerate(output):
+        if row.startswith("#!sources="):
+            sources = row[len("#!sources="):].split("+")
+            if "zirawell-BaiduMap" not in sources:
+                output[i] = row + "+zirawell-BaiduMap"
+            break
+
+    mitm_start, mitm_end = bounds("MITM")
+    host_i = next((i for i in range(mitm_start + 1, mitm_end) if output[i].strip().lower().startswith("hostname") and "=" in output[i]), None)
+    if host_i is None:
+        raise ValueError("BaiduMap integration requires a MITM hostname list")
+    key, value = output[host_i].split("=", 1)
+    hosts = [host.strip() for host in value.split(",") if host.strip()]
+    hosts.extend(host for host in BAIDUMAP_MITM_HOSTS if host not in hosts)
+    output[host_i] = key + "= " + ", ".join(hosts)
+    return output, 1
 
 
 # Amap has versioned m{digit} legacy triggers alongside m5 modern handlers.
@@ -4851,13 +4912,7 @@ SHADOWED_CROSS_SYNTAX_RESPONSE_PAIRS = (
         r"^https?:\/\/qianbao\.smzdm\.com\/v\d\/app\/home",
         ("qianbao.smzdm.com", "app/home"),
     ),
-    (
-        "Baidu Map ad endpoint",
-        "Res/Scripts/AntiAd/baiduMap.js",
-        "Scripts/baidumap.js",
-        r"^https?:\/\/newclient\.map\.baidu\.com\/client\/phpui2\/\?qt=ads",
-        ("newclient.map.baidu.com", "qt=ads"),
-    ),
+
     (
         "Keep personal page",
         "Res/Scripts/AntiAd/keep.js",
@@ -8193,7 +8248,6 @@ def apply(text: str) -> str:
     lines, _ = optimize_rstore_youtube_shadowed_triggers(lines)
     lines, _ = remove_weibo_non_ad_response_triggers(lines)
     lines, _ = remove_redundant_dianping_scripts(lines)
-    lines, _ = remove_redundant_baidumap_script(lines)
     lines, _ = migrate_baidumap_script_to_local(lines)
     lines, _ = remove_redundant_amap_legacy_scripts(lines)
     lines, _ = optimize_amap_response_script_overlaps(lines)
@@ -8267,6 +8321,7 @@ def apply(text: str) -> str:
     result_lines, _ = remove_meituan_legacy_httpdns_ip_rules(result_lines)
     result_lines, _ = narrow_meituan_mitm_hosts(result_lines)
     result_lines, _ = migrate_didiads_common_v5_to_local(result_lines)
+    result_lines, _ = apply_baidumap_native_integration(result_lines)
     result = "\n".join(result_lines)
     # Scope YYting to the two confirmed hosts. Upstream and generated plugin
     # text may encode URL slashes with one or multiple backslashes; normalize

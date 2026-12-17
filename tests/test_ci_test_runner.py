@@ -144,7 +144,7 @@ class CiTestSuiteManifestTests(unittest.TestCase):
         manifest = load_manifest()
         plugin_suite = manifest["suites"]["plugin-overrides"]
         exclusions = plugin_suite["exclude_test_methods"]
-        self.assertEqual(len(exclusions), 21)
+        self.assertEqual(len(exclusions), 20)
         self.assertTrue(all(name.startswith("test_") for name in exclusions))
         self.assertEqual(validate_manifest(manifest), [])
 

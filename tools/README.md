@@ -23,7 +23,7 @@
 
 这些工具针对单个 App 的响应脚本、路由分派或规则触发进行定向优化。它们通常由同步工作流调用，不是 Loon 运行时直接加载的文件。
 
-- 高德与地图：`optimize_amap.py`、`optimize_amap_rucu6.py`、`optimize_baidumap.py`
+- 高德与地图：`optimize_amap.py`、`optimize_amap_rucu6.py`
 - 内容与媒体：`optimize_bilibili.py`、`optimize_cntv.py`、`optimize_cnftp.py`、`optimize_xiaohongshu.py`、`optimize_xiaohongshu_rstore.py`、`optimize_zhihu.py`、`optimize_xmly.py`
 - 电商与生活服务：`optimize_didi.py`、`optimize_dushu365.py`、`optimize_jd.py`、`optimize_pinduoduo.py`、`optimize_taobao.py`、`optimize_xianyu.py`
 - 信息流与其他 App：`optimize_weibo_rstore.py`、`optimize_rrtv.py`、`optimize_smzdm.py`、`optimize_soul.py`
