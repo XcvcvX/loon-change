@@ -41,7 +41,7 @@ class OptimizationGuardTests(unittest.TestCase):
         artifacts = {item["path"]: item for item in manifest["artifacts"]}
         expected = {
             "scripts/baidumap/zirawell_baiduMap.js": [
-                "BaiduMap Remove Ads - Version 1.0",
+                "Checkout Source - https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/baidumap.js",
                 "protobuf.Root.fromJSON(baiduMapJson)",
                 "item.type.indexOf('_banner')",
                 "item.type.indexOf('splash_screen1040')",
