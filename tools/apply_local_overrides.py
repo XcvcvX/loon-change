@@ -7957,11 +7957,88 @@ REDUNDANT_DOMAIN_REJECT_REWRITES = {
         "DOMAIN-SUFFIX,1rtb.net,REJECT",
         "^https?://zlsdk.1rtb.net/sdk/req_ad?sdk_version=\\d+\\.\\d+\\.\\d+\\.\\d+&device_os=iOS&accept_ad_type=\\d+&app_id=\\d+&pid=\\d+&sdk_version_code=\\d+ reject-dict",
     ),
+    "api-access.pangolin-sdk-toutiao.com": (
+        ("DOMAIN-SUFFIX,pangolin-sdk-toutiao.com,REJECT",
+         "DOMAIN-SUFFIX,pangolin-sdk-toutiao1.com,REJECT"),
+        (
+            r"request if ${url} ~= /^https?:\\/\\/api-access\\.pangolin-sdk-toutiao\\.com\\/api\\/ad\\/.+/ then reject(404)",
+            r"request if ${url} ~= /^https?:\\/\\/api-access\\.pangolin-sdk-toutiao(?:1)?\\.com\\/api\\/ad\\/union\\/sdk\\/.*/i then reject(404)",
+        ),
+    ),
+    "adx.yg84.com": (
+        "DOMAIN-SUFFIX,yg84.com,REJECT",
+        r"request if ${url} ~= /^https?:\\/\\/adx\\.yg84\\.com\\/sdk\\/ad\\/.* then reject(404)",
+    ),
+    "mobads.baidu.com": (
+        "DOMAIN-SUFFIX,mobads.baidu.com,REJECT",
+        r"request if ${url} ~= /^https?:\\/\\/mobads\\.baidu\\.com\\/.* then reject(404)",
+    ),
+    "sf3-be-pack.pglstatp-toutiao.com": (
+        "DOMAIN-SUFFIX,pglstatp-toutiao.com,REJECT",
+        r"request if ${url} ~= /^https?:\\/\\/sf3-be-pack\\.pglstatp-toutiao\\.com\\/img\\/ad\\.union\\.api then reject(404)",
+    ),
+    "tower.ubixioe.com": (
+        "DOMAIN-SUFFIX,ubixioe.com,REJECT",
+        r"request if ${url} ~= /^https?:\\/\\/tower\\.ubixioe\\.com\\/mob\\/mediation then reject(404)",
+    ),
+    "ssp.soulapp.cn": (
+        "DOMAIN,ssp.soulapp.cn,REJECT",
+        r"^https?:\\/\\/ssp\\.soulapp\\.cn\\/api\\/q reject-dict",
+    ),
+    "hd.xiaojukeji.com": (
+        "DOMAIN,hd.xiaojukeji.com,REJECT",
+        r"^https?:\\/\\/hd\\.xiaojukeji\\.com\\/d reject-dict",
+    ),
+    "open.e.kuaishou.cn": (
+        "DOMAIN,open.e.kuaishou.cn,REJECT",
+        r"^https?:\\/\\/open\\.e\\.kuaishou\\.cn\\/rest\\/e\\/v\\d\\/open reject-dict",
+    ),
+    "afd.baidu.com": (
+        "DOMAIN,afd.baidu.com,REJECT",
+        r"^https?:\\/\\/afd\\.baidu\\.com\\/afd\\/entry reject-img",
+    ),
+    "mobads-pre-config.cdn.bcebos.com": (
+        "DOMAIN,mobads-pre-config.cdn.bcebos.com,REJECT",
+        (
+            r"^https?:\\/\\/mobads-pre-config\\.cdn\\.bcebos\\.com\\/preload reject-200",
+            r"request if ${url} ~= /^https?:\\/\\/mobads-pre-config\\.cdn\\.bcebos\\.com\\/preload\\.php/i then reject(200)",
+        ),
+    ),
+    "us.l.qq.com": (
+        "DOMAIN-SUFFIX,l.qq.com,REJECT",
+        r"^https?:\\/\\/us\\.l\\.qq\\.com\\/exapp reject-200",
+    ),
+    "huichuan.sm.cn": (
+        "DOMAIN,huichuan.sm.cn,REJECT",
+        r"request if ${url} ~= /^https?:\\/\\/huichuan\\.sm\\.cn\\/nativead then reject(404)",
+    ),
+    "nex.163.com": (
+        "DOMAIN,nex.163.com,REJECT",
+        (
+            r"request if ${url} ~= /^https?:\\/\\/nex\\.163\\.com\\/q then reject(404)",
+        ),
+    ),
+    "adapi.izuiyou.com": (
+        "DOMAIN,adapi.izuiyou.com,REJECT",
+        r"^https?:\\/\\/adapi\\.izuiyou\\.com\\/ad\\/fetch_api_ads\\? reject-dict",
+    ),
+    "i18n-pglstatp.com": (
+        "DOMAIN-KEYWORD,pglstatp,REJECT",
+        r"request if ${url} ~= /^https?:\\/\\/.*\\.i18n-pglstatp\\.com\\/obj\\/ad-pattern-sg then reject(404)",
+    ),
 }
 REDUNDANT_DOMAIN_REJECT_SCRIPTS = {
     "mi.gdt.qq.com": (
         "DOMAIN-SUFFIX,gdt.qq.com,REJECT",
         "http-response ^https?://mi.gdt.qq.com/gdt_mview script-path=https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/adsense.js,tag=TENCENT,requires-body=true",
+    ),
+    "open.e.kuaishou.com": (
+        "DOMAIN,open.e.kuaishou.com,REJECT",
+        r"http-response ^https?:\\/\\/open\\.e\\.kuaishou\\.com\\/rest\\/e\\/v\\d\\/open\\/univ$ script-path=https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/adsense.js,tag=KUAISHOU,requires-body=true",
+    ),
+    "nex.163.com": (
+        "DOMAIN,nex.163.com,REJECT",
+        r"http-response ^https?:\\/\\/nex\\.163\\.com\\/q script-path=https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/163news.js,tag=163NEWS-3,requires-body=true",
     ),
 }
 REDUNDANT_DOMAIN_REJECT_MITM_HOSTS = {
@@ -7969,6 +8046,25 @@ REDUNDANT_DOMAIN_REJECT_MITM_HOSTS = {
     "ad.chelaile.net.cn": "DOMAIN,ad.chelaile.net.cn,REJECT",
     "mi.gdt.qq.com": "DOMAIN-SUFFIX,gdt.qq.com,REJECT",
     "zlsdk.1rtb.net": "DOMAIN-SUFFIX,1rtb.net,REJECT",
+    "api-access.pangolin-sdk-toutiao.com": "DOMAIN-SUFFIX,pangolin-sdk-toutiao.com,REJECT",
+    "ether-pack.pangolin-sdk-toutiao.com": "DOMAIN-SUFFIX,pangolin-sdk-toutiao.com,REJECT",
+    "gromore.pangolin-sdk-toutiao.com": "DOMAIN-SUFFIX,pangolin-sdk-toutiao.com,REJECT",
+    "adx.yg84.com": "DOMAIN-SUFFIX,yg84.com,REJECT",
+    "mobads.baidu.com": "DOMAIN-SUFFIX,mobads.baidu.com,REJECT",
+    "*.pglstatp-toutiao.com": "DOMAIN-SUFFIX,pglstatp-toutiao.com,REJECT",
+    "tower.ubixioe.com": "DOMAIN-SUFFIX,ubixioe.com,REJECT",
+    "ssp.soulapp.cn": "DOMAIN,ssp.soulapp.cn,REJECT",
+    "hd.xiaojukeji.com": "DOMAIN,hd.xiaojukeji.com,REJECT",
+    "open.e.kuaishou.com": "DOMAIN,open.e.kuaishou.com,REJECT",
+    "open.e.kuaishou.cn": "DOMAIN,open.e.kuaishou.cn,REJECT",
+    "afd.baidu.com": "DOMAIN,afd.baidu.com,REJECT",
+    "mobads-pre-config.cdn.bcebos.com": "DOMAIN,mobads-pre-config.cdn.bcebos.com,REJECT",
+    "us.l.qq.com": "DOMAIN-SUFFIX,l.qq.com,REJECT",
+    "huichuan.sm.cn": "DOMAIN,huichuan.sm.cn,REJECT",
+    "nex.163.com": "DOMAIN,nex.163.com,REJECT",
+    "dsp-x.jd.com": "DOMAIN,dsp-x.jd.com,REJECT",
+    "adapi.izuiyou.com": "DOMAIN,adapi.izuiyou.com,REJECT",
+    "*.i18n-pglstatp.com": "DOMAIN-KEYWORD,pglstatp,REJECT",
 }
 
 
@@ -8048,15 +8144,22 @@ def remove_redundant_domain_reject_layers(lines):
         rule for rule, covering in REDUNDANT_DOMAIN_REJECT_RULES.items()
         if rule_counts[rule] == 1 and covering in present_rules
     }
+    def required_rules(value):
+        return (value,) if isinstance(value, str) else tuple(value)
+
+    def marker_values(value, normalize_marker):
+        values = (value,) if isinstance(value, str) else tuple(value)
+        return tuple(normalize_marker(item) for item in values)
+
     rewrite_markers = {
-        host: (covering, normalized(marker))
+        host: (required_rules(covering), marker_values(marker, normalized))
         for host, (covering, marker) in REDUNDANT_DOMAIN_REJECT_REWRITES.items()
-        if covering in present_rules
+        if all(rule in present_rules for rule in required_rules(covering))
     }
     script_markers = {
-        host: (covering, marker.lower())
+        host: (required_rules(covering), marker_values(marker, normalized))
         for host, (covering, marker) in REDUNDANT_DOMAIN_REJECT_SCRIPTS.items()
-        if covering in present_rules
+        if all(rule in present_rules for rule in required_rules(covering))
     }
 
     output, section, removed = [], "", 0
@@ -8071,23 +8174,13 @@ def remove_redundant_domain_reject_layers(lines):
             removed += 1
             continue
         if section == "Rewrite":
-            for host, (_, marker) in rewrite_markers.items():
-                if normalized_value == marker:
-                    removed += 1
-                    break
-            else:
-                output.append(line)
+            if any(normalized_value in markers for _, markers in rewrite_markers.values()):
+                removed += 1
                 continue
-            continue
         if section == "Script":
-            for host, (_, marker) in script_markers.items():
-                if normalized_value == marker:
-                    removed += 1
-                    break
-            else:
-                output.append(line)
+            if any(normalized_value in markers for _, markers in script_markers.values()):
+                removed += 1
                 continue
-            continue
         output.append(line)
 
     # A custom/live handler referencing the same host keeps MITM enabled.
@@ -8226,8 +8319,10 @@ def apply(text: str) -> str:
     lines, _ = remove_global_httpdns_keyword_reject_rules(lines)
     lines, _ = remove_non_ad_telemetry_rewrite_rules(lines)
     lines, _ = remove_shared_host_domain_rejects(lines)
-    lines, _ = remove_redundant_domain_reject_layers(lines)
+    # Remove the Pangolin response trigger first so the generic cross-layer
+    # cleanup can see that its MITM host has no surviving business handler.
     lines, _ = remove_pangolin_shadowed_ad_handlers(lines)
+    lines, _ = remove_redundant_domain_reject_layers(lines)
     lines, _ = remove_github_website_compatibility_overrides(lines)
     lines, _ = scope_taobao_ossgw_ad_assets(lines)
     lines, _ = allow_jd_product_detail_recommendation_api(lines)
