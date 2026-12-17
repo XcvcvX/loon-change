@@ -878,9 +878,6 @@ request if ${url} ~= /^https:\\/\\/api\\.example\\.com\\/ad$/ then future-action
         self.assertIn('`preserve_original`', rendered)
         self.assertIn('不生成用户待办', rendered)
 
-if __name__ == '__main__':
-    unittest.main()
-
     def test_ip_cidr_reject_overlapping_mitm_and_literal_ip_rewrite_is_cross_layer_candidate(self):
         from deep_audit import audit_rule_mitm_interactions
         rules = [(4, "IP-CIDR,47.110.187.87/32,REJECT,no-resolve")]
@@ -906,3 +903,7 @@ if __name__ == '__main__':
         from deep_audit import audit_rule_mitm_interactions
         report = audit_rule_mitm_interactions([(1, "IP-CIDR,47.110.187.87/32,REJECT,no-resolve")], [(2, "hostname = api.soulapp.cn")])
         self.assertEqual(report["rule_mitm_interaction_candidates"], [])
+
+
+if __name__ == '__main__':
+    unittest.main()
