@@ -7967,15 +7967,15 @@ REDUNDANT_DOMAIN_REJECT_REWRITES = {
     ),
     "adx.yg84.com": (
         "DOMAIN-SUFFIX,yg84.com,REJECT",
-        r"request if ${url} ~= /^https?:\\/\\/adx\\.yg84\\.com\\/sdk\\/ad\\/.*?/ then reject(404)",
+        r"request if ${url} ~= /^https?:\\/\\/adx\\.yg84\\.com\\/sdk\\/ad\\/.* then reject(404)",
     ),
     "mobads.baidu.com": (
         "DOMAIN-SUFFIX,mobads.baidu.com,REJECT",
-        r"request if ${url} ~= /^https?:\\/\\/mobads\\.baidu\\.com\\/.*?/ then reject(404)",
+        r"request if ${url} ~= /^https?:\\/\\/mobads\\.baidu\\.com\\/.* then reject(404)",
     ),
     "sf3-be-pack.pglstatp-toutiao.com": (
         "DOMAIN-SUFFIX,pglstatp-toutiao.com,REJECT",
-        r"request if ${url} ~= /^https?:\\/\\/sf3-be-pack\\.pglstatp-toutiao\\.com\\/img\\/ad\\.union\\.api/ then reject(404)",
+        r"request if ${url} ~= /^https?:\\/\\/sf3-be-pack\\.pglstatp-toutiao\\.com\\/img\\/ad\\.union\\.api then reject(404)",
     ),
     "tower.ubixioe.com": (
         "DOMAIN-SUFFIX,ubixioe.com,REJECT",
@@ -8010,7 +8010,7 @@ REDUNDANT_DOMAIN_REJECT_REWRITES = {
     ),
     "huichuan.sm.cn": (
         "DOMAIN,huichuan.sm.cn,REJECT",
-        r"request if ${url} ~= /^https?:\\/\\/huichuan\\.sm\\.cn\\/nativead/ then reject(404)",
+        r"request if ${url} ~= /^https?:\\/\\/huichuan\\.sm\\.cn\\/nativead then reject(404)",
     ),
     "nex.163.com": (
         "DOMAIN,nex.163.com,REJECT",
@@ -8319,8 +8319,10 @@ def apply(text: str) -> str:
     lines, _ = remove_global_httpdns_keyword_reject_rules(lines)
     lines, _ = remove_non_ad_telemetry_rewrite_rules(lines)
     lines, _ = remove_shared_host_domain_rejects(lines)
-    lines, _ = remove_redundant_domain_reject_layers(lines)
+    # Remove the Pangolin response trigger first so the generic cross-layer
+    # cleanup can see that its MITM host has no surviving business handler.
     lines, _ = remove_pangolin_shadowed_ad_handlers(lines)
+    lines, _ = remove_redundant_domain_reject_layers(lines)
     lines, _ = remove_github_website_compatibility_overrides(lines)
     lines, _ = scope_taobao_ossgw_ad_assets(lines)
     lines, _ = allow_jd_product_detail_recommendation_api(lines)
