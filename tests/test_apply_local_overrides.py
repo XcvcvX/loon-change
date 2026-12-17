@@ -25,7 +25,7 @@ class LocalOverrideTests(unittest.TestCase):
         fixture = [
             "[Rule]", "IP-CIDR,47.110.187.87/32,REJECT,no-resolve",
             "[Rewrite]",
-            r"request if ${url} ~= /^https:\\/\\/47\\.110\\.187\\.87\\/winterfell\\/(?:v2\\/)?getIpByDomain/i then reject_dict(200)",
+            r"request if ${url} ~= /^https:\/\/47\.110\.187\.87\/winterfell\/(?:v2\/)?getIpByDomain/i then reject_dict(200)",
             "[MITM]", "hostname = api.soulapp.cn, 47.110.187.87, other.example.com",
         ]
         cleaned, removed = remove_soul_ip_redundant_handlers(fixture)
@@ -40,7 +40,7 @@ class LocalOverrideTests(unittest.TestCase):
         fixture = [
             "[Rule]", "IP-CIDR,47.110.187.0/24,REJECT,no-resolve",
             "[Rewrite]",
-            r"request if ${url} ~= /^https:\\/\\/47\\.110\\.187\\.87\\/winterfell\\/(?:v2\\/)?getIpByDomain/i then reject_dict(200)",
+            r"request if ${url} ~= /^https:\/\/47\.110\.187\.87\/winterfell\/(?:v2\/)?getIpByDomain/i then reject_dict(200)",
             "[MITM]", "hostname = 47.110.187.87",
         ]
         self.assertEqual(remove_soul_ip_redundant_handlers(fixture), (fixture, 0))
