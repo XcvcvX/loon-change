@@ -1690,7 +1690,7 @@ hostname = creditcard.bankcomm.cn, creditcard.bankcomm.com, creditcardapp.bankco
         fixture = ["#!sources=base", "[Rule]", "DOMAIN,afd.baidu.com,REJECT", "[Rewrite]", BAIDUMAP_REWRITE_ENTRIES[0], "[Script]", obsolete, 'response https://example.invalid/other.js', "[MITM]", "hostname = existing.example.com"]
         result, changed = apply_baidumap_native_integration(fixture)
         self.assertEqual(changed, 1)
-        joined = "\\n".join(result)
+        joined = "\n".join(result)
         for entry in BAIDUMAP_RULE_ENTRIES:
             self.assertIn(entry, joined)
         for entry in BAIDUMAP_REWRITE_ENTRIES:
@@ -6374,7 +6374,7 @@ class BaiduMapNativePluginIntegrationTests(unittest.TestCase):
         result = apply(plugin.read_text(encoding="utf-8"))
         self.assertNotIn("zirawell_baiduMap.js", result)
         self.assertNotIn("baidu-map-protobuf.js", result)
-        self.assertNotIn("qt=ads", "\\n".join(
+        self.assertNotIn("qt=ads", "\n".join(
             line for line in result.splitlines()
             if "newclient" in line.lower()
         ))
