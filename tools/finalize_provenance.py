@@ -369,7 +369,7 @@ VERIFIED_LOCAL_REWRITE_COVERAGE = {
         "coverage_kind": "domain_keyword_reject_terminates_before_rewrite",
         "reason": "The retained Pangolin keyword Rule blocks the complete API ad host before request Rewrite or MITM processing; this path-specific matcher is redundant.",
     },
-    "request if ${url} ~= /^https?:\\/\\/api-access\\.pangolin-sdk-toutiao(?:1)?\\.com\\/api\\/ad\\/union\\/sdk\\/.*?/i then reject(404)": {
+    "request if ${url} ~= /^https?:\\/\\/api-access\\.pangolin-sdk-toutiao(?:1)?\\.com\\/api\\/ad\\/union\\/sdk\\/.*/i then reject(404)": {
         "status": "excluded_unreachable_domain_reject",
         "covered_by": "DOMAIN-KEYWORD,pangolin,REJECT",
         "covered_by_section": "Rule",
@@ -383,14 +383,14 @@ VERIFIED_LOCAL_REWRITE_COVERAGE = {
         "coverage_kind": "domain_keyword_reject_terminates_before_rewrite",
         "reason": "The retained Pangolin keyword Rule blocks this ad host before request Rewrite or MITM processing.",
     },
-    "request if ${url} ~= /^https?:\\/\\/adx\\.yg84\\.com\\/sdk\\/ad\\/.*?/ then reject(404)": {
+    "request if ${url} ~= /^https?:\\/\\/adx\\.yg84\\.com\\/sdk\\/ad\\/.* then reject(404)": {
         "status": "excluded_unreachable_domain_reject",
         "covered_by": "DOMAIN-SUFFIX,yg84.com,REJECT",
         "covered_by_section": "Rule",
         "coverage_kind": "suffix_reject_terminates_before_rewrite",
         "reason": "The retained yg84.com suffix Rule blocks the entire ad host; the path-specific Rewrite is unreachable.",
     },
-    "request if ${url} ~= /^https?:\\/\\/mobads\\.baidu\\.com\\/.*?/ then reject(404)": {
+    "request if ${url} ~= /^https?:\\/\\/mobads\\.baidu\\.com\\/.* then reject(404)": {
         "status": "excluded_unreachable_domain_reject",
         "covered_by": "DOMAIN-SUFFIX,mobads.baidu.com,REJECT",
         "covered_by_section": "Rule",
