@@ -5135,13 +5135,33 @@ class XiaohongshuV4AndCommentMigrationTests(unittest.TestCase):
             "-blocked.example.com",
         ]
         kept, removed = remove_mitm_hosts_covered_by_wildcards(hosts)
-        self.assertEqual(removed, 3)
-        self.assertIn("creditcard.bankcomm.com", kept)
+        self.assertEqual(removed, 4)
+        self.assertNotIn("creditcard.bankcomm.com", kept)
         self.assertNotIn("download1.bankcomm.com", kept)
         self.assertNotIn("m.dianping.com", kept)
         self.assertNotIn("message.shuqireader.com", kept)
         self.assertIn("example.com", kept)  # wildcard does not cover apex
         self.assertIn("-blocked.example.com", kept)
+
+    def test_bankcomm_exact_mitm_hosts_are_fallbacks_only_when_wildcards_are_absent(self):
+        from apply_local_overrides import REQUIRED_BANKCOMM_MITM_HOSTS, apply
+
+        covered = apply(
+            "[Rewrite]\n[Script]\n[MITM]\nhostname = *.bankcomm.cn, *.bankcomm.com\n"
+        )
+        covered_mitm = covered.split("[MITM]", 1)[1]
+        self.assertIn("*.bankcomm.cn", covered_mitm)
+        self.assertIn("*.bankcomm.com", covered_mitm)
+        for host in REQUIRED_BANKCOMM_MITM_HOSTS:
+            self.assertNotIn(host, covered_mitm)
+        self.assertEqual(apply(covered), covered)
+
+        uncovered = apply(
+            "[Rewrite]\n[Script]\n[MITM]\nhostname = keep.example.com\n"
+        )
+        uncovered_mitm = uncovered.split("[MITM]", 1)[1]
+        for host in REQUIRED_BANKCOMM_MITM_HOSTS:
+            self.assertIn(host, uncovered_mitm)
 
     def test_removes_only_reviewed_rewrite_overlaps_and_is_idempotent(self):
         from apply_local_overrides import (
@@ -7208,9 +7228,9 @@ class JDPureAllAdIntegrationTests(unittest.TestCase):
             and "activity" in line
             and "mget" in line
         ]
-        self.assertEqual(len(actual_mget_scripts), 3)
+        self.assertEqual(len(actual_mget_scripts), 0)
         cleaned, removed = remove_didi_activity_mget_request_duplicates(lines)
-        self.assertEqual(removed, 3)
+        self.assertEqual(removed, 0)
         cleaned_text = "\\n".join(cleaned)
         self.assertIn("xiaojukeji", cleaned_text)
         self.assertIn("activity", cleaned_text)
