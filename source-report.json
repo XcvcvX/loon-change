@@ -462,7 +462,7 @@
   },
   "wool_scripts": {
     "upstream_repository": "https://github.com/fmz200/wool_scripts",
-    "upstream_commit": "d44772c59fec0ec631dde9c02084e52010e62e6b",
+    "upstream_commit": "6a237924a2172046527cdd7cc5585bfe7e38fb92",
     "upstream_default_branch": "main",
     "update_policy": "clone current default branch and record exact commit for every production build",
     "source_file_count": 2,
@@ -475,8 +475,8 @@
         "upstream_bytes": 31606,
         "local_path": "scripts/cnftp/cnftp.js",
         "local_bytes": 31277,
-        "local_sha256": "f13ea478c3916357248cd305b487a7501d4961bfbd01f4d6827939b01f245852",
-        "local_git_blob_sha1": "3efbd419b21e330c5e019400e66d2732d8990622"
+        "local_sha256": "fc51f4931b2f37fb8e5003eae4737c3260d12ecab1655cebf4cb79b3d0dff9a1",
+        "local_git_blob_sha1": "432e07b443120aca8cc36c94f6a427050204c355"
       },
       {
         "upstream_path": "Scripts/xiaohongshu/xiaohongshu.js",
@@ -484,8 +484,8 @@
         "upstream_bytes": 28643,
         "local_path": "scripts/xiaohongshu/xiaohongshu.js",
         "local_bytes": 34347,
-        "local_sha256": "ce248bc702047e8b2c687e7d353ded4d2cfefadc374645a75e68fdffc039a26a",
-        "local_git_blob_sha1": "b7a9cf4402bccc99113c294306ac4a318f425212"
+        "local_sha256": "5188fa1153edd4695f1da6dc31c07cd5492c611b0ef51b79f40922d04c0175e4",
+        "local_git_blob_sha1": "abfff3281e4c717efd611d4b14003677807306a2"
       }
     ]
   },
