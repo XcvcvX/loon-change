@@ -8287,7 +8287,7 @@ DIDI_ACTIVITY_MGET_REQUEST_RULES = (
 
 
 def remove_didi_activity_mget_request_duplicates(lines):
-    """Drop only the reviewed HTTPS mget Script duplicates when native Rewrite exists."""
+    """Drop only the reviewed HTTPS mget request-rule duplicates when native Rewrite exists."""
     def normalize(value):
         return value.strip().replace("\\", "").lower()
 
@@ -8304,7 +8304,7 @@ def remove_didi_activity_mget_request_duplicates(lines):
         if section == "Rewrite" and value == expected_rewrite:
             rewrite_count += 1
         elif section == "Rewrite" and value in request_counts:
-            script_counts[value] += 1
+            request_counts[value] += 1
 
     if rewrite_count > 1 or any(count > 1 for count in request_counts.values()):
         raise ValueError("duplicate Didi activity mget inventory; refusing ambiguous cleanup")
