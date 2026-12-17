@@ -20,6 +20,32 @@ hostname = creditcard.bankcomm.cn, creditcard.bankcomm.com, creditcardapp.bankco
 
 class LocalOverrideTests(unittest.TestCase):
 
+    def test_soul_ip_rewrite_and_mitm_are_removed_when_exact_ip_is_rejected(self):
+        from apply_local_overrides import remove_soul_ip_redundant_handlers
+        fixture = [
+            "[Rule]", "IP-CIDR,47.110.187.87/32,REJECT,no-resolve",
+            "[Rewrite]",
+            r"request if ${url} ~= /^https:\/\/47\.110\.187\.87\/winterfell\/(?:v2\/)?getIpByDomain/i then reject_dict(200)",
+            "[MITM]", "hostname = api.soulapp.cn, 47.110.187.87, other.example.com",
+        ]
+        cleaned, removed = remove_soul_ip_redundant_handlers(fixture)
+        self.assertEqual(removed, 2)
+        self.assertIn("IP-CIDR,47.110.187.87/32,REJECT,no-resolve", cleaned)
+        self.assertFalse(any("getIpByDomain" in line for line in cleaned))
+        self.assertEqual(cleaned[-1], "hostname = api.soulapp.cn, other.example.com")
+        self.assertEqual(remove_soul_ip_redundant_handlers(cleaned), (cleaned, 0))
+
+    def test_soul_ip_handlers_are_preserved_without_exact_ip_reject(self):
+        from apply_local_overrides import remove_soul_ip_redundant_handlers
+        fixture = [
+            "[Rule]", "IP-CIDR,47.110.187.0/24,REJECT,no-resolve",
+            "[Rewrite]",
+            r"request if ${url} ~= /^https:\/\/47\.110\.187\.87\/winterfell\/(?:v2\/)?getIpByDomain/i then reject_dict(200)",
+            "[MITM]", "hostname = 47.110.187.87",
+        ]
+        self.assertEqual(remove_soul_ip_redundant_handlers(fixture), (fixture, 0))
+
+
     def test_non_ad_toblog_telemetry_rule_and_orphan_mitm_hosts_are_removed(self):
         from apply_local_overrides import (
             remove_non_ad_telemetry_domain_blocks,

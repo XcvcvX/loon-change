@@ -8126,6 +8126,46 @@ def remove_redundant_domain_reject_layers(lines):
     return result, removed + removed_hosts
 
 
+
+# Soul advert node is already blocked at the routing layer by an exact /32 REJECT.
+# Its HTTPS request Rewrite and MITM entry are therefore unreachable/redundant.
+SOUL_AD_IP_CIDR_REJECT = "IP-CIDR,47.110.187.87/32,REJECT,no-resolve"
+SOUL_AD_IP_REWRITE = r"request if ${url} ~= /^https:\/\/47\.110\.187\.87\/winterfell\/(?:v2\/)?getIpByDomain/i then reject_dict(200)"
+
+
+def remove_soul_ip_redundant_handlers(lines):
+    """Remove only the Soul IP Rewrite/MITM handlers covered by its exact /32 REJECT."""
+    section = ""
+    rule_count = 0
+    for line in lines:
+        if line.startswith("[") and line.endswith("]"):
+            section = line[1:-1]
+        elif section == "Rule" and line.strip() == SOUL_AD_IP_CIDR_REJECT:
+            rule_count += 1
+    if rule_count > 1:
+        raise ValueError("duplicate Soul ad IP /32 REJECT; refusing handler cleanup")
+    if rule_count != 1:
+        return list(lines), 0
+
+    output, section, removed = [], "", 0
+    for line in lines:
+        if line.startswith("[") and line.endswith("]"):
+            section = line[1:-1]
+            output.append(line)
+            continue
+        value = line.strip()
+        if section == "Rewrite" and value == SOUL_AD_IP_REWRITE:
+            removed += 1
+            continue
+        if section == "MITM" and value.lower().startswith("hostname") and "=" in value:
+            key, raw = line.split("=", 1)
+            hosts = [host.strip() for host in raw.split(",") if host.strip()]
+            kept = [host for host in hosts if host != "47.110.187.87"]
+            removed += len(hosts) - len(kept)
+            line = key + "= " + ", ".join(kept)
+        output.append(line)
+    return output, removed
+
 def apply(text: str) -> str:
     if "[Script]" not in text or "[MITM]" not in text or "[Rewrite]" not in text:
         raise ValueError("plugin missing [Rewrite], [Script] or [MITM] section")
@@ -8182,6 +8222,7 @@ def apply(text: str) -> str:
 
     lines, _ = remove_non_ad_telemetry_domain_blocks(lines)
     lines, _ = remove_baidu_httpdns_180_ip_reject(lines)
+    lines, _ = remove_soul_ip_redundant_handlers(lines)
     lines, _ = remove_global_httpdns_keyword_reject_rules(lines)
     lines, _ = remove_non_ad_telemetry_rewrite_rules(lines)
     lines, _ = remove_shared_host_domain_rejects(lines)
