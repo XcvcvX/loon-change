@@ -649,7 +649,7 @@ if (!emptyDone || Object.keys(emptyDone).length !== 0) throw new Error("empty bo
 
 
 class BaiduMapZeroCopyProtobufRuntimeTests(unittest.TestCase):
-    def test_binary_handler_preserves_result_bytes_and_updates_only_ad_dates(self):
+    def test_binary_handler_preserves_result_bytes_and_filters_launch_creatives(self):
         import shutil
         import subprocess
         from pathlib import Path
@@ -736,9 +736,9 @@ const outputResult = output.subarray(resultOffset, resultOffset + resultMeta.len
 if (Buffer.compare(Buffer.from(outputResult), Buffer.from(resultBytes)) !== 0) throw new Error("untouched Result bytes were changed");
 const adsOffset = 4 + headerLength + adsMeta.offset;
 const outputAds = outputRoot.lookupType("Ads").decode(output.subarray(adsOffset, adsOffset + adsMeta.length));
-if (outputAds.content[0].start !== 1648746061 || outputAds.content[0].end !== 1648832461) throw new Error("banner dates were not expired");
-if (outputAds.content[1].start !== 1648746061 || outputAds.content[1].end !== 1648832461) throw new Error("splash dates were not expired");
-if (outputAds.content[2].start !== 50 || outputAds.content[2].end !== 60) throw new Error("non-ad content was modified");
+if (outputAds.content.length !== 1) throw new Error("launch creatives were not removed");
+if (outputAds.content[0].type !== "normal_card") throw new Error("unrelated in-map content was not preserved");
+if (outputAds.content[0].start !== 50 || outputAds.content[0].end !== 60) throw new Error("unrelated in-map content was modified");
 const merged = new Uint8Array(outputResult.length + adsMeta.length);
 merged.set(outputResult, 0);
 merged.set(output.subarray(adsOffset, adsOffset + adsMeta.length), outputResult.length);
