@@ -397,14 +397,14 @@ VERIFIED_LOCAL_REWRITE_COVERAGE = {
         "coverage_kind": "suffix_reject_terminates_before_rewrite",
         "reason": "The retained mobads.baidu.com suffix Rule blocks the entire ad host; the path-specific Rewrite is unreachable.",
     },
-    "request if ${url} ~= /^https?:\\/\\/adx\\.yg84\\.com\\/sdk\\/ad\\/.*?/i then reject(404)": {
+    "request if ${url} ~= /^https?:\\/\\/adx\\.yg84\\.com\\/sdk\\/ad\\/.*/i then reject(404)": {
         "status": "excluded_unreachable_domain_reject",
         "covered_by": "DOMAIN-SUFFIX,yg84.com,REJECT",
         "covered_by_section": "Rule",
         "coverage_kind": "suffix_reject_terminates_before_rewrite",
         "reason": "The retained yg84.com suffix Rule blocks the complete ad host before request Rewrite processing.",
     },
-    "request if ${url} ~= /^https?:\\/\\/mobads\\.baidu\\.com\\/.*?/i then reject(404)": {
+    "request if ${url} ~= /^https?:\\/\\/mobads\\.baidu\\.com\\/.*/i then reject(404)": {
         "status": "excluded_unreachable_domain_reject",
         "covered_by": "DOMAIN-SUFFIX,mobads.baidu.com,REJECT",
         "covered_by_section": "Rule",
