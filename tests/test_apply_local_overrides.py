@@ -6391,6 +6391,19 @@ class BaiduMapNativePluginIntegrationTests(unittest.TestCase):
         self.assertFalse(script.exists())
 
 
+    def test_generated_plugin_removes_noisy_180_httpdns_reject_and_keeps_other_baidu_rules(self):
+        from pathlib import Path
+        from apply_local_overrides import BAIDU_HTTPDNS_180_IP_REJECT_RULE
+
+        plugin = Path(__file__).with_name("allAdRewrite.plugin")
+        result = apply(plugin.read_text(encoding="utf-8"))
+        self.assertNotIn(BAIDU_HTTPDNS_180_IP_REJECT_RULE, result)
+        self.assertIn("IP-CIDR,186.76.76.200/32,REJECT,no-resolve", result)
+        self.assertIn("DOMAIN,afd.baidu.com,REJECT", result)
+        self.assertIn("DOMAIN,afdconf.baidu.com,REJECT", result)
+        self.assertIn("DOMAIN,lc.map.baidu.com,REJECT", result)
+
+
 class TaobaoLocalScriptMigrationTests(unittest.TestCase):
     def test_migrates_two_canonical_triggers_and_remains_idempotent(self):
         from apply_local_overrides import (
