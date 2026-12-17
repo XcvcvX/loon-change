@@ -10,29 +10,37 @@ Surge module link:
 https://raw.githubusercontent.com/zirawell/R-Store/main/Rule/Surge/Adblock/App/B/百度地图/baidumap.sgmodule
 ********************************/
 
-// loon-change: Baidu protobuf raw-signature Ads preflight v2
+// loon-change: Baidu protobuf raw-signature Ads preflight v3
 // Both target signatures contain an underscore. Typed-array indexOf skips
 // unrelated bytes natively instead of branching through every JS byte.
-// loon-change: BaiduMap underscore-indexed Ads signature scan v1
+// loon-change: BaiduMap launch-ad signature scan v2
+// Scan only sparse first-byte candidates; this catches both placement names and
+// the external creative hosts seen in current BaiduMap startup traffic.
 function hasBaiduTargetAds(buffer, start, length) {
   if (start < 0 || length < 0 || start > buffer.length || length > buffer.length - start) return true;
   const end = start + length;
-  let index = buffer.indexOf(95, start);
-  while (index !== -1 && index < end) {
-    if (index + 6 < end &&
-        buffer[index + 1] === 98 && buffer[index + 2] === 97 &&
-        buffer[index + 3] === 110 && buffer[index + 4] === 110 &&
-        buffer[index + 5] === 101 && buffer[index + 6] === 114) return true;
-    if (index >= start + 6 && index + 10 < end &&
-        buffer[index - 6] === 115 && buffer[index - 5] === 112 &&
-        buffer[index - 4] === 108 && buffer[index - 3] === 97 &&
-        buffer[index - 2] === 115 && buffer[index - 1] === 104 &&
-        buffer[index + 1] === 115 && buffer[index + 2] === 99 &&
-        buffer[index + 3] === 114 && buffer[index + 4] === 101 &&
-        buffer[index + 5] === 101 && buffer[index + 6] === 110 &&
-        buffer[index + 7] === 49 && buffer[index + 8] === 48 &&
-        buffer[index + 9] === 52 && buffer[index + 10] === 48) return true;
-    index = buffer.indexOf(95, index + 1);
+  const signatures = [
+    "banner", "splash", "start_screen", "launch", "startup",
+    "adkwai.com", "66mobi.com", "adukwai.com", "1rtb.com",
+    "uczzd.cn", "360buyimg.com/tgx", "images.pinduoduo.com/marketing_api"
+  ];
+  const signatureCount = signatures.length;
+  for (let i = 0; i < signatureCount; i++) {
+    const signature = signatures[i];
+    const signatureLength = signature.length;
+    const firstByte = signature.charCodeAt(0);
+    let index = buffer.indexOf(firstByte, start);
+    while (index !== -1 && index + signatureLength <= end) {
+      let matched = true;
+      for (let j = 1; j < signatureLength; j++) {
+        if (buffer[index + j] !== signature.charCodeAt(j)) {
+          matched = false;
+          break;
+        }
+      }
+      if (matched) return true;
+      index = buffer.indexOf(firstByte, index + 1);
+    }
   }
   return false;
 }
@@ -311,25 +319,37 @@ for(let i = 0; i < messageHeadLength; i++) {
     // Decode only when a target creative type is present.
     const adsType = baiduMapRoot.lookupType(name);
     const adsMessage = adsType.decode(targetData);
-    // loon-change: Baidu protobuf Ads content array cache v1
+    // loon-change: BaiduMap launch-ad creative filtering v1
+    // Remove known launch placements and the exact external creative sources
+    // observed in BaiduMap startup requests. Keep option metadata and unrelated
+    // Ads entries intact so in-map business content is not blanket-cleared.
     const adsContent = adsMessage.content;
     const adsContentLength = adsContent.length;
-    // loon-change: Baidu protobuf per-segment Ads mutation gate v1
-    // A response-wide mutation must not trigger encoding of an unchanged segment.
-    let adsSegmentModified = false;
-    for(let j = 0; j < adsContentLength; j++) {
+    const retainedAdsContent = [];
+    for (let j = 0; j < adsContentLength; j++) {
       const item = adsContent[j];
-      const type = item.type;
-      if((type.indexOf('_banner') !== -1 || type.indexOf('splash_screen1040') !== -1)
-        && item.hasOwnProperty('start') && item.hasOwnProperty('end')){
-        if(item.start !== 1648746061 || item.end !== 1648832461) {
-          item.start = 1648746061;
-          item.end = 1648832461;
-          adsSegmentModified = true;
-        }
+      const type = typeof item.type === "string" ? item.type.toLowerCase() : "";
+      const data = typeof item.data === "string" ? item.data.toLowerCase() : "";
+      const isLaunchPlacement =
+        type.indexOf("banner") !== -1 ||
+        type.indexOf("splash") !== -1 ||
+        type.indexOf("start_screen") !== -1 ||
+        type.indexOf("launch") !== -1 ||
+        type.indexOf("startup") !== -1;
+      const hasKnownExternalCreative =
+        data.indexOf("adkwai.com") !== -1 ||
+        data.indexOf("66mobi.com") !== -1 ||
+        data.indexOf("adukwai.com") !== -1 ||
+        data.indexOf("1rtb.com") !== -1 ||
+        data.indexOf("uczzd.cn") !== -1 ||
+        data.indexOf("360buyimg.com/tgx") !== -1 ||
+        data.indexOf("images.pinduoduo.com/marketing_api") !== -1;
+      if (!isLaunchPlacement && !hasKnownExternalCreative) {
+        retainedAdsContent.push(item);
       }
     }
-    if (adsSegmentModified) {
+    if (retainedAdsContent.length !== adsContentLength) {
+      adsMessage.content = retainedAdsContent;
       modifiedAds = true;
       replacementSegments[i] = adsType.encode(adsMessage).finish();
     }
