@@ -1684,40 +1684,40 @@ hostname = creditcard.bankcomm.cn, creditcard.bankcomm.com, creditcardapp.bankco
         self.assertIn("sources/amap/rucu6_amap.js", "\n".join(result))
         self.assertIn("marketingOperationStructured", "\n".join(result))
 
-    def test_removes_unconditional_baidumap_ad_trigger_when_gated_equivalent_exists(self):
-        from apply_local_overrides import BAIDUMAP_LEGACY_SCRIPT_RULE, remove_redundant_baidumap_script
-        legacy, gated, _ = BAIDUMAP_LEGACY_SCRIPT_RULE
-        unrelated = "http-response https://example.invalid/ script-path=other.js"
-        result, removed = remove_redundant_baidumap_script([legacy, gated, unrelated])
-        self.assertEqual(removed, 1)
-        self.assertNotIn(legacy, result)
-        self.assertIn(gated, result)
-        self.assertIn(unrelated, result)
-        self.assertEqual(remove_redundant_baidumap_script(result)[1], 0)
+    def test_baidumap_script_migration_uses_the_tested_lpx_response_script_form(self):
+        from apply_local_overrides import BAIDUMAP_RSTORE_SCRIPT_URL, BAIDUMAP_SCRIPT_TRIGGER, migrate_baidumap_script_to_local
+        old = f"http-response ^https?://newclient.map.baidu.com/client/phpui2/?qt=ads script-path={BAIDUMAP_RSTORE_SCRIPT_URL},tag=BAIDUMAP,requires-body=true,binary-body-mode=true"
+        result, changed = migrate_baidumap_script_to_local(["[Script]", old, "[MITM]"])
+        self.assertEqual(changed, 1)
+        self.assertEqual(result[1], BAIDUMAP_SCRIPT_TRIGGER)
+        again, second_changed = migrate_baidumap_script_to_local(result)
+        self.assertEqual((again, second_changed), (result, 0))
 
-    def test_preserves_baidumap_legacy_trigger_when_gated_twin_is_absent(self):
-        from apply_local_overrides import BAIDUMAP_LEGACY_SCRIPT_RULE, remove_redundant_baidumap_script
-        legacy, _, _ = BAIDUMAP_LEGACY_SCRIPT_RULE
-        result, removed = remove_redundant_baidumap_script([legacy])
-        self.assertEqual(removed, 0)
-        self.assertEqual(result, [legacy])
+    def test_baidumap_script_migration_collapses_reviewed_duplicates_and_rejects_unknown_sources(self):
+        from apply_local_overrides import BAIDUMAP_ROMEO_SCRIPT_URL, BAIDUMAP_SCRIPT_TRIGGER, migrate_baidumap_script_to_local
+        one = f'response if ${{url}} ~= /^https?:\\/\\/newclient\\.map\\.baidu\\.com\\/client\\/phpui2\\/\\?qt=ads/i then script("{BAIDUMAP_ROMEO_SCRIPT_URL}") with tag="baidumap", requires_body=true'
+        result, changed = migrate_baidumap_script_to_local(["[Script]", one, one, "[MITM]"])
+        self.assertEqual(changed, 1)
+        self.assertEqual(result.count(BAIDUMAP_SCRIPT_TRIGGER), 1)
+        unknown = 'http-response ^https?://newclient.map.baidu.com/client/phpui2/?qt=ads script-path=https://example.invalid/ad.js,tag=BAIDUMAP,requires-body=true,binary-body-mode=true'
+        with self.assertRaisesRegex(ValueError, "source changed"):
+            migrate_baidumap_script_to_local(["[Script]", unknown, "[MITM]"])
 
-    def test_fails_closed_on_duplicate_baidumap_ad_triggers(self):
-        from apply_local_overrides import BAIDUMAP_LEGACY_SCRIPT_RULE, remove_redundant_baidumap_script
-        legacy, gated, _ = BAIDUMAP_LEGACY_SCRIPT_RULE
-        with self.assertRaisesRegex(ValueError, "duplicate legacy"):
-            remove_redundant_baidumap_script([legacy, legacy, gated])
-        with self.assertRaisesRegex(ValueError, "duplicate gated"):
-            remove_redundant_baidumap_script([legacy, gated, gated])
-
-    def test_generated_plugin_keeps_only_gated_baidumap_ad_trigger(self):
-        from pathlib import Path
-        from apply_local_overrides import BAIDUMAP_LEGACY_SCRIPT_RULE
-        plugin = Path(__file__).parent / "allAdRewrite.plugin"
-        result = apply(plugin.read_text(encoding="utf-8"))
-        legacy, gated, _ = BAIDUMAP_LEGACY_SCRIPT_RULE
-        self.assertNotIn(legacy, result)
-        self.assertIn(gated, result)
+    def test_baidumap_rules_rewrites_script_and_mitm_are_integrated_idempotently(self):
+        from apply_local_overrides import BAIDUMAP_MITM_HOSTS, BAIDUMAP_REWRITE_ENTRIES, BAIDUMAP_RULE_ENTRIES, BAIDUMAP_SCRIPT_TRIGGER, apply_baidumap_native_integration
+        fixture = ["#!sources=base", "[Rule]", "DOMAIN,afd.baidu.com,REJECT", "[Rewrite]", BAIDUMAP_REWRITE_ENTRIES[0], "[Script]", BAIDUMAP_SCRIPT_TRIGGER, "[MITM]", "hostname = existing.example.com"]
+        result, changed = apply_baidumap_native_integration(fixture)
+        self.assertEqual(changed, 1)
+        joined = "\\n".join(result)
+        for entry in BAIDUMAP_RULE_ENTRIES:
+            self.assertIn(entry, joined)
+        for entry in BAIDUMAP_REWRITE_ENTRIES:
+            self.assertIn(entry, joined)
+        self.assertIn("zirawell-BaiduMap", joined)
+        for host in BAIDUMAP_MITM_HOSTS:
+            self.assertIn(host, joined)
+        again, second_changed = apply_baidumap_native_integration(result)
+        self.assertEqual((again, second_changed), (result, 1))
 
     def test_removes_unconditional_dianping_triggers_when_gated_equivalents_exist(self):
         from apply_local_overrides import DIANPING_LEGACY_SCRIPT_RULES, remove_redundant_dianping_scripts
@@ -5950,9 +5950,7 @@ class CrossSyntaxShadowedResponseTriggerTests(unittest.TestCase):
                 if all(marker.lower() in line.replace(chr(92), "").lower() for marker in search_markers)
             ]
             legacy_markers = (legacy_script.lower(),)
-            if name == "Baidu Map ad endpoint":
-                legacy_markers += ("scripts/baidumap/baidu-map-protobuf.js",)
-            elif name in ("SMZDM article bubble", "SMZDM wallet home"):
+            if name in ("SMZDM article bubble", "SMZDM wallet home"):
                 legacy_markers += ("scripts/smzdm/smzdm.js",)
             legacy = [
                 line for line in candidates
@@ -6382,45 +6380,29 @@ class DidiLocalJsonScriptMigrationTests(unittest.TestCase):
             migrate_didiads_common_v5_to_local(["[Script]", DIDIADS_COMMON_V5_SCRIPT, DIDIADS_COMMON_V5_SCRIPT, "[MITM]"])
 
 
-class BaiduMapLocalBinaryScriptMigrationTests(unittest.TestCase):
-    def test_migrates_only_binary_baidumap_handler_and_is_idempotent(self):
-        from apply_local_overrides import (
-            BAIDUMAP_LOCAL_SCRIPT_URL,
-            BAIDUMAP_RSTORE_SCRIPT_URL,
-            migrate_baidumap_script_to_local,
-            remove_redundant_baidumap_script,
-        )
+class BaiduMapNativePluginIntegrationTests(unittest.TestCase):
+    def test_generated_plugin_uses_romeo_based_local_mirror_and_no_legacy_script(self):
+        from pathlib import Path
+        from apply_local_overrides import BAIDUMAP_SCRIPT_TRIGGER
+        plugin = Path(__file__).parent / "allAdRewrite.plugin"
+        result = apply(plugin.read_text(encoding="utf-8"))
+        self.assertIn(BAIDUMAP_SCRIPT_TRIGGER, result)
+        self.assertNotIn("baidu-map-protobuf.js", result)
+        self.assertNotIn("binary-body-mode=true", "\\n".join(
+            line for line in result.splitlines()
+            if "newclient" in line and "qt=ads" in line
+        ))
 
-        trigger = f"http-response ^https?://newclient.map.baidu.com/client/phpui2/?qt=ads script-path={BAIDUMAP_RSTORE_SCRIPT_URL},tag=BAIDUMAP,requires-body=true,binary-body-mode=true"
-        fixture = ["[Script]", trigger, "[MITM]"]
-        preserved, removed = remove_redundant_baidumap_script(fixture)
-        self.assertEqual(removed, 0)
-        result, changed = migrate_baidumap_script_to_local(preserved)
-        self.assertEqual(changed, 1)
-        self.assertIn(BAIDUMAP_LOCAL_SCRIPT_URL, result[1])
-        self.assertIn("requires-body=true,binary-body-mode=true", result[1])
-        again, second_changed = migrate_baidumap_script_to_local(result)
-        self.assertEqual(again, result)
-        self.assertEqual(second_changed, 0)
-
-    def test_noops_without_baidumap_and_fails_closed_on_source_or_binary_mode_drift(self):
-        from apply_local_overrides import (
-            BAIDUMAP_RSTORE_SCRIPT_URL,
-            migrate_baidumap_script_to_local,
-        )
-
-        unrelated = ["[Script]", "not a Baidu Maps trigger", "[MITM]"]
-        result, changed = migrate_baidumap_script_to_local(unrelated)
-        self.assertEqual(result, unrelated)
-        self.assertEqual(changed, 0)
-
-        drifted_source = f"http-response ^https?://newclient.map.baidu.com/client/phpui2/?qt=ads script-path=https://example.test/baidu.js,tag=BAIDUMAP,requires-body=true,binary-body-mode=true"
-        with self.assertRaisesRegex(ValueError, "source changed"):
-            migrate_baidumap_script_to_local(["[Script]", drifted_source, "[MITM]"])
-
-        missing_binary = f"http-response ^https?://newclient.map.baidu.com/client/phpui2/?qt=ads script-path={BAIDUMAP_RSTORE_SCRIPT_URL},tag=BAIDUMAP,requires-body=true"
-        with self.assertRaisesRegex(ValueError, "binary-body requirements"):
-            migrate_baidumap_script_to_local(["[Script]", missing_binary, "[MITM]"])
+    def test_vendored_script_keeps_upstream_attribution_and_protobuf_md5_rebuild(self):
+        from pathlib import Path
+        script = Path(__file__).parent.parent / "scripts/baidumap/zirawell_baiduMap.js"
+        source = script.read_text(encoding="utf-8")
+        self.assertIn("BaiduMap Remove Ads - Version 1.0", source)
+        self.assertIn("fmz200/wool_scripts", source)
+        self.assertIn("protobuf.Root.fromJSON", source)
+        self.assertIn("repHeadMessage.md5 = newMd5", source)
+        self.assertIn("1648746061", source)
+        self.assertIn("1648832461", source)
 
 
 class TaobaoLocalScriptMigrationTests(unittest.TestCase):
