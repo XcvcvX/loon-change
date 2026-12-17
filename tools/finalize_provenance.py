@@ -432,6 +432,13 @@ VERIFIED_LOCAL_REWRITE_COVERAGE = {
         "coverage_kind": "suffix_reject_terminates_before_rewrite",
         "reason": "The retained PGLStatp suffix Rule blocks this host before the path-specific ad Rewrite.",
     },
+    "request if ${url} ~= /^https?:\\/\\/.+\\.pglstatp-toutiao\\.com/ then reject(404)": {
+        "status": "excluded_unreachable_domain_reject",
+        "covered_by": "DOMAIN-SUFFIX,pglstatp-toutiao.com,REJECT",
+        "covered_by_section": "Rule",
+        "coverage_kind": "suffix_reject_terminates_before_rewrite",
+        "reason": "The retained PGLStatp suffix Rule blocks all subdomains before this broad ad request matcher.",
+    },
     "request if ${url} ~= /^https?:\\/\\/tower\\.ubixioe\\.com\\/mob\\/mediation/ then reject(404)": {
         "status": "excluded_unreachable_domain_reject",
         "covered_by": "DOMAIN-SUFFIX,ubixioe.com,REJECT",
