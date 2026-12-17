@@ -1047,6 +1047,7 @@
       "path": "scripts/baidumap/zirawell_baiduMap.js",
       "required": [
         "Checkout Source - https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/baidumap.js",
+        "BaiduMap Remove Ads - Version 1.0",
         "const baiduMapJson =",
         "protobuf.Root.fromJSON(baiduMapJson)",
         "item.type.indexOf('_banner')",
