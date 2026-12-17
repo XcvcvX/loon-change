@@ -7039,3 +7039,76 @@ class JDPureAllAdIntegrationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "duplicate RRTV response trigger"):
             remove_noop_rrtv_response_triggers(fixture)
 
+
+
+    def test_removes_reviewed_domain_reject_shadowed_handlers_and_only_orphan_mitm_hosts(self):
+        from apply_local_overrides import (
+            REDUNDANT_DOMAIN_REJECT_REWRITES,
+            REDUNDANT_DOMAIN_REJECT_SCRIPTS,
+            REDUNDANT_DOMAIN_REJECT_MITM_HOSTS,
+            remove_pangolin_shadowed_ad_handlers,
+            remove_redundant_domain_reject_layers,
+        )
+
+        def as_tuple(value):
+            return (value,) if isinstance(value, str) else tuple(value)
+
+        rules = set()
+        rewrite_markers = []
+        script_markers = []
+        for covering, markers in REDUNDANT_DOMAIN_REJECT_REWRITES.values():
+            rules.update(as_tuple(covering))
+            rewrite_markers.extend(as_tuple(markers))
+        for covering, markers in REDUNDANT_DOMAIN_REJECT_SCRIPTS.values():
+            rules.update(as_tuple(covering))
+            script_markers.extend(as_tuple(markers))
+
+        fixture = [
+            "[Rule]", *sorted(rules),
+            "[Rewrite]", *rewrite_markers,
+            "[Script]", *script_markers,
+            "[MITM]",
+            "hostname = " + ", ".join([
+                *REDUNDANT_DOMAIN_REJECT_MITM_HOSTS.keys(),
+                "*.iqiyi.com", "*.weibo.cn", "keep.example.com",
+            ]),
+        ]
+        fixture, _ = remove_pangolin_shadowed_ad_handlers(fixture)
+        cleaned, removed = remove_redundant_domain_reject_layers(fixture)
+
+        for rule in rules:
+            self.assertIn(rule, cleaned)
+        for handler in rewrite_markers + script_markers:
+            self.assertNotIn(handler, cleaned)
+        mitm = next(line for line in cleaned if line.startswith("hostname ="))
+        for host in REDUNDANT_DOMAIN_REJECT_MITM_HOSTS:
+            self.assertNotIn(host, mitm)
+        self.assertIn("*.iqiyi.com", mitm)
+        self.assertIn("*.weibo.cn", mitm)
+        self.assertIn("keep.example.com", mitm)
+        self.assertEqual(
+            removed,
+            len(rewrite_markers) + len(script_markers) + len(REDUNDANT_DOMAIN_REJECT_MITM_HOSTS),
+        )
+        again, second_removed = remove_redundant_domain_reject_layers(cleaned)
+        self.assertEqual(again, cleaned)
+        self.assertEqual(second_removed, 0)
+
+    def test_domain_reject_shadow_cleanup_requires_all_covering_rules_for_multi_domain_matcher(self):
+        from apply_local_overrides import (
+            REDUNDANT_DOMAIN_REJECT_REWRITES,
+            remove_redundant_domain_reject_layers,
+        )
+        covering, markers = REDUNDANT_DOMAIN_REJECT_REWRITES["api-access.pangolin-sdk-toutiao.com"]
+        self.assertIsInstance(covering, tuple)
+        fixture = [
+            "[Rule]", covering[0],
+            "[Rewrite]", *markers,
+            "[Script]", "[MITM]",
+            "hostname = api-access.pangolin-sdk-toutiao.com",
+        ]
+        cleaned, removed = remove_redundant_domain_reject_layers(fixture)
+        self.assertEqual(removed, 0)
+        self.assertIn(markers[0], cleaned)
+        self.assertIn(markers[1], cleaned)
+        self.assertIn("api-access.pangolin-sdk-toutiao.com", cleaned[-1])
