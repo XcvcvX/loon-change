@@ -1792,6 +1792,16 @@ def apply_baidumap_native_integration(lines):
     # unrelated transforms. The full production artifact always has [Rule].
     if not any(row.strip() == "[Rule]" for row in output):
         return output, 0
+    active_section = ""
+    has_baidumap_trigger = False
+    for row in output:
+        if row.startswith("[") and row.endswith("]"):
+            active_section = row[1:-1]
+        elif active_section == "Script" and "newclient" in row.lower() and "qt=ads" in row.lower():
+            has_baidumap_trigger = True
+            break
+    if not has_baidumap_trigger:
+        return output, 0
 
     def bounds(name):
         start = next((i for i, row in enumerate(output) if row.strip() == "[" + name + "]"), None)
