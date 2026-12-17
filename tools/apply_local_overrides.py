@@ -8130,7 +8130,7 @@ def remove_redundant_domain_reject_layers(lines):
 # Soul advert node is already blocked at the routing layer by an exact /32 REJECT.
 # Its HTTPS request Rewrite and MITM entry are therefore unreachable/redundant.
 SOUL_AD_IP_CIDR_REJECT = "IP-CIDR,47.110.187.87/32,REJECT,no-resolve"
-SOUL_AD_IP_REWRITE = r"request if ${url} ~= /^https:\\/\\/47\\.110\\.187\\.87\\/winterfell\\/(?:v2\\/)?getIpByDomain/i then reject_dict(200)"
+SOUL_AD_IP_REWRITE = r"request if ${url} ~= /^https:\/\/47\.110\.187\.87\/winterfell\/(?:v2\/)?getIpByDomain/i then reject_dict(200)"
 
 
 def remove_soul_ip_redundant_handlers(lines):
