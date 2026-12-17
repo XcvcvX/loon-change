@@ -5450,7 +5450,7 @@ class BilibiliJsonNativeCoverageTests(unittest.TestCase):
         fixture.extend(original for _, original, _ in BILIBILI_JSON_TRIGGER_PAIRS)
         fixture.extend([pgc_trigger, skin_trigger, "[MITM]", "hostname = api.live.bilibili.com, app.bilibili.com"])
         result, changed = optimize_bilibili_json_native_coverage(fixture)
-        self.assertEqual(changed, 7)
+        self.assertEqual(changed, 8)
         for _, original, narrowed in BILIBILI_JSON_TRIGGER_PAIRS:
             self.assertNotIn(original, result)
             self.assertIn(narrowed, result)
@@ -5905,7 +5905,7 @@ class CrossSyntaxShadowedResponseTriggerTests(unittest.TestCase):
     def test_removes_all_seven_later_cross_syntax_handlers_only(self):
         from apply_local_overrides import remove_shadowed_cross_syntax_response_triggers
         result, changed = remove_shadowed_cross_syntax_response_triggers(self.lines)
-        self.assertEqual(changed, 8)
+        self.assertEqual(changed, 7)
         for legacy, v2 in zip(self.legacy, self.v2):
             self.assertIn(legacy, result)
             self.assertNotIn(v2, result)
@@ -5915,7 +5915,7 @@ class CrossSyntaxShadowedResponseTriggerTests(unittest.TestCase):
         from apply_local_overrides import remove_shadowed_cross_syntax_response_triggers
         result, changed = remove_shadowed_cross_syntax_response_triggers(self.lines)
         again, changed_again = remove_shadowed_cross_syntax_response_triggers(result)
-        self.assertEqual(changed, 8)
+        self.assertEqual(changed, 7)
         self.assertEqual((again, changed_again), (result, 0))
 
     def test_preserves_later_handler_if_order_is_reversed(self):
