@@ -8,8 +8,8 @@
       "name": "R-Store base and response scripts",
       "repository": "zirawell/R-Store",
       "default_branch": "main",
-      "head_commit": "c3364aa3ca23a104d135edd2d03ea20ff2c2ca59",
-      "head_commit_url": "https://github.com/zirawell/R-Store/commit/c3364aa3ca23a104d135edd2d03ea20ff2c2ca59",
+      "head_commit": "99d1d984f1bcf801072b0935686359c31ad579d9",
+      "head_commit_url": "https://github.com/zirawell/R-Store/commit/99d1d984f1bcf801072b0935686359c31ad579d9",
       "tree_truncated": false,
       "pinned_commit": null,
       "policy": "production_sync_tracks_default_branch",
@@ -24,8 +24,8 @@
         },
         {
           "path": "Rule/QuanX/Adblock/All/rewrite/allAdRewrite.conf",
-          "git_blob_sha1": "c31a567d20f99b49080b3697498b849a9e6e8712",
-          "bytes": 255865
+          "git_blob_sha1": "a2167d678e1a1b744d27fd4d420b65d09cdccf4a",
+          "bytes": 255948
         },
         {
           "path": "Res/Scripts/AntiAd/zhihu.js",
@@ -95,8 +95,8 @@
       "name": "wool_scripts CNFTP and Xiaohongshu scripts",
       "repository": "fmz200/wool_scripts",
       "default_branch": "main",
-      "head_commit": "ba0c19e22f5217f010d1e75f15ba74b95970f8ed",
-      "head_commit_url": "https://github.com/fmz200/wool_scripts/commit/ba0c19e22f5217f010d1e75f15ba74b95970f8ed",
+      "head_commit": "6a237924a2172046527cdd7cc5585bfe7e38fb92",
+      "head_commit_url": "https://github.com/fmz200/wool_scripts/commit/6a237924a2172046527cdd7cc5585bfe7e38fb92",
       "tree_truncated": false,
       "pinned_commit": null,
       "policy": "production_sync_tracks_default_branch",
@@ -122,8 +122,8 @@
       "name": "Romeo Loon plugins and runtime dependencies",
       "repository": "ifflagged/Romeo",
       "default_branch": "main",
-      "head_commit": "d825c3a33f2385317f3f7bdcd341ae915497744b",
-      "head_commit_url": "https://github.com/ifflagged/Romeo/commit/d825c3a33f2385317f3f7bdcd341ae915497744b",
+      "head_commit": "d010a17c1a8c56816949f8ae1ae3491da96df259",
+      "head_commit_url": "https://github.com/ifflagged/Romeo/commit/d010a17c1a8c56816949f8ae1ae3491da96df259",
       "tree_truncated": false,
       "pinned_commit": null,
       "policy": "one_commit_per_production_sync",
@@ -439,8 +439,8 @@
       "name": "JDPure upstream script",
       "repository": "Hey-sayiwanna/Surge-Modules",
       "default_branch": "main",
-      "head_commit": "441342159d0d34bb68e281f0407935f77d08d6ea",
-      "head_commit_url": "https://github.com/Hey-sayiwanna/Surge-Modules/commit/441342159d0d34bb68e281f0407935f77d08d6ea",
+      "head_commit": "07b445c47107a1ee8d19f8c7d72acafccac9f5f0",
+      "head_commit_url": "https://github.com/Hey-sayiwanna/Surge-Modules/commit/07b445c47107a1ee8d19f8c7d72acafccac9f5f0",
       "tree_truncated": false,
       "pinned_commit": "d52745fc8135d07a3dab28f841ac8820047195ca",
       "policy": "pinned_review_required_performance_and_trigger_audit",
@@ -448,20 +448,14 @@
       "state": "newer_version_available_review_required",
       "pinned_path": "JD/JDPure.v18.js",
       "pinned_version": 18,
-      "latest_version": 22,
+      "latest_version": 23,
       "latest_candidate": {
-        "path": "JD/JDPure.v22.js",
-        "version": 22,
-        "git_blob_sha1": "2ca154ec224a4637e29a95bae295b155ee926d47",
-        "bytes": 58515
+        "path": "JD/JDPure.v23.js",
+        "version": 23,
+        "git_blob_sha1": "8e67a22aaee744a4f41327c66ffc8f3c8831932d",
+        "bytes": 59284
       },
       "versioned_candidates": [
-        {
-          "path": "JD/JDPure.v19.js",
-          "version": 19,
-          "git_blob_sha1": "616ef549bf3ab1cb62222e8919ac2d2ed510a22c",
-          "bytes": 56295
-        },
         {
           "path": "JD/JDPure.v20.js",
           "version": 20,
@@ -479,6 +473,12 @@
           "version": 22,
           "git_blob_sha1": "2ca154ec224a4637e29a95bae295b155ee926d47",
           "bytes": 58515
+        },
+        {
+          "path": "JD/JDPure.v23.js",
+          "version": 23,
+          "git_blob_sha1": "8e67a22aaee744a4f41327c66ffc8f3c8831932d",
+          "bytes": 59284
         }
       ],
       "local_reference": "tools/apply_local_overrides.py"
