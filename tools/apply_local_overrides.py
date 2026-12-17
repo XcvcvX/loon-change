@@ -7496,16 +7496,25 @@ WECHAT_RELATEDSEARCH_BROAD_RULE = (
     r'relatedsearchword|searchkeywordreport|geticon|getainfo|jsmonitor) reject-dict'
 )
 WECHAT_RELATEDSEARCH_NARROW_RULE = (
-    r'request if ${url} ~= /^https:\/\/mp\.weixin\.qq\.com\/mp\/relatedsearchword/i '
+    r'request if \${url} ~= /^https:\/\/mp\.weixin\.qq\.com\/mp\/relatedsearchword/i '
+    r'then reject_dict(200)'
+)
+WECHAT_MP_ENDPOINT_NARROW_RULE = (
+    r'request if \${url} ~= /^https:\/\/mp\.weixin\.qq\.com\/mp\/'
+    r'(cps_product_info|getappmsgad|jsmonitor|masonryfeed|relatedarticle)\?/i '
     r'then reject_dict(200)'
 )
 
 
 def remove_redundant_wechat_relatedsearch_rule(lines):
-    """Remove the HTTPS-only relatedsearchword rule already covered by the legacy group."""
+    """Remove HTTPS-only WeChat endpoint rules already covered by the broad legacy matcher."""
     def normalized(value):
         return re.sub(r"\\+/", "/", value.strip())
 
+    narrow_rules = {
+        normalized(WECHAT_RELATEDSEARCH_NARROW_RULE),
+        normalized(WECHAT_MP_ENDPOINT_NARROW_RULE),
+    }
     output, section = [], ""
     broad_count = narrow_count = 0
     for line in lines:
@@ -7515,23 +7524,22 @@ def remove_redundant_wechat_relatedsearch_rule(lines):
             continue
         if section == "Rewrite":
             value = normalized(line)
-            if value == normalized(WECHAT_RELATEDSEARCH_NARROW_RULE):
+            if value in narrow_rules:
                 narrow_count += 1
                 continue
             if value == normalized(WECHAT_RELATEDSEARCH_BROAD_RULE):
                 broad_count += 1
         output.append(line)
 
-    if narrow_count > 1 or broad_count > 1:
-        raise ValueError("duplicate WeChat relatedsearchword rewrite inventory")
+    if narrow_count > 2 or broad_count > 1:
+        raise ValueError("duplicate WeChat rewrite overlap inventory")
     if narrow_count == 0:
         return list(lines), 0
     if broad_count != 1:
         raise ValueError(
-            "WeChat relatedsearchword broad matcher missing; refusing duplicate-rule removal"
+            "WeChat broad matcher missing; refusing duplicate-rule removal"
         )
-    return output, 1
-
+    return output, narrow_count
 
 DIDI_TOGGLES_REQUEST_REJECT = r"^https?:\/\/as\.xiaojukeji\.com\/ep\/as\/toggles reject-dict"
 DIDI_TOGGLES_RESPONSE_MARKER = "response.json.jq"
