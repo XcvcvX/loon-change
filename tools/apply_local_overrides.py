@@ -7969,7 +7969,7 @@ REDUNDANT_DOMAIN_REJECT_REWRITES = {
         "DOMAIN-SUFFIX,yg84.com,REJECT",
         (
             r"request if ${url} ~= /^https?:\\/\\/adx\\.yg84\\.com\\/sdk\\/ad\\/.* then reject(404)",
-            r"request if ${url} ~= /^https?:\\/\\/adx\\.yg84\\.com\\/sdk\\/ad\\/.*?/i then reject(404)",
+            r"request if ${url} ~= /^https?:\\/\\/adx\\.yg84\\.com\\/sdk\\/ad\\/.*/i then reject(404)",
         ),
     ),
     "mobads.baidu.com": (
