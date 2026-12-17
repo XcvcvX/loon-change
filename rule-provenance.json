@@ -45647,19 +45647,6 @@
       "status": "included"
     },
     {
-      "normalized_line": "IP-CIDR,180.76.76.200/32,REJECT,no-resolve",
-      "original_input_line": "IP-CIDR, 180.76.76.200/32, REJECT, no-resolve",
-      "output_entry_index": 362,
-      "output_line": "IP-CIDR,180.76.76.200/32,REJECT,no-resolve",
-      "source": "zmjgen",
-      "source_entry_index": 101,
-      "source_file": "Plugin/Block_HTTPDNS.lpx",
-      "source_line_number": 141,
-      "source_original_section": "Rule",
-      "source_raw_line": "IP-CIDR, 180.76.76.200/32, REJECT, no-resolve",
-      "status": "included"
-    },
-    {
       "normalized_line": "DOMAIN,dns.jd.com,REJECT",
       "original_input_line": "DOMAIN, dns.jd.com, REJECT",
       "output_entry_index": 363,
@@ -49856,6 +49843,21 @@
       "source_line_number": 42,
       "source_original_section": "Rule",
       "source_raw_line": "IP-CIDR,103.37.155.60/32,REJECT,no-resolve",
+      "status": "excluded_local_override",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "excluded_after_merge_line": "IP-CIDR,180.76.76.200/32,REJECT,no-resolve",
+      "exclusion_source_file": "tools/apply_local_overrides.py",
+      "normalized_line": "IP-CIDR,180.76.76.200/32,REJECT,no-resolve",
+      "original_input_line": "IP-CIDR, 180.76.76.200/32, REJECT, no-resolve",
+      "reason": "User device testing confirmed that routing 180.76.76.200 directly stopped the repeated HTTPDNS reject requests without affecting Baidu Maps splash-ad blocking; remove only this IP-level reject.",
+      "source": "zmjgen",
+      "source_entry_index": 101,
+      "source_file": "Plugin/Block_HTTPDNS.lpx",
+      "source_line_number": 141,
+      "source_original_section": "Rule",
+      "source_raw_line": "IP-CIDR, 180.76.76.200/32, REJECT, no-resolve",
       "status": "excluded_local_override",
       "transform_stage": "local_overrides"
     },
@@ -55757,7 +55759,7 @@
       "safe_unique_v2_rewrite_added": 0,
       "script_skipped_existing_handler": 1
     },
-    "excluded_local_override_rule_entries": 123,
+    "excluded_local_override_rule_entries": 124,
     "myblockads_input_entries": {
       "mitm_hosts_declared": 0,
       "rewrite": 0,
@@ -55775,7 +55777,7 @@
     "rewrite_output_entries": 2254,
     "rule_covered_or_duplicate_events": 121,
     "rule_included_events": 722,
-    "rule_output_entries": 604,
+    "rule_output_entries": 603,
     "rule_safety_excluded_events": 4,
     "rule_scope_adjustments": 0,
     "rule_source_events": 847,
