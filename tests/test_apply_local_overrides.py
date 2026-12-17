@@ -6728,6 +6728,46 @@ class MeituanLegacyHttpdnsIPRuleTests(unittest.TestCase):
         self.assertEqual(second_removed, 0)
 
 
+class GlobalHttpdnsKeywordRejectCleanupTests(unittest.TestCase):
+    def test_removes_only_the_two_global_keyword_rejects_from_rule_section(self):
+        from apply_local_overrides import (
+            GLOBAL_HTTPDNS_KEYWORD_REJECT_RULES,
+            remove_global_httpdns_keyword_reject_rules,
+        )
+
+        fixture = [
+            "[Rule]",
+            "DOMAIN-KEYWORD,httpdns,REJECT",
+            "DOMAIN-KEYWORD,httpsdns,REJECT",
+            "DOMAIN,httpdns.baidubce.com,REJECT",
+            "DOMAIN-KEYWORD,other,REJECT",
+            "[Rewrite]",
+            "DOMAIN-KEYWORD,httpdns,REJECT",
+        ]
+        result, removed = remove_global_httpdns_keyword_reject_rules(fixture)
+        self.assertEqual(removed, 2)
+        rules = result[:result.index("[Rewrite]")]
+        self.assertNotIn("DOMAIN-KEYWORD,httpdns,REJECT", rules)
+        self.assertNotIn("DOMAIN-KEYWORD,httpsdns,REJECT", rules)
+        self.assertIn("DOMAIN,httpdns.baidubce.com,REJECT", rules)
+        self.assertIn("DOMAIN-KEYWORD,other,REJECT", rules)
+        self.assertIn("DOMAIN-KEYWORD,httpdns,REJECT", result[result.index("[Rewrite]"):])
+
+        again, second_removed = remove_global_httpdns_keyword_reject_rules(result)
+        self.assertEqual(again, result)
+        self.assertEqual(second_removed, 0)
+
+    def test_rejects_duplicate_global_keyword_entries(self):
+        from apply_local_overrides import remove_global_httpdns_keyword_reject_rules
+
+        with self.assertRaisesRegex(ValueError, "duplicate global HTTPDNS"):
+            remove_global_httpdns_keyword_reject_rules([
+                "[Rule]",
+                "DOMAIN-KEYWORD,httpdns,REJECT",
+                "DOMAIN-KEYWORD,httpdns,REJECT",
+            ])
+
+
 class BaiduHttpdns180IPRejectCleanupTests(unittest.TestCase):
     def test_removes_only_the_180_76_76_200_reject_and_preserves_other_rules(self):
         from apply_local_overrides import remove_baidu_httpdns_180_ip_reject
