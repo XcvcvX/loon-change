@@ -1759,7 +1759,7 @@ def migrate_baidumap_script_to_local(lines):
                 inserted = True
             continue
         rebuilt.append(line)
-    changed = sum(line.strip() != BAIDUMAP_SCRIPT_TRIGGER for line in candidates) + max(0, len(candidates) - 1)
+    changed = (1 if candidates[0].strip() != BAIDUMAP_SCRIPT_TRIGGER else 0) + max(0, len(candidates) - 1)
     return rebuilt, changed
 
 
