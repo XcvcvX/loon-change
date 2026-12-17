@@ -1684,28 +1684,10 @@ hostname = creditcard.bankcomm.cn, creditcard.bankcomm.com, creditcardapp.bankco
         self.assertIn("sources/amap/rucu6_amap.js", "\n".join(result))
         self.assertIn("marketingOperationStructured", "\n".join(result))
 
-    def test_baidumap_script_migration_uses_the_tested_lpx_response_script_form(self):
-        from apply_local_overrides import BAIDUMAP_RSTORE_SCRIPT_URL, BAIDUMAP_SCRIPT_TRIGGER, migrate_baidumap_script_to_local
-        old = f"http-response ^https?://newclient.map.baidu.com/client/phpui2/?qt=ads script-path={BAIDUMAP_RSTORE_SCRIPT_URL},tag=BAIDUMAP,requires-body=true,binary-body-mode=true"
-        result, changed = migrate_baidumap_script_to_local(["[Script]", old, "[MITM]"])
-        self.assertEqual(changed, 1)
-        self.assertEqual(result[1], BAIDUMAP_SCRIPT_TRIGGER)
-        again, second_changed = migrate_baidumap_script_to_local(result)
-        self.assertEqual((again, second_changed), (result, 0))
-
-    def test_baidumap_script_migration_collapses_reviewed_duplicates_and_rejects_unknown_sources(self):
-        from apply_local_overrides import BAIDUMAP_ROMEO_SCRIPT_URL, BAIDUMAP_SCRIPT_TRIGGER, migrate_baidumap_script_to_local
-        one = f'response if ${{url}} ~= /^https?:\\/\\/newclient\\.map\\.baidu\\.com\\/client\\/phpui2\\/\\?qt=ads/i then script("{BAIDUMAP_ROMEO_SCRIPT_URL}") with tag="baidumap", requires_body=true'
-        result, changed = migrate_baidumap_script_to_local(["[Script]", one, one, "[MITM]"])
-        self.assertEqual(changed, 2)
-        self.assertEqual(result.count(BAIDUMAP_SCRIPT_TRIGGER), 1)
-        unknown = 'http-response ^https?://newclient.map.baidu.com/client/phpui2/?qt=ads script-path=https://example.invalid/ad.js,tag=BAIDUMAP,requires-body=true,binary-body-mode=true'
-        with self.assertRaisesRegex(ValueError, "source changed"):
-            migrate_baidumap_script_to_local(["[Script]", unknown, "[MITM]"])
-
-    def test_baidumap_rules_rewrites_script_and_mitm_are_integrated_idempotently(self):
-        from apply_local_overrides import BAIDUMAP_MITM_HOSTS, BAIDUMAP_REWRITE_ENTRIES, BAIDUMAP_RULE_ENTRIES, BAIDUMAP_SCRIPT_TRIGGER, apply_baidumap_native_integration
-        fixture = ["#!sources=base", "[Rule]", "DOMAIN,afd.baidu.com,REJECT", "[Rewrite]", BAIDUMAP_REWRITE_ENTRIES[0], "[Script]", BAIDUMAP_SCRIPT_TRIGGER, "[MITM]", "hostname = existing.example.com"]
+    def test_baidumap_native_rules_are_integrated_and_qt_ads_script_is_removed(self):
+        from apply_local_overrides import BAIDUMAP_MITM_HOSTS, BAIDUMAP_REWRITE_ENTRIES, BAIDUMAP_RULE_ENTRIES, apply_baidumap_native_integration
+        obsolete = 'response if ${url} ~= /^https?:\\/\\/newclient\\.map\\.baidu\\.com\\/client\\/phpui2\\/\\?qt=ads/i then script("https://example.invalid/baidu.js") with tag="baidumap", requires_body=true'
+        fixture = ["#!sources=base", "[Rule]", "DOMAIN,afd.baidu.com,REJECT", "[Rewrite]", BAIDUMAP_REWRITE_ENTRIES[0], "[Script]", obsolete, 'response https://example.invalid/other.js', "[MITM]", "hostname = existing.example.com"]
         result, changed = apply_baidumap_native_integration(fixture)
         self.assertEqual(changed, 1)
         joined = "\\n".join(result)
@@ -1716,8 +1698,10 @@ hostname = creditcard.bankcomm.cn, creditcard.bankcomm.com, creditcardapp.bankco
         self.assertIn("zirawell-BaiduMap", joined)
         for host in BAIDUMAP_MITM_HOSTS:
             self.assertIn(host, joined)
+        self.assertNotIn("qt=ads", joined)
+        self.assertIn('response https://example.invalid/other.js', joined)
         again, second_changed = apply_baidumap_native_integration(result)
-        self.assertEqual((again, second_changed), (result, 1))
+        self.assertEqual((again, second_changed), (result, 0))
 
     def test_removes_unconditional_dianping_triggers_when_gated_equivalents_exist(self):
         from apply_local_overrides import DIANPING_LEGACY_SCRIPT_RULES, remove_redundant_dianping_scripts
@@ -6381,28 +6365,30 @@ class DidiLocalJsonScriptMigrationTests(unittest.TestCase):
 
 
 class BaiduMapNativePluginIntegrationTests(unittest.TestCase):
-    def test_generated_plugin_uses_romeo_based_local_mirror_and_no_legacy_script(self):
+    def test_generated_plugin_has_no_qt_ads_script_but_keeps_native_rules(self):
         from pathlib import Path
-        from apply_local_overrides import BAIDUMAP_SCRIPT_TRIGGER
-        plugin = Path(__file__).parent / "allAdRewrite.plugin"
+        from apply_local_overrides import (
+            BAIDUMAP_MITM_HOSTS, BAIDUMAP_REWRITE_ENTRIES, BAIDUMAP_RULE_ENTRIES,
+        )
+        plugin = Path(__file__).with_name("allAdRewrite.plugin")
         result = apply(plugin.read_text(encoding="utf-8"))
-        self.assertIn(BAIDUMAP_SCRIPT_TRIGGER, result)
+        self.assertNotIn("zirawell_baiduMap.js", result)
         self.assertNotIn("baidu-map-protobuf.js", result)
-        self.assertNotIn("binary-body-mode=true", "\\n".join(
+        self.assertNotIn("qt=ads", "\\n".join(
             line for line in result.splitlines()
-            if "newclient" in line and "qt=ads" in line
+            if "newclient" in line.lower()
         ))
+        for entry in BAIDUMAP_RULE_ENTRIES:
+            self.assertIn(entry, result)
+        for entry in BAIDUMAP_REWRITE_ENTRIES:
+            self.assertIn(entry, result)
+        for host in BAIDUMAP_MITM_HOSTS:
+            self.assertIn(host, result)
 
-    def test_vendored_script_keeps_upstream_attribution_and_protobuf_md5_rebuild(self):
+    def test_deleted_local_baidumap_script_is_not_required_by_build(self):
         from pathlib import Path
         script = Path(__file__).parent.parent / "scripts/baidumap/zirawell_baiduMap.js"
-        source = script.read_text(encoding="utf-8")
-        self.assertIn("BaiduMap Remove Ads - Version 1.0", source)
-        self.assertIn("fmz200/wool_scripts", source)
-        self.assertIn("protobuf.Root.fromJSON", source)
-        self.assertIn("repHeadMessage.md5 = newMd5", source)
-        self.assertIn("1648746061", source)
-        self.assertIn("1648832461", source)
+        self.assertFalse(script.exists())
 
 
 class TaobaoLocalScriptMigrationTests(unittest.TestCase):
