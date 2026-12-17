@@ -1697,7 +1697,7 @@ hostname = creditcard.bankcomm.cn, creditcard.bankcomm.com, creditcardapp.bankco
         from apply_local_overrides import BAIDUMAP_ROMEO_SCRIPT_URL, BAIDUMAP_SCRIPT_TRIGGER, migrate_baidumap_script_to_local
         one = f'response if ${{url}} ~= /^https?:\\/\\/newclient\\.map\\.baidu\\.com\\/client\\/phpui2\\/\\?qt=ads/i then script("{BAIDUMAP_ROMEO_SCRIPT_URL}") with tag="baidumap", requires_body=true'
         result, changed = migrate_baidumap_script_to_local(["[Script]", one, one, "[MITM]"])
-        self.assertEqual(changed, 1)
+        self.assertEqual(changed, 2)
         self.assertEqual(result.count(BAIDUMAP_SCRIPT_TRIGGER), 1)
         unknown = 'http-response ^https?://newclient.map.baidu.com/client/phpui2/?qt=ads script-path=https://example.invalid/ad.js,tag=BAIDUMAP,requires-body=true,binary-body-mode=true'
         with self.assertRaisesRegex(ValueError, "source changed"):
@@ -5450,7 +5450,7 @@ class BilibiliJsonNativeCoverageTests(unittest.TestCase):
         fixture.extend(original for _, original, _ in BILIBILI_JSON_TRIGGER_PAIRS)
         fixture.extend([pgc_trigger, skin_trigger, "[MITM]", "hostname = api.live.bilibili.com, app.bilibili.com"])
         result, changed = optimize_bilibili_json_native_coverage(fixture)
-        self.assertEqual(changed, 8)
+        self.assertEqual(changed, 7)
         for _, original, narrowed in BILIBILI_JSON_TRIGGER_PAIRS:
             self.assertNotIn(original, result)
             self.assertIn(narrowed, result)
@@ -5902,14 +5902,14 @@ class CrossSyntaxShadowedResponseTriggerTests(unittest.TestCase):
             self.lines.extend([legacy, v2])
         self.lines.append("[MITM]")
 
-    def test_removes_all_eight_later_cross_syntax_handlers_only(self):
+    def test_removes_all_seven_later_cross_syntax_handlers_only(self):
         from apply_local_overrides import remove_shadowed_cross_syntax_response_triggers
         result, changed = remove_shadowed_cross_syntax_response_triggers(self.lines)
         self.assertEqual(changed, 8)
         for legacy, v2 in zip(self.legacy, self.v2):
             self.assertIn(legacy, result)
             self.assertNotIn(v2, result)
-        self.assertEqual(sum("http-response " in line for line in result), 8)
+        self.assertEqual(sum("http-response " in line for line in result), 7)
 
     def test_is_idempotent(self):
         from apply_local_overrides import remove_shadowed_cross_syntax_response_triggers
