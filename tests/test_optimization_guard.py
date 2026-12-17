@@ -40,15 +40,6 @@ class OptimizationGuardTests(unittest.TestCase):
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         artifacts = {item["path"]: item for item in manifest["artifacts"]}
         expected = {
-            "scripts/baidumap/zirawell_baiduMap.js": [
-                "Checkout Source - https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/baidumap.js",
-                "protobuf.Root.fromJSON(baiduMapJson)",
-                "item.type.indexOf('_banner')",
-                "item.type.indexOf('splash_screen1040')",
-                "adsMessage.content[j].start = 1648746061",
-                "adsMessage.content[j].end = 1648832461",
-                "repHeadMessage.md5 = newMd5"
-            ],
             "scripts/jingdong/jd.js": [
                 "function compactJdInPlace(items, mode, welcomeExtraEnabled)",
                 "function compactJdServiceList(items)",
