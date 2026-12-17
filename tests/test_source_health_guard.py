@@ -134,6 +134,39 @@ class SourceHealthGuardTests(unittest.TestCase):
         self.assertTrue(any("unclassified post-transform Rule removal" in item
                             for item in report["blockers"]))
 
+    def test_exact_reviewed_httpdns_keyword_removals_do_not_block_deployment(self):
+        current = provenance()
+        current["summary"]["unclassified_removed_rule_entries"] = 2
+        current["rule_events"] = [
+            {
+                "status": "excluded_post_merge_unclassified",
+                "excluded_after_merge_line": "DOMAIN-KEYWORD,httpdns,REJECT",
+                "source": "zmjde",
+            },
+            {
+                "status": "excluded_post_merge_unclassified",
+                "excluded_after_merge_line": "DOMAIN-KEYWORD,httpsdns,REJECT",
+                "source": "zmjde",
+            },
+        ]
+        report = build_health(sources(), sources(), provenance(), current, diff())
+        self.assertTrue(report["deployment_allowed"])
+        self.assertEqual(report["reviewed_post_transform_rule_exclusions"], 2)
+        self.assertEqual(report["unclassified_post_transform_rule_removals"], 0)
+
+    def test_similar_but_unreviewed_httpdns_rule_removal_still_blocks(self):
+        current = provenance()
+        current["summary"]["unclassified_removed_rule_entries"] = 1
+        current["rule_events"] = [{
+            "status": "excluded_post_merge_unclassified",
+            "excluded_after_merge_line": "DOMAIN-KEYWORD,httpdns-extra,REJECT",
+            "source": "zmjde",
+        }]
+        report = build_health(sources(), sources(), provenance(), current, diff())
+        self.assertFalse(report["deployment_allowed"])
+        self.assertEqual(report["reviewed_post_transform_rule_exclusions"], 0)
+        self.assertEqual(report["unclassified_post_transform_rule_removals"], 1)
+
     def test_unclassified_rule_removal_summary_mismatch_holds_deployment(self):
         current = provenance()
         current["summary"]["unclassified_removed_rule_entries"] = 0

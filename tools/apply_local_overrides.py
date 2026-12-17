@@ -7377,6 +7377,32 @@ MEITUAN_LEGACY_HTTPDNS_IP_RULES = {
 BAIDU_HTTPDNS_180_IP_REJECT_RULE = "IP-CIDR,180.76.76.200/32,REJECT,no-resolve"
 
 
+GLOBAL_HTTPDNS_KEYWORD_REJECT_RULES = {
+    "DOMAIN-KEYWORD,httpdns,REJECT",
+    "DOMAIN-KEYWORD,httpsdns,REJECT",
+}
+
+
+def remove_global_httpdns_keyword_reject_rules(lines):
+    """Temporarily remove the two global HTTPDNS keyword rejects for device testing."""
+    output = []
+    section = ""
+    removed = []
+    for line in lines:
+        stripped = line.strip()
+        if stripped.startswith("[") and stripped.endswith("]"):
+            section = stripped[1:-1]
+            output.append(line)
+            continue
+        if section == "Rule" and stripped in GLOBAL_HTTPDNS_KEYWORD_REJECT_RULES:
+            removed.append(stripped)
+            continue
+        output.append(line)
+    if len(removed) != len(set(removed)):
+        raise ValueError("duplicate global HTTPDNS keyword reject rules; refusing ambiguous cleanup")
+    return output, len(removed)
+
+
 def remove_baidu_httpdns_180_ip_reject(lines):
     """Remove the device-verified noisy 180.76.76.200 HTTPDNS IP reject only."""
     output = []
@@ -8156,6 +8182,7 @@ def apply(text: str) -> str:
 
     lines, _ = remove_non_ad_telemetry_domain_blocks(lines)
     lines, _ = remove_baidu_httpdns_180_ip_reject(lines)
+    lines, _ = remove_global_httpdns_keyword_reject_rules(lines)
     lines, _ = remove_non_ad_telemetry_rewrite_rules(lines)
     lines, _ = remove_shared_host_domain_rejects(lines)
     lines, _ = remove_redundant_domain_reject_layers(lines)
