@@ -71,22 +71,22 @@ class BaiduMapBinaryPerformanceTests(unittest.TestCase):
         self.assertNotIn("repHeadMessage.messageHead[1]", helper)
 
 
-    def test_ads_content_collection_and_length_are_cached(self):
-        marker = "// loon-change: Baidu protobuf Ads content array cache v1"
+    def test_ads_content_collection_and_length_are_cached_for_target_filtering(self):
+        marker = "// loon-change: BaiduMap launch-ad creative filtering v1"
         self.assertIn(marker, self.source)
         start = self.source.index(marker)
-        end = self.source.index("if (adsSegmentModified) {", start)
+        end = self.source.index("if(invalidSegmentLayout || !adsFound", start)
         loop = self.source[start:end]
         self.assertIn("const adsContent = adsMessage.content;", loop)
         self.assertIn("const adsContentLength = adsContent.length;", loop)
-        self.assertIn("for(let j = 0; j < adsContentLength; j++)", loop)
+        self.assertIn("for (let j = 0; j < adsContentLength; j++)", loop)
         self.assertIn("const item = adsContent[j];", loop)
-        self.assertIn("item.start !== 1648746061", loop)
-        self.assertIn("item.end !== 1648832461", loop)
-        self.assertNotIn("const start = item.start;", loop)
-        self.assertNotIn("const end = item.end;", loop)
+        self.assertIn("const retainedAdsContent = [];", loop)
+        self.assertIn("adsMessage.content = retainedAdsContent;", loop)
         self.assertNotIn("adsMessage.content.length", loop)
         self.assertNotIn("adsMessage.content[j]", loop)
+        self.assertNotIn("item.start =", loop)
+        self.assertNotIn("item.end =", loop)
 
 
     def test_all_ads_segments_are_collected_without_a_separate_result_copy(self):
