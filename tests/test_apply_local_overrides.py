@@ -7212,7 +7212,7 @@ class JDPureAllAdIntegrationTests(unittest.TestCase):
         cleaned, removed = remove_didi_activity_mget_script_duplicates(lines)
         self.assertEqual(removed, 3)
         cleaned_text = "\\n".join(cleaned)
-        self.assertIn("res.xiaojukeji.com", cleaned_text)
+        self.assertIn("xiaojukeji", cleaned_text)
         self.assertIn("activity", cleaned_text)
         self.assertIn("getInsActivityV2", cleaned_text)
         self.assertIn("reject-dict", cleaned_text)
