@@ -453,464 +453,121 @@ class BaiduMapAdsPreflightTests(unittest.TestCase):
     def setUp(self):
         self.source = (ROOT / "scripts/baidumap/baidu-map-protobuf.js").read_text(encoding="utf-8")
 
-
-    def test_lazy_schema_preflight_runs_before_protobuf_root_creation(self):
-        marker = "// loon-change: Baidu protobuf lazy schema preflight v1"
+    def test_signature_gate_covers_launch_placements_and_observed_creative_hosts(self):
+        marker = "// loon-change: BaiduMap launch-ad signature scan v2"
         self.assertIn(marker, self.source)
-        preflight = self.source.index("if (!hasBaiduTargetAds(binaryBody, 0, binaryBody.byteLength))")
-        root = self.source.index("baiduMapRoot = protobuf.Root.fromJSON(baiduMapJson);")
-        prefix = self.source.index("const binaryBody = responseBytes instanceof Uint8Array")
-        self.assertLess(prefix, preflight)
-        self.assertLess(preflight, root)
-        self.assertLess(root, self.source.index("const repHeadData ="))
-        self.assertIn("$done({});", self.source[preflight:root])
+        helper = self.source[self.source.index(marker):]
+        for signature in (
+            '"banner"', '"splash"', '"start_screen"', '"launch"', '"startup"',
+            '"adkwai.com"', '"66mobi.com"', '"adukwai.com"', '"1rtb.com"',
+            '"uczzd.cn"', '"360buyimg.com/tgx"',
+            '"images.pinduoduo.com/marketing_api"',
+        ):
+            self.assertIn(signature, helper)
+        self.assertIn("buffer.indexOf(firstByte, start)", helper)
+        self.assertIn("buffer.indexOf(firstByte, index + 1)", helper)
 
-    @unittest.skipUnless(NODE, "Node.js is required for BaiduMap early dependency gate tests")
-    def test_non_target_responses_exit_before_embedded_dependencies_initialize(self):
-        runner = r"""
-const fs = require("fs");
-const vm = require("vm");
-const source = fs.readFileSync(process.argv[1], "utf8");
-const dependency = "let protobuf;!function";
-if (!source.includes(dependency)) throw new Error("embedded dependency anchor missing");
-const poisoned = source.replace(
-  dependency,
-  "throw new Error('embedded dependency initialized');let protobuf;!function"
-);
-function run(body, shouldEnterDependency) {
-  let doneResult;
-  const context = {
-    $response: { body },
-    $done(value) { doneResult = value; }
-  };
-  let thrown = null;
-  try {
-    vm.runInNewContext(poisoned, context, { timeout: 5000 });
-  } catch (error) {
-    thrown = error.message;
-  }
-  if (shouldEnterDependency) {
-    if (thrown !== "embedded dependency initialized") {
-      throw new Error("target signature did not enter dependency path: " + thrown);
-    }
-  } else {
-    if (thrown !== null) throw new Error("non-target response initialized dependency: " + thrown);
-    if (!doneResult || Object.keys(doneResult).length !== 0) {
-      throw new Error("non-target response did not complete with an empty result");
-    }
-  }
-}
-run("", false);
-run(new Uint8Array(Buffer.from("ordinary_response_without_ad_marker")), false);
-run(new Uint8Array(Buffer.from("_banner")), true);
-process.stdout.write("ok");
-"""
-        completed = subprocess.run(
-            [NODE, "-e", runner, str(ROOT / "scripts/baidumap/baidu-map-protobuf.js")],
-            capture_output=True, text=True, check=False, timeout=10,
-        )
-        self.assertEqual(completed.returncode, 0, completed.stderr)
-        self.assertEqual(completed.stdout, "ok")
-
-    def test_ads_preflight_runs_before_payload_view_and_protobuf_decode(self):
-        self.assertIn("// loon-change: Baidu protobuf raw-signature Ads preflight v2", self.source)
-        start = self.source.index("}else if(name === 'Ads'){")
-        end = self.source.index("const adsType = baiduMapRoot.lookupType(name);", start)
-        block = self.source[start:end]
-        self.assertIn("if (!hasBaiduTargetAds(binaryBody, currentOffset, targetDataLength)) continue;", block)
-        self.assertLess(block.index("hasBaiduTargetAds("), block.index("const targetData = binaryBody.subarray("))
-        self.assertIn("buffer.indexOf(95, start)", self.source)
-        self.assertIn("buffer.indexOf(95, index + 1)", self.source)
-        self.assertNotIn("function readVarint(limit)", self.source)
-        self.assertNotIn("function skipField(wireType, limit)", self.source)
-
-    @unittest.skipUnless(NODE, "Node.js is required for BaiduMap protobuf preflight tests")
-    def test_preflight_skips_non_target_content_and_decodes_target_content(self):
-        cases = [
-            ("home_banner", True),
-            ("splash_screen1040", True),
-            ("normal", False),
-            ("ordinary_creative", False),
-        ]
-        for content_type, expected_body in cases:
-            with self.subTest(content_type=content_type):
-                result = BaiduMapNoopRebuildRuntimeTests().run_script(content_type, 1, 2)
-                self.assertEqual(result["hasBody"], expected_body)
-                self.assertEqual(result["rootInitCount"], 1 if expected_body else 0)
-                if not expected_body:
-                    self.assertEqual(result["subarrayCount"], 0)
-                    self.assertEqual(result["adsContentReads"], 0)
-                    self.assertEqual(result["rootInitCount"], 0)
-
-
-class BaiduMapNoopRebuildRuntimeTests(unittest.TestCase):
-    runner = r"""
-const fs = require("fs");
-const vm = require("vm");
-let source = fs.readFileSync(process.argv[1], "utf8").replace(
-  "baiduMapRoot = protobuf.Root.fromJSON(baiduMapJson);",
-  "globalThis.__rootInitCount = (globalThis.__rootInitCount || 0) + 1; baiduMapRoot = protobuf.Root.fromJSON(baiduMapJson); globalThis.baiduMapRoot = baiduMapRoot;"
-).replace(
-  "function createBaiduMd5() {",
-  "function createBaiduMd5() { globalThis.__md5InitCount = (globalThis.__md5InitCount || 0) + 1;"
-);
-source = source.replace(
-  "const isQuanX =",
-  "function countedSubarray(buffer, ...args) { globalThis.__subarrayCount = (globalThis.__subarrayCount || 0) + 1; return buffer.subarray(...args); }\nconst isQuanX ="
-);
-source = source
-  .replace("hash(body.subarray(payloadOffset))", "hash(countedSubarray(body, payloadOffset))")
-  .replace("binaryBody.subarray(beginOffset, beginOffset + prefixLength)", "countedSubarray(binaryBody, beginOffset, beginOffset + prefixLength)")
-  .replace("binaryBody.subarray(currentOffset, currentOffset + targetDataLength)", "countedSubarray(binaryBody, currentOffset, currentOffset + targetDataLength)")
-  .replace("binaryBody.subarray(resultOffset, resultOffset + resultLength)", "countedSubarray(binaryBody, resultOffset, resultOffset + resultLength)");
-
-
-source = source.replace(
-  "const messageHeadEntries = repHeadMessage.messageHead;",
-  "const messageHeadEntries = repHeadMessage.messageHead; globalThis.__headerOffsetReads = 0; globalThis.__trackHeaderOffsetReads = true; for (let h = 0; h < messageHeadEntries.length; h++) { const entry = messageHeadEntries[h]; let offset = entry.offset; Object.defineProperty(entry, 'offset', { configurable: true, enumerable: true, get() { if (globalThis.__trackHeaderOffsetReads) globalThis.__headerOffsetReads++; return offset; }, set(value) { offset = value; } }); }"
-);
-source = source.replace(
-  "\n}\n\nif(invalidSegmentLayout || !adsFound",
-  "\n}\nglobalThis.__trackHeaderOffsetReads = false;\n\nif(invalidSegmentLayout || !adsFound"
-);
-source = source.replace(
-  "const adsMessage = adsType.decode(targetData);",
-  "const adsMessage = adsType.decode(targetData);\n" +
-  "globalThis.__adsContentReads = 0; globalThis.__adsStartReads = 0; globalThis.__adsEndReads = 0; globalThis.__trackAdsProperties = true;\n" +
-  "let trackedAdsContent = adsMessage.content; Object.defineProperty(adsMessage, 'content', { configurable: true, enumerable: true, get() { if (globalThis.__trackAdsProperties) globalThis.__adsContentReads++; return trackedAdsContent; }, set(value) { trackedAdsContent = value; } });\n" +
-  "for (let k = 0; k < trackedAdsContent.length; k++) { const target = trackedAdsContent[k]; trackedAdsContent[k] = new Proxy(target, { get(target, key, receiver) { if (globalThis.__trackAdsProperties && key === 'start') globalThis.__adsStartReads++; if (globalThis.__trackAdsProperties && key === 'end') globalThis.__adsEndReads++; return Reflect.get(target, key, receiver); } }); }"
-);
-source = source.replace(
-  "if (adsSegmentModified) {\n      modifiedAds = true;\n      replacementSegments[i] = adsType.encode(adsMessage).finish();\n    }",
-  "if (adsSegmentModified) { globalThis.__trackAdsProperties = false; modifiedAds = true; replacementSegments[i] = adsType.encode(adsMessage).finish(); }"
-);
-
-
-function varint(value) {
-  const out = [];
-  value >>>= 0;
-  while (value > 127) { out.push((value & 127) | 128); value >>>= 7; }
-  out.push(value);
-  return out;
-}
-function bytesField(id, value) {
-  return [...varint((id << 3) | 2), ...varint(value.length), ...value];
-}
-function stringField(id, value) {
-  return bytesField(id, Array.from(Buffer.from(value, "utf8")));
-}
-function intField(id, value) {
-  return [...varint(id << 3), ...varint(value)];
-}
-function content(type, start, end) {
-  return [
-    ...stringField(1, type),
-    ...intField(4, start),
-    ...intField(5, end)
-  ];
-}
-function fixture(type, start, end, includeAds) {
-  const result = [8, 0];
-  const fields = [
-    bytesField(3, [
-      ...intField(1, 0), ...intField(2, result.length), ...stringField(3, "Result")
-    ])
-  ];
-  const payload = result.slice();
-  if (includeAds) {
-    const contentCount = Math.max(1, Number(process.argv[6]) || 1);
-    const ads = [];
-    for (let index = 0; index < contentCount; index++) {
-      ads.push(...bytesField(2, content(type, start, end)));
-    }
-    fields.push(bytesField(3, [
-      ...intField(1, result.length), ...intField(2, ads.length), ...stringField(3, "Ads")
-    ]));
-    payload.push(...ads);
-  }
-  const head = [...stringField(1, "0123456789abcdef0123456789abcdef")];
-  for (const field of fields) head.push(...field);
-  const prefix = Buffer.alloc(4);
-  prefix.writeInt32BE(head.length, 0);
-  return new Uint8Array(Buffer.concat([prefix, Buffer.from(head), Buffer.from(payload)]));
-}
-
-const input = fixture(process.argv[2], Number(process.argv[3]), Number(process.argv[4]), process.argv[5] !== "no-ads");
-let doneResult;
-const context = {
-  $response: { body: input },
-  $done(value) { doneResult = value; },
-  __rootInitCount: 0,
-  console: { log() {}, warn() {}, error() {} }
-};
-vm.runInNewContext(source, context, { timeout: 10000 });
-if (!doneResult) throw new Error("script did not call $done");
-
-let output = null;
-if (doneResult.body) {
-  output = new Uint8Array(doneResult.body);
-  context.__outputBytes = Array.from(output);
-  const decoded = vm.runInContext(`(() => {
-    const bytes = new Uint8Array(__outputBytes);
-    const headerLength = new DataView(bytes.buffer, bytes.byteOffset, 4).getInt32(0);
-    const header = baiduMapRoot.lookupType("RepHead").decode(bytes.subarray(4, 4 + headerLength));
-    const adsHead = header.messageHead.find(item => item.name === "Ads");
-    const adsStart = 4 + headerLength + adsHead.offset;
-    const ads = baiduMapRoot.lookupType("Ads").decode(bytes.subarray(adsStart, adsStart + adsHead.length));
-    return { md5: header.md5, item: ads.content[0] };
-  })()`, context);
-  process.stdout.write(JSON.stringify({
-    hasBody: true,
-    rootInitCount: context.__rootInitCount || 0,
-    originalLength: input.length,
-    outputLength: output.length,
-    md5: decoded.md5,
-    md5InitCount: context.__md5InitCount || 0,
-    subarrayCount: context.__subarrayCount || 0,
-    adsContentReads: context.__adsContentReads || 0,
-    headerOffsetReads: context.__headerOffsetReads || 0,
-    adsStartReads: context.__adsStartReads || 0,
-    adsEndReads: context.__adsEndReads || 0,
-    item: decoded.item
-  }));
-} else {
-  process.stdout.write(JSON.stringify({
-    hasBody: false,
-    rootInitCount: context.__rootInitCount || 0,
-    originalLength: input.length,
-    md5InitCount: context.__md5InitCount || 0,
-    subarrayCount: context.__subarrayCount || 0,
-    adsContentReads: context.__adsContentReads || 0,
-    headerOffsetReads: context.__headerOffsetReads || 0,
-    adsStartReads: context.__adsStartReads || 0,
-    adsEndReads: context.__adsEndReads || 0
-  }));
-}
-"""
-
-    def run_script(self, content_type, start, end, include_ads=True, content_count=1):
-        if not NODE:
-            self.skipTest("Node.js is required for BaiduMap protobuf runtime tests")
-        completed = subprocess.run(
-            [NODE, "-e", self.runner, str(ROOT / "scripts/baidumap/baidu-map-protobuf.js"),
-             content_type, str(start), str(end), "with-ads" if include_ads else "no-ads", str(content_count)],
-            capture_output=True, text=True, check=False, timeout=15,
-        )
-        if completed.returncode:
-            raise AssertionError(completed.stderr or completed.stdout)
-        return __import__("json").loads(completed.stdout)
-
-    def test_end_field_is_read_only_when_start_already_matches(self):
-        count = 3
-        result = self.run_script("home_banner", 1648746061, 1, content_count=count)
-        self.assertTrue(result["hasBody"])
-        self.assertEqual(result["adsContentReads"], 1)
-        self.assertEqual(result["adsStartReads"], count)
-        self.assertEqual(result["adsEndReads"], count)
-        self.assertEqual(result["item"]["start"], 1648746061)
-        self.assertEqual(result["item"]["end"], 1648832461)
-
-    def test_missing_ads_section_passes_through_without_reassembly(self):
-        result = self.run_script("normal", 1, 2, include_ads=False)
-        self.assertFalse(result["hasBody"])
-        self.assertEqual(result["md5InitCount"], 0)
-        self.assertEqual(result["subarrayCount"], 0)
-        self.assertEqual(result["rootInitCount"], 0)
-
-    def test_non_target_ads_skip_protobuf_decode_encode_md5_and_payload_view(self):
-        result = self.run_script("normal", 1, 2)
-        self.assertFalse(result["hasBody"])
-        self.assertEqual(result["md5InitCount"], 0)
-        self.assertEqual(result["subarrayCount"], 0)
-        self.assertEqual(result["rootInitCount"], 0)
-        self.assertEqual(result["adsContentReads"], 0)
-        self.assertEqual(result["adsStartReads"], 0)
-        self.assertEqual(result["adsEndReads"], 0)
-
-    def test_already_clean_target_ads_skip_protobuf_encode_md5_and_body_reassembly(self):
-        result = self.run_script("home_banner", 1648746061, 1648832461)
-        self.assertFalse(result["hasBody"])
-        self.assertEqual(result["md5InitCount"], 0)
-        self.assertEqual(result["subarrayCount"], 2)
-        self.assertEqual(result["adsContentReads"], 1)
-        self.assertEqual(result["adsStartReads"], 1)
-        self.assertEqual(result["adsEndReads"], 1)
-
-    def test_changed_target_ads_still_rebuild_with_correct_values(self):
-        result = self.run_script("home_banner", 1, 2)
-        self.assertTrue(result["hasBody"])
-        self.assertEqual(result["item"]["start"], 1648746061)
-        self.assertEqual(result["item"]["end"], 1648832461)
-        self.assertEqual(len(result["md5"]), 32)
-        self.assertGreater(result["outputLength"], 0)
-        self.assertEqual(result["md5InitCount"], 1)
-        self.assertEqual(result["subarrayCount"], 2)
-        self.assertEqual(result["adsContentReads"], 1)
-        self.assertEqual(result["headerOffsetReads"], 2)
-        self.assertEqual(result["adsStartReads"], 1)
-        self.assertEqual(result["adsEndReads"], 0)
-
-    def test_large_ads_content_array_reads_collection_once_and_preserves_short_circuit(self):
-        count = 64
-        result = self.run_script("home_banner", 1, 2, content_count=count)
-        self.assertTrue(result["hasBody"])
-        self.assertEqual(result["adsContentReads"], 1)
-        self.assertEqual(result["adsStartReads"], count)
-        self.assertEqual(result["adsEndReads"], 0)
-        self.assertEqual(result["item"]["start"], 1648746061)
-        self.assertEqual(result["item"]["end"], 1648832461)
-
-
-    def test_raw_signature_scan_uses_native_underscore_index(self):
-        self.source = (ROOT / "scripts/baidumap/baidu-map-protobuf.js").read_text(encoding="utf-8")
-        marker = "// loon-change: BaiduMap underscore-indexed Ads signature scan v1"
+    def test_launch_creatives_are_removed_without_mutating_dates_or_clearing_other_ads(self):
+        marker = "// loon-change: BaiduMap launch-ad creative filtering v1"
         self.assertIn(marker, self.source)
         start = self.source.index(marker)
-        end = self.source.index("\n}", start) + 2
-        helper = self.source[start:end]
-        self.assertIn("buffer.indexOf(95, start)", helper)
-        self.assertIn("buffer.indexOf(95, index + 1)", helper)
-        self.assertNotIn("for (let i = start; i < end; i++)", helper)
+        end = self.source.index("if(invalidSegmentLayout || !adsFound", start)
+        block = self.source[start:end]
+        self.assertIn("const retainedAdsContent = [];", block)
+        self.assertIn("adsMessage.content = retainedAdsContent;", block)
+        self.assertIn("replacementSegments[i] = adsType.encode(adsMessage).finish();", block)
+        self.assertIn("data.indexOf(\"adkwai.com\")", block)
+        self.assertIn("data.indexOf(\"images.pinduoduo.com/marketing_api\")", block)
+        self.assertNotIn("item.start =", block)
+        self.assertNotIn("item.end =", block)
 
-    @unittest.skipUnless(NODE, "Node.js is required for BaiduMap signature scan tests")
-    def test_indexed_signature_scan_matches_reference_across_bounds_and_payloads(self):
+    @unittest.skipUnless(NODE, "Node.js is required for BaiduMap protobuf runtime tests")
+    def test_runtime_filters_launch_and_external_creatives_preserving_unrelated_entries(self):
         runner = r"""
-const fs = require("fs"), vm = require("vm");
-const source = fs.readFileSync(process.argv[1], "utf8");
-const marker = "// loon-change: BaiduMap underscore-indexed Ads signature scan v1";
-const start = source.indexOf(marker);
-const end = source.indexOf("\n}", start) + 2
-const context = {};
-vm.createContext(context);
-vm.runInContext(source.slice(start, end) + "; globalThis.scan = hasBaiduTargetAds;", context);
-function reference(buffer, start, length) {
-  if (start < 0 || length < 0 || start > buffer.length || length > buffer.length - start) return true;
-  const end = start + length;
-  for (let i = start; i < end; i++) {
-    const byte = buffer[i];
-    if (byte === 95 && i + 6 < end && buffer[i+1] === 98 && buffer[i+2] === 97 && buffer[i+3] === 110 && buffer[i+4] === 110 && buffer[i+5] === 101 && buffer[i+6] === 114) return true;
-    if (byte === 115 && i + 16 < end && buffer[i+1] === 112 && buffer[i+2] === 108 && buffer[i+3] === 97 && buffer[i+4] === 115 && buffer[i+5] === 104 && buffer[i+6] === 95 && buffer[i+7] === 115 && buffer[i+8] === 99 && buffer[i+9] === 114 && buffer[i+10] === 101 && buffer[i+11] === 101 && buffer[i+12] === 110 && buffer[i+13] === 49 && buffer[i+14] === 48 && buffer[i+15] === 52 && buffer[i+16] === 48) return true;
+const fs = require("fs"), vm = require("vm"), crypto = require("crypto");
+let source = fs.readFileSync(process.argv[1], "utf8").replace(
+  "baiduMapRoot = protobuf.Root.fromJSON(baiduMapJson);",
+  "baiduMapRoot = protobuf.Root.fromJSON(baiduMapJson); globalThis.baiduMapRoot = baiduMapRoot;"
+);
+function varint(value) { const out=[]; value >>>= 0; while(value>127){out.push((value&127)|128);value>>>=7;} out.push(value);return out; }
+function bytesField(id,value){return [...varint((id<<3)|2),...varint(value.length),...value];}
+function stringField(id,value){return bytesField(id,Array.from(Buffer.from(value,"utf8")));}
+function intField(id,value){return [...varint(id<<3),...varint(value)];}
+function content(item){
+  const fields=[...stringField(1,item.type)];
+  if(item.data) fields.push(...stringField(2,item.data));
+  if(item.start!==undefined) fields.push(...intField(4,item.start));
+  if(item.end!==undefined) fields.push(...intField(5,item.end));
+  return fields;
+}
+function fixture(items, includeAds=true){
+  const result=[8,0], ads=[...bytesField(1,[...intField(1,123)])];
+  for(const item of items) ads.push(...bytesField(2,content(item)));
+  const payload=[...result], heads=[...stringField(1,"0123456789abcdef0123456789abcdef")];
+  heads.push(...bytesField(3,[...intField(1,0),...intField(2,result.length),...stringField(3,"Result")]));
+  if(includeAds){
+    heads.push(...bytesField(3,[...intField(1,result.length),...intField(2,ads.length),...stringField(3,"Ads")]));
+    payload.push(...ads);
   }
-  return false;
+  const prefix=Buffer.alloc(4);prefix.writeInt32BE(heads.length,0);
+  return new Uint8Array(Buffer.concat([prefix,Buffer.from(heads),Buffer.from(payload)]));
 }
-const cases = [
-  ["xx_bannerzz", 2, 7, true], ["xxsplash_screen1040zz", 2, 17, true],
-  ["xxordinary_creativezz", 2, 18, false], ["_banner", 0, 7, true],
-  ["splash_screen1040", 0, 17, true], ["splash_screen104", 0, 16, false],
-  ["x_banner", 1, 6, false], ["x_banner", 2, 7, true],
-  ["splash_screen1040", 1, 16, false], ["splash_screen1040", -1, 5, true],
-  ["splash_screen1040", 0, 99, true]
+function run(items, includeAds=true){
+  const input=fixture(items,includeAds); let doneResult;
+  const context={$response:{body:input},$done(v){doneResult=v;},console:{log(){},warn(){},error(){}}};
+  vm.runInNewContext(source,context,{timeout:10000});
+  if(!doneResult) throw new Error("script did not complete");
+  if(!doneResult.body) return {changed:false,root:!!context.baiduMapRoot};
+  const bytes=new Uint8Array(doneResult.body), prefix=new DataView(bytes.buffer,bytes.byteOffset,4).getInt32(0);
+  const root=context.baiduMapRoot, head=root.lookupType("RepHead").decode(bytes.subarray(4,4+prefix));
+  const adsHead=head.messageHead.find(x=>x.name==="Ads");
+  const adsStart=4+prefix+adsHead.offset, ads=root.lookupType("Ads").decode(bytes.subarray(adsStart,adsStart+adsHead.length));
+  const digest=crypto.createHash("md5").update(Buffer.from(bytes.subarray(4+prefix))).digest("hex");
+  return {changed:true,types:ads.content.map(x=>x.type),data:ads.content.map(x=>x.data||""),count:ads.content.length,optionLasttime:ads.option.lasttime,md5Valid:head.md5===digest};
+}
+const cases=[
+  {name:"banner",items:[{type:"home_banner",start:1,end:2}],count:0},
+  {name:"splash",items:[{type:"splash_screen1040"}],count:0},
+  {name:"start-screen",items:[{type:"start_screen"}],count:0},
+  {name:"launch",items:[{type:"launch_screen"}],count:0},
+  {name:"startup",items:[{type:"startup"}],count:0},
+  {name:"adkwai",items:[{type:"ordinary",data:"https://p66-ad.adkwai.com/creative.png"}],count:0},
+  {name:"66mobi",items:[{type:"ordinary",data:"https://tstatic.66mobi.com/sspCreative/a.jpg"}],count:0},
+  {name:"adukwai",items:[{type:"ordinary",data:"https://p4-lm.adukwai.com/creative.jpg"}],count:0},
+  {name:"1rtb",items:[{type:"ordinary",data:"https://cdn.1rtb.com/s1000/taobao.jpg"}],count:0},
+  {name:"uc",items:[{type:"ordinary",data:"https://image.uczzd.cn/?id=1"}],count:0},
+  {name:"jd",items:[{type:"ordinary",data:"https://img2.360buyimg.com/tgx/jfs/a.jpg"}],count:0},
+  {name:"pdd",items:[{type:"ordinary",data:"https://images.pinduoduo.com/marketing_api/a.jpg"}],count:0}
 ];
-for (const [raw, offset, length, expected] of cases) {
-  const bytes = new Uint8Array(Buffer.from(raw));
-  const actual = context.scan(bytes, offset, length);
-  if (actual !== expected || actual !== reference(bytes, offset, length)) throw new Error("fixture mismatch " + raw);
-}
-let seed = 0x12345678;
-for (let n = 0; n < 500; n++) {
-  const length = n % 257, bytes = new Uint8Array(length + 8);
-  for (let i = 0; i < bytes.length; i++) { seed = (seed * 1664525 + 1013904223) >>> 0; bytes[i] = seed >>> 24; }
-  if (n % 3 === 0 && length >= 7) bytes.set(Buffer.from("_banner"), 4 + (n % (length - 6)));
-  if (n % 5 === 0 && length >= 17) bytes.set(Buffer.from("splash_screen1040"), 4 + (n % (length - 16)));
-  const from = n % 5 === 0 ? 4 : 0, span = n % 7 === 0 ? length : Math.max(0, length - (n % 9));
-  if (context.scan(bytes, from, span) !== reference(bytes, from, span)) throw new Error("random mismatch " + n);
-}
+for(const c of cases){const r=run(c.items);if(!r.changed||r.count!==c.count||!r.md5Valid)throw new Error(c.name+" failed "+JSON.stringify(r));}
+const mixed=run([
+  {type:"home_banner",start:1,end:2},
+  {type:"ordinary_creative",data:"https://cdn.1rtb.com/s1000/waimai.jpg"},
+  {type:"in_map_card",data:"https://map.baidu.com/poi/card.jpg"}
+]);
+if(!mixed.changed||mixed.count!==1||mixed.types[0]!=="in_map_card"||mixed.data[0]!=="https://map.baidu.com/poi/card.jpg"||!mixed.md5Valid||mixed.optionLasttime!==123)
+  throw new Error("mixed preservation failed "+JSON.stringify(mixed));
+const clean=run([{type:"ordinary_creative",data:"https://example.com/poi.png"}]);
+if(clean.changed||clean.root!==false)throw new Error("ordinary response should pass through untouched");
+const noAds=run([],false);
+if(noAds.changed||noAds.root!==false)throw new Error("missing Ads section should pass through untouched");
 process.stdout.write("ok");
 """
         completed = subprocess.run(
             [NODE, "-e", runner, str(ROOT / "scripts/baidumap/baidu-map-protobuf.js")],
-            capture_output=True, text=True, check=True, timeout=10,
+            capture_output=True, text=True, check=False, timeout=20,
         )
+        self.assertEqual(completed.returncode, 0, completed.stderr or completed.stdout)
         self.assertEqual(completed.stdout, "ok")
 
-
-    def test_ads_reencoding_is_gated_by_current_segment_mutation(self):
-        source = (ROOT / "scripts/baidumap/baidu-map-protobuf.js").read_text(encoding="utf-8")
-        marker = "// loon-change: Baidu protobuf per-segment Ads mutation gate v1"
-        self.assertIn(marker, source)
-        start = source.index(marker)
-        end = source.index("    }\n  }\n}", start)
-        segment = source[start:end]
-        self.assertIn("let adsSegmentModified = false;", segment)
-        self.assertIn("adsSegmentModified = true;", segment)
-        self.assertIn("if (adsSegmentModified) {", segment)
-        self.assertIn("modifiedAds = true;", segment)
-        self.assertIn("replacementSegments[i] = adsType.encode(adsMessage).finish();", segment)
-        self.assertNotIn("if(modifiedAds) newAds =", segment)
-        self.assertEqual(segment.count("adsType.encode(adsMessage).finish()"), 1)
-
-
-    def test_multi_segment_reconstruction_caches_metadata_scalars_and_stable_lengths(self):
-        source = (ROOT / "scripts/baidumap/baidu-map-protobuf.js").read_text(encoding="utf-8")
-        start = source.index("function assembleBaiduResponseSegments(")
-        end = source.index("\n}\n", start) + 2
-        helper = source[start:end]
-        self.assertIn("// loon-change: Baidu protobuf segment metadata scalar cache v1", helper)
-        self.assertIn("const messageHeadLength = messageHead.length;", helper)
-        self.assertIn("const segmentOffset = header.offset;", helper)
-        self.assertIn("const segmentLength = header.length;", helper)
-        self.assertIn("const segmentsLength = segments.length;", helper)
-        self.assertNotIn("i < messageHead.length", helper)
-        self.assertNotIn("i < segments.length", helper)
-        self.assertNotIn("header.offset", helper[helper.index("const segmentOffset = header.offset;") + len("const segmentOffset = header.offset;"):helper.index("if (header.name === \"Result\")")])
-        self.assertNotIn("header.length", helper[helper.index("const segmentLength = header.length;") + len("const segmentLength = header.length;"):helper.index("if (header.name === \"Result\")")])
-
-    def test_multi_segment_rebuild_copies_directly_without_chunk_array(self):
-        source = (ROOT / "scripts/baidumap/baidu-map-protobuf.js").read_text(encoding="utf-8")
-        start = source.index("function assembleBaiduResponseSegments(")
-        end = source.index("\n}\n", start) + 2
-        helper = source[start:end]
-        self.assertIn("// loon-change: Baidu protobuf segment rebuild without chunks v1", helper)
-        self.assertIn("const payload = new Uint8Array(outputLength);", helper)
-        self.assertIn("payload.set(part, payloadWrite);", helper)
-        self.assertIn("const segmentsLength = segments.length;", helper)
-        self.assertNotIn("const chunks = [];", helper)
-        self.assertNotIn("chunks.push(", helper)
-        self.assertNotIn("const chunksLength = chunks.length;", helper)
-
-    @unittest.skipUnless(NODE, "Node.js is required for BaiduMap metadata getter tests")
-    def test_multi_segment_header_offsets_and_lengths_are_read_once(self):
-        runner = r"""
-const fs=require("fs"),vm=require("vm");
-const source=fs.readFileSync(process.argv[1],"utf8");
-const start=source.indexOf("function assembleBaiduResponseSegments(");
-const end=source.indexOf("\n}\n",start)+2;
-const counts={arrayLength:0,headers:[]};
-const headers=[
-  {name:"Result",offset:0,length:2},
-  {name:"Ads",offset:2,length:2}
-].map((entry,index)=>{
-  const state={offset:entry.offset,length:entry.length};
-  const count={offset:0,length:0};counts.headers[index]=count;
-  const header={name:entry.name};
-  Object.defineProperties(header,{
-    offset:{enumerable:true,get(){count.offset++;return state.offset;},set(v){state.offset=v;}},
-    length:{enumerable:true,get(){count.length++;return state.length;},set(v){state.length=v;}}
-  });
-  return header;
-});
-const messageHead=new Proxy(headers,{get(target,key,receiver){if(key==="length")counts.arrayLength++;return Reflect.get(target,key,receiver);}});
-const context={Uint8Array,DataView,TextEncoder,repHeadType:{encode(){return{finish(){return new TextEncoder().encode('{"md5":"00000000000000000000000000000000"}')}}}}};
-vm.createContext(context);
-vm.runInContext(source.slice(start,end)+";globalThis.run=assembleBaiduResponseSegments;",context);
-context.run({md5:"",messageHead},context.repHeadType,new Uint8Array([1,2,3,4]),0,[],()=> "00000000000000000000000000000000");
-if(counts.arrayLength!==1)throw new Error("messageHead length reads: "+counts.arrayLength);
-for(const count of counts.headers){
-  if(count.offset!==1||count.length!==1)throw new Error("header scalar reads: "+JSON.stringify(count));
-}
-process.stdout.write(JSON.stringify(counts));
-"""
-        completed = subprocess.run(
-            [NODE, "-e", runner, str(ROOT / "scripts/baidumap/baidu-map-protobuf.js")],
-            capture_output=True, text=True, check=False, timeout=10,
-        )
-        self.assertEqual(completed.returncode, 0, completed.stderr)
-        result = json.loads(completed.stdout)
-        self.assertEqual(result["arrayLength"], 1)
-        self.assertEqual(result["headers"], [
-            {"offset": 1, "length": 1},
-            {"offset": 1, "length": 1},
-        ])
+    def test_response_processing_remains_scoped_to_ads_segment(self):
+        start = self.source.index("}else if(name === 'Ads'){")
+        end = self.source.index("if(invalidSegmentLayout || !adsFound", start)
+        block = self.source[start:end]
+        self.assertIn("if (!hasBaiduTargetAds(binaryBody, currentOffset, targetDataLength)) continue;", block)
+        self.assertIn("adsMessage.content = retainedAdsContent;", block)
+        self.assertIn("const adsType = baiduMapRoot.lookupType(name);", block)
+        self.assertNotIn("DOMAIN-SUFFIX", block)
 
 
 if __name__ == "__main__":
