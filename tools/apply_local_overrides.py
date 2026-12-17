@@ -7882,7 +7882,7 @@ def remove_shared_host_domain_rejects(lines):
         return any(matches(entry) for entry in positive) and not any(matches(entry) for entry in negative)
 
     def normalized(value):
-        return re.sub(r"\\+", "", value.strip()).lower()
+        return value.strip().replace("\\", "").lower()
 
     section, output = "", []
     removed_rules = set()
