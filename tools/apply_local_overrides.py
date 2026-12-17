@@ -8289,7 +8289,7 @@ DIDI_ACTIVITY_MGET_SCRIPT_RULES = (
 def remove_didi_activity_mget_script_duplicates(lines):
     """Drop only the reviewed HTTPS mget Script duplicates when native Rewrite exists."""
     def normalize(value):
-        return re.sub(r"\\\\+", "", value.strip()).lower()
+        return re.sub(r"\\+", "", value.strip()).lower()
 
     expected_rewrite = normalize(DIDI_ACTIVITY_MGET_REWRITE)
     expected_scripts = {normalize(item): item for item in DIDI_ACTIVITY_MGET_SCRIPT_RULES}
