@@ -11,8 +11,7 @@ https://raw.githubusercontent.com/zirawell/R-Store/main/Rule/Surge/Adblock/App/B
 ********************************/
 
 // loon-change: Baidu protobuf raw-signature Ads preflight v3
-// Both target signatures contain an underscore. Typed-array indexOf skips
-// unrelated bytes natively instead of branching through every JS byte.
+// Sparse byte-signature searches skip unrelated payload bytes without a full JS scan.
 // loon-change: BaiduMap launch-ad signature scan v2
 // Scan only sparse first-byte candidates; this catches both placement names and
 // the external creative hosts seen in current BaiduMap startup traffic.
