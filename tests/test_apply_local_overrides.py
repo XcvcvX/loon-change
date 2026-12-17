@@ -519,7 +519,7 @@ hostname = acs.m.taobao.com, creditcard.bankcomm.cn, creditcard.bankcomm.com, cr
         ]
 
         cleaned, removed = remove_redundant_domain_reject_layers(fixture)
-        self.assertEqual(removed, 10)
+        self.assertEqual(removed, 10, repr(cleaned))
         self.assertNotIn("DOMAIN,mi.gdt.qq.com,REJECT", cleaned)
         self.assertNotIn("DOMAIN,v2mi.gdt.qq.com,REJECT", cleaned)
         self.assertNotIn("DOMAIN,sdk.1rtb.net,REJECT", cleaned)
@@ -7062,8 +7062,10 @@ class JDPureAllAdIntegrationTests(unittest.TestCase):
         for covering, markers in REDUNDANT_DOMAIN_REJECT_SCRIPTS.values():
             rules.update(as_tuple(covering))
             script_markers.extend(as_tuple(markers))
+        for covering in REDUNDANT_DOMAIN_REJECT_MITM_HOSTS.values():
+            rules.update(as_tuple(covering))
 
-        fixture = [
+        fixture = 
             "[Rule]", *sorted(rules),
             "[Rewrite]", *rewrite_markers,
             "[Script]", *script_markers,
