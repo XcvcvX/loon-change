@@ -518,7 +518,7 @@ function run(items, includeAds=true){
   vm.runInNewContext(source,context,{timeout:10000});
   if(!doneResult) throw new Error("script did not complete");
   if(!doneResult.body) return {changed:false,root:!!context.baiduMapRoot};
-  const bytes=new Uint8Array(doneResult.body), prefix=new DataView(bytes.buffer,bytes.byteOffset,4).getInt32(0);
+  const bytes=doneResult.body, prefix=new DataView(bytes.buffer,bytes.byteOffset,4).getInt32(0);
   const root=context.baiduMapRoot, head=root.lookupType("RepHead").decode(bytes.subarray(4,4+prefix));
   const adsHead=head.messageHead.find(x=>x.name==="Ads");
   const adsStart=4+prefix+adsHead.offset, ads=root.lookupType("Ads").decode(bytes.subarray(adsStart,adsStart+adsHead.length));
