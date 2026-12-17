@@ -1102,7 +1102,8 @@
         "data.indexOf(\"1rtb.com\")",
         "data.indexOf(\"uczzd.cn\")",
         "data.indexOf(\"360buyimg.com/tgx\")",
-        "data.indexOf(\"images.pinduoduo.com/marketing_api\")"
+        "data.indexOf(\"images.pinduoduo.com/marketing_api\")",
+        "// loon-change: BaiduMap launch-ad creative filtering v1"
       ],
       "forbidden": [
         "newResult = binaryBody.subarray(currentOffset, currentOffset + targetDataLength);",
