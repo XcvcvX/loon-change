@@ -317,6 +317,49 @@ class FinalizeProvenanceTests(unittest.TestCase):
             self.assertEqual(report["summary"]["excluded_local_override_rule_entries"], 2)
             self.assertEqual(report["summary"]["unclassified_removed_rule_entries"], 0)
 
+    def test_records_httpdns_180_ip_reject_removal_as_a_reviewed_local_exclusion(self):
+        removed = "IP-CIDR,180.76.76.200/32,REJECT,no-resolve"
+        retained = "IP-CIDR,186.76.76.200/32,REJECT,no-resolve"
+        direct = "IP-CIDR,180.76.76.200/32,DIRECT,no-resolve"
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            before, after, final, provenance = [root / name for name in (
+                "before.plugin", "after.plugin", "final.plugin", "provenance.json"
+            )]
+            source = "[Rule]\n" + "\n".join([removed, retained]) + "\n"
+            before.write_text(source, encoding="utf-8")
+            after.write_text(source, encoding="utf-8")
+            final.write_text("[Rule]\n" + retained + "\n" + direct + "\n", encoding="utf-8")
+            provenance.write_text(json.dumps({
+                "rewrite": [],
+                "script": [],
+                "rule_events": [
+                    {
+                        "status": "included",
+                        "output_line": line,
+                        "source": "zmjgen",
+                        "source_file": "Plugin/Block_HTTPDNS.lpx",
+                        "source_raw_line": line,
+                        "original_input_line": line,
+                        "normalized_line": line,
+                    }
+                    for line in [removed, retained]
+                ],
+            }), encoding="utf-8")
+
+            report = reconcile(before, after, final, provenance)
+            excluded = [
+                event for event in report["rule_events"]
+                if event.get("status") == "excluded_local_override"
+            ]
+            self.assertEqual(len(excluded), 1)
+            self.assertEqual(excluded[0]["excluded_after_merge_line"], removed)
+            self.assertIn("routing 180.76.76.200 directly", excluded[0]["reason"])
+            self.assertEqual(report["summary"]["unclassified_removed_rule_entries"], 0)
+            self.assertIn(retained, [event.get("output_line") for event in report["rule_events"]])
+            self.assertTrue(any(event.get("output_line") == direct for event in report["rule_events"]))
+
+
     def test_restores_soul_impdsp_rule_after_meituan_filter_exception(self):
         restored = "DOMAIN,impdsp.meituan.com,REJECT"
         with tempfile.TemporaryDirectory() as temp:
