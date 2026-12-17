@@ -53685,17 +53685,6 @@
       "trace_status": "mapped"
     },
     {
-      "output_line": "response if ${url} ~= /^https?:\\/\\/newclient\\.map\\.baidu\\.com\\/client\\/phpui2\\/\\?qt=ads/i then script(\"https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/baidumap/zirawell_baiduMap.js\") with tag=\"baidumap\", requires_body=true",
-      "provenance_kind": "post_merge_transform",
-      "sources": [
-        {
-          "source": "local_overrides",
-          "source_file": "apply_local_overrides.py",
-          "transform_stage": "local_overrides"
-        }
-      ]
-    },
-    {
       "canonical_key": "('guarded', '^https?://api\\\\.gotokeep\\\\.com/athena/v\\\\d/people/my$', ('^https?:\\\\/\\\\/api\\\\.gotokeep\\\\.com\\\\/athena\\\\/v\\\\d\\\\/people\\\\/my$', '^https?:\\\\/\\\\/api\\\\.gotokeep\\\\.com\\\\/athena\\\\/v\\\\d\\\\/people\\\\/my$ script-path=https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/keep.js,tag=KEEP,requires-body=true'))",
       "output_entry_index": 211,
       "output_line": "http-response ^https?:\\/\\/api\\.gotokeep\\.com\\/athena\\/v\\d\\/people\\/my$ script-path=https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/keep.js,tag=KEEP,requires-body=true",
@@ -55790,7 +55779,7 @@
     "rule_safety_excluded_events": 4,
     "rule_scope_adjustments": 0,
     "rule_source_events": 847,
-    "script_output_entries": 311,
+    "script_output_entries": 310,
     "transformed_local_override_rule_entries": 1,
     "unclassified_removed_rule_entries": 0
   },

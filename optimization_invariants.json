@@ -1044,26 +1044,6 @@
       ]
     },
     {
-      "path": "scripts/baidumap/zirawell_baiduMap.js",
-      "required": [
-        "Checkout Source - https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/baidumap.js",
-        "BaiduMap Remove Ads - Version 1.0",
-        "const baiduMapJson =",
-        "protobuf.Root.fromJSON(baiduMapJson)",
-        "item.type.indexOf('_banner')",
-        "item.type.indexOf('splash_screen1040')",
-        "adsMessage.content[j].start = 1648746061",
-        "adsMessage.content[j].end = 1648832461",
-        "repHeadMessage.md5 = newMd5",
-        "body.set(newRepHead,beginOffset)",
-        "$done({body});"
-      ],
-      "forbidden": [
-        "retainedAdsContent",
-        "baidu-map-protobuf.js"
-      ]
-    },
-    {
       "path": "scripts/jingdong/jd.js",
       "required": [
         "// loon-change: Jingdong in-place response compaction and lazy serialization v1; upstream zirawell/R-Store@",
