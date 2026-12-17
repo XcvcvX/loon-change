@@ -138,7 +138,7 @@ SCHEMA_PREFIX_ANCHOR = "const prefixLength = new DataView(binaryBody.buffer, bin
 def optimize_early_binary_gate(source: str) -> str:
     """Run the cheap raw-signature gate before evaluating embedded protobuf/MD5 modules."""
     dependency_anchor = "let protobuf;"
-    scanner_marker = "// loon-change: Baidu protobuf raw-signature Ads preflight v2"
+    scanner_marker = "// loon-change: BaiduMap launch-ad signature scan v2"
     scanner_function = "function hasBaiduTargetAds("
     preflight = "if (!hasBaiduTargetAds(binaryBody, 0, binaryBody.byteLength))"
     root_line = "baiduMapRoot = protobuf.Root.fromJSON(baiduMapJson);"

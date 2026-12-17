@@ -40,6 +40,15 @@ class OptimizationGuardTests(unittest.TestCase):
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         artifacts = {item["path"]: item for item in manifest["artifacts"]}
         expected = {
+            "scripts/baidumap/baidu-map-protobuf.js": [
+                "// loon-change: BaiduMap launch-ad signature scan v2",
+                "// loon-change: BaiduMap launch-ad creative filtering v1",
+                "const retainedAdsContent = [];",
+                "adsMessage.content = retainedAdsContent;",
+                'data.indexOf("adkwai.com")',
+                'data.indexOf("images.pinduoduo.com/marketing_api")',
+                "function assembleBaiduResponseSegments("
+            ],
             "scripts/jingdong/jd.js": [
                 "function compactJdInPlace(items, mode, welcomeExtraEnabled)",
                 "function compactJdServiceList(items)",
