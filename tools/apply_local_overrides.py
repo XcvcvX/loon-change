@@ -7976,7 +7976,7 @@ REDUNDANT_DOMAIN_REJECT_REWRITES = {
         "DOMAIN-SUFFIX,mobads.baidu.com,REJECT",
         (
             r"request if ${url} ~= /^https?:\\/\\/mobads\\.baidu\\.com\\/.* then reject(404)",
-            r"request if ${url} ~= /^https?:\\/\\/mobads\\.baidu\\.com\\/.*?/i then reject(404)",
+            r"request if ${url} ~= /^https?:\\/\\/mobads\\.baidu\\.com\\/.* /i then reject(404)",
         ),
     ),
     "sf3-be-pack.pglstatp-toutiao.com": (
