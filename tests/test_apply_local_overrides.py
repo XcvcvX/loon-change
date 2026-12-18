@@ -20,6 +20,40 @@ hostname = creditcard.bankcomm.cn, creditcard.bankcomm.com, creditcardapp.bankco
 
 class LocalOverrideTests(unittest.TestCase):
 
+    def test_pdd_request_storm_rules_removed_and_hotquery_overlap_removed(self):
+        from apply_local_overrides import (
+            PDD_SEARCH_HOTQUERY_STANDALONE_RULE, cleanup_pdd_request_storm_rules,
+        )
+        from optimize_pinduoduo import QUERY_ENDPOINT_RULE
+        fixture = [
+            "[Rule]",
+            "DOMAIN,meta.pinduoduo.com,REJECT",
+            "IP-CIDR,101.35.204.35/32,REJECT,no-resolve",
+            "IP-CIDR,114.110.97.97/32,REJECT,no-resolve",
+            r'URL-REGEX, "^http:\\/\\/((25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\\.){3}(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)(?:\\/v?[0-9]+)?\\/(?:sign_)?(?:(?:d|ss)[46]?|resolve)\\?", REJECT',
+            r'URL-REGEX, "^http:\\/\\/\\[[0-9a-fA-F:]+\\](?:\\/v?[0-9]+)?\\/(?:sign_)?(?:(?:d|ss)[46]?|resolve)\\?", REJECT',
+            "[Rewrite]",
+            PDD_SEARCH_HOTQUERY_STANDALONE_RULE,
+            QUERY_ENDPOINT_RULE,
+        ]
+        cleaned, removed = cleanup_pdd_request_storm_rules(fixture)
+        self.assertEqual(removed, 5)
+        self.assertNotIn("DOMAIN,meta.pinduoduo.com,REJECT", cleaned)
+        self.assertNotIn("IP-CIDR,101.35.204.35/32,REJECT,no-resolve", cleaned)
+        self.assertNotIn("IP-CIDR,114.110.97.97/32,REJECT,no-resolve", cleaned)
+        self.assertFalse(any("25[0-5]" in line and "URL-REGEX" in line for line in cleaned))
+        self.assertTrue(any("URL-REGEX" in line and "[0-9a-fA-F:]" in line for line in cleaned))
+        self.assertNotIn(PDD_SEARCH_HOTQUERY_STANDALONE_RULE, cleaned)
+        self.assertIn(QUERY_ENDPOINT_RULE, cleaned)
+        self.assertEqual(cleanup_pdd_request_storm_rules(cleaned), (cleaned, 0))
+
+    def test_pdd_hotquery_standalone_rule_fails_closed_without_combined_matcher(self):
+        from apply_local_overrides import (
+            PDD_SEARCH_HOTQUERY_STANDALONE_RULE, cleanup_pdd_request_storm_rules,
+        )
+        with self.assertRaisesRegex(ValueError, "no combined covering matcher"):
+            cleanup_pdd_request_storm_rules(["[Rewrite]", PDD_SEARCH_HOTQUERY_STANDALONE_RULE])
+
     def test_soul_ip_rewrite_and_mitm_are_removed_when_exact_ip_is_rejected(self):
         from apply_local_overrides import remove_soul_ip_redundant_handlers
         fixture = [

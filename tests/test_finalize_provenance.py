@@ -8,6 +8,81 @@ from finalize_provenance import reconcile
 
 class FinalizeProvenanceTests(unittest.TestCase):
 
+    def test_records_device_verified_pdd_request_storm_rule_exclusions(self):
+        from finalize_provenance import VERIFIED_LOCAL_RULE_EXCLUSIONS
+        ipv4_httpdns = r'URL-REGEX, "^http:\/\/((25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)(?:\/v?[0-9]+)?\/(?:sign_)?(?:(?:d|ss)[46]?|resolve)\?", REJECT'
+        rules = {
+            "DOMAIN,meta.pinduoduo.com,REJECT",
+            "IP-CIDR,101.35.204.35/32,REJECT,no-resolve",
+            "IP-CIDR,114.110.97.97/32,REJECT,no-resolve",
+            ipv4_httpdns,
+        }
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            before, after, final, provenance = [root / name for name in (
+                "before.plugin", "after.plugin", "final.plugin", "provenance.json"
+            )]
+            source = "[Rule]\n" + "\n".join(sorted(rules)) + "\n[Rewrite]\n"
+            before.write_text(source, encoding="utf-8")
+            after.write_text(source, encoding="utf-8")
+            final.write_text("[Rule]\n[Rewrite]\n", encoding="utf-8")
+            events = [
+                {
+                    "status": "included",
+                    "output_line": rule,
+                    "source": "device-tested-source",
+                    "source_file": "pdd-filter.lpx",
+                    "source_raw_line": rule,
+                    "original_input_line": rule,
+                    "normalized_line": rule,
+                }
+                for rule in rules
+            ]
+            provenance.write_text(json.dumps({
+                "rewrite": [], "script": [], "rule_events": events
+            }), encoding="utf-8")
+            report = reconcile(before, after, final, provenance)
+            excluded = [
+                event for event in report["rule_events"]
+                if event.get("status") == "excluded_local_override"
+            ]
+            self.assertEqual(
+                {event["excluded_after_merge_line"] for event in excluded}, rules
+            )
+            self.assertEqual(report["summary"]["unclassified_removed_rule_entries"], 0)
+            self.assertTrue(rules.issubset(VERIFIED_LOCAL_RULE_EXCLUSIONS))
+
+    def test_records_pdd_hotquery_protocol_narrowing_explicitly(self):
+        from finalize_provenance import VERIFIED_LOCAL_REWRITE_COVERAGE
+        from optimize_pinduoduo import QUERY_ENDPOINT_RULE
+        standalone = r"^https?:\/\/api\.pinduoduo\.com\/search_hotquery reject-dict"
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            before, after, final, provenance = [root / name for name in (
+                "before.plugin", "after.plugin", "final.plugin", "provenance.json"
+            )]
+            source = "[Rewrite]\n" + standalone + "\n" + QUERY_ENDPOINT_RULE + "\n"
+            before.write_text(source, encoding="utf-8")
+            after.write_text(source, encoding="utf-8")
+            final.write_text("[Rewrite]\n" + QUERY_ENDPOINT_RULE + "\n", encoding="utf-8")
+            provenance.write_text(json.dumps({
+                "rewrite": [
+                    {"output_line": line, "sources": [{"source": "pdd-source"}]}
+                    for line in (standalone, QUERY_ENDPOINT_RULE)
+                ],
+                "script": [], "rule_events": [],
+            }), encoding="utf-8")
+            report = reconcile(before, after, final, provenance)
+            exclusions = {
+                item["source_raw_line"]: item for item in report["rewrite_exclusions"]
+            }
+            self.assertEqual(exclusions[standalone]["status"], "excluded_scope_narrowing")
+            self.assertEqual(exclusions[standalone]["covered_by"], QUERY_ENDPOINT_RULE)
+            self.assertEqual(
+                VERIFIED_LOCAL_REWRITE_COVERAGE[standalone]["coverage_kind"],
+                "https_only_retained",
+            )
+
     def test_records_all_reviewed_non_ad_telemetry_removals_instead_of_unclassified_drops(self):
         from apply_local_overrides import NON_AD_TELEMETRY_DOMAIN_BLOCK_RULES
         from finalize_provenance import VERIFIED_LOCAL_RULE_EXCLUSIONS

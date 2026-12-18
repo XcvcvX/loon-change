@@ -7536,7 +7536,7 @@ WECHAT_MP_ENDPOINT_NARROW_RULE = (
 def remove_redundant_wechat_relatedsearch_rule(lines):
     """Remove HTTPS-only WeChat endpoint rules already covered by the broad legacy matcher."""
     def normalized(value):
-        return re.sub(r"\\+/", "/", value.strip())
+        return re.sub(r"\\+", "", value.strip()).lower()
 
     narrow_rules = {
         normalized(WECHAT_RELATEDSEARCH_NARROW_RULE),
@@ -8325,6 +8325,50 @@ def remove_didi_activity_mget_request_duplicates(lines):
     return output, removed
 
 
+
+# Device-verified Pinduoduo request-storm cleanup. The combined endpoint
+# matcher covers HTTPS search_hotquery, so remove its overlapping standalone rule.
+PDD_REQUEST_STORM_DOMAIN_RULES = {"DOMAIN,meta.pinduoduo.com,REJECT"}
+PDD_REQUEST_STORM_IP_RULES = {
+    "IP-CIDR,101.35.204.35/32,REJECT,no-resolve",
+    "IP-CIDR,114.110.97.97/32,REJECT,no-resolve",
+}
+PDD_SEARCH_HOTQUERY_STANDALONE_RULE = r"^https?:\/\/api\.pinduoduo\.com\/search_hotquery reject-dict"
+
+
+def cleanup_pdd_request_storm_rules(lines):
+    """Remove device-verified PDD noisy blocks and the overlapping hot-query rule."""
+    output = []
+    section = ""
+    removed = set()
+    combined_hotquery_present = any(
+        "pinduoduo" in line and "search_hotquery" in line and line.lstrip().startswith("request if")
+        for line in lines
+    )
+    for line in lines:
+        stripped = line.strip()
+        if stripped.startswith("[") and stripped.endswith("]"):
+            section = stripped[1:-1]
+            output.append(line)
+            continue
+        if section == "Rule":
+            if stripped in PDD_REQUEST_STORM_DOMAIN_RULES | PDD_REQUEST_STORM_IP_RULES:
+                removed.add(stripped)
+                continue
+            if (stripped.startswith("URL-REGEX,") and "25[0-5]" in stripped
+                    and "sign_" in stripped and "(?:d|ss)" in stripped
+                    and "resolve" in stripped and "[0-9a-fA-F:" not in stripped):
+                removed.add("PDD_HTTPDNS_IPV4_REJECT_RULE")
+                continue
+        if section == "Rewrite" and stripped == PDD_SEARCH_HOTQUERY_STANDALONE_RULE:
+            if not combined_hotquery_present:
+                raise ValueError("Pinduoduo standalone search_hotquery rule has no combined covering matcher")
+            removed.add(PDD_SEARCH_HOTQUERY_STANDALONE_RULE)
+            continue
+        output.append(line)
+    return output, len(removed)
+
+
 def apply(text: str) -> str:
     if "[Script]" not in text or "[MITM]" not in text or "[Rewrite]" not in text:
         raise ValueError("plugin missing [Rewrite], [Script] or [MITM] section")
@@ -8545,6 +8589,7 @@ def apply(text: str) -> str:
     result_lines, _ = migrate_didiads_common_v5_to_local(result_lines)
     result_lines, _ = apply_baidumap_native_integration(result_lines)
     result_lines, _ = remove_didi_activity_mget_request_duplicates(result_lines)
+    result_lines, _ = cleanup_pdd_request_storm_rules(result_lines)
     result = "\n".join(result_lines)
     # Scope YYting to the two confirmed hosts. Upstream and generated plugin
     # text may encode URL slashes with one or multiple backslashes; normalize
