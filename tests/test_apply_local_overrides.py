@@ -71,6 +71,31 @@ class LocalOverrideTests(unittest.TestCase):
         self.assertIn(ipv6_httpdns, cleaned)
         self.assertEqual(cleanup_pdd_request_storm_rules(cleaned), (cleaned, 0))
 
+    def test_pdd_back_up_and_new_chat_group_shadow_rules_are_removed(self):
+        from apply_local_overrides import (
+            PDD_BACK_UP_SHADOW_RULE, PDD_NEW_CHAT_GROUP_SHADOW_RULE,
+            cleanup_pdd_request_storm_rules,
+        )
+        from optimize_pinduoduo import QUERY_ENDPOINT_RULE
+        fixture = ["[Rewrite]", PDD_BACK_UP_SHADOW_RULE,
+                   PDD_NEW_CHAT_GROUP_SHADOW_RULE, QUERY_ENDPOINT_RULE]
+        cleaned, removed = cleanup_pdd_request_storm_rules(fixture)
+        self.assertEqual(removed, 2)
+        self.assertNotIn(PDD_BACK_UP_SHADOW_RULE, cleaned)
+        self.assertNotIn(PDD_NEW_CHAT_GROUP_SHADOW_RULE, cleaned)
+        self.assertIn(QUERY_ENDPOINT_RULE, cleaned)
+        self.assertEqual(cleanup_pdd_request_storm_rules(cleaned), (cleaned, 0))
+
+    def test_pdd_shadow_rules_fail_closed_without_combined_cover(self):
+        from apply_local_overrides import (
+            PDD_BACK_UP_SHADOW_RULE, PDD_NEW_CHAT_GROUP_SHADOW_RULE,
+            cleanup_pdd_request_storm_rules,
+        )
+        for rule in (PDD_BACK_UP_SHADOW_RULE, PDD_NEW_CHAT_GROUP_SHADOW_RULE):
+            with self.subTest(rule=rule):
+                with self.assertRaisesRegex(ValueError, "no combined covering matcher"):
+                    cleanup_pdd_request_storm_rules(["[Rewrite]", rule])
+
     def test_pdd_zaire_legacy_rule_is_preserved_without_combined_cover(self):
         from apply_local_overrides import (
             PDD_ZAIRE_LEGACY_REWRITE_RULE, cleanup_pdd_request_storm_rules,
