@@ -31,8 +31,8 @@ class LocalOverrideTests(unittest.TestCase):
             r'URL-REGEX, "^http:\\/\\/\\[[0-9a-fA-F:]+\\](?:\\/v?[0-9]+)?\\/(?:sign_)?(?:(?:d|ss)[46]?|resolve)\\?", REJECT',
             "[Rewrite]",
             r"^https?:\\/\\/api\\.pinduoduo\\.com\\/search_hotquery reject-dict",
-            r'request if ${url} ~= /^https:\\/\\/api\\.pinduoduo\\.com(?:\\/search_hotquery|\\/api\\/(?:zaire_biz\\/chat\\/resource\\/get_list_data|alexa\\/goods\\/back_up|caterham\\/v3\\/query\\/(?:new_chat_group|personal|my_order_group|likes)))/i then reject_dict(200)',
-            r'request if ${url} ~= /^https:\\/\\/api\\.pinduoduo\\.com(?:\\/search_hotquery|\\/api\\/(?:zaire_biz\\/chat\\/resource\\/get_list_data|alexa\\/goods\\/back_up|caterham\\/v3\\/query\\/(?:new_chat_group|personal|my_order_group|likes)))/i then reject_dict(200)',
+            r'request if ${url} ~= /^https?:\\/\\/api\\.pinduoduo\\.com(?:\\/search_hotquery|\\/api\\/(?:zaire_biz\\/chat\\/resource\\/get_list_data|alexa\\/goods\\/back_up|caterham\\/v3\\/query\\/(?:new_chat_group|personal|my_order_group|likes)))/i then reject_dict(200)',
+            r'request if ${url} ~= /^https?:\\/\\/api\\.pinduoduo\\.com(?:\\/search_hotquery|\\/api\\/(?:zaire_biz\\/chat\\/resource\\/get_list_data|alexa\\/goods\\/back_up|caterham\\/v3\\/query\\/(?:new_chat_group|personal|my_order_group|likes)))/i then reject_dict(200)',
         ]
         cleaned, removed = cleanup_pdd_request_storm_rules(fixture)
         self.assertEqual(removed, 6)
