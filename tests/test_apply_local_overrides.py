@@ -7355,7 +7355,7 @@ class PinduoduoHttpdnsSubnetRequestStormTests(unittest.TestCase):
         self.assertNotIn(target, rules)
         self.assertIn("IP-CIDR,203.107.2.0/24,REJECT,no-resolve", rules)
         self.assertIn("IP-CIDR,203.107.1.10/32,DIRECT,no-resolve", rules)
-        self.assertIn(target, result[result.index("[Rewrite"):])
+        self.assertIn(target, result[result.index("[Rewrite]"):])
         again, second_removed = cleanup_pdd_request_storm_rules(result)
         self.assertEqual(again, result)
         self.assertEqual(second_removed, 0)
