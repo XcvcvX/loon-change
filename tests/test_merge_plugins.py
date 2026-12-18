@@ -3096,7 +3096,7 @@ hostname = *.amap.com
 class ByteimgRuleScopeTests(MergeIntegrationTests):
     def test_generic_byteimg_ad_domain_rule_is_excluded_but_narrow_filter_remains(self):
         generic = "AND, ((DOMAIN-KEYWORD, -ad-), (DOMAIN-SUFFIX, byteimg.com)), REJECT"
-        narrow = "DOMAIN-KEYWORD, -ad-sign.byteimg.com, REJECT"
+        narrow = "DOMAIN-KEYWORD,-ad-sign.byteimg.com,REJECT"
         base = "[Rewrite]\n[MITM]\nhostname = \n"
         zmjde_files = {
             "BlockAdvertisers.lpx": (
