@@ -8432,7 +8432,7 @@ PDD_NEW_CHAT_GROUP_SHADOW_RULE = r"^https?:\/\/api\.pinduoduo\.com\/api\/caterha
 
 
 def cleanup_pdd_request_storm_rules(lines):
-    """Remove duplicate PDD handlers and exact HTTPDNS IP blocks confirmed to cause device-side retries."""
+    """Remove PDD handlers and the complete archived Pinduoduo IP-reject set for temporary device A/B testing."""
     output = []
     section = ""
     removed = set()
