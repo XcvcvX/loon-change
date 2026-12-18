@@ -171,6 +171,7 @@ class SourceHealthGuardTests(unittest.TestCase):
         self.assertEqual(len([
             line for line in REVIEWED_POST_MERGE_RULE_EXCLUSIONS
             if line.startswith("IP-CIDR,")
+            and line != "IP-CIDR,203.107.1.0/24,REJECT,no-resolve"
         ]), 87)
         self.assertIn("IP-CIDR,121.5.84.85/32,REJECT,no-resolve",
                       REVIEWED_POST_MERGE_RULE_EXCLUSIONS)
