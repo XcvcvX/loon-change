@@ -256,6 +256,13 @@ VERIFIED_LOCAL_RULE_EXCLUSIONS.update({
 })
 
 VERIFIED_LOCAL_REWRITE_COVERAGE = {
+    r"^https?:\\/\\/api\\.pinduoduo\\.com\\/search_hotquery reject-dict": {
+        "status": "excluded_scope_narrowing",
+        "covered_by": r"request if ${url} ~= /^https:\\/\\/api\\.pinduoduo\\.com(?:\\/search_hotquery|\\/api\\/(?:zaire_biz\\/chat\\/resource\\/get_list_data|alexa\\/goods\\/back_up|caterham\\/v3\\/query\\/(?:new_chat_group|personal|my_order_group|likes)))/i then reject_dict(200)",
+        "covered_by_section": "Rewrite",
+        "coverage_kind": "https_only_retained",
+        "reason": "The standalone matcher covered HTTP and HTTPS. The retained consolidated matcher still blocks HTTPS search_hotquery; HTTP-only search_hotquery is intentionally allowed to avoid duplicate interception and request retries.",
+    },
     r"request if ${url} ~= /^https:\/\/m5\.amap\.com\/ws\/faas\/amap-navigation\/card-service-(?:car-end|route-plan)/i then reject_dict(200)": {
         "status": "excluded_semantic_duplicate",
         "covered_by": r"request if ${url} ~= /^https:\/\/m5\.amap\.com\/ws\/faas\/amap-navigation\/card-service-(car-end|route-plan)/i then reject_dict(200)",
