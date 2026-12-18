@@ -7334,3 +7334,36 @@ class JDPureAllAdIntegrationTests(unittest.TestCase):
             and "mget" in line
             for line in cleaned
         ))
+
+
+class PinduoduoHttpdnsSubnetRequestStormTests(unittest.TestCase):
+    def test_removes_only_the_known_overbroad_httpdns_subnet_reject(self):
+        from apply_local_overrides import cleanup_pdd_request_storm_rules
+
+        target = "IP-CIDR,203.107.1.0/24,REJECT,no-resolve"
+        fixture = [
+            "[Rule]",
+            target,
+            "IP-CIDR,203.107.2.0/24,REJECT,no-resolve",
+            "IP-CIDR,203.107.1.10/32,DIRECT,no-resolve",
+            "[Rewrite]",
+            target,
+        ]
+        result, removed = cleanup_pdd_request_storm_rules(fixture)
+        self.assertEqual(removed, 1)
+        rules = result[:result.index("[Rewrite]")]
+        self.assertNotIn(target, rules)
+        self.assertIn("IP-CIDR,203.107.2.0/24,REJECT,no-resolve", rules)
+        self.assertIn("IP-CIDR,203.107.1.10/32,DIRECT,no-resolve", rules)
+        self.assertIn(target, result[result.index("[Rewrite"):])
+        again, second_removed = cleanup_pdd_request_storm_rules(result)
+        self.assertEqual(again, result)
+        self.assertEqual(second_removed, 0)
+
+    def test_generated_plugin_does_not_restore_httpdns_subnet_reject(self):
+        from pathlib import Path
+        from apply_local_overrides import apply
+
+        plugin = Path(__file__).with_name("allAdRewrite.plugin")
+        result = apply(plugin.read_text(encoding="utf-8"))
+        self.assertNotIn("IP-CIDR,203.107.1.0/24,REJECT,no-resolve", result)
