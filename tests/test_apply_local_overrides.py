@@ -7410,6 +7410,20 @@ class PinduoduoHttpdnsSubnetRequestStormTests(unittest.TestCase):
         self.assertEqual(removed, 0)
         self.assertIn(response, cleaned)
 
+
+    def test_removes_legacy_amap_request_rules_covered_by_consolidated_rules(self):
+        from apply_local_overrides import AMAP_DUPLICATE_REQUEST_REWRITES, remove_redundant_amap_request_rewrites
+        fixture = ["[Rewrite]", *AMAP_DUPLICATE_REQUEST_REWRITES.keys(), *AMAP_DUPLICATE_REQUEST_REWRITES.values()]
+        cleaned, removed = remove_redundant_amap_request_rewrites(fixture)
+        self.assertEqual(removed, len(AMAP_DUPLICATE_REQUEST_REWRITES))
+        for duplicate in AMAP_DUPLICATE_REQUEST_REWRITES:
+            self.assertNotIn(duplicate, cleaned)
+        for covering in AMAP_DUPLICATE_REQUEST_REWRITES.values():
+            self.assertIn(covering, cleaned)
+        again, second_removed = remove_redundant_amap_request_rewrites(cleaned)
+        self.assertEqual(again, cleaned)
+        self.assertEqual(second_removed, 0)
+
     def test_fails_closed_on_duplicate_reviewed_rewrite_inventory(self):
         from apply_local_overrides import JIN10_BASE_REQUEST, remove_dead_or_duplicate_rewrite_rules
         with self.assertRaisesRegex(ValueError, "duplicate reviewed Rewrite overlap inventory"):
