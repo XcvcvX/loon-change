@@ -2613,7 +2613,40 @@ if args.aoomee:
         ao_sc += [convert_shadowrocket_line(l)
                   for l in real_lines(s.get('Script', []))]
         source_rules = real_lines(s.get('Rule', []))
-        if fname.lower() == 'didi.lpx':
+        if fname.lower() == 'pdd-filter.lpx':
+            # Permanent source-specific policy: this upstream filter's IP-CIDR
+            # entries are not imported at all. Apply before cross-source merging
+            # so a duplicate IP rule from another source remains independently
+            # attributable and is not accidentally removed.
+            retained_rules = []
+            for source_index, line in enumerate(source_rules):
+                parts = [part.strip() for part in line.split(',')]
+                if parts and parts[0].upper() in ('IP-CIDR', 'IP-CIDR6'):
+                    source_line = next(
+                        (number for number, raw in enumerate(source_text.splitlines(), 1)
+                         if raw.strip() == line),
+                        None,
+                    )
+                    aoomee_rule_exclusions.append({
+                        'source': 'aoomee',
+                        'source_file': 'plugins/' + fname,
+                        'source_line_number': source_line,
+                        'source_section': 'Rule',
+                        'source_section_entry_index': source_index,
+                        'source_raw_line': line,
+                        'input_line': line,
+                        'output_line': line,
+                        'reason': (
+                            'Permanent user-requested exclusion: do not import any '
+                            'IPv4/IPv6 IP-CIDR rule from the Pinduoduo filter source; '
+                            'retain its domain and other non-IP rules.'
+                        ),
+                        'status': 'excluded_local_override',
+                    })
+                else:
+                    retained_rules.append(line)
+            ao_rule += retained_rules
+        elif fname.lower() == 'didi.lpx':
             as_host_reject = 'DOMAIN,as.xiaojukeji.com,REJECT'
             as_host_candidates = [
                 line for line in source_rules
