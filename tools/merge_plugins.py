@@ -3114,7 +3114,7 @@ if args.aoomee:
             'source_line_number': exclusion['source_line_number'],
             'source_raw_line': exclusion['source_raw_line'],
             'source_original_section': exclusion['source_section'],
-            'status': 'excluded_safety_guard',
+            'status': exclusion.get('status', 'excluded_safety_guard'),
             'reason': exclusion['reason'],
             'exclusion_classification': exclusion['status'],
         })
