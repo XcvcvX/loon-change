@@ -1959,8 +1959,8 @@ def optimize_amap_response_script_overlaps(lines):
 
 
 # These Amap request filters are exact duplicates (or strict subsets) of
-# earlier, same-action filters from the merged base rules. Keep the earlier
-# entries: they are encountered sooner on the hot path.
+# retained same-action canonical filters from the merged base or consolidated
+# Amap source. Keep one covering matcher rather than testing redundant patterns.
 AMAP_DUPLICATE_REQUEST_REWRITES = {
     r"request if ${url} ~= /^https:\/\/m5\.amap\.com\/ws\/faas\/amap-navigation\/card-service-(?:car-end|route-plan)/i then reject_dict(200)":
         r"request if ${url} ~= /^https:\/\/m5\.amap\.com\/ws\/faas\/amap-navigation\/card-service-(car-end|route-plan)/i then reject_dict(200)",
@@ -1968,11 +1968,21 @@ AMAP_DUPLICATE_REQUEST_REWRITES = {
         r"request if ${url} ~= /^https:\/\/m5\.amap\.com\/ws\/(mapapi\/hint_text\/offline_data|message\/notice\/list|shield\/search\/new_hotword)/i then reject_dict(200)",
     r"request if ${url} ~= /^https:\/\/m5\.amap\.com\/ws\/info_bff\/rankingCard\?/i then reject_dict(200)":
         r"request if ${url} ~= /^https:\/\/m5\.amap\.com\/ws\/info_bff\/rankingCard/i then reject_dict(200)",
+    r"request if ${url} ~= /^https:\/\/m5-zb\.amap\.com\/ws\/boss\/order\/car\/feedback\/viptips/i then reject_dict(200)":
+        r"request if ${url} ~= /^https:\/\/m5-zb\.amap\.com\/ws\/boss\/(?:order\/car\/(?:feedback\/get_card_questions|feedback\/viptips|king_toolbox_car_bubble|remark\/satisfactionConf|rights_information)|tips\/onscene_visual_optimization)/i then reject_dict(200)",
+    r"request if ${url} ~= /^https:\/\/m5-zb\.amap\.com\/ws\/boss\/order\/car\/remark\/satisfactionConf/i then reject_dict(200)":
+        r"request if ${url} ~= /^https:\/\/m5-zb\.amap\.com\/ws\/boss\/(?:order\/car\/(?:feedback\/get_card_questions|feedback\/viptips|king_toolbox_car_bubble|remark\/satisfactionConf|rights_information)|tips\/onscene_visual_optimization)/i then reject_dict(200)",
+    r"request if ${url} ~= /^https:\/\/m5-zb\.amap\.com\/ws\/boss\/order\/car\/feedback\/get_card_questions/i then reject_dict(200)":
+        r"request if ${url} ~= /^https:\/\/m5-zb\.amap\.com\/ws\/boss\/(?:order\/car\/(?:feedback\/get_card_questions|feedback\/viptips|king_toolbox_car_bubble|remark\/satisfactionConf|rights_information)|tips\/onscene_visual_optimization)/i then reject_dict(200)",
+    r"request if ${url} ~= /^https:\/\/m5-zb\.amap\.com\/ws\/boss\/pay\/web\/paySuccess\/info\/request/i then reject_dict(200)":
+        r"request if ${url} ~= /^https:\/\/m5-zb\.amap\.com\/ws\/boss\/(?:pay\/web\/paySuccess\/info\/request|transportation\/diversion\/resource\/driving)/i then reject_dict(200)",
+    r"request if ${url} ~= /^https:\/\/m5-zb\.amap\.com\/ws\/boss\/(order\/car\/king_toolbox_car_bubble|tips\/onscene_visual_optimization)/i then reject_dict(200)":
+        r"request if ${url} ~= /^https:\/\/m5-zb\.amap\.com\/ws\/boss\/(?:order\/car\/(?:feedback\/get_card_questions|feedback\/viptips|king_toolbox_car_bubble|remark\/satisfactionConf|rights_information)|tips\/onscene_visual_optimization)/i then reject_dict(200)",
 }
 
 
 def remove_redundant_amap_request_rewrites(lines):
-    """Remove only reviewed later Amap request matchers already covered earlier."""
+    """Remove only reviewed Amap request matchers covered by a retained canonical matcher."""
     counts = {line: 0 for pair in AMAP_DUPLICATE_REQUEST_REWRITES.items() for line in pair}
     for line in lines:
         value = line.strip()
@@ -8509,6 +8519,97 @@ def cleanup_pdd_request_storm_rules(lines):
     return output, len(removed)
 
 
+
+# Request-stage rejection makes the corresponding response rewrite unreachable.
+# These exact pairs were verified in the generated production plugin and traced
+# through rule-provenance.json to R-Store/Romeo/Kelee source entries.
+DEAD_RESPONSE_REWRITE_PAIRS = (
+    (
+        r'request if ${url} ~= /^https:\/\/m5\.amap\.com\/ws\/shield\/scene\/recommend\?/i then reject_dict(200)',
+        r'response if ${url} ~= /^https:\/\/m5\.amap\.com\/ws\/shield\/scene\/recommend\?/i then response.json.jq_file("https://raw.githubusercontent.com/XcvcvX/loon-change/main/sources/amap/loon_Amap.recommend.jq")',
+    ),
+    (
+        r'request if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.search\.shade\//i then reject_dict(200)',
+        r'response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.search\.shade\//i then response.json.jq("del(.data)")',
+    ),
+    (
+        r'request if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.user\.strategy\.list\//i then reject_dict(200)',
+        r'response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.user\.strategy\.list\//i then response.json.jq("del(.data)")',
+    ),
+)
+
+COVERED_REWRITE_PAIRS = (
+    (
+        r'^https?:\/\/(g-)?acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.item\.search\.activate\/ reject-dict',
+        r'response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.item\.search\.activate\//i then response.json.jq(".data.cardList |= map(if has(\"cardData\") and (.cardData | has(\"hotwords\")) then .cardData |= del(.hotwords) else . end)")',
+    ),
+    (
+        r'^https?:\/\/(g-)?acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.item\.search\.activate\/ reject-dict',
+        r'request if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.item\.search\.activate\/2\.0/i then reject_dict(200)',
+    ),
+    (
+        r'request if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.playboy\.recommend\//i then reject_dict(200)',
+        r'request if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.playboy\.recommend\/1\.0/i then reject(200)',
+    ),
+    (
+        r'response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlehome\.widget\.refresh\.get/i then response.json.jq(".data.homeTopList = []")',
+        r'response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlehome\.widget\.refresh\.get\//i then response.json.jq(".data.homeTopList |= map(select(.sectionType == \"kingkongDo\"))")',
+    ),
+)
+
+JIN10_BASE_REQUEST = r'request if ${url} ~= /^https?:\/\/jad-api\.jin10\.com\/ad/ then reject(404)'
+JIN10_LOWER_PRIORITY_DUPLICATE = r'request if ${url} ~= /^https?:\/\/jad-api\.jin10\.com\/ad/i then reject(200, " ")'
+MAIL163_BASE_REQUEST = r'request if ${url} ~= /^https?:\/\/appconf\.mail\.163\.com\/mailmaster\/api\/http\/urlConfig\.do$/ then reject(404)'
+MAIL163_CANONICAL_REQUEST = r'request if ${url} ~= /^https?:\/\/appconf\.mail\.163\.com\/mailmaster\/api\/http\/urlConfig\.do$/i then reject_dict(200)'
+
+
+def remove_dead_or_duplicate_rewrite_rules(lines):
+    """Remove only exact request-shadowed response handlers and reviewed duplicate requests."""
+    lines = list(lines)
+    section = ""
+    counts = {}
+    tracked = {request for request, _ in DEAD_RESPONSE_REWRITE_PAIRS}
+    tracked.update((response for _, response in DEAD_RESPONSE_REWRITE_PAIRS))
+    tracked.update((JIN10_BASE_REQUEST, JIN10_LOWER_PRIORITY_DUPLICATE,
+                    MAIL163_BASE_REQUEST, MAIL163_CANONICAL_REQUEST))
+    for covering, covered in COVERED_REWRITE_PAIRS:
+        tracked.update((covering, covered))
+    for line in lines:
+        if line.startswith("[") and line.endswith("]"):
+            section = line[1:-1]
+            continue
+        value = line.strip()
+        if value in tracked:
+            counts[value] = counts.get(value, 0) + 1
+    duplicates = [value for value, count in counts.items() if count > 1]
+    if duplicates:
+        raise ValueError("duplicate reviewed Rewrite overlap inventory; refusing cleanup: " + "; ".join(duplicates))
+
+    removable = set()
+    for request, response in DEAD_RESPONSE_REWRITE_PAIRS:
+        if counts.get(request, 0) == 1 and counts.get(response, 0) == 1:
+            removable.add(response)
+    if counts.get(JIN10_BASE_REQUEST, 0) == 1 and counts.get(JIN10_LOWER_PRIORITY_DUPLICATE, 0) == 1:
+        removable.add(JIN10_LOWER_PRIORITY_DUPLICATE)
+    if counts.get(MAIL163_BASE_REQUEST, 0) == 1 and counts.get(MAIL163_CANONICAL_REQUEST, 0) == 1:
+        removable.add(MAIL163_BASE_REQUEST)
+    for covering, covered in COVERED_REWRITE_PAIRS:
+        if counts.get(covering, 0) == 1 and counts.get(covered, 0) == 1:
+            removable.add(covered)
+
+    output, section, removed = [], "", 0
+    for line in lines:
+        if line.startswith("[") and line.endswith("]"):
+            section = line[1:-1]
+            output.append(line)
+            continue
+        if section == "Rewrite" and line.strip() in removable:
+            removed += 1
+            continue
+        output.append(line)
+    return output, removed
+
+
 def apply(text: str) -> str:
     if "[Script]" not in text or "[MITM]" not in text or "[Rewrite]" not in text:
         raise ValueError("plugin missing [Rewrite], [Script] or [MITM] section")
@@ -8706,6 +8807,7 @@ def apply(text: str) -> str:
         existing_rewrites = {item.strip() for item in rewrite_lines}
         rewrite_lines.extend(rule for rule in GAODING_NATIVE_RULES if rule not in existing_rewrites and ((rule == GAODING_NATIVE_RULES[0] and GAODING_TEMPLATE_SCRIPT_TRIGGER in gaoding_converted_triggers) or (rule == GAODING_NATIVE_RULES[1] and GAODING_MINE_SCRIPT_TRIGGER in gaoding_converted_triggers)))
         rewrite_lines, _ = remove_redundant_amap_request_rewrites(rewrite_lines)
+        rewrite_lines, _ = remove_dead_or_duplicate_rewrite_rules(rewrite_lines)
         return rewrite_lines
 
     result_lines, rewrite_lines = [], []
