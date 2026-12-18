@@ -5451,12 +5451,12 @@ class AmapDuplicateRequestRewriteTests(unittest.TestCase):
             AMAP_DUPLICATE_REQUEST_REWRITES,
             remove_redundant_amap_request_rewrites,
         )
-        covering = list(AMAP_DUPLICATE_REQUEST_REWRITES.values())
+        covering = list(dict.fromkeys(AMAP_DUPLICATE_REQUEST_REWRITES.values()))
         duplicates = list(AMAP_DUPLICATE_REQUEST_REWRITES.keys())
         unrelated = r"request if ${url} ~= /^https?:\\/\\/m5\\.amap\\.com\\/ws\\/keep/ then reject_dict(200)"
         fixture = ["[Rewrite]", *covering, *duplicates, unrelated]
         cleaned, removed = remove_redundant_amap_request_rewrites(fixture)
-        self.assertEqual(removed, 3)
+        self.assertEqual(removed, len(duplicates))
         for line in covering:
             self.assertIn(line, cleaned)
         for line in duplicates:
