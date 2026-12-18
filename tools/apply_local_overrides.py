@@ -8573,6 +8573,7 @@ def remove_dead_or_duplicate_rewrite_rules(lines):
         # Collapse only doubled backslashes so both source and final-output forms match.
         return value.strip().replace("\\\\", "\\")
 
+    has_section_headers = any(line.startswith("[") and line.endswith("]") for line in lines)
     counts = {}
     tracked = {normalize(request) for request, _ in DEAD_RESPONSE_REWRITE_PAIRS}
     tracked.update(normalize(response) for _, response in DEAD_RESPONSE_REWRITE_PAIRS)
@@ -8586,7 +8587,7 @@ def remove_dead_or_duplicate_rewrite_rules(lines):
             section = line[1:-1]
             continue
         value = normalize(line)
-        if value in tracked:
+        if (not has_section_headers or section == "Rewrite") and value in tracked:
             counts[value] = counts.get(value, 0) + 1
     duplicates = [value for value, count in counts.items() if count > 1]
     if duplicates:
@@ -8610,7 +8611,7 @@ def remove_dead_or_duplicate_rewrite_rules(lines):
             section = line[1:-1]
             output.append(line)
             continue
-        if section == "Rewrite" and normalize(line) in removable:
+        if (not has_section_headers or section == "Rewrite") and normalize(line) in removable:
             removed += 1
             continue
         output.append(line)
