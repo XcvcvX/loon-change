@@ -18,6 +18,8 @@
 
 ## 当前审计（2026-12-18）
 
+- [拼多多请求风暴相关规则清理（2026-12-18）](pinduoduo-request-storm-rule-cleanup-2026-12-18.md)：根据设备测试移除 meta 域名、重复 hotquery 拦截、IPv4 HTTPDNS 泛规则及两条精确 IP 拦截，保留合并后的 HTTPS 查询规则和 IPv6 HTTPDNS。
+
 - [Byteimg 泛广告域名规则范围审计（2026-12-18）](byteimg-ad-keyword-rule-scope-2026-12-18.md)：确认 \`-ad-\` + \`byteimg.com\` 是通用广告 CDN 主机名拦截，不是开屏专用规则；仅移除该泛匹配，保留更窄的广告域名和路径规则。
 
 ## 当前审计（2026-12-16）
