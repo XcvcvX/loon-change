@@ -8348,12 +8348,13 @@ def cleanup_pdd_request_storm_rules(lines):
         for line in lines
     )
     gather_response_handler_present = any(
-        "api.pinduoduo.com/api/growth/nagato/app/index/gather" in line
+        "api.pinduoduo.com/api/growth/nagato/app/index/gather" in line.replace("\\", "")
         and line.lstrip().startswith("response if")
         for line in lines
     )
     combined_zaire_handler_present = any(
-        "api.pinduoduo.com" in line and "zaire_biz/chat/resource/get_list_data" in line
+        "api.pinduoduo.com" in line.replace("\\", "")
+        and "zaire_biz/chat/resource/get_list_data" in line.replace("\\", "")
         and line.lstrip().startswith("request if")
         for line in lines
     )
