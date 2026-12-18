@@ -10,9 +10,10 @@ ORDER_RULE = "response if ${url} ~= /^https:\\/\\/api\\.pinduoduo\\.com\\/order\
 
 
 QUERY_MATCHER_MARKER = "# loon-change: Pinduoduo redundant query matcher consolidation v1"
-EXPECTED_REDUNDANT_QUERY_MATCHERS = 6
+EXPECTED_REDUNDANT_QUERY_MATCHERS = 7
 QUERY_ENDPOINT_MARKER = "# loon-change: Pinduoduo query endpoint matcher alternation consolidation v1"
 QUERY_ENDPOINT_PATHS = (
+    "/search_hotquery",
     "/api/zaire_biz/chat/resource/get_list_data",
     "/api/caterham/v3/query/new_chat_group",
     "/api/alexa/goods/back_up",
@@ -26,6 +27,7 @@ QUERY_ENDPOINT_LEGACY_RULES = tuple(
     for path in QUERY_ENDPOINT_PATHS
 )
 QUERY_ENDPOINT_PATH_GROUPS = (
+    r"\/search_hotquery",
     r"\/api\/(?:zaire_biz\/chat\/resource\/get_list_data|alexa\/goods\/back_up|caterham\/v3\/query\/(?:new_chat_group|personal|my_order_group|likes))",
 )
 QUERY_ENDPOINT_RULE = (
