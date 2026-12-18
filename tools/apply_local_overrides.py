@@ -7536,7 +7536,7 @@ WECHAT_MP_ENDPOINT_NARROW_RULE = (
 def remove_redundant_wechat_relatedsearch_rule(lines):
     """Remove HTTPS-only WeChat endpoint rules already covered by the broad legacy matcher."""
     def normalized(value):
-        return re.sub(r"\\+/", "/", value.strip())
+        return re.sub(r"\\+/", lambda _match: r"\/", value.strip())
 
     narrow_rules = {
         normalized(WECHAT_RELATEDSEARCH_NARROW_RULE),
@@ -7883,7 +7883,7 @@ def remove_shared_host_domain_rejects(lines):
         return any(matches(entry) for entry in positive) and not any(matches(entry) for entry in negative)
 
     def normalized(value):
-        return re.sub(r"\\+", "", value.strip()).lower()
+        return re.sub(r"\\+/", lambda _match: r"\/", value.strip())
 
     section, output = "", []
     removed_rules = set()
@@ -8093,7 +8093,7 @@ PANGOLIN_UNREACHABLE_RESPONSE = r"http-response ^https?:\/\/api-access\.pangolin
 def remove_pangolin_shadowed_ad_handlers(lines):
     """Drop only Pangolin handlers proven unreachable under the retained request reject."""
     def normalize(value):
-        return re.sub(r"\\+", "", value.strip())
+        return re.sub(r"\\+/", lambda _match: r"\/", value.strip())
 
     expected = {
         "broad": normalize(PANGOLIN_BROAD_AD_REQUEST),
@@ -8155,7 +8155,7 @@ def remove_redundant_domain_reject_layers(lines):
         raise ValueError("duplicate exact domain reject rows; refusing cleanup: " + ", ".join(duplicates))
 
     def normalized(value):
-        return re.sub(r"\\+", "", value.strip()).lower()
+        return re.sub(r"\\+/", lambda _match: r"\/", value.strip())
 
     removable_rules = {
         rule for rule, covering in REDUNDANT_DOMAIN_REJECT_RULES.items()
@@ -8350,7 +8350,7 @@ def cleanup_pdd_request_storm_rules(lines):
     combined_count = 0
 
     def normalize_slashes(value):
-        return re.sub(r"\\\\+/", lambda _match: r"\\/", value.strip())
+        return re.sub(r"\\+/", lambda _match: r"\/", value.strip())
 
     normalized_httpdns = normalize_slashes(PDD_HTTPDNS_IPV4_REJECT_RULE)
     normalized_legacy = normalize_slashes(PDD_SEARCH_HOTQUERY_LEGACY_RULE)
@@ -8376,11 +8376,11 @@ def cleanup_pdd_request_storm_rules(lines):
                 legacy_count += 1
                 continue
             if ("api.pinduoduo.com" in normalized and "search_hotquery" in normalized
-                    and normalized.startswith(r"request if \${url} ~= /^https:")):
+                    and normalized.startswith("request if ${url} ~= /^https:")):
                 combined_count += 1
                 if combined_count > 1:
                     raise ValueError("duplicate Pinduoduo combined search_hotquery matcher")
-                line = re.sub(r"^(\\s*request if \\$\\{url\\} ~= /\\^)https:", r"\\1https?:", line)
+                line = line.replace("https:", "https?:", 1)
 
         output.append(line)
 
