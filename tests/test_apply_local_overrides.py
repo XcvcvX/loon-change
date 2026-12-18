@@ -7379,3 +7379,38 @@ class PinduoduoHttpdnsSubnetRequestStormTests(unittest.TestCase):
         plugin = Path(__file__).with_name("allAdRewrite.plugin")
         result = apply(plugin.read_text(encoding="utf-8"))
         self.assertNotIn("IP-CIDR,203.107.1.0/24,REJECT,no-resolve", result)
+
+    def test_removes_request_shadowed_and_reviewed_duplicate_rewrite_rules(self):
+        from apply_local_overrides import (
+            DEAD_RESPONSE_REWRITE_PAIRS, JIN10_BASE_REQUEST,
+            JIN10_LOWER_PRIORITY_DUPLICATE, MAIL163_BASE_REQUEST,
+            MAIL163_CANONICAL_REQUEST, remove_dead_or_duplicate_rewrite_rules,
+        )
+        fixture = ["[Rewrite]"]
+        for request, response in DEAD_RESPONSE_REWRITE_PAIRS:
+            fixture.extend((request, response))
+        fixture.extend((JIN10_BASE_REQUEST, JIN10_LOWER_PRIORITY_DUPLICATE,
+                        MAIL163_BASE_REQUEST, MAIL163_CANONICAL_REQUEST, "[Script]"))
+        cleaned, removed = remove_dead_or_duplicate_rewrite_rules(fixture)
+        self.assertEqual(removed, 5)
+        for _, response in DEAD_RESPONSE_REWRITE_PAIRS:
+            self.assertNotIn(response, cleaned)
+        self.assertIn(JIN10_BASE_REQUEST, cleaned)
+        self.assertNotIn(JIN10_LOWER_PRIORITY_DUPLICATE, cleaned)
+        self.assertNotIn(MAIL163_BASE_REQUEST, cleaned)
+        self.assertIn(MAIL163_CANONICAL_REQUEST, cleaned)
+        again, second_removed = remove_dead_or_duplicate_rewrite_rules(cleaned)
+        self.assertEqual(again, cleaned)
+        self.assertEqual(second_removed, 0)
+
+    def test_keeps_response_rule_when_request_reject_cover_is_missing(self):
+        from apply_local_overrides import DEAD_RESPONSE_REWRITE_PAIRS, remove_dead_or_duplicate_rewrite_rules
+        _, response = DEAD_RESPONSE_REWRITE_PAIRS[0]
+        cleaned, removed = remove_dead_or_duplicate_rewrite_rules(["[Rewrite]", response])
+        self.assertEqual(removed, 0)
+        self.assertIn(response, cleaned)
+
+    def test_fails_closed_on_duplicate_reviewed_rewrite_inventory(self):
+        from apply_local_overrides import JIN10_BASE_REQUEST, remove_dead_or_duplicate_rewrite_rules
+        with self.assertRaisesRegex(ValueError, "duplicate reviewed Rewrite overlap inventory"):
+            remove_dead_or_duplicate_rewrite_rules(["[Rewrite]", JIN10_BASE_REQUEST, JIN10_BASE_REQUEST])
