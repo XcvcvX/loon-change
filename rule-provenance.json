@@ -22913,23 +22913,6 @@
       "trace_status": "mapped"
     },
     {
-      "canonical_key": "('guarded', '^https?://api\\\\.pinduoduo\\\\.com/api/zaire_biz/chat/resource/get_list_data', ('REJECT', 'reject_dict', 'reject_dict(200)'))",
-      "output_entry_index": 1408,
-      "output_line": "^https?:\\/\\/api\\.pinduoduo\\.com\\/api\\/zaire_biz\\/chat\\/resource\\/get_list_data reject-dict",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "^https?:\\/\\/api\\.pinduoduo\\.com\\/api\\/zaire_biz\\/chat\\/resource\\/get_list_data reject-dict",
-          "input_section": "Rewrite",
-          "priority": 4,
-          "source": "base",
-          "source_entry_index": 1415
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
       "canonical_key": "('guarded', '^https?://api\\\\.pinduoduo\\\\.com/api/alexa/goods/back_up', ('REJECT', 'reject', 'reject(404)'))",
       "output_entry_index": 1409,
       "output_line": "request if ${url} ~= /^https?:\\/\\/api\\.pinduoduo\\.com\\/api\\/alexa\\/goods\\/back_up/ then reject(404)",
@@ -37295,27 +37278,6 @@
       "trace_status": "mapped"
     },
     {
-      "canonical_key": "('guarded', '^https://api\\\\.pinduoduo\\\\.com/api/growth/nagato/app/index/gather\\\\?', ('REJECT', 'reject_dict', 'reject_dict(200)'))",
-      "output_entry_index": 2261,
-      "output_line": "request if ${url} ~= /^https:\\/\\/api\\.pinduoduo\\.com\\/api\\/growth\\/nagato\\/app\\/index\\/gather\\?/i then reject_dict(200)",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "request if ${url} ~= /^https:\\/\\/api\\.pinduoduo\\.com\\/api\\/growth\\/nagato\\/app\\/index\\/gather\\?/i then reject_dict(200)",
-          "input_section": "Rewrite",
-          "priority": 0,
-          "source": "zmjapp",
-          "source_entry_index": 43,
-          "source_file": "Plugin/PinDuoDuo_remove_ads.lpx",
-          "source_line_number": 49,
-          "source_original_section": "Rewrite",
-          "source_raw_line": "request if ${url} ~= /^https:\\/\\/api\\.pinduoduo\\.com\\/api\\/growth\\/nagato\\/app\\/index\\/gather\\?/i then reject_dict(200)"
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
       "canonical_key": "('guarded', '^https://api\\\\.pinduoduo\\\\.com/api/engels/wait/receive/review\\\\?', ('REJECT', 'reject_dict', 'reject_dict(200)'))",
       "output_entry_index": 2262,
       "output_line": "request if ${url} ~= /^https:\\/\\/api\\.pinduoduo\\.com\\/api\\/engels\\/wait\\/receive\\/review\\?/i then reject_dict(200)",
@@ -41339,22 +41301,6 @@
       "source_original_section": "Rule",
       "source_raw_line": "DOMAIN, gwpgz.diditaxi.com.cn, REJECT",
       "status": "included"
-    },
-    {
-      "normalized_line": "AND, ((URL-REGEX, \"^http:\\/\\/((25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\\.){3}(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\\/d(\\d)?\"), (USER-AGENT, \"*com.xunmeng.pinduoduo*\")), REJECT",
-      "original_input_line": "AND, ((URL-REGEX, \"^http:\\/\\/((25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\\.){3}(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\\/d(\\d)?\"), (USER-AGENT, \"*com.xunmeng.pinduoduo*\")), REJECT",
-      "output_line": "AND, ((URL-REGEX, \"^http:\\/\\/((25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\\.){3}(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\\/d(\\d)?(?:\\?|$)\"), (USER-AGENT, \"*com.xunmeng.pinduoduo*\")), REJECT",
-      "source": "zmjapp",
-      "source_entry_index": 3,
-      "source_file": "Plugin/PinDuoDuo_remove_ads.lpx",
-      "source_line_number": 14,
-      "source_original_section": "Rule",
-      "source_raw_line": "AND, ((URL-REGEX, \"^http:\\/\\/((25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\\.){3}(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\\/d(\\d)?\"), (USER-AGENT, \"*com.xunmeng.pinduoduo*\")), REJECT",
-      "status": "included",
-      "transform_source_file": "tools/apply_local_overrides.py",
-      "transform_stage": "local_overrides",
-      "transformation_reason": "The PDD HTTPDNS URL matcher was tightened from an unbounded /d(\\d)? suffix to an explicit query/end boundary, preventing /download-style false positives. This is a transformation, not a deletion.",
-      "transformed_from_line": "AND, ((URL-REGEX, \"^http:\\/\\/((25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\\.){3}(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\\/d(\\d)?\"), (USER-AGENT, \"*com.xunmeng.pinduoduo*\")), REJECT"
     },
     {
       "normalized_line": "AND, ((URL-REGEX, \"^http:\\/\\/\\[[0-9a-fA-F:]+\\]\\/d(\\d)?\\?\"), (USER-AGENT, \"*com.xunmeng.pinduoduo*\")), REJECT",
@@ -49047,6 +48993,21 @@
       "transform_stage": "local_overrides"
     },
     {
+      "excluded_after_merge_line": "AND, ((URL-REGEX, \"^http:\\/\\/((25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\\.){3}(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\\/d(\\d)?\"), (USER-AGENT, \"*com.xunmeng.pinduoduo*\")), REJECT",
+      "exclusion_source_file": "tools/apply_local_overrides.py",
+      "normalized_line": "AND, ((URL-REGEX, \"^http:\\/\\/((25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\\.){3}(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\\/d(\\d)?\"), (USER-AGENT, \"*com.xunmeng.pinduoduo*\")), REJECT",
+      "original_input_line": "AND, ((URL-REGEX, \"^http:\\/\\/((25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\\.){3}(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\\/d(\\d)?\"), (USER-AGENT, \"*com.xunmeng.pinduoduo*\")), REJECT",
+      "reason": "Removed at the user's request after device testing: this Pinduoduo-app-scoped IPv4 HTTPDNS reject caused duplicate request handling; IPv6 HTTPDNS handling remains unchanged.",
+      "source": "zmjapp",
+      "source_entry_index": 3,
+      "source_file": "Plugin/PinDuoDuo_remove_ads.lpx",
+      "source_line_number": 14,
+      "source_original_section": "Rule",
+      "source_raw_line": "AND, ((URL-REGEX, \"^http:\\/\\/((25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\\.){3}(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\\/d(\\d)?\"), (USER-AGENT, \"*com.xunmeng.pinduoduo*\")), REJECT",
+      "status": "excluded_local_override",
+      "transform_stage": "local_overrides"
+    },
+    {
       "excluded_after_merge_line": "DOMAIN,apm.pinduoduo.com,REJECT",
       "exclusion_source_file": "tools/apply_local_overrides.py",
       "normalized_line": "DOMAIN,apm.pinduoduo.com,REJECT",
@@ -55573,7 +55534,7 @@
       "safe_unique_v2_rewrite_added": 0,
       "script_skipped_existing_handler": 1
     },
-    "excluded_local_override_rule_entries": 128,
+    "excluded_local_override_rule_entries": 129,
     "myblockads_input_entries": {
       "mitm_hosts_declared": 0,
       "rewrite": 0,
@@ -55588,15 +55549,15 @@
     },
     "post_transform_reconciled": true,
     "restored_local_rule_entries": 0,
-    "rewrite_output_entries": 2232,
+    "rewrite_output_entries": 2230,
     "rule_covered_or_duplicate_events": 121,
     "rule_included_events": 721,
-    "rule_output_entries": 596,
+    "rule_output_entries": 595,
     "rule_safety_excluded_events": 5,
     "rule_scope_adjustments": 0,
     "rule_source_events": 847,
     "script_output_entries": 308,
-    "transformed_local_override_rule_entries": 1,
+    "transformed_local_override_rule_entries": 0,
     "unclassified_removed_rule_entries": 2
   },
   "upstream_revisions": {
