@@ -8333,7 +8333,7 @@ PDD_REQUEST_STORM_IP_RULES = {
     "IP-CIDR,101.35.204.35/32,REJECT,no-resolve",
     "IP-CIDR,114.110.97.97/32,REJECT,no-resolve",
 }
-PDD_SEARCH_HOTQUERY_STANDALONE_RULE = r"^https?:\\/\\/api\\.pinduoduo\\.com\\/search_hotquery reject-dict"
+PDD_SEARCH_HOTQUERY_STANDALONE_RULE = r"^https?:\/\/api\.pinduoduo\.com\/search_hotquery reject-dict"
 
 
 def cleanup_pdd_request_storm_rules(lines):
