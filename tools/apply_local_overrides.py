@@ -27,6 +27,7 @@ PDD_HTTPDNS_MARKER = "com.xunmeng.pinduoduo"
 PDD_HTTPDNS_OLD_SUFFIX = r"\/d(\d)?"
 PDD_HTTPDNS_NEW_SUFFIX = r"\/d(\d)?(?:\?|$)"
 PDD_HTTPDNS_IPV4_MARKER = r"(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}"
+PDD_HTTPDNS_GENERIC_IPV4_PATH_MARKER = r"(?:sign_)?(?:(?:d|ss)[46]?|resolve)"
 PDD_HTTPDNS_IPV6_MARKER = r"\[[0-9a-fA-F:]+\]"
 PDD_HTTPDNS_IPV6_SUFFIX = r"\/d(\d)?\?"
 PDD_HTTPDNS_IPV6_PREVIOUS_BAD_SUFFIX = PDD_HTTPDNS_NEW_SUFFIX + r"\?"
@@ -8372,6 +8373,13 @@ def cleanup_pdd_request_storm_rules(lines):
                     and "25[0-5]" in stripped and PDD_HTTPDNS_MARKER in stripped
                     and r"\/d(" in stripped and "[0-9a-fA-F:" not in stripped):
                 removed.add("PDD_HTTPDNS_IPV4_D_RULE")
+                continue
+            # Remove the separately reviewed generic IPv4 HTTPDNS resolver
+            # matcher; retain its IPv6 counterpart and unrelated URL regexes.
+            if (stripped.startswith("URL-REGEX,") and "URL-REGEX" in stripped
+                    and PDD_HTTPDNS_IPV4_MARKER in stripped
+                    and PDD_HTTPDNS_GENERIC_IPV4_PATH_MARKER in stripped):
+                removed.add("PDD_HTTPDNS_GENERIC_IPV4_RULE")
                 continue
         if section == "Rewrite":
             if stripped == PDD_SEARCH_HOTQUERY_STANDALONE_RULE:
