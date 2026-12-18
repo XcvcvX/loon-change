@@ -8331,12 +8331,16 @@ def remove_didi_activity_mget_request_duplicates(lines):
 # matcher covers HTTPS search_hotquery, so remove its overlapping standalone rule.
 PDD_REQUEST_STORM_DOMAIN_RULES = {"DOMAIN,meta.pinduoduo.com,REJECT"}
 PDD_REQUEST_STORM_IP_RULES = {
+    # This /24 HTTPDNS block caused widespread resolver retries; remove only this exact rule.
+    "IP-CIDR,203.107.1.0/24,REJECT,no-resolve",
     "IP-CIDR,101.35.204.35/32,REJECT,no-resolve",
     "IP-CIDR,114.110.97.97/32,REJECT,no-resolve",
 }
 PDD_SEARCH_HOTQUERY_STANDALONE_RULE = r"^https?:\/\/api\.pinduoduo\.com\/search_hotquery reject-dict"
 PDD_GATHER_REQUEST_BLOCK_RULE = r"request if ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/growth\/nagato\/app\/index\/gather\?/i then reject_dict(200)"
 PDD_ZAIRE_LEGACY_REWRITE_RULE = r"^https?:\/\/api\.pinduoduo\.com\/api\/zaire_biz\/chat\/resource\/get_list_data reject-dict"
+PDD_BACK_UP_SHADOW_RULE = r"request if ${url} ~= /^https?:\\/\\/api\\.pinduoduo\\.com\\/api\\/alexa\\/goods\\/back_up/ then reject(404)"
+PDD_NEW_CHAT_GROUP_SHADOW_RULE = r"^https?:\\/\\/api\\.pinduoduo\\.com\\/api\\/caterham\\/v\\d\\/query\\/new_chat_group reject-dict"
 
 
 def cleanup_pdd_request_storm_rules(lines):
@@ -8359,6 +8363,22 @@ def cleanup_pdd_request_storm_rules(lines):
         and line.lstrip().startswith("request if")
         for line in lines
     )
+    combined_query_endpoint_present = any(
+        line.lstrip().startswith("request if")
+        and "api.pinduoduo.com" in line.replace("\\", "")
+        and "alexa/goods/back_up" in line.replace("\\", "")
+        and "caterham/v3/query/(?:new_chat_group" in line.replace("\\", "")
+        and "reject_dict(200)" in line
+        for line in lines
+    )
+    shadow_rule_counts = {
+        PDD_BACK_UP_SHADOW_RULE: sum(line.strip() == PDD_BACK_UP_SHADOW_RULE for line in lines),
+        PDD_NEW_CHAT_GROUP_SHADOW_RULE: sum(line.strip() == PDD_NEW_CHAT_GROUP_SHADOW_RULE for line in lines),
+    }
+    if any(count > 1 for count in shadow_rule_counts.values()):
+        raise ValueError("duplicate Pinduoduo shadow request rule; refusing ambiguous cleanup")
+    if any(shadow_rule_counts.values()) and not combined_query_endpoint_present:
+        raise ValueError("Pinduoduo shadow request rule has no combined covering matcher")
     for line in lines:
         stripped = line.strip()
         if stripped.startswith("[") and stripped.endswith("]"):
@@ -8382,6 +8402,9 @@ def cleanup_pdd_request_storm_rules(lines):
                 removed.add("PDD_HTTPDNS_GENERIC_IPV4_RULE")
                 continue
         if section == "Rewrite":
+            if stripped in (PDD_BACK_UP_SHADOW_RULE, PDD_NEW_CHAT_GROUP_SHADOW_RULE):
+                removed.add(stripped)
+                continue
             if stripped == PDD_SEARCH_HOTQUERY_STANDALONE_RULE:
                 if not combined_hotquery_present:
                     raise ValueError("Pinduoduo standalone search_hotquery rule has no combined covering matcher")
