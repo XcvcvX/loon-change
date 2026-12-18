@@ -8,8 +8,8 @@
       "name": "R-Store base and response scripts",
       "repository": "zirawell/R-Store",
       "default_branch": "main",
-      "head_commit": "99d1d984f1bcf801072b0935686359c31ad579d9",
-      "head_commit_url": "https://github.com/zirawell/R-Store/commit/99d1d984f1bcf801072b0935686359c31ad579d9",
+      "head_commit": "91e9f4290c0ccd564fdb0c83fe8c1e79b35e0512",
+      "head_commit_url": "https://github.com/zirawell/R-Store/commit/91e9f4290c0ccd564fdb0c83fe8c1e79b35e0512",
       "tree_truncated": false,
       "pinned_commit": null,
       "policy": "production_sync_tracks_default_branch",
@@ -24,8 +24,8 @@
         },
         {
           "path": "Rule/QuanX/Adblock/All/rewrite/allAdRewrite.conf",
-          "git_blob_sha1": "a2167d678e1a1b744d27fd4d420b65d09cdccf4a",
-          "bytes": 255948
+          "git_blob_sha1": "08bf3a0d5776493909ca8d02cb7a070a62f46a73",
+          "bytes": 256003
         },
         {
           "path": "Res/Scripts/AntiAd/zhihu.js",
@@ -122,8 +122,8 @@
       "name": "Romeo Loon plugins and runtime dependencies",
       "repository": "ifflagged/Romeo",
       "default_branch": "main",
-      "head_commit": "d010a17c1a8c56816949f8ae1ae3491da96df259",
-      "head_commit_url": "https://github.com/ifflagged/Romeo/commit/d010a17c1a8c56816949f8ae1ae3491da96df259",
+      "head_commit": "21af8b052d662595200ada0e8c11475de3d9f7f0",
+      "head_commit_url": "https://github.com/ifflagged/Romeo/commit/21af8b052d662595200ada0e8c11475de3d9f7f0",
       "tree_truncated": false,
       "pinned_commit": null,
       "policy": "one_commit_per_production_sync",
@@ -439,8 +439,8 @@
       "name": "JDPure upstream script",
       "repository": "Hey-sayiwanna/Surge-Modules",
       "default_branch": "main",
-      "head_commit": "07b445c47107a1ee8d19f8c7d72acafccac9f5f0",
-      "head_commit_url": "https://github.com/Hey-sayiwanna/Surge-Modules/commit/07b445c47107a1ee8d19f8c7d72acafccac9f5f0",
+      "head_commit": "5f58144062ec36ce15df3cecf28803bc5fd67ff6",
+      "head_commit_url": "https://github.com/Hey-sayiwanna/Surge-Modules/commit/5f58144062ec36ce15df3cecf28803bc5fd67ff6",
       "tree_truncated": false,
       "pinned_commit": "d52745fc8135d07a3dab28f841ac8820047195ca",
       "policy": "pinned_review_required_performance_and_trigger_audit",
