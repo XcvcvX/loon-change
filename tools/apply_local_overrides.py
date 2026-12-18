@@ -8155,7 +8155,7 @@ def remove_redundant_domain_reject_layers(lines):
         raise ValueError("duplicate exact domain reject rows; refusing cleanup: " + ", ".join(duplicates))
 
     def normalized(value):
-        return re.sub(r"\\+/", lambda _match: r"\/", value.strip())
+        return re.sub(r"\\+", "", value.strip()).lower()
 
     removable_rules = {
         rule for rule, covering in REDUNDANT_DOMAIN_REJECT_RULES.items()
