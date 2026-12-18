@@ -8376,9 +8376,9 @@ def cleanup_pdd_request_storm_rules(lines):
                 continue
             # Remove the separately reviewed generic IPv4 HTTPDNS resolver
             # matcher; retain its IPv6 counterpart and unrelated URL regexes.
-            if (stripped.startswith("URL-REGEX,") and "URL-REGEX" in stripped
-                    and PDD_HTTPDNS_IPV4_MARKER in stripped
-                    and PDD_HTTPDNS_GENERIC_IPV4_PATH_MARKER in stripped):
+            if ("URL-REGEX" in stripped and "25[0-5]" in stripped
+                    and "resolve" in stripped and "ss" in stripped
+                    and "[0-9a-fA-F:" not in stripped):
                 removed.add("PDD_HTTPDNS_GENERIC_IPV4_RULE")
                 continue
         if section == "Rewrite":
