@@ -7468,6 +7468,16 @@ class PinduoduoHttpdnsSubnetRequestStormTests(unittest.TestCase):
             MAIL163_CANONICAL_REQUEST.replace("\\", "\\\\"),
         ))
         self.assertEqual(set(cleaned[1:]), expected_kept)
+
+    def test_checked_in_plugin_removes_amap_response_rule_shadowed_by_request_reject(self):
+        from pathlib import Path
+        from apply_local_overrides import DEAD_RESPONSE_REWRITE_PAIRS, apply
+        plugin = Path(__file__).resolve().parents[1] / "allAdRewrite.plugin"
+        cleaned = apply(plugin.read_text(encoding="utf-8"))
+        amap_request, amap_response = DEAD_RESPONSE_REWRITE_PAIRS[0]
+        self.assertIn(amap_request, cleaned)
+        self.assertNotIn(amap_response, cleaned)
+
     def test_fails_closed_on_duplicate_reviewed_rewrite_inventory(self):
         from apply_local_overrides import JIN10_BASE_REQUEST, remove_dead_or_duplicate_rewrite_rules
         with self.assertRaisesRegex(ValueError, "duplicate reviewed Rewrite overlap inventory"):
