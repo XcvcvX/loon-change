@@ -34072,48 +34072,6 @@
       "trace_status": "mapped"
     },
     {
-      "canonical_key": "('guarded', '^https://acs\\\\.m\\\\.goofish\\\\.com/gw/mtop\\\\.taobao\\\\.idlemtopsearch\\\\.search\\\\.shade/', ('response.json.jq', 'response.json.jq(\"del(.data)\")'))",
-      "output_entry_index": 2070,
-      "output_line": "response if ${url} ~= /^https:\\/\\/acs\\.m\\.goofish\\.com\\/gw\\/mtop\\.taobao\\.idlemtopsearch\\.search\\.shade\\//i then response.json.jq(\"del(.data)\")",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "response if ${url} ~= /^https:\\/\\/acs\\.m\\.goofish\\.com\\/gw\\/mtop\\.taobao\\.idlemtopsearch\\.search\\.shade\\//i then response.json.jq(\"del(.data)\")",
-          "input_section": "Rewrite",
-          "priority": 2,
-          "source": "aoomee",
-          "source_entry_index": 205,
-          "source_file": "plugins/goofish.lpx",
-          "source_line_number": 11,
-          "source_original_section": "Rewrite",
-          "source_raw_line": "response if ${url} ~= /^https:\\/\\/acs\\.m\\.goofish\\.com\\/gw\\/mtop\\.taobao\\.idlemtopsearch\\.search\\.shade\\//i then response.json.jq(\"del(.data)\")"
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https://acs\\\\.m\\\\.goofish\\\\.com/gw/mtop\\\\.taobao\\\\.idle\\\\.user\\\\.strategy\\\\.list/', ('response.json.jq', 'response.json.jq(\"del(.data)\")'))",
-      "output_entry_index": 2071,
-      "output_line": "response if ${url} ~= /^https:\\/\\/acs\\.m\\.goofish\\.com\\/gw\\/mtop\\.taobao\\.idle\\.user\\.strategy\\.list\\//i then response.json.jq(\"del(.data)\")",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "response if ${url} ~= /^https:\\/\\/acs\\.m\\.goofish\\.com\\/gw\\/mtop\\.taobao\\.idle\\.user\\.strategy\\.list\\//i then response.json.jq(\"del(.data)\")",
-          "input_section": "Rewrite",
-          "priority": 2,
-          "source": "aoomee",
-          "source_entry_index": 206,
-          "source_file": "plugins/goofish.lpx",
-          "source_line_number": 12,
-          "source_original_section": "Rewrite",
-          "source_raw_line": "response if ${url} ~= /^https:\\/\\/acs\\.m\\.goofish\\.com\\/gw\\/mtop\\.taobao\\.idle\\.user\\.strategy\\.list\\//i then response.json.jq(\"del(.data)\")"
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
       "canonical_key": "('guarded', '^https://acs\\\\.m\\\\.goofish\\\\.com/gw/mtop\\\\.taobao\\\\.idle\\\\.group\\\\.myself\\\\.banner/', ('response.json.jq', 'response.json.jq(\".data.bannerList = []\")'))",
       "output_entry_index": 2072,
       "output_line": "response if ${url} ~= /^https:\\/\\/acs\\.m\\.goofish\\.com\\/gw\\/mtop\\.taobao\\.idle\\.group\\.myself\\.banner\\//i then response.json.jq(\".data.bannerList = []\")",
@@ -34303,27 +34261,6 @@
       "trace_status": "mapped"
     },
     {
-      "canonical_key": "('guarded', '^https://acs\\\\.m\\\\.goofish\\\\.com/gw/mtop\\\\.taobao\\\\.idlemtopsearch\\\\.item\\\\.search\\\\.activate/2\\\\.0', ('REJECT', 'reject_dict', 'reject_dict(200)'))",
-      "output_entry_index": 2081,
-      "output_line": "request if ${url} ~= /^https:\\/\\/acs\\.m\\.goofish\\.com\\/gw\\/mtop\\.taobao\\.idlemtopsearch\\.item\\.search\\.activate\\/2\\.0/i then reject_dict(200)",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "request if ${url} ~= /^https:\\/\\/acs\\.m\\.goofish\\.com\\/gw\\/mtop\\.taobao\\.idlemtopsearch\\.item\\.search\\.activate\\/2\\.0/i then reject_dict(200)",
-          "input_section": "Rewrite",
-          "priority": 2,
-          "source": "aoomee",
-          "source_entry_index": 217,
-          "source_file": "plugins/goofish.lpx",
-          "source_line_number": 24,
-          "source_original_section": "Rewrite",
-          "source_raw_line": "request if ${url} ~= /^https:\\/\\/acs\\.m\\.goofish\\.com\\/gw\\/mtop\\.taobao\\.idlemtopsearch\\.item\\.search\\.activate\\/2\\.0/i then reject_dict(200)"
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
       "canonical_key": "('guarded', '^https://acs\\\\.m\\\\.goofish\\\\.com/gw/mtop\\\\.taobao\\\\.idlemtopsearch\\\\.search\\\\.discover/1\\\\.0', ('REJECT', 'reject_dict', 'reject_dict(200)'))",
       "output_entry_index": 2082,
       "output_line": "request if ${url} ~= /^https:\\/\\/acs\\.m\\.goofish\\.com\\/gw\\/mtop\\.taobao\\.idlemtopsearch\\.search\\.discover\\/1\\.0/i then reject_dict(200)",
@@ -34382,27 +34319,6 @@
           "source_line_number": 27,
           "source_original_section": "Rewrite",
           "source_raw_line": "request if ${url} ~= /^https:\\/\\/acs\\.m\\.goofish\\.com\\/gw\\/mtop\\.taobao\\.idlehome\\.idle\\.coin\\.nextfresh\\/1\\.0/i then reject_dict(200)"
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https://acs\\\\.m\\\\.goofish\\\\.com/gw/mtop\\\\.taobao\\\\.idle\\\\.playboy\\\\.recommend/1\\\\.0', ('REJECT', 'reject', 'reject(200)'))",
-      "output_entry_index": 2085,
-      "output_line": "request if ${url} ~= /^https:\\/\\/acs\\.m\\.goofish\\.com\\/gw\\/mtop\\.taobao\\.idle\\.playboy\\.recommend\\/1\\.0/i then reject(200)",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "request if ${url} ~= /^https:\\/\\/acs\\.m\\.goofish\\.com\\/gw\\/mtop\\.taobao\\.idle\\.playboy\\.recommend\\/1\\.0/i then reject(200)",
-          "input_section": "Rewrite",
-          "priority": 2,
-          "source": "aoomee",
-          "source_entry_index": 221,
-          "source_file": "plugins/goofish.lpx",
-          "source_line_number": 28,
-          "source_original_section": "Rewrite",
-          "source_raw_line": "request if ${url} ~= /^https:\\/\\/acs\\.m\\.goofish\\.com\\/gw\\/mtop\\.taobao\\.idle\\.playboy\\.recommend\\/1\\.0/i then reject(200)"
         }
       ],
       "trace_status": "mapped"
@@ -36418,23 +36334,6 @@
       "trace_status": "mapped"
     },
     {
-      "canonical_key": "('guarded', '^https://m5\\\\.amap\\\\.com/ws/shield/scene/recommend\\\\?', ('response.json.jq_file', 'response.json.jq_file(\"https://raw.githubusercontent.com/XcvcvX/loon-change/main/sources/amap/loon_Amap.recommend.jq\")'))",
-      "output_entry_index": 2208,
-      "output_line": "response if ${url} ~= /^https:\\/\\/m5\\.amap\\.com\\/ws\\/shield\\/scene\\/recommend\\?/i then response.json.jq_file(\"https://raw.githubusercontent.com/XcvcvX/loon-change/main/sources/amap/loon_Amap.recommend.jq\")",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "response if ${url} ~= /^https:\\/\\/m5\\.amap\\.com\\/ws\\/shield\\/scene\\/recommend\\?/i then response.json.jq_file(\"https://raw.githubusercontent.com/XcvcvX/loon-change/main/sources/amap/loon_Amap.recommend.jq\")",
-          "input_section": "Rewrite",
-          "priority": -1,
-          "source": "amap",
-          "source_entry_index": 17
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
       "canonical_key": "('guarded', '^https://sns\\\\.amap\\\\.com/ws/opc/tools/list\\\\?', ('response.json.jq', 'response.json.jq(\"(if (type == \\\\\"object\\\\\") and ((.data | type) == \\\\\"object\\\\\") and ((.data.category | type) == \\\\\"array\\\\\") then (.data.category[] | select(type == \\\\\"object\\\\\") | .tools | select(type == \\\\\"array\\\\\") | .[] | select(type == \\\\\"object\\\\\")) |= del(.tips) else . end) | (if (type == \\\\\"object\\\\\") and ((.data | type) == \\\\\"object\\\\\") and ((.data.category | type) == \\\\\"array\\\\\") then (.data.category[] | select(type == \\\\\"object\\\\\") | .tools | select(type == \\\\\"array\\\\\")) |= map(select(if type == \\\\\"object\\\\\" then (((.id | type) == \\\\\"string\\\\\" and .id == \\\\\"547\\\\\") or ((.id | type) == \\\\\"number\\\\\" and .id == 547)) | not else true end)) else . end)\")'))",
       "output_entry_index": 2209,
       "output_line": "response if ${url} ~= /^https:\\/\\/sns\\.amap\\.com\\/ws\\/opc\\/tools\\/list\\?/i then response.json.jq(\"(if (type == \\\"object\\\") and ((.data | type) == \\\"object\\\") and ((.data.category | type) == \\\"array\\\") then (.data.category[] | select(type == \\\"object\\\") | .tools | select(type == \\\"array\\\") | .[] | select(type == \\\"object\\\")) |= del(.tips) else . end) | (if (type == \\\"object\\\") and ((.data | type) == \\\"object\\\") and ((.data.category | type) == \\\"array\\\") then (.data.category[] | select(type == \\\"object\\\") | .tools | select(type == \\\"array\\\")) |= map(select(if type == \\\"object\\\" then (((.id | type) == \\\"string\\\" and .id == \\\"547\\\") or ((.id | type) == \\\"number\\\" and .id == 547)) | not else true end)) else . end)\")",
@@ -37340,27 +37239,6 @@
       ]
     },
     {
-      "canonical_key": "('guarded', '^https://acs\\\\.m\\\\.goofish\\\\.com/gw/mtop\\\\.taobao\\\\.idlehome\\\\.widget\\\\.refresh\\\\.get/', ('response.json.jq', 'response.json.jq(\".data.homeTopList |= map(select(.sectionType == \\\\\"kingkongDo\\\\\"))\")'))",
-      "output_entry_index": 2274,
-      "output_line": "response if ${url} ~= /^https:\\/\\/acs\\.m\\.goofish\\.com\\/gw\\/mtop\\.taobao\\.idlehome\\.widget\\.refresh\\.get\\//i then response.json.jq(\".data.homeTopList |= map(select(.sectionType == \\\"kingkongDo\\\"))\")",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "response if ${url} ~= /^https:\\/\\/acs\\.m\\.goofish\\.com\\/gw\\/mtop\\.taobao\\.idlehome\\.widget\\.refresh\\.get\\//i then response.json.jq(\".data.homeTopList |= map(select(.sectionType == \\\"kingkongDo\\\"))\")",
-          "input_section": "Rewrite",
-          "priority": 0,
-          "source": "zmjapp",
-          "source_entry_index": 57,
-          "source_file": "Plugin/FleaMarket_remove_ads.lpx",
-          "source_line_number": 18,
-          "source_original_section": "Rewrite",
-          "source_raw_line": "response if ${url} ~= /^https:\\/\\/acs\\.m\\.goofish\\.com\\/gw\\/mtop\\.taobao\\.idlehome\\.widget\\.refresh\\.get\\//i then response.json.jq(\".data.homeTopList |= map(select(.sectionType == \\\"kingkongDo\\\"))\")"
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
       "canonical_key": "('guarded', '^https://acs\\\\.m\\\\.goofish\\\\.com/gw/mtop\\\\.taobao\\\\.idle\\\\.home\\\\.whale\\\\.modulet/', ('response.json.jq', 'response.json.jq(\".data.container.sections |= map(select(.template.name == \\\\\"fish_home_miniapp\\\\\"))\")'))",
       "output_entry_index": 2275,
       "output_line": "response if ${url} ~= /^https:\\/\\/acs\\.m\\.goofish\\.com\\/gw\\/mtop\\.taobao\\.idle\\.home\\.whale\\.modulet\\//i then response.json.jq(\".data.container.sections |= map(select(.template.name == \\\"fish_home_miniapp\\\"))\")",
@@ -37703,27 +37581,6 @@
           "source_line_number": 54,
           "source_original_section": "Rewrite",
           "source_raw_line": "response if ${url} ~= /^https:\\/\\/acs\\.m\\.goofish\\.com\\/gw\\/mtop\\.taobao\\.idlemtopsearch\\.search\\.discover\\//i then response.json.jq(\".data.resultList |= map(select(.type != \\\"MarketHotSpot\\\"))\")"
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https://acs\\\\.m\\\\.goofish\\\\.com/gw/mtop\\\\.taobao\\\\.idlemtopsearch\\\\.item\\\\.search\\\\.activate/', ('response.json.jq', 'response.json.jq(\".data.cardList |= map(if has(\\\\\"cardData\\\\\") and (.cardData | has(\\\\\"hotwords\\\\\")) then .cardData |= del(.hotwords) else . end)\")'))",
-      "output_entry_index": 2293,
-      "output_line": "response if ${url} ~= /^https:\\/\\/acs\\.m\\.goofish\\.com\\/gw\\/mtop\\.taobao\\.idlemtopsearch\\.item\\.search\\.activate\\//i then response.json.jq(\".data.cardList |= map(if has(\\\"cardData\\\") and (.cardData | has(\\\"hotwords\\\")) then .cardData |= del(.hotwords) else . end)\")",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "response if ${url} ~= /^https:\\/\\/acs\\.m\\.goofish\\.com\\/gw\\/mtop\\.taobao\\.idlemtopsearch\\.item\\.search\\.activate\\//i then response.json.jq(\".data.cardList |= map(if has(\\\"cardData\\\") and (.cardData | has(\\\"hotwords\\\")) then .cardData |= del(.hotwords) else . end)\")",
-          "input_section": "Rewrite",
-          "priority": 0,
-          "source": "zmjapp",
-          "source_entry_index": 76,
-          "source_file": "Plugin/FleaMarket_remove_ads.lpx",
-          "source_line_number": 56,
-          "source_original_section": "Rewrite",
-          "source_raw_line": "response if ${url} ~= /^https:\\/\\/acs\\.m\\.goofish\\.com\\/gw\\/mtop\\.taobao\\.idlemtopsearch\\.item\\.search\\.activate\\//i then response.json.jq(\".data.cardList |= map(if has(\\\"cardData\\\") and (.cardData | has(\\\"hotwords\\\")) then .cardData |= del(.hotwords) else . end)\")"
         }
       ],
       "trace_status": "mapped"
@@ -55407,7 +55264,7 @@
     },
     "post_transform_reconciled": true,
     "restored_local_rule_entries": 0,
-    "rewrite_output_entries": 2223,
+    "rewrite_output_entries": 2216,
     "rule_covered_or_duplicate_events": 121,
     "rule_included_events": 622,
     "rule_output_entries": 497,
