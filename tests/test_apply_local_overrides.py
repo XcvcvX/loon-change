@@ -7424,6 +7424,21 @@ class PinduoduoHttpdnsSubnetRequestStormTests(unittest.TestCase):
         self.assertEqual(again, cleaned)
         self.assertEqual(second_removed, 0)
 
+
+    def test_removes_additional_goofish_rules_covered_by_broader_matchers(self):
+        from apply_local_overrides import COVERED_REWRITE_PAIRS, remove_dead_or_duplicate_rewrite_rules
+        fixture = ["[Rewrite]", *dict.fromkeys(
+            item for pair in COVERED_REWRITE_PAIRS for item in pair
+        )]
+        cleaned, removed = remove_dead_or_duplicate_rewrite_rules(fixture)
+        self.assertEqual(removed, len(COVERED_REWRITE_PAIRS))
+        for covering, covered in COVERED_REWRITE_PAIRS:
+            self.assertIn(covering, cleaned)
+            self.assertNotIn(covered, cleaned)
+        again, second_removed = remove_dead_or_duplicate_rewrite_rules(cleaned)
+        self.assertEqual(again, cleaned)
+        self.assertEqual(second_removed, 0)
+
     def test_fails_closed_on_duplicate_reviewed_rewrite_inventory(self):
         from apply_local_overrides import JIN10_BASE_REQUEST, remove_dead_or_duplicate_rewrite_rules
         with self.assertRaisesRegex(ValueError, "duplicate reviewed Rewrite overlap inventory"):
