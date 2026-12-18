@@ -3005,6 +3005,23 @@ def add_rule(line, src):
         'original_input_line': original_line,
         'normalized_line': line,
     }
+    # User does not use IPv6: keep IPv6 DIRECT routes intact, but never
+    # publish IPv6 IP-CIDR REJECT rules from any upstream source.
+    parts = [part.strip() for part in line.split(',')]
+    if (len(parts) >= 3 and parts[0].upper() == 'IP-CIDR6'
+            and parts[2].upper() == 'REJECT'):
+        event.update({
+            'status': 'excluded_local_override',
+            'exclusion_classification': 'excluded_unused_ipv6_reject',
+            'reason': (
+                'Permanent user-requested policy: the user does not use IPv6; '
+                'exclude IPv6 IP-CIDR REJECT rules from every source while '
+                'preserving IPv4 rules and any IPv6 DIRECT rules.'
+            ),
+        })
+        rule_provenance_events.append(event)
+        rule_counts[src + '_keep'] += 1
+        return
     if is_tencent_httpdns_service_ip_block(line):
         event.update({
             'status': 'excluded_safety_guard',
