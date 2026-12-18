@@ -7413,7 +7413,7 @@ class PinduoduoHttpdnsSubnetRequestStormTests(unittest.TestCase):
 
     def test_removes_legacy_amap_request_rules_covered_by_consolidated_rules(self):
         from apply_local_overrides import AMAP_DUPLICATE_REQUEST_REWRITES, remove_redundant_amap_request_rewrites
-        fixture = ["[Rewrite]", *AMAP_DUPLICATE_REQUEST_REWRITES.keys(), *AMAP_DUPLICATE_REQUEST_REWRITES.values()]
+        fixture = ["[Rewrite]", *AMAP_DUPLICATE_REQUEST_REWRITES.keys(), *dict.fromkeys(AMAP_DUPLICATE_REQUEST_REWRITES.values())]
         cleaned, removed = remove_redundant_amap_request_rewrites(fixture)
         self.assertEqual(removed, len(AMAP_DUPLICATE_REQUEST_REWRITES))
         for duplicate in AMAP_DUPLICATE_REQUEST_REWRITES:
