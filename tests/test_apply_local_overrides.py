@@ -47,6 +47,37 @@ class LocalOverrideTests(unittest.TestCase):
         self.assertIn(QUERY_ENDPOINT_RULE, cleaned)
         self.assertEqual(cleanup_pdd_request_storm_rules(cleaned), (cleaned, 0))
 
+    def test_pdd_duplicate_handlers_are_removed_but_response_cleaner_and_combined_zaire_matcher_remain(self):
+        from apply_local_overrides import (
+            PDD_GATHER_REQUEST_BLOCK_RULE, PDD_ZAIRE_LEGACY_REWRITE_RULE,
+            cleanup_pdd_request_storm_rules,
+        )
+        gather_response = r'response if ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/growth\/nagato\/app\/index\/gather/i then response.json.jq("del(.newer_index_banner.data)")'
+        combined_zaire = r'request if ${url} ~= /^https:\/\/api\.pinduoduo\.com(?:\/search_hotquery|\/api\/(?:zaire_biz\/chat\/resource\/get_list_data|alexa\/goods\/back_up|caterham\/v3\/query\/(?:new_chat_group|personal|my_order_group|likes)))/i then reject_dict(200)'
+        ipv4_httpdns = r'AND, ((URL-REGEX, "^http:\/\/((25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\/d(\d)?(?:\?|$)"), (USER-AGENT, "*com.xunmeng.pinduoduo*")), REJECT'
+        ipv6_httpdns = r'AND, ((URL-REGEX, "^http:\/\/\[[0-9a-fA-F:]+\]\/d(\d)?\?"), (USER-AGENT, "*com.xunmeng.pinduoduo*")), REJECT'
+        fixture = [
+            "[Rule]", ipv4_httpdns, ipv6_httpdns,
+            "[Rewrite]", PDD_GATHER_REQUEST_BLOCK_RULE, gather_response,
+            PDD_ZAIRE_LEGACY_REWRITE_RULE, combined_zaire,
+        ]
+        cleaned, removed = cleanup_pdd_request_storm_rules(fixture)
+        self.assertEqual(removed, 3)
+        self.assertNotIn(PDD_GATHER_REQUEST_BLOCK_RULE, cleaned)
+        self.assertNotIn(PDD_ZAIRE_LEGACY_REWRITE_RULE, cleaned)
+        self.assertNotIn(ipv4_httpdns, cleaned)
+        self.assertIn(gather_response, cleaned)
+        self.assertIn(combined_zaire, cleaned)
+        self.assertIn(ipv6_httpdns, cleaned)
+        self.assertEqual(cleanup_pdd_request_storm_rules(cleaned), (cleaned, 0))
+
+    def test_pdd_zaire_legacy_rule_is_preserved_without_combined_cover(self):
+        from apply_local_overrides import (
+            PDD_ZAIRE_LEGACY_REWRITE_RULE, cleanup_pdd_request_storm_rules,
+        )
+        fixture = ["[Rewrite]", PDD_ZAIRE_LEGACY_REWRITE_RULE]
+        self.assertEqual(cleanup_pdd_request_storm_rules(fixture), (fixture, 0))
+
     def test_pdd_hotquery_standalone_rule_fails_closed_without_combined_matcher(self):
         from apply_local_overrides import (
             PDD_SEARCH_HOTQUERY_STANDALONE_RULE, cleanup_pdd_request_storm_rules,
@@ -646,7 +677,8 @@ AND,((URL-REGEX,"^http:\/\/((25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(25[0-5]
 hostname = creditcard.bankcomm.cn, creditcard.bankcomm.com, creditcardapp.bankcomm.cn, creditcardapp.bankcomm.com
 """
         result = apply(base)
-        self.assertEqual(result.count(r"\/d(\d)?(?:\?|$)"), 2)
+        self.assertEqual(result.count(r"\/d(\d)?(?:\?|$)"), 0)
+        self.assertNotIn("com.xunmeng.pinduoduo", result)
         self.assertEqual(apply(result), result)
 
     def test_pdd_httpdns_ipv6_query_boundary_is_preserved_and_repaired(self):

@@ -27,6 +27,7 @@ PDD_HTTPDNS_MARKER = "com.xunmeng.pinduoduo"
 PDD_HTTPDNS_OLD_SUFFIX = r"\/d(\d)?"
 PDD_HTTPDNS_NEW_SUFFIX = r"\/d(\d)?(?:\?|$)"
 PDD_HTTPDNS_IPV4_MARKER = r"(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}"
+PDD_HTTPDNS_GENERIC_IPV4_PATH_MARKER = r"(?:sign_)?(?:(?:d|ss)[46]?|resolve)"
 PDD_HTTPDNS_IPV6_MARKER = r"\[[0-9a-fA-F:]+\]"
 PDD_HTTPDNS_IPV6_SUFFIX = r"\/d(\d)?\?"
 PDD_HTTPDNS_IPV6_PREVIOUS_BAD_SUFFIX = PDD_HTTPDNS_NEW_SUFFIX + r"\?"
@@ -7523,11 +7524,11 @@ WECHAT_RELATEDSEARCH_BROAD_RULE = (
     r'relatedsearchword|searchkeywordreport|geticon|getainfo|jsmonitor) reject-dict'
 )
 WECHAT_RELATEDSEARCH_NARROW_RULE = (
-    r'request if \${url} ~= /^https:\/\/mp\.weixin\.qq\.com\/mp\/relatedsearchword/i '
+    r'request if ${url} ~= /^https:\/\/mp\.weixin\.qq\.com\/mp\/relatedsearchword/i '
     r'then reject_dict(200)'
 )
 WECHAT_MP_ENDPOINT_NARROW_RULE = (
-    r'request if \${url} ~= /^https:\/\/mp\.weixin\.qq\.com\/mp\/'
+    r'request if ${url} ~= /^https:\/\/mp\.weixin\.qq\.com\/mp\/'
     r'(cps_product_info|getappmsgad|jsmonitor|masonryfeed|relatedarticle)\?/i '
     r'then reject_dict(200)'
 )
@@ -8334,15 +8335,28 @@ PDD_REQUEST_STORM_IP_RULES = {
     "IP-CIDR,114.110.97.97/32,REJECT,no-resolve",
 }
 PDD_SEARCH_HOTQUERY_STANDALONE_RULE = r"^https?:\/\/api\.pinduoduo\.com\/search_hotquery reject-dict"
+PDD_GATHER_REQUEST_BLOCK_RULE = r"request if ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/growth\/nagato\/app\/index\/gather\?/i then reject_dict(200)"
+PDD_ZAIRE_LEGACY_REWRITE_RULE = r"^https?:\/\/api\.pinduoduo\.com\/api\/zaire_biz\/chat\/resource\/get_list_data reject-dict"
 
 
 def cleanup_pdd_request_storm_rules(lines):
-    """Remove device-verified PDD noisy blocks and the overlapping hot-query rule."""
+    """Remove duplicate PDD request handlers and the device-selected IPv4 HTTPDNS block."""
     output = []
     section = ""
     removed = set()
     combined_hotquery_present = any(
         "pinduoduo" in line and "search_hotquery" in line and line.lstrip().startswith("request if")
+        for line in lines
+    )
+    gather_response_handler_present = any(
+        "api.pinduoduo.com/api/growth/nagato/app/index/gather" in line.replace("\\", "")
+        and line.lstrip().startswith("response if")
+        for line in lines
+    )
+    combined_zaire_handler_present = any(
+        "api.pinduoduo.com" in line.replace("\\", "")
+        and "zaire_biz/chat/resource/get_list_data" in line.replace("\\", "")
+        and line.lstrip().startswith("request if")
         for line in lines
     )
     for line in lines:
@@ -8355,16 +8369,32 @@ def cleanup_pdd_request_storm_rules(lines):
             if stripped in PDD_REQUEST_STORM_DOMAIN_RULES | PDD_REQUEST_STORM_IP_RULES:
                 removed.add(stripped)
                 continue
-            if (stripped.startswith("URL-REGEX,") and "25[0-5]" in stripped
-                    and "sign_" in stripped and "(?:d|ss)" in stripped
-                    and "resolve" in stripped and "[0-9a-fA-F:" not in stripped):
-                removed.add("PDD_HTTPDNS_IPV4_REJECT_RULE")
+            if (stripped.startswith("AND,") and "URL-REGEX" in stripped
+                    and "25[0-5]" in stripped and PDD_HTTPDNS_MARKER in stripped
+                    and r"\/d(" in stripped and "[0-9a-fA-F:" not in stripped):
+                removed.add("PDD_HTTPDNS_IPV4_D_RULE")
                 continue
-        if section == "Rewrite" and stripped == PDD_SEARCH_HOTQUERY_STANDALONE_RULE:
-            if not combined_hotquery_present:
-                raise ValueError("Pinduoduo standalone search_hotquery rule has no combined covering matcher")
-            removed.add(PDD_SEARCH_HOTQUERY_STANDALONE_RULE)
-            continue
+            # Remove the separately reviewed generic IPv4 HTTPDNS resolver
+            # matcher; retain its IPv6 counterpart and unrelated URL regexes.
+            if ("URL-REGEX" in stripped and "25[0-5]" in stripped
+                    and "resolve" in stripped and "ss" in stripped
+                    and "[0-9a-fA-F:" not in stripped):
+                removed.add("PDD_HTTPDNS_GENERIC_IPV4_RULE")
+                continue
+        if section == "Rewrite":
+            if stripped == PDD_SEARCH_HOTQUERY_STANDALONE_RULE:
+                if not combined_hotquery_present:
+                    raise ValueError("Pinduoduo standalone search_hotquery rule has no combined covering matcher")
+                removed.add(PDD_SEARCH_HOTQUERY_STANDALONE_RULE)
+                continue
+            if stripped == PDD_ZAIRE_LEGACY_REWRITE_RULE and combined_zaire_handler_present:
+                removed.add(PDD_ZAIRE_LEGACY_REWRITE_RULE)
+                continue
+            if stripped == PDD_GATHER_REQUEST_BLOCK_RULE:
+                if not gather_response_handler_present:
+                    raise ValueError("Pinduoduo gather request block has no response handler to preserve")
+                removed.add(PDD_GATHER_REQUEST_BLOCK_RULE)
+                continue
         output.append(line)
     return output, len(removed)
 

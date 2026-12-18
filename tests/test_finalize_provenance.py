@@ -475,9 +475,8 @@ class FinalizeProvenanceTests(unittest.TestCase):
             self.assertEqual(report["summary"]["restored_local_rule_entries"], 1)
             self.assertEqual(report["summary"]["unclassified_removed_rule_entries"], 0)
 
-    def test_records_pinduoduo_httpdns_rule_boundary_tightening_as_transform(self):
+    def test_records_pinduoduo_ipv4_httpdns_rule_as_reviewed_user_exclusion(self):
         original = r'AND, ((URL-REGEX, "^http:\/\/((25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\/d(\d)?"), (USER-AGENT, "*com.xunmeng.pinduoduo*")), REJECT'
-        tightened = r'AND, ((URL-REGEX, "^http:\/\/((25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\/d(\d)?(?:\?|$)"), (USER-AGENT, "*com.xunmeng.pinduoduo*")), REJECT'
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             before, after, final, provenance = [root / name for name in (
@@ -486,7 +485,7 @@ class FinalizeProvenanceTests(unittest.TestCase):
             source = "[Rule]\n" + original + "\n"
             before.write_text(source, encoding="utf-8")
             after.write_text(source, encoding="utf-8")
-            final.write_text("[Rule]\n" + tightened + "\n", encoding="utf-8")
+            final.write_text("[Rule]\n", encoding="utf-8")
             provenance.write_text(json.dumps({
                 "rewrite": [],
                 "script": [],
@@ -499,20 +498,16 @@ class FinalizeProvenanceTests(unittest.TestCase):
                     "source_raw_line": original,
                     "original_input_line": original,
                     "normalized_line": original,
-                }, {
-                    "status": "included",
-                    "output_line": tightened,
-                    "source": "local_overrides",
-                    "source_file": "tools/apply_local_overrides.py",
                 }],
             }), encoding="utf-8")
             report = reconcile(before, after, final, provenance)
             included = [x for x in report["rule_events"] if x.get("status") == "included"]
-            self.assertEqual(len(included), 1)
-            self.assertEqual(included[0]["output_line"], tightened)
-            self.assertEqual(included[0]["transformed_from_line"], original)
-            self.assertEqual(included[0]["original_source"]["source_file"], "Plugin/PinDuoDuo_remove_ads.lpx")
-            self.assertEqual(report["summary"]["transformed_local_override_rule_entries"], 1)
+            excluded = [x for x in report["rule_events"] if x.get("status") == "excluded_local_override"]
+            self.assertEqual(len(included), 0)
+            self.assertEqual(len(excluded), 1)
+            self.assertEqual(excluded[0]["excluded_after_merge_line"], original)
+            self.assertIn("user's request", excluded[0]["reason"])
+            self.assertEqual(report["summary"]["transformed_local_override_rule_entries"], 0)
             self.assertEqual(report["summary"]["unclassified_removed_rule_entries"], 0)
 
     def test_records_reviewed_local_rule_exclusion_instead_of_unclassified_drop(self):

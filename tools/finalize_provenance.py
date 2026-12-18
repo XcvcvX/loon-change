@@ -35,6 +35,10 @@ def _take(records, line):
 # Exact Rule rows intentionally removed by the reviewed Meituan checkout-isolation
 # override. Keep this explicit so final reconciliation never silently drops them.
 VERIFIED_LOCAL_RULE_EXCLUSIONS = {
+    "AND, ((URL-REGEX, \"^http:\\/\\/((25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\\.){3}(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\\/d(\\d)?\"), (USER-AGENT, \"*com.xunmeng.pinduoduo*\")), REJECT": {
+        "reason": "Removed at the user's request after device testing: this Pinduoduo-app-scoped IPv4 HTTPDNS reject caused duplicate request handling; IPv6 HTTPDNS handling remains unchanged.",
+        "source_file": "tools/apply_local_overrides.py",
+    },
     "IP-CIDR,202.90.108.13/32,REJECT,no-resolve": {
         "reason": "Temporarily excluded by the reviewed Meituan 3.5.4.1028 checkout-isolation override; this is a deliberate policy exclusion, not an upstream omission.",
         "source_file": "tools/apply_local_overrides.py",
@@ -201,13 +205,7 @@ VERIFIED_LOCAL_RULE_EXCLUSIONS.update({
 })
 
 
-VERIFIED_LOCAL_RULE_TRANSFORMS = {
-    "AND, ((URL-REGEX, \"^http:\\/\\/((25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\\.){3}(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\\/d(\\d)?\"), (USER-AGENT, \"*com.xunmeng.pinduoduo*\")), REJECT": {
-        "output_line": "AND, ((URL-REGEX, \"^http:\\/\\/((25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\\.){3}(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\\/d(\\d)?(?:\\?|$)\"), (USER-AGENT, \"*com.xunmeng.pinduoduo*\")), REJECT",
-        "reason": "The PDD HTTPDNS URL matcher was tightened from an unbounded /d(\\d)? suffix to an explicit query/end boundary, preventing /download-style false positives. This is a transformation, not a deletion.",
-        "source_file": "tools/apply_local_overrides.py",
-    },
-}
+VERIFIED_LOCAL_RULE_TRANSFORMS = {}
 
 VERIFIED_LOCAL_RULE_RESTORATIONS = {
     "DOMAIN,impdsp.meituan.com,REJECT": {
