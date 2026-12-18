@@ -7439,6 +7439,35 @@ class PinduoduoHttpdnsSubnetRequestStormTests(unittest.TestCase):
         self.assertEqual(again, cleaned)
         self.assertEqual(second_removed, 0)
 
+
+    def test_normalizes_generated_double_escaped_regex_literals(self):
+        from apply_local_overrides import (
+            DEAD_RESPONSE_REWRITE_PAIRS, COVERED_REWRITE_PAIRS,
+            JIN10_BASE_REQUEST, JIN10_LOWER_PRIORITY_DUPLICATE,
+            MAIL163_BASE_REQUEST, MAIL163_CANONICAL_REQUEST,
+            remove_dead_or_duplicate_rewrite_rules,
+        )
+        generated_rules = [
+            item.replace("\\", "\\\\")
+            for pair in (*DEAD_RESPONSE_REWRITE_PAIRS, *COVERED_REWRITE_PAIRS)
+            for item in pair
+        ]
+        generated_rules.extend(item.replace("\\", "\\\\") for item in (
+            JIN10_BASE_REQUEST, JIN10_LOWER_PRIORITY_DUPLICATE,
+            MAIL163_BASE_REQUEST, MAIL163_CANONICAL_REQUEST))
+        fixture = ["[Rewrite]", *dict.fromkeys(generated_rules)]
+        cleaned, removed = remove_dead_or_duplicate_rewrite_rules(fixture)
+        self.assertEqual(removed, len(DEAD_RESPONSE_REWRITE_PAIRS) + len(COVERED_REWRITE_PAIRS) + 2)
+        expected_kept = {
+            item.replace("\\", "\\\\")
+            for pair in (*DEAD_RESPONSE_REWRITE_PAIRS, *COVERED_REWRITE_PAIRS)
+            for item in (pair[0],)
+        }
+        expected_kept.update((
+            JIN10_BASE_REQUEST.replace("\\", "\\\\"),
+            MAIL163_CANONICAL_REQUEST.replace("\\", "\\\\"),
+        ))
+        self.assertEqual(set(cleaned[1:]), expected_kept)
     def test_fails_closed_on_duplicate_reviewed_rewrite_inventory(self):
         from apply_local_overrides import JIN10_BASE_REQUEST, remove_dead_or_duplicate_rewrite_rules
         with self.assertRaisesRegex(ValueError, "duplicate reviewed Rewrite overlap inventory"):
