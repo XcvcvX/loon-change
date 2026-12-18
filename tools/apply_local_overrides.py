@@ -8326,43 +8326,26 @@ def remove_didi_activity_mget_request_duplicates(lines):
 
 
 
-# Device-verified Pinduoduo request-storm cleanup. Exact post-merge overrides
-# prevent upstream refreshes from reintroducing these noisy rejects.
+# Device-verified Pinduoduo request-storm cleanup. The HTTP/HTTPS hot-query
+# endpoint remains covered by its own rule; the optimized alternation excludes it.
 PDD_REQUEST_STORM_DOMAIN_RULES = {"DOMAIN,meta.pinduoduo.com,REJECT"}
 PDD_REQUEST_STORM_IP_RULES = {
     "IP-CIDR,101.35.204.35/32,REJECT,no-resolve",
     "IP-CIDR,114.110.97.97/32,REJECT,no-resolve",
 }
-PDD_HTTPDNS_IPV4_REJECT_RULE = (
-    'URL-REGEX, "^http:\\/\\/((25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\\.){3}'
-    '(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)(?:\\/v?[0-9]+)?\\/'
-    '(?:sign_)?(?:(?:d|ss)[46]?|resolve)\\?", REJECT'
-)
-PDD_SEARCH_HOTQUERY_LEGACY_RULE = r"^https?:\\/\\/api\\.pinduoduo\\.com\\/search_hotquery reject-dict"
 
 
 def cleanup_pdd_request_storm_rules(lines):
-    """Remove verified PDD noisy blocks and consolidate overlapping hot-query matchers."""
+    """Remove only device-verified PDD domain, IP and IPv4 HTTPDNS rejects."""
     output = []
     section = ""
     removed = set()
-    legacy_count = 0
-    combined_seen = set()
-    duplicate_combined_count = 0
-
-    def normalize_slashes(value):
-        return re.sub(r"\\+/", lambda _match: r"\/", value.strip())
-
-    normalized_httpdns = normalize_slashes(PDD_HTTPDNS_IPV4_REJECT_RULE)
-    normalized_legacy = normalize_slashes(PDD_SEARCH_HOTQUERY_LEGACY_RULE)
-
     for line in lines:
         stripped = line.strip()
         if stripped.startswith("[") and stripped.endswith("]"):
             section = stripped[1:-1]
             output.append(line)
             continue
-
         if section == "Rule":
             if stripped in PDD_REQUEST_STORM_DOMAIN_RULES | PDD_REQUEST_STORM_IP_RULES:
                 removed.add(stripped)
@@ -8372,27 +8355,8 @@ def cleanup_pdd_request_storm_rules(lines):
                     and "resolve" in stripped and "[0-9a-fA-F:" not in stripped):
                 removed.add("PDD_HTTPDNS_IPV4_REJECT_RULE")
                 continue
-        if section == "Rewrite":
-            normalized = normalize_slashes(stripped)
-            if normalized == normalized_legacy:
-                legacy_count += 1
-                continue
-            if ("pinduoduo" in normalized and "search_hotquery" in normalized
-                    and normalized.startswith("request if ${url} ~= /^https:")):
-                if normalized in combined_seen:
-                    duplicate_combined_count += 1
-                    continue
-                if combined_seen:
-                    raise ValueError("multiple distinct Pinduoduo combined search_hotquery matchers")
-                combined_seen.add(normalized)
-
         output.append(line)
-
-    if legacy_count > 1:
-        raise ValueError("duplicate Pinduoduo legacy search_hotquery matcher")
-    if legacy_count and not combined_seen:
-        raise ValueError("Pinduoduo search_hotquery overlap changed; no combined matcher to preserve")
-    return output, len(removed) + legacy_count + duplicate_combined_count
+    return output, len(removed)
 
 
 def apply(text: str) -> str:
