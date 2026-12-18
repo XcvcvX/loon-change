@@ -10,7 +10,7 @@ ORDER_RULE = "response if ${url} ~= /^https:\\/\\/api\\.pinduoduo\\.com\\/order\
 
 
 QUERY_MATCHER_MARKER = "# loon-change: Pinduoduo redundant query matcher consolidation v1"
-EXPECTED_REDUNDANT_QUERY_MATCHERS = 7
+EXPECTED_REDUNDANT_QUERY_MATCHERS = 6
 QUERY_ENDPOINT_MARKER = "# loon-change: Pinduoduo query endpoint matcher alternation consolidation v1"
 QUERY_ENDPOINT_PATHS = (
     "/api/zaire_biz/chat/resource/get_list_data",
