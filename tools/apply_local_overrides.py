@@ -8377,8 +8377,6 @@ def cleanup_pdd_request_storm_rules(lines):
     }
     if any(count > 1 for count in shadow_rule_counts.values()):
         raise ValueError("duplicate Pinduoduo shadow request rule; refusing ambiguous cleanup")
-    if any(shadow_rule_counts.values()) and not combined_query_endpoint_present:
-        raise ValueError("Pinduoduo shadow request rule has no combined covering matcher")
     for line in lines:
         stripped = line.strip()
         if stripped.startswith("[") and stripped.endswith("]"):
@@ -8402,7 +8400,8 @@ def cleanup_pdd_request_storm_rules(lines):
                 removed.add("PDD_HTTPDNS_GENERIC_IPV4_RULE")
                 continue
         if section == "Rewrite":
-            if stripped in (PDD_BACK_UP_SHADOW_RULE, PDD_NEW_CHAT_GROUP_SHADOW_RULE):
+            if (stripped in (PDD_BACK_UP_SHADOW_RULE, PDD_NEW_CHAT_GROUP_SHADOW_RULE)
+                    and combined_query_endpoint_present):
                 removed.add(stripped)
                 continue
             if stripped == PDD_SEARCH_HOTQUERY_STANDALONE_RULE:
