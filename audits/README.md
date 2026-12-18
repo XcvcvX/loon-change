@@ -16,6 +16,10 @@
 - [optimization history part2](optimization-history-part2.md)
 - [optimization history part3](optimization-history-part3.md)
 
+## 当前审计（2026-12-18）
+
+- [Byteimg 泛广告域名规则范围审计（2026-12-18）](byteimg-ad-keyword-rule-scope-2026-12-18.md)：确认 \`-ad-\` + \`byteimg.com\` 是通用广告 CDN 主机名拦截，不是开屏专用规则；仅移除该泛匹配，保留更窄的广告域名和路径规则。
+
 ## 当前审计（2026-12-16）
 
 - [非广告遥测类全局域名拦截清理（2026-12-16）](non-ad-telemetry-domain-block-cleanup-2026-12-16.md)：审计并移除 86 条与开屏广告交付无直接关系的全局统计、事件、日志、性能诊断及归因/SDK 域名拦截，同时保留实际广告投放与开屏素材规则。

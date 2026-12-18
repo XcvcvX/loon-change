@@ -3003,6 +3003,22 @@ def add_rule(line, src):
         rule_provenance_events.append(event)
         rule_counts[src + '_keep'] += 1
         return
+    if src == 'zmjgen' and re.sub(r'\s+', '', line).upper() == 'AND,((DOMAIN-KEYWORD,-AD-),(DOMAIN-SUFFIX,BYTEIMG.COM)),REJECT':
+        event.update({
+            'status': 'excluded_safety_guard',
+            'exclusion_classification': 'excluded_generic_ad_domain_scope',
+            'reason': (
+                'This generic Byteimg hostname matcher rejects every request to a '
+                'byteimg.com subdomain containing "-ad-"; it is not constrained to '
+                'a startup/splash endpoint or image path. Remove this broad generic '
+                'rule while retaining separately scoped ByteDance ad paths and the '
+                'narrow -ad-sign.byteimg.com matcher.'
+            ),
+        })
+        rule_provenance_events.append(event)
+        rule_counts[src + '_keep'] += 1
+        return
+
     rule_key = canonical_rule_key(line)
     if rule_key in rule_key_index:
         previous_line = rule_key_index[rule_key]
