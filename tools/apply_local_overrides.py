@@ -8331,8 +8331,9 @@ def remove_didi_activity_mget_request_duplicates(lines):
 # matcher covers HTTPS search_hotquery, so remove its overlapping standalone rule.
 PDD_REQUEST_STORM_DOMAIN_RULES = {"DOMAIN,meta.pinduoduo.com,REJECT"}
 PDD_REQUEST_STORM_IP_RULES = {
-    # This /24 HTTPDNS block caused widespread resolver retries; remove only this exact rule.
+    # These exact PDD HTTPDNS endpoints have caused device-side retry storms; do not generalize to other IPs.
     "IP-CIDR,203.107.1.0/24,REJECT,no-resolve",
+    "IP-CIDR,121.5.84.85/32,REJECT,no-resolve",
     "IP-CIDR,101.35.204.35/32,REJECT,no-resolve",
     "IP-CIDR,114.110.97.97/32,REJECT,no-resolve",
 }
@@ -8344,7 +8345,7 @@ PDD_NEW_CHAT_GROUP_SHADOW_RULE = r"^https?:\/\/api\.pinduoduo\.com\/api\/caterha
 
 
 def cleanup_pdd_request_storm_rules(lines):
-    """Remove duplicate PDD request handlers and the device-selected IPv4 HTTPDNS block."""
+    """Remove duplicate PDD handlers and exact HTTPDNS IP blocks confirmed to cause device-side retries."""
     output = []
     section = ""
     removed = set()
