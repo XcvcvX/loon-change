@@ -163,6 +163,35 @@ class MergeIntegrationTests(unittest.TestCase):
             base, base, aoomee_files=aoomee_files, expect_failure=True
         )
 
+    def test_pdd_filter_never_imports_ipv4_or_ipv6_ip_cidr_rules(self):
+        aoomee_files = {
+            "pdd-filter.lpx": (
+                "#!name=拼多多过滤\n[Rule]\n"
+                "DOMAIN,meta.pinduoduo.com,REJECT\n"
+                "IP-CIDR,121.5.84.85/32,REJECT,no-resolve\n"
+                "IP-CIDR6,2408:abcd::1/128,REJECT,no-resolve\n"
+                "IP-CIDR,203.0.113.7/32,DIRECT,no-resolve\n"
+                "[Rewrite]\n"
+                "^https?:\\\\/\\\\/example\\\\.com reject-200\n"
+            ),
+        }
+        base = "[Rewrite]\n[MITM]\nhostname = \n"
+        output, provenance = self.run_merge(
+            base, base, aoomee_files=aoomee_files, return_provenance=True
+        )
+        rules = output.split("[Rule]", 1)[1].split("[", 1)[0]
+        self.assertIn("DOMAIN,meta.pinduoduo.com,REJECT", rules)
+        self.assertNotIn("IP-CIDR,", rules)
+        self.assertNotIn("IP-CIDR6,", rules)
+        self.assertIn("example", output)
+        excluded = [
+            event for event in provenance["rule_events"]
+            if event.get("source_file") == "plugins/pdd-filter.lpx"
+            and event.get("status") == "excluded_local_override"
+        ]
+        self.assertEqual(len(excluded), 3)
+        self.assertTrue(all(event["source_original_section"] == "Rule" for event in excluded))
+
     def test_romeo_ip_rule_events_include_exact_source_file_and_line(self):
         manifest = json.loads((MERGER.parents[1] / "romeo_resource_map.json").read_text(encoding="utf-8"))
         app_name = next(iter(manifest["slots"]["zmjde_app_compat"]["plugins"]))
