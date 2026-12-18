@@ -8378,9 +8378,7 @@ def cleanup_pdd_request_storm_rules(lines):
                     raise ValueError("Pinduoduo standalone search_hotquery rule has no combined covering matcher")
                 removed.add(PDD_SEARCH_HOTQUERY_STANDALONE_RULE)
                 continue
-            if stripped == PDD_ZAIRE_LEGACY_REWRITE_RULE:
-                if not combined_zaire_handler_present:
-                    raise ValueError("Pinduoduo legacy zaire rule has no combined covering matcher")
+            if stripped == PDD_ZAIRE_LEGACY_REWRITE_RULE and combined_zaire_handler_present:
                 removed.add(PDD_ZAIRE_LEGACY_REWRITE_RULE)
                 continue
             if stripped == PDD_GATHER_REQUEST_BLOCK_RULE:
