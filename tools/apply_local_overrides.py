@@ -8342,12 +8342,11 @@ PDD_SEARCH_HOTQUERY_LEGACY_RULE = r"^https?:\\/\\/api\\.pinduoduo\\.com\\/search
 
 
 def cleanup_pdd_request_storm_rules(lines):
-    """Remove verified PDD noisy blocks and consolidate the overlapping hot-query matcher."""
+    """Remove verified PDD noisy blocks and consolidate overlapping hot-query matchers."""
     output = []
     section = ""
     removed = set()
     legacy_count = 0
-    combined_count = 0
     combined_seen = set()
     duplicate_combined_count = 0
 
@@ -8378,21 +8377,20 @@ def cleanup_pdd_request_storm_rules(lines):
                 legacy_count += 1
                 continue
             if ("pinduoduo" in normalized and "search_hotquery" in normalized
+                    and normalized.startswith("request if ${url} ~= /^https:")):
                 if normalized in combined_seen:
                     duplicate_combined_count += 1
                     continue
                 if combined_seen:
                     raise ValueError("multiple distinct Pinduoduo combined search_hotquery matchers")
                 combined_seen.add(normalized)
-                combined_count += 1
-                line = line.replace("https:", "https?:", 1)
                 line = line.replace("https:", "https?:", 1)
 
         output.append(line)
 
     if legacy_count > 1:
         raise ValueError("duplicate Pinduoduo legacy search_hotquery matcher")
-    if legacy_count and not combined_count:
+    if legacy_count and not combined_seen:
         raise ValueError("Pinduoduo search_hotquery overlap changed; no combined matcher to preserve")
     return output, len(removed) + legacy_count + duplicate_combined_count
 
