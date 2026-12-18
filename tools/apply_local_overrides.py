@@ -8093,7 +8093,7 @@ PANGOLIN_UNREACHABLE_RESPONSE = r"http-response ^https?:\/\/api-access\.pangolin
 def remove_pangolin_shadowed_ad_handlers(lines):
     """Drop only Pangolin handlers proven unreachable under the retained request reject."""
     def normalize(value):
-        return re.sub(r"\\+/", lambda _match: r"\/", value.strip())
+        return re.sub(r"\\+", "", value.strip())
 
     expected = {
         "broad": normalize(PANGOLIN_BROAD_AD_REQUEST),
