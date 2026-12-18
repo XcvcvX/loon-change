@@ -45125,19 +45125,6 @@
       "status": "included"
     },
     {
-      "normalized_line": "IP-CIDR,203.107.1.0/24,REJECT,no-resolve",
-      "original_input_line": "IP-CIDR, 203.107.1.0/24, REJECT, no-resolve",
-      "output_entry_index": 345,
-      "output_line": "IP-CIDR,203.107.1.0/24,REJECT,no-resolve",
-      "source": "zmjgen",
-      "source_entry_index": 71,
-      "source_file": "Plugin/Block_HTTPDNS.lpx",
-      "source_line_number": 102,
-      "source_original_section": "Rule",
-      "source_raw_line": "IP-CIDR, 203.107.1.0/24, REJECT, no-resolve",
-      "status": "included"
-    },
-    {
       "normalized_line": "DOMAIN,amdc.alipay.com,REJECT",
       "original_input_line": "DOMAIN, amdc.alipay.com, REJECT",
       "output_entry_index": 346,
@@ -49633,6 +49620,20 @@
       "source_original_section": "Rule",
       "source_raw_line": "URL-REGEX, \"^http:\\/\\/((25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\\.){3}(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)(?:\\/v?[0-9]+)?\\/(?:sign_)?(?:(?:d|ss)[46]?|resolve)\\?\", REJECT",
       "status": "excluded_local_override",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "excluded_after_merge_line": "IP-CIDR,203.107.1.0/24,REJECT,no-resolve",
+      "normalized_line": "IP-CIDR,203.107.1.0/24,REJECT,no-resolve",
+      "original_input_line": "IP-CIDR, 203.107.1.0/24, REJECT, no-resolve",
+      "reason": "This merge-time Rule entry is absent from the final plugin; no exact reviewed exclusion contract matched it.",
+      "source": "zmjgen",
+      "source_entry_index": 71,
+      "source_file": "Plugin/Block_HTTPDNS.lpx",
+      "source_line_number": 102,
+      "source_original_section": "Rule",
+      "source_raw_line": "IP-CIDR, 203.107.1.0/24, REJECT, no-resolve",
+      "status": "excluded_post_merge_unclassified",
       "transform_stage": "local_overrides"
     },
     {
@@ -55552,13 +55553,13 @@
     "rewrite_output_entries": 2230,
     "rule_covered_or_duplicate_events": 121,
     "rule_included_events": 721,
-    "rule_output_entries": 595,
+    "rule_output_entries": 594,
     "rule_safety_excluded_events": 5,
     "rule_scope_adjustments": 0,
     "rule_source_events": 847,
     "script_output_entries": 308,
     "transformed_local_override_rule_entries": 0,
-    "unclassified_removed_rule_entries": 2
+    "unclassified_removed_rule_entries": 3
   },
   "upstream_revisions": {
     "AlipayAdBlock": {
