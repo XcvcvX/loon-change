@@ -45969,15 +45969,15 @@
     {
       "normalized_line": "AND, ((DOMAIN-KEYWORD, -ad-), (DOMAIN-SUFFIX, byteimg.com)), REJECT",
       "original_input_line": "AND, ((DOMAIN-KEYWORD, -ad-), (DOMAIN-SUFFIX, byteimg.com)), REJECT",
-      "output_entry_index": 401,
-      "output_line": "AND, ((DOMAIN-KEYWORD, -ad-), (DOMAIN-SUFFIX, byteimg.com)), REJECT",
       "source": "zmjgen",
       "source_entry_index": 164,
       "source_file": "Plugin/BlockAdvertisers.lpx",
       "source_line_number": 18,
       "source_original_section": "Rule",
       "source_raw_line": "AND, ((DOMAIN-KEYWORD, -ad-), (DOMAIN-SUFFIX, byteimg.com)), REJECT",
-      "status": "included"
+      "status": "excluded_safety_guard",
+      "exclusion_classification": "excluded_generic_ad_domain_scope",
+      "reason": "This generic Byteimg hostname matcher rejects every request to a byteimg.com subdomain containing \"-ad-\"; it is not constrained to a startup/splash endpoint or image path. Remove this broad generic rule while retaining separately scoped ByteDance ad paths and the narrow -ad-sign.byteimg.com matcher."
     },
     {
       "normalized_line": "AND, ((DOMAIN-KEYWORD, ads), (DOMAIN-KEYWORD, -normal.zijieapi.com)), REJECT",
@@ -55629,9 +55629,9 @@
     "restored_local_rule_entries": 0,
     "rewrite_output_entries": 2235,
     "rule_covered_or_duplicate_events": 121,
-    "rule_included_events": 722,
-    "rule_output_entries": 601,
-    "rule_safety_excluded_events": 4,
+    "rule_included_events": 721,
+    "rule_output_entries": 600,
+    "rule_safety_excluded_events": 5,
     "rule_scope_adjustments": 0,
     "rule_source_events": 847,
     "script_output_entries": 308,

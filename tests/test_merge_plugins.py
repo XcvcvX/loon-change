@@ -3091,5 +3091,35 @@ hostname = *.amap.com
         with self.assertRaisesRegex(ValueError, "Taobao splash script trigger changed"):
             overrides.remove_redundant_taobao_scripts(["[Script]", *unknown])
 
+
+
+class ByteimgRuleScopeTests(MergeIntegrationTests):
+    def test_generic_byteimg_ad_domain_rule_is_excluded_but_narrow_filter_remains(self):
+        generic = "AND, ((DOMAIN-KEYWORD, -ad-), (DOMAIN-SUFFIX, byteimg.com)), REJECT"
+        narrow = "DOMAIN-KEYWORD,-ad-sign.byteimg.com,REJECT"
+        base = "[Rewrite]\n[MITM]\nhostname = \n"
+        zmjde_files = {
+            "BlockAdvertisers.lpx": (
+                "#!name=BlockAdvertisers\n[Rule]\n" + generic + "\n" + narrow + "\n"
+            )
+        }
+        output, provenance = self.run_merge(
+            base, base, zmjde_files=zmjde_files, return_provenance=True
+        )
+        rules = output.split("[Rule]", 1)[1].split("\n[", 1)[0]
+        self.assertNotIn(generic, rules)
+        self.assertIn(narrow, rules)
+        events = [
+            event for event in provenance["rule_events"]
+            if event.get("normalized_line", "").replace(" ", "").upper()
+            == generic.replace(" ", "").upper()
+        ]
+        self.assertEqual(len(events), 1)
+        self.assertEqual(events[0]["status"], "excluded_safety_guard")
+        self.assertEqual(
+            events[0]["exclusion_classification"], "excluded_generic_ad_domain_scope"
+        )
+        self.assertIn("not constrained", events[0]["reason"])
+
 if __name__ == "__main__":
     unittest.main()
