@@ -1,4 +1,4 @@
-// loon-change: Amap R-Store local fast path; upstream zirawell/R-Store@99d1d984f1bcf801072b0935686359c31ad579d9
+// loon-change: Amap R-Store local fast path; upstream zirawell/R-Store@91e9f4290c0ccd564fdb0c83fe8c1e79b35e0512
 /********************************
 Amap Remove Ads - Version 1.0
 Checkout Source - https://raw.githubusercontent.com/RuCu6/QuanX/main/Scripts/amap.js

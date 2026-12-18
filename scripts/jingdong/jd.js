@@ -9,7 +9,7 @@ Surge module link:
 https://raw.githubusercontent.com/zirawell/R-Store/main/Rule/Surge/Adblock/App/J/京东/jd.sgmodule
 ********************************/
 
-// loon-change: Jingdong in-place response compaction and lazy serialization v1; upstream zirawell/R-Store@99d1d984f1bcf801072b0935686359c31ad579d9
+// loon-change: Jingdong in-place response compaction and lazy serialization v1; upstream zirawell/R-Store@91e9f4290c0ccd564fdb0c83fe8c1e79b35e0512
 (function () {
   const url = ($request && $request.url) || "";
   const body = $response && $response.body;
