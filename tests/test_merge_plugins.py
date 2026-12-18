@@ -195,27 +195,27 @@ class MergeIntegrationTests(unittest.TestCase):
     def test_ipv6_reject_rules_are_excluded_globally_but_ipv4_and_ipv6_direct_remain(self):
         aoomee_files = {
             "didi.lpx": (
-                "#!name=滴滴\\n[Rule]\\n"
-                "IP-CIDR6,2001:db8::1/128,REJECT,no-resolve\\n"
-                "IP-CIDR,192.0.2.1/32,REJECT,no-resolve\\n"
+                "#!name=滴滴\n[Rule]\n"
+                "IP-CIDR6,2001:db8::1/128,REJECT,no-resolve\n"
+                "IP-CIDR,192.0.2.1/32,REJECT,no-resolve\n"
             ),
             "meituan.lpx": (
-                "#!name=美团\\n[Rule]\\n"
-                "IP-CIDR6,2001:db8::2/128,DIRECT,no-resolve\\n"
-                "IP-CIDR6,2001:db8::3/128,REJECT,no-resolve\\n"
+                "#!name=美团\n[Rule]\n"
+                "IP-CIDR6,2001:db8::2/128,DIRECT,no-resolve\n"
+                "IP-CIDR6,2001:db8::3/128,REJECT,no-resolve\n"
             ),
         }
         base = (
-            "[Rule]\\n"
-            "IP-CIDR6,2001:db8::4/128,REJECT,no-resolve\\n"
-            "IP-CIDR6,2001:db8::5/128,DIRECT,no-resolve\\n"
-            "[Rewrite]\\n[MITM]\\nhostname = \\n"
+            "[Rule]\n"
+            "IP-CIDR6,2001:db8::4/128,REJECT,no-resolve\n"
+            "IP-CIDR6,2001:db8::5/128,DIRECT,no-resolve\n"
+            "[Rewrite]\n[MITM]\nhostname = \n"
         )
         output, provenance = self.run_merge(
-            base, "[Rule]\\n", aoomee_files=aoomee_files, return_provenance=True
+            base, "[Rule]\n", aoomee_files=aoomee_files, return_provenance=True
         )
         rules = output.split("[Rule]", 1)[1].split("[", 1)[0]
-        self.assertNotRegex(rules, r"(?im)^\\s*IP-CIDR6,[^\\n]*,REJECT(?:,|$)")
+        self.assertNotRegex(rules, r"(?im)^\\s*IP-CIDR6,[^\n]*,REJECT(?:,|$)")
         self.assertIn("IP-CIDR,192.0.2.1/32,REJECT,no-resolve", rules)
         self.assertIn("IP-CIDR6,2001:db8::2/128,DIRECT,no-resolve", rules)
         self.assertIn("IP-CIDR6,2001:db8::5/128,DIRECT,no-resolve", rules)
