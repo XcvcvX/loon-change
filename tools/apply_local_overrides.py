@@ -8331,6 +8331,8 @@ def remove_didi_activity_mget_request_duplicates(lines):
 # matcher covers HTTPS search_hotquery, so remove its overlapping standalone rule.
 PDD_REQUEST_STORM_DOMAIN_RULES = {"DOMAIN,meta.pinduoduo.com,REJECT"}
 PDD_REQUEST_STORM_IP_RULES = {
+    # This /24 HTTPDNS block caused widespread resolver retries; remove only this exact rule.
+    "IP-CIDR,203.107.1.0/24,REJECT,no-resolve",
     "IP-CIDR,101.35.204.35/32,REJECT,no-resolve",
     "IP-CIDR,114.110.97.97/32,REJECT,no-resolve",
 }
