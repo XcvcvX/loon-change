@@ -1959,8 +1959,8 @@ def optimize_amap_response_script_overlaps(lines):
 
 
 # These Amap request filters are exact duplicates (or strict subsets) of
-# earlier, same-action filters from the merged base rules. Keep the earlier
-# entries: they are encountered sooner on the hot path.
+# retained same-action canonical filters from the merged base or consolidated
+# Amap source. Keep one covering matcher rather than testing redundant patterns.
 AMAP_DUPLICATE_REQUEST_REWRITES = {
     r"request if ${url} ~= /^https:\/\/m5\.amap\.com\/ws\/faas\/amap-navigation\/card-service-(?:car-end|route-plan)/i then reject_dict(200)":
         r"request if ${url} ~= /^https:\/\/m5\.amap\.com\/ws\/faas\/amap-navigation\/card-service-(car-end|route-plan)/i then reject_dict(200)",
@@ -1982,7 +1982,7 @@ AMAP_DUPLICATE_REQUEST_REWRITES = {
 
 
 def remove_redundant_amap_request_rewrites(lines):
-    """Remove only reviewed later Amap request matchers already covered earlier."""
+    """Remove only reviewed Amap request matchers covered by a retained canonical matcher."""
     counts = {line: 0 for pair in AMAP_DUPLICATE_REQUEST_REWRITES.items() for line in pair}
     for line in lines:
         value = line.strip()
