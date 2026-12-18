@@ -30,6 +30,7 @@ class LocalOverrideTests(unittest.TestCase):
             "DOMAIN,meta.pinduoduo.com,REJECT",
             "IP-CIDR,101.35.204.35/32,REJECT,no-resolve",
             "IP-CIDR,114.110.97.97/32,REJECT,no-resolve",
+            "IP-CIDR,121.5.84.85/32,REJECT,no-resolve",
             r'URL-REGEX, "^http:\\/\\/((25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\\.){3}(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)(?:\\/v?[0-9]+)?\\/(?:sign_)?(?:(?:d|ss)[46]?|resolve)\\?", REJECT',
             r'URL-REGEX, "^http:\\/\\/\\[[0-9a-fA-F:]+\\](?:\\/v?[0-9]+)?\\/(?:sign_)?(?:(?:d|ss)[46]?|resolve)\\?", REJECT',
             "[Rewrite]",
@@ -37,10 +38,11 @@ class LocalOverrideTests(unittest.TestCase):
             QUERY_ENDPOINT_RULE,
         ]
         cleaned, removed = cleanup_pdd_request_storm_rules(fixture)
-        self.assertEqual(removed, 5)
+        self.assertEqual(removed, 6)
         self.assertNotIn("DOMAIN,meta.pinduoduo.com,REJECT", cleaned)
         self.assertNotIn("IP-CIDR,101.35.204.35/32,REJECT,no-resolve", cleaned)
         self.assertNotIn("IP-CIDR,114.110.97.97/32,REJECT,no-resolve", cleaned)
+        self.assertNotIn("IP-CIDR,121.5.84.85/32,REJECT,no-resolve", cleaned)
         self.assertFalse(any("25[0-5]" in line and "URL-REGEX" in line for line in cleaned))
         self.assertTrue(any("URL-REGEX" in line and "[0-9a-fA-F:]" in line for line in cleaned))
         self.assertNotIn(PDD_SEARCH_HOTQUERY_STANDALONE_RULE, cleaned)
