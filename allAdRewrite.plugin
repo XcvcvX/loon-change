@@ -2,7 +2,7 @@
 #!desc=综合规则仅使用 R-Store base；保留 Romeo 独立 App 插件、高德、Spotify、瓜子影视与支付宝专项规则；单插件自包含
 #!author=R-Store / Romeo / RuCu6（Amap）/ zirawell / ddgksf2013（本仓库自动构建）
 #!homepage=https://github.com/XcvcvX/loon-change
-#!merged-at=2026-12-18 07:02 UTC
+#!merged-at=2026-12-18 07:42 UTC
 #!note=综合规则只取 R-Store base；独立 App 专项规则单独保留；高德独立规则优先级最高；脚本/JQ 依赖本仓库镜像。
 #!sources=R-Store-base(QuanX->Loon)+Romeo-independent-App+Romeo-Spotify+RuCu6-Amap+zirawell-AlipayAdBlock+ddgksf2013/GuaZiVideoAds+xingjiu29-Fliggy+zirawell-BaiduMap
 
@@ -166,10 +166,6 @@ IP-CIDR,106.55.217.56/32,REJECT,no-resolve
 IP-CIDR,103.37.152.224/32,REJECT,no-resolve
 IP-CIDR,119.29.48.215/32,REJECT,no-resolve
 IP-CIDR,42.193.128.160/32,REJECT,no-resolve
-IP-CIDR6,2405:1480:3000:303b::303b/128,REJECT,no-resolve
-IP-CIDR6,2405:1480:1000:3::1e/128,REJECT,no-resolve
-IP-CIDR6,2405:1480:1000:4::15/128,REJECT,no-resolve
-IP-CIDR6,2402:4e00:40:40::2:373/128,REJECT,no-resolve
 IP-CIDR,13.127.149.196/32,DIRECT,no-resolve
 IP-CIDR,52.194.158.59/32,DIRECT,no-resolve
 IP-CIDR,47.56.131.76/32,DIRECT,no-resolve
@@ -237,11 +233,6 @@ IP-CIDR,183.192.196.31/32,REJECT,no-resolve
 IP-CIDR,203.205.129.102/32,REJECT,no-resolve
 IP-CIDR,203.205.234.132/32,REJECT,no-resolve
 IP-CIDR,220.196.159.73/32,REJECT,no-resolve
-IP-CIDR6,240e:928:1400:10::25/128,REJECT,no-resolve
-IP-CIDR6,2402:4e00:8030:1::17/128,REJECT,no-resolve
-IP-CIDR6,2402:4e00:1900:1700:0:9554:1ad9:c3a/128,REJECT,no-resolve
-IP-CIDR6,2408:8711:10:10::20/128,REJECT,no-resolve
-IP-CIDR6,2409:8702:4860:10::4d/128,REJECT,no-resolve
 DOMAIN,resolver.msg.xiaomi.net,REJECT
 DOMAIN,amdc.alipay.com,REJECT
 DOMAIN,ucdc.upaas.quark.cn,REJECT
@@ -261,7 +252,6 @@ DOMAIN,dns.qiyipic.iqiyi.com,REJECT
 IP-CIDR,186.76.76.200/32,REJECT,no-resolve
 DOMAIN,dns.jd.com,REJECT
 IP-CIDR,101.124.19.122/32,REJECT,no-resolve
-IP-CIDR6,2402:db40:5100:1011::5/128,REJECT,no-resolve
 IP-CIDR,103.224.222.208/32,REJECT,no-resolve
 DOMAIN,dotserver.douyucdn.cn,REJECT
 DOMAIN,hdns.ksyun.com,REJECT
@@ -282,8 +272,6 @@ URL-REGEX, ^http:\/\/((25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(25[0-5]|2[0-4
 IP-CIDR,103.41.167.237/32,REJECT,no-resolve
 IP-CIDR,118.89.204.198/32,REJECT,no-resolve
 IP-CIDR,182.61.194.7/32,REJECT,no-resolve
-IP-CIDR6,2402:4e00:1200:ed00:0:9089:6dac:96b6/128,REJECT,no-resolve
-IP-CIDR6,240c:409f:1000::/128,REJECT,no-resolve
 DOMAIN,hd.xiaojukeji.com,REJECT
 IP-CIDR,116.85.2.41/32,REJECT,no-resolve
 IP-CIDR,116.85.3.39/32,REJECT,no-resolve

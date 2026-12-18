@@ -5,74 +5,6 @@
     {
       "change_counts": {
         "rewrite": {
-          "action_changed": 1,
-          "added": 0,
-          "removed": 4
-        },
-        "rule": {
-          "action_changed": 0,
-          "added": 0,
-          "removed": 9
-        },
-        "script": {
-          "action_changed": 22,
-          "added": 2,
-          "removed": 2
-        }
-      },
-      "risk_counts": {
-        "high": 38,
-        "low": 0,
-        "medium": 2
-      },
-      "run_id": "49927504552",
-      "source_changes": {
-        "amap": {
-          "action_changed": 0,
-          "added": 0,
-          "removed": 2
-        },
-        "aoomee": {
-          "action_changed": 21,
-          "added": 0,
-          "removed": 4
-        },
-        "base": {
-          "action_changed": 0,
-          "added": 0,
-          "removed": 2
-        },
-        "local_overrides": {
-          "action_changed": 0,
-          "added": 2,
-          "removed": 2
-        },
-        "zmjapp": {
-          "action_changed": 2,
-          "added": 0,
-          "removed": 0
-        },
-        "zmjgen": {
-          "action_changed": 0,
-          "added": 0,
-          "removed": 5
-        }
-      },
-      "upstream_revisions": {
-        "AlipayAdBlock": "9becb60247087af8393a85cc0aa2244620a5057e",
-        "Amap": "9becb60247087af8393a85cc0aa2244620a5057e",
-        "Fliggy": "b070bea699bd9e95ee8f6c23fa56fbfc1830a396",
-        "GuaZiVideoAds": "9becb60247087af8393a85cc0aa2244620a5057e",
-        "R-Store": "c3364aa3ca23a104d135edd2d03ea20ff2c2ca59",
-        "aoomee": "9becb60247087af8393a85cc0aa2244620a5057e",
-        "source_migrations": "",
-        "wool_scripts": "ba0c19e22f5217f010d1e75f15ba74b95970f8ed",
-        "zmjde": "9becb60247087af8393a85cc0aa2244620a5057e"
-      }
-    },
-    {
-      "change_counts": {
-        "rewrite": {
           "action_changed": 0,
           "added": 0,
           "removed": 2
@@ -1389,17 +1321,65 @@
         "wool_scripts": "6a237924a2172046527cdd7cc5585bfe7e38fb92",
         "zmjde": "21af8b052d662595200ada0e8c11475de3d9f7f0"
       }
+    },
+    {
+      "change_counts": {
+        "rewrite": {
+          "action_changed": 0,
+          "added": 0,
+          "removed": 0
+        },
+        "rule": {
+          "action_changed": 0,
+          "added": 0,
+          "removed": 12
+        },
+        "script": {
+          "action_changed": 0,
+          "added": 0,
+          "removed": 0
+        }
+      },
+      "risk_counts": {
+        "high": 12,
+        "low": 0,
+        "medium": 0
+      },
+      "run_id": "50250115940",
+      "source_changes": {
+        "aoomee": {
+          "action_changed": 0,
+          "added": 0,
+          "removed": 4
+        },
+        "zmjgen": {
+          "action_changed": 0,
+          "added": 0,
+          "removed": 8
+        }
+      },
+      "upstream_revisions": {
+        "AlipayAdBlock": "21af8b052d662595200ada0e8c11475de3d9f7f0",
+        "Amap": "21af8b052d662595200ada0e8c11475de3d9f7f0",
+        "Fliggy": "b070bea699bd9e95ee8f6c23fa56fbfc1830a396",
+        "GuaZiVideoAds": "21af8b052d662595200ada0e8c11475de3d9f7f0",
+        "R-Store": "91e9f4290c0ccd564fdb0c83fe8c1e79b35e0512",
+        "aoomee": "21af8b052d662595200ada0e8c11475de3d9f7f0",
+        "source_migrations": "",
+        "wool_scripts": "6a237924a2172046527cdd7cc5585bfe7e38fb92",
+        "zmjde": "21af8b052d662595200ada0e8c11475de3d9f7f0"
+      }
     }
   ],
   "source_trends_last_30_snapshots": {
     "amap": {
       "action_changed": 0,
       "added": 0,
-      "removed": 5,
-      "snapshots_seen": 2
+      "removed": 3,
+      "snapshots_seen": 1
     },
     "aoomee": {
-      "action_changed": 126,
+      "action_changed": 105,
       "added": 2,
       "removed": 103,
       "snapshots_seen": 14
@@ -1407,25 +1387,25 @@
     "base": {
       "action_changed": 1,
       "added": 5,
-      "removed": 28,
-      "snapshots_seen": 11
+      "removed": 26,
+      "snapshots_seen": 10
     },
     "local_overrides": {
       "action_changed": 0,
-      "added": 16,
-      "removed": 13,
-      "snapshots_seen": 7
+      "added": 14,
+      "removed": 11,
+      "snapshots_seen": 6
     },
     "zmjapp": {
-      "action_changed": 12,
+      "action_changed": 10,
       "added": 0,
       "removed": 5,
-      "snapshots_seen": 9
+      "snapshots_seen": 8
     },
     "zmjgen": {
       "action_changed": 1,
       "added": 0,
-      "removed": 13,
+      "removed": 16,
       "snapshots_seen": 8
     }
   }
