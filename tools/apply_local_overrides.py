@@ -7536,7 +7536,7 @@ WECHAT_MP_ENDPOINT_NARROW_RULE = (
 def remove_redundant_wechat_relatedsearch_rule(lines):
     """Remove HTTPS-only WeChat endpoint rules already covered by the broad legacy matcher."""
     def normalized(value):
-        return re.sub(r"\\+/", lambda _match: r"\/", value.strip())
+        return re.sub(r"\\+", "", value.strip()).lower()
 
     narrow_rules = {
         normalized(WECHAT_RELATEDSEARCH_NARROW_RULE),
@@ -7883,7 +7883,7 @@ def remove_shared_host_domain_rejects(lines):
         return any(matches(entry) for entry in positive) and not any(matches(entry) for entry in negative)
 
     def normalized(value):
-        return re.sub(r"\\+/", lambda _match: r"\/", value.strip())
+        return re.sub(r"\\+", "", value.strip()).lower()
 
     section, output = "", []
     removed_rules = set()
