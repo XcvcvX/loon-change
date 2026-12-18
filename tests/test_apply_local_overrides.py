@@ -7396,8 +7396,8 @@ class PinduoduoHttpdnsSubnetRequestStormTests(unittest.TestCase):
         for _, response in DEAD_RESPONSE_REWRITE_PAIRS:
             self.assertNotIn(response, cleaned)
         self.assertIn(JIN10_BASE_REQUEST, cleaned)
-        self.assertNotIn(JIN10_LOWER_PRIORITY_DUPLICATE, cleaned)
-        self.assertNotIn(MAIL163_BASE_REQUEST, cleaned)
+        self.assertIn(JIN10_LOWER_PRIORITY_DUPLICATE, cleaned)
+        self.assertIn(MAIL163_BASE_REQUEST, cleaned)
         self.assertIn(MAIL163_CANONICAL_REQUEST, cleaned)
         again, second_removed = remove_dead_or_duplicate_rewrite_rules(cleaned)
         self.assertEqual(again, cleaned)
@@ -7457,7 +7457,7 @@ class PinduoduoHttpdnsSubnetRequestStormTests(unittest.TestCase):
             MAIL163_BASE_REQUEST, MAIL163_CANONICAL_REQUEST))
         fixture = ["[Rewrite]", *dict.fromkeys(generated_rules)]
         cleaned, removed = remove_dead_or_duplicate_rewrite_rules(fixture)
-        self.assertEqual(removed, len(DEAD_RESPONSE_REWRITE_PAIRS) + len(COVERED_REWRITE_PAIRS) + 2)
+        self.assertEqual(removed, len(DEAD_RESPONSE_REWRITE_PAIRS) + len(COVERED_REWRITE_PAIRS))
         expected_kept = {
             item.replace("\\", "\\\\")
             for pair in (*DEAD_RESPONSE_REWRITE_PAIRS, *COVERED_REWRITE_PAIRS)
@@ -7465,6 +7465,8 @@ class PinduoduoHttpdnsSubnetRequestStormTests(unittest.TestCase):
         }
         expected_kept.update((
             JIN10_BASE_REQUEST.replace("\\", "\\\\"),
+            JIN10_LOWER_PRIORITY_DUPLICATE.replace("\\", "\\\\"),
+            MAIL163_BASE_REQUEST.replace("\\", "\\\\"),
             MAIL163_CANONICAL_REQUEST.replace("\\", "\\\\"),
         ))
         self.assertEqual(set(cleaned[1:]), expected_kept)
