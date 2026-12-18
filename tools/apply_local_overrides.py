@@ -8330,7 +8330,7 @@ def remove_didi_activity_mget_request_duplicates(lines):
 # Device-verified Pinduoduo request-storm cleanup. The combined endpoint
 # matcher covers HTTPS search_hotquery, so remove its overlapping standalone rule.
 PDD_REQUEST_STORM_DOMAIN_RULES = {"DOMAIN,meta.pinduoduo.com,REJECT"}
-PDD_REQUEST_STORM_IP_RULES = {
+PDD_FILTER_IP_REJECT_RULES = {
     # Temporary test: remove every IP-CIDR REJECT from the archived 87-rule upstream snapshot.
     "IP-CIDR,27.36.119.41/32,REJECT,no-resolve",
     "IP-CIDR,27.37.204.80/32,REJECT,no-resolve",
@@ -8419,6 +8419,10 @@ PDD_REQUEST_STORM_IP_RULES = {
     "IP-CIDR,220.196.137.227/32,REJECT,no-resolve",
     "IP-CIDR,81.69.116.17/32,REJECT,no-resolve",
     "IP-CIDR,81.69.208.23/32,REJECT,no-resolve",
+}
+PDD_REQUEST_STORM_IP_RULES = PDD_FILTER_IP_REJECT_RULES | {
+    # Preserve the separately sourced historical HTTPDNS block.
+    "IP-CIDR,203.107.1.0/24,REJECT,no-resolve",
 }
 PDD_SEARCH_HOTQUERY_STANDALONE_RULE = r"^https?:\/\/api\.pinduoduo\.com\/search_hotquery reject-dict"
 PDD_GATHER_REQUEST_BLOCK_RULE = r"request if ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/growth\/nagato\/app\/index\/gather\?/i then reject_dict(200)"
