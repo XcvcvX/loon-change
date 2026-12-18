@@ -8375,7 +8375,7 @@ def cleanup_pdd_request_storm_rules(lines):
             if normalized == normalized_legacy:
                 legacy_count += 1
                 continue
-            if ("api.pinduoduo.com" in normalized and "search_hotquery" in normalized
+            if ("pinduoduo" in normalized and "search_hotquery" in normalized
                     and normalized.startswith("request if ${url} ~= /^https:")):
                 combined_count += 1
                 if combined_count > 1:
