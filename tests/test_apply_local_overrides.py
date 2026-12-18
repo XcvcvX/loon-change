@@ -77,8 +77,8 @@ class LocalOverrideTests(unittest.TestCase):
             cleanup_pdd_request_storm_rules,
         )
         from optimize_pinduoduo import QUERY_ENDPOINT_RULE
-        actual_back_up = r"request if ${url} ~= /^https?:\\/\\/api\\.pinduoduo\\.com\\/api\\/alexa\\/goods\\/back_up/ then reject(404)"
-        actual_new_chat = r"^https?:\\/\\/api\\.pinduoduo\\.com\\/api\\/caterham\\/v\\d\\/query\\/new_chat_group reject-dict"
+        actual_back_up = r"request if ${url} ~= /^https?:\/\/api\.pinduoduo\.com\/api\/alexa\/goods\/back_up/ then reject(404)"
+        actual_new_chat = r"^https?:\/\/api\.pinduoduo\.com\/api\/caterham\/v\d\/query\/new_chat_group reject-dict"
         self.assertEqual(PDD_BACK_UP_SHADOW_RULE, actual_back_up)
         self.assertEqual(PDD_NEW_CHAT_GROUP_SHADOW_RULE, actual_new_chat)
         fixture = ["[Rewrite]", actual_back_up, actual_new_chat, QUERY_ENDPOINT_RULE]
