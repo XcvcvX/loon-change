@@ -7392,7 +7392,7 @@ class PinduoduoHttpdnsSubnetRequestStormTests(unittest.TestCase):
         fixture.extend((JIN10_BASE_REQUEST, JIN10_LOWER_PRIORITY_DUPLICATE,
                         MAIL163_BASE_REQUEST, MAIL163_CANONICAL_REQUEST, "[Script]"))
         cleaned, removed = remove_dead_or_duplicate_rewrite_rules(fixture)
-        self.assertEqual(removed, 5)
+        self.assertEqual(removed, len(DEAD_RESPONSE_REWRITE_PAIRS))
         for _, response in DEAD_RESPONSE_REWRITE_PAIRS:
             self.assertNotIn(response, cleaned)
         self.assertIn(JIN10_BASE_REQUEST, cleaned)
