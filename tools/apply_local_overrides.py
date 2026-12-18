@@ -8367,10 +8367,11 @@ def cleanup_pdd_request_storm_rules(lines):
             if stripped in PDD_REQUEST_STORM_DOMAIN_RULES | PDD_REQUEST_STORM_IP_RULES:
                 removed.add(stripped)
                 continue
-            if stripped.startswith("URL-REGEX,") and normalize_slashes(stripped) == normalized_httpdns:
+            if (stripped.startswith("URL-REGEX,") and "25[0-5]" in stripped
+                    and "sign_" in stripped and "(?:d|ss)" in stripped
+                    and "resolve" in stripped and "[0-9a-fA-F:" not in stripped):
                 removed.add("PDD_HTTPDNS_IPV4_REJECT_RULE")
                 continue
-
         if section == "Rewrite":
             normalized = normalize_slashes(stripped)
             if normalized == normalized_legacy:
@@ -8384,7 +8385,6 @@ def cleanup_pdd_request_storm_rules(lines):
                 if combined_seen:
                     raise ValueError("multiple distinct Pinduoduo combined search_hotquery matchers")
                 combined_seen.add(normalized)
-                line = line.replace("https:", "https?:", 1)
 
         output.append(line)
 
