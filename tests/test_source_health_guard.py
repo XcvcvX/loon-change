@@ -136,7 +136,7 @@ class SourceHealthGuardTests(unittest.TestCase):
 
     def test_exact_reviewed_httpdns_and_subnet_removals_do_not_block_deployment(self):
         current = provenance()
-        current["summary"]["unclassified_removed_rule_entries"] = 3
+        current["summary"]["unclassified_removed_rule_entries"] = 4
         current["rule_events"] = [
             {
                 "status": "excluded_post_merge_unclassified",
@@ -154,10 +154,16 @@ class SourceHealthGuardTests(unittest.TestCase):
                 "source": "zmjde",
                 "source_file": "Modules/Loon/Kelee/Official/Block_HTTPDNS.lpx",
             },
+            {
+                "status": "excluded_post_merge_unclassified",
+                "excluded_after_merge_line": "IP-CIDR,121.5.84.85/32,REJECT,no-resolve",
+                "source": "aoomee",
+                "source_file": "plugins/pdd-filter.lpx",
+            },
         ]
         report = build_health(sources(), sources(), provenance(), current, diff())
         self.assertTrue(report["deployment_allowed"])
-        self.assertEqual(report["reviewed_post_transform_rule_exclusions"], 3)
+        self.assertEqual(report["reviewed_post_transform_rule_exclusions"], 4)
         self.assertEqual(report["unclassified_post_transform_rule_removals"], 0)
 
     def test_nearby_but_unreviewed_httpdns_subnet_removal_still_blocks(self):
