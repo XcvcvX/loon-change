@@ -71,6 +71,13 @@ class LocalOverrideTests(unittest.TestCase):
         self.assertIn(ipv6_httpdns, cleaned)
         self.assertEqual(cleanup_pdd_request_storm_rules(cleaned), (cleaned, 0))
 
+    def test_pdd_zaire_legacy_rule_is_preserved_without_combined_cover(self):
+        from apply_local_overrides import (
+            PDD_ZAIRE_LEGACY_REWRITE_RULE, cleanup_pdd_request_storm_rules,
+        )
+        fixture = ["[Rewrite]", PDD_ZAIRE_LEGACY_REWRITE_RULE]
+        self.assertEqual(cleanup_pdd_request_storm_rules(fixture), (fixture, 0))
+
     def test_pdd_hotquery_standalone_rule_fails_closed_without_combined_matcher(self):
         from apply_local_overrides import (
             PDD_SEARCH_HOTQUERY_STANDALONE_RULE, cleanup_pdd_request_storm_rules,
