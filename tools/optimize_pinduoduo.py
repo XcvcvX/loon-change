@@ -13,7 +13,6 @@ QUERY_MATCHER_MARKER = "# loon-change: Pinduoduo redundant query matcher consoli
 EXPECTED_REDUNDANT_QUERY_MATCHERS = 7
 QUERY_ENDPOINT_MARKER = "# loon-change: Pinduoduo query endpoint matcher alternation consolidation v1"
 QUERY_ENDPOINT_PATHS = (
-    "/search_hotquery",
     "/api/zaire_biz/chat/resource/get_list_data",
     "/api/caterham/v3/query/new_chat_group",
     "/api/alexa/goods/back_up",
