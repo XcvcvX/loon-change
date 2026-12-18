@@ -52,8 +52,8 @@ class LocalOverrideTests(unittest.TestCase):
             PDD_GATHER_REQUEST_BLOCK_RULE, PDD_ZAIRE_LEGACY_REWRITE_RULE,
             cleanup_pdd_request_storm_rules,
         )
-        gather_response = r'response if \${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/growth\/nagato\/app\/index\/gather/i then response.json.jq("del(.newer_index_banner.data)")'
-        combined_zaire = r'request if \${url} ~= /^https:\/\/api\.pinduoduo\.com(?:\/search_hotquery|\/api\/(?:zaire_biz\/chat\/resource\/get_list_data|alexa\/goods\/back_up|caterham\/v3\/query\/(?:new_chat_group|personal|my_order_group|likes)))/i then reject_dict(200)'
+        gather_response = r'response if ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/growth\/nagato\/app\/index\/gather/i then response.json.jq("del(.newer_index_banner.data)")'
+        combined_zaire = r'request if ${url} ~= /^https:\/\/api\.pinduoduo\.com(?:\/search_hotquery|\/api\/(?:zaire_biz\/chat\/resource\/get_list_data|alexa\/goods\/back_up|caterham\/v3\/query\/(?:new_chat_group|personal|my_order_group|likes)))/i then reject_dict(200)'
         ipv4_httpdns = r'AND, ((URL-REGEX, "^http:\/\/((25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\/d(\d)?(?:\?|$)"), (USER-AGENT, "*com.xunmeng.pinduoduo*")), REJECT'
         ipv6_httpdns = r'AND, ((URL-REGEX, "^http:\/\/\[[0-9a-fA-F:]+\]\/d(\d)?\?"), (USER-AGENT, "*com.xunmeng.pinduoduo*")), REJECT'
         fixture = [
