@@ -8326,20 +8326,25 @@ def remove_didi_activity_mget_request_duplicates(lines):
 
 
 
-# Device-verified Pinduoduo request-storm cleanup. The HTTP/HTTPS hot-query
-# endpoint remains covered by its own rule; the optimized alternation excludes it.
+# Device-verified Pinduoduo request-storm cleanup. The combined endpoint
+# matcher covers HTTPS search_hotquery, so remove its overlapping standalone rule.
 PDD_REQUEST_STORM_DOMAIN_RULES = {"DOMAIN,meta.pinduoduo.com,REJECT"}
 PDD_REQUEST_STORM_IP_RULES = {
     "IP-CIDR,101.35.204.35/32,REJECT,no-resolve",
     "IP-CIDR,114.110.97.97/32,REJECT,no-resolve",
 }
+PDD_SEARCH_HOTQUERY_STANDALONE_RULE = r"^https?:\\/\\/api\\.pinduoduo\\.com\\/search_hotquery reject-dict"
 
 
 def cleanup_pdd_request_storm_rules(lines):
-    """Remove only device-verified PDD domain, IP and IPv4 HTTPDNS rejects."""
+    """Remove device-verified PDD noisy blocks and the overlapping hot-query rule."""
     output = []
     section = ""
     removed = set()
+    combined_hotquery_present = any(
+        "pinduoduo" in line and "search_hotquery" in line and line.lstrip().startswith("request if")
+        for line in lines
+    )
     for line in lines:
         stripped = line.strip()
         if stripped.startswith("[") and stripped.endswith("]"):
@@ -8355,6 +8360,11 @@ def cleanup_pdd_request_storm_rules(lines):
                     and "resolve" in stripped and "[0-9a-fA-F:" not in stripped):
                 removed.add("PDD_HTTPDNS_IPV4_REJECT_RULE")
                 continue
+        if section == "Rewrite" and stripped == PDD_SEARCH_HOTQUERY_STANDALONE_RULE:
+            if not combined_hotquery_present:
+                raise ValueError("Pinduoduo standalone search_hotquery rule has no combined covering matcher")
+            removed.add(PDD_SEARCH_HOTQUERY_STANDALONE_RULE)
+            continue
         output.append(line)
     return output, len(removed)
 
