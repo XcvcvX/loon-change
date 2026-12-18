@@ -22,7 +22,8 @@ class LocalOverrideTests(unittest.TestCase):
 
     def test_pdd_request_storm_rules_removed_and_hotquery_overlap_removed(self):
         from apply_local_overrides import (
-            PDD_SEARCH_HOTQUERY_STANDALONE_RULE, PDD_REQUEST_STORM_IP_RULES,
+            PDD_SEARCH_HOTQUERY_STANDALONE_RULE, PDD_FILTER_IP_REJECT_RULES,
+            PDD_REQUEST_STORM_IP_RULES,
             cleanup_pdd_request_storm_rules,
         )
         from optimize_pinduoduo import QUERY_ENDPOINT_RULE
@@ -37,7 +38,7 @@ class LocalOverrideTests(unittest.TestCase):
             QUERY_ENDPOINT_RULE,
         ]
         cleaned, removed = cleanup_pdd_request_storm_rules(fixture)
-        self.assertEqual(len(PDD_REQUEST_STORM_IP_RULES), 87)
+        self.assertEqual(len(PDD_FILTER_IP_REJECT_RULES), 87)
         self.assertEqual(removed, 90)
         self.assertNotIn("DOMAIN,meta.pinduoduo.com,REJECT", cleaned)
         self.assertNotIn("IP-CIDR,101.35.204.35/32,REJECT,no-resolve", cleaned)
