@@ -8509,6 +8509,72 @@ def cleanup_pdd_request_storm_rules(lines):
     return output, len(removed)
 
 
+
+# Request-stage rejection makes the corresponding response rewrite unreachable.
+# These exact pairs were verified in the generated production plugin and traced
+# through rule-provenance.json to R-Store/Romeo/Kelee source entries.
+DEAD_RESPONSE_REWRITE_PAIRS = (
+    (
+        r'request if ${url} ~= /^https:\/\/m5\.amap\.com\/ws\/shield\/scene\/recommend\?/i then reject_dict(200)',
+        r'response if ${url} ~= /^https:\/\/m5\.amap\.com\/ws\/shield\/scene\/recommend\?/i then response.json.jq_file("https://raw.githubusercontent.com/XcvcvX/loon-change/main/sources/amap/loon_Amap.recommend.jq")',
+    ),
+    (
+        r'request if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.search\.shade\//i then reject_dict(200)',
+        r'response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.search\.shade\//i then response.json.jq("del(.data)")',
+    ),
+    (
+        r'request if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.user\.strategy\.list\//i then reject_dict(200)',
+        r'response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.user\.strategy\.list\//i then response.json.jq("del(.data)")',
+    ),
+)
+JIN10_BASE_REQUEST = r'request if ${url} ~= /^https?:\/\/jad-api\.jin10\.com\/ad/ then reject(404)'
+JIN10_LOWER_PRIORITY_DUPLICATE = r'request if ${url} ~= /^https?:\/\/jad-api\.jin10\.com\/ad/i then reject(200, " ")'
+MAIL163_BASE_REQUEST = r'request if ${url} ~= /^https?:\/\/appconf\.mail\.163\.com\/mailmaster\/api\/http\/urlConfig\.do$/ then reject(404)'
+MAIL163_CANONICAL_REQUEST = r'request if ${url} ~= /^https?:\/\/appconf\.mail\.163\.com\/mailmaster\/api\/http\/urlConfig\.do$/i then reject_dict(200)'
+
+
+def remove_dead_or_duplicate_rewrite_rules(lines):
+    """Remove only exact request-shadowed response handlers and reviewed duplicate requests."""
+    lines = list(lines)
+    section = ""
+    counts = {}
+    tracked = {request for request, _ in DEAD_RESPONSE_REWRITE_PAIRS}
+    tracked.update((response for _, response in DEAD_RESPONSE_REWRITE_PAIRS))
+    tracked.update((JIN10_BASE_REQUEST, JIN10_LOWER_PRIORITY_DUPLICATE,
+                    MAIL163_BASE_REQUEST, MAIL163_CANONICAL_REQUEST))
+    for line in lines:
+        if line.startswith("[") and line.endswith("]"):
+            section = line[1:-1]
+            continue
+        value = line.strip()
+        if value in tracked:
+            counts[value] = counts.get(value, 0) + 1
+    duplicates = [value for value, count in counts.items() if count > 1]
+    if duplicates:
+        raise ValueError("duplicate reviewed Rewrite overlap inventory; refusing cleanup: " + "; ".join(duplicates))
+
+    removable = set()
+    for request, response in DEAD_RESPONSE_REWRITE_PAIRS:
+        if counts.get(request, 0) == 1 and counts.get(response, 0) == 1:
+            removable.add(response)
+    if counts.get(JIN10_BASE_REQUEST, 0) == 1 and counts.get(JIN10_LOWER_PRIORITY_DUPLICATE, 0) == 1:
+        removable.add(JIN10_LOWER_PRIORITY_DUPLICATE)
+    if counts.get(MAIL163_BASE_REQUEST, 0) == 1 and counts.get(MAIL163_CANONICAL_REQUEST, 0) == 1:
+        removable.add(MAIL163_BASE_REQUEST)
+
+    output, section, removed = [], "", 0
+    for line in lines:
+        if line.startswith("[") and line.endswith("]"):
+            section = line[1:-1]
+            output.append(line)
+            continue
+        if section == "Rewrite" and line.strip() in removable:
+            removed += 1
+            continue
+        output.append(line)
+    return output, removed
+
+
 def apply(text: str) -> str:
     if "[Script]" not in text or "[MITM]" not in text or "[Rewrite]" not in text:
         raise ValueError("plugin missing [Rewrite], [Script] or [MITM] section")
@@ -8706,6 +8772,7 @@ def apply(text: str) -> str:
         existing_rewrites = {item.strip() for item in rewrite_lines}
         rewrite_lines.extend(rule for rule in GAODING_NATIVE_RULES if rule not in existing_rewrites and ((rule == GAODING_NATIVE_RULES[0] and GAODING_TEMPLATE_SCRIPT_TRIGGER in gaoding_converted_triggers) or (rule == GAODING_NATIVE_RULES[1] and GAODING_MINE_SCRIPT_TRIGGER in gaoding_converted_triggers)))
         rewrite_lines, _ = remove_redundant_amap_request_rewrites(rewrite_lines)
+        rewrite_lines, _ = remove_dead_or_duplicate_rewrite_rules(rewrite_lines)
         return rewrite_lines
 
     result_lines, rewrite_lines = [], []
