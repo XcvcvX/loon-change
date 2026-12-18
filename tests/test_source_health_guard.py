@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 import unittest
-from source_health_guard import build_health, provenance_coverage
+from source_health_guard import (build_health, provenance_coverage,
+                                  REVIEWED_POST_MERGE_RULE_EXCLUSIONS)
 
 
 def sources():
@@ -165,6 +166,17 @@ class SourceHealthGuardTests(unittest.TestCase):
         self.assertTrue(report["deployment_allowed"])
         self.assertEqual(report["reviewed_post_transform_rule_exclusions"], 4)
         self.assertEqual(report["unclassified_post_transform_rule_removals"], 0)
+
+    def test_archived_pdd_ip_reject_inventory_is_exact_and_narrow(self):
+        self.assertEqual(len([
+            line for line in REVIEWED_POST_MERGE_RULE_EXCLUSIONS
+            if line.startswith("IP-CIDR,")
+            and line != "IP-CIDR,203.107.1.0/24,REJECT,no-resolve"
+        ]), 87)
+        self.assertIn("IP-CIDR,121.5.84.85/32,REJECT,no-resolve",
+                      REVIEWED_POST_MERGE_RULE_EXCLUSIONS)
+        self.assertNotIn("IP-CIDR,121.5.84.85/31,REJECT,no-resolve",
+                         REVIEWED_POST_MERGE_RULE_EXCLUSIONS)
 
     def test_nearby_but_unreviewed_httpdns_subnet_removal_still_blocks(self):
         current = provenance()
