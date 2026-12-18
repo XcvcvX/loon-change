@@ -20,6 +20,42 @@ hostname = creditcard.bankcomm.cn, creditcard.bankcomm.com, creditcardapp.bankco
 
 class LocalOverrideTests(unittest.TestCase):
 
+    def test_pdd_request_storm_rules_removed_and_hotquery_matcher_merged(self):
+        from apply_local_overrides import cleanup_pdd_request_storm_rules
+        fixture = [
+            "[Rule]",
+            "DOMAIN,meta.pinduoduo.com,REJECT",
+            "IP-CIDR,101.35.204.35/32,REJECT,no-resolve",
+            "IP-CIDR,114.110.97.97/32,REJECT,no-resolve",
+            r'URL-REGEX, "^http:\\/\\/((25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\\.){3}(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)(?:\\/v?[0-9]+)?\\/(?:sign_)?(?:(?:d|ss)[46]?|resolve)\\?", REJECT',
+            r'URL-REGEX, "^http:\\/\\/\\[[0-9a-fA-F:]+\\](?:\\/v?[0-9]+)?\\/(?:sign_)?(?:(?:d|ss)[46]?|resolve)\\?", REJECT',
+            "[Rewrite]",
+            r"^https?:\\/\\/api\\.pinduoduo\\.com\\/search_hotquery reject-dict",
+            r'request if \${url} ~= /^https:\\/\\/api\\.pinduoduo\\.com(?:\\/search_hotquery|\\/api\\/(?:zaire_biz\\/chat\\/resource\\/get_list_data|alexa\\/goods\\/back_up|caterham\\/v3\\/query\\/(?:new_chat_group|personal|my_order_group|likes)))/i then reject_dict(200)',
+        ]
+        cleaned, removed = cleanup_pdd_request_storm_rules(fixture)
+        self.assertEqual(removed, 5)
+        self.assertNotIn("DOMAIN,meta.pinduoduo.com,REJECT", cleaned)
+        self.assertNotIn("IP-CIDR,101.35.204.35/32,REJECT,no-resolve", cleaned)
+        self.assertNotIn("IP-CIDR,114.110.97.97/32,REJECT,no-resolve", cleaned)
+        self.assertFalse(any("25[0-5]" in line and "URL-REGEX" in line for line in cleaned))
+        ipv6 = next(line for line in cleaned if "URL-REGEX" in line and "[0-9a-fA-F:]" in line)
+        self.assertIn("URL-REGEX", ipv6)
+        combined = next(line for line in cleaned if "request if" in line and "search_hotquery" in line)
+        self.assertIn("^https?:", combined)
+        self.assertEqual(sum("search_hotquery" in line for line in cleaned), 1)
+        self.assertEqual(cleanup_pdd_request_storm_rules(cleaned), (cleaned, 0))
+
+    def test_pdd_hotquery_legacy_rule_fails_closed_without_combined_matcher(self):
+        from apply_local_overrides import cleanup_pdd_request_storm_rules
+        with self.assertRaisesRegex(ValueError, "no combined matcher"):
+            cleanup_pdd_request_storm_rules([
+                "[Rewrite]",
+                r"^https?:\\/\\/api\\.pinduoduo\\.com\\/search_hotquery reject-dict",
+            ])
+
+
+
     def test_soul_ip_rewrite_and_mitm_are_removed_when_exact_ip_is_rejected(self):
         from apply_local_overrides import remove_soul_ip_redundant_handlers
         fixture = [
