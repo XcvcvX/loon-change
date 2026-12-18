@@ -7458,7 +7458,16 @@ class PinduoduoHttpdnsSubnetRequestStormTests(unittest.TestCase):
         fixture = ["[Rewrite]", *dict.fromkeys(generated_rules)]
         cleaned, removed = remove_dead_or_duplicate_rewrite_rules(fixture)
         self.assertEqual(removed, len(DEAD_RESPONSE_REWRITE_PAIRS) + len(COVERED_REWRITE_PAIRS) + 2)
-        self.assertEqual(len(cleaned), 1)
+        expected_kept = {
+            item.replace("\\", "\\\\")
+            for pair in (*DEAD_RESPONSE_REWRITE_PAIRS, *COVERED_REWRITE_PAIRS)
+            for item in (pair[0],)
+        }
+        expected_kept.update((
+            JIN10_BASE_REQUEST.replace("\\", "\\\\"),
+            MAIL163_CANONICAL_REQUEST.replace("\\", "\\\\"),
+        ))
+        self.assertEqual(set(cleaned[1:]), expected_kept)
     def test_fails_closed_on_duplicate_reviewed_rewrite_inventory(self):
         from apply_local_overrides import JIN10_BASE_REQUEST, remove_dead_or_duplicate_rewrite_rules
         with self.assertRaisesRegex(ValueError, "duplicate reviewed Rewrite overlap inventory"):
