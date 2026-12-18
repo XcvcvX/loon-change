@@ -192,6 +192,40 @@ class MergeIntegrationTests(unittest.TestCase):
         self.assertEqual(len(excluded), 3)
         self.assertTrue(all(event["source_original_section"] == "Rule" for event in excluded))
 
+    def test_ipv6_reject_rules_are_excluded_globally_but_ipv4_and_ipv6_direct_remain(self):
+        aoomee_files = {
+            "didi.lpx": (
+                "#!name=滴滴\\n[Rule]\\n"
+                "IP-CIDR6,2001:db8::1/128,REJECT,no-resolve\\n"
+                "IP-CIDR,192.0.2.1/32,REJECT,no-resolve\\n"
+            ),
+            "meituan.lpx": (
+                "#!name=美团\\n[Rule]\\n"
+                "IP-CIDR6,2001:db8::2/128,DIRECT,no-resolve\\n"
+                "IP-CIDR6,2001:db8::3/128,REJECT,no-resolve\\n"
+            ),
+        }
+        base = (
+            "[Rule]\\n"
+            "IP-CIDR6,2001:db8::4/128,REJECT,no-resolve\\n"
+            "IP-CIDR6,2001:db8::5/128,DIRECT,no-resolve\\n"
+            "[Rewrite]\\n[MITM]\\nhostname = \\n"
+        )
+        output, provenance = self.run_merge(
+            base, "[Rule]\\n", aoomee_files=aoomee_files, return_provenance=True
+        )
+        rules = output.split("[Rule]", 1)[1].split("[", 1)[0]
+        self.assertNotRegex(rules, r"(?im)^\\s*IP-CIDR6,[^\\n]*,REJECT(?:,|$)")
+        self.assertIn("IP-CIDR,192.0.2.1/32,REJECT,no-resolve", rules)
+        self.assertIn("IP-CIDR6,2001:db8::2/128,DIRECT,no-resolve", rules)
+        self.assertIn("IP-CIDR6,2001:db8::5/128,DIRECT,no-resolve", rules)
+        excluded = [
+            event for event in provenance["rule_events"]
+            if event.get("exclusion_classification") == "excluded_unused_ipv6_reject"
+        ]
+        self.assertGreaterEqual(len(excluded), 4)
+        self.assertTrue(all(event["status"] == "excluded_local_override" for event in excluded))
+
     def test_romeo_ip_rule_events_include_exact_source_file_and_line(self):
         manifest = json.loads((MERGER.parents[1] / "romeo_resource_map.json").read_text(encoding="utf-8"))
         app_name = next(iter(manifest["slots"]["zmjde_app_compat"]["plugins"]))
