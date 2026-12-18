@@ -8537,6 +8537,26 @@ DEAD_RESPONSE_REWRITE_PAIRS = (
         r'response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.user\.strategy\.list\//i then response.json.jq("del(.data)")',
     ),
 )
+
+COVERED_REWRITE_PAIRS = (
+    (
+        r'^https?:\/\/(g-)?acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.item\.search\.activate\/ reject-dict',
+        r'response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.item\.search\.activate\//i then response.json.jq(".data.cardList |= map(if has(\"cardData\") and (.cardData | has(\"hotwords\")) then .cardData |= del(.hotwords) else . end)")',
+    ),
+    (
+        r'^https?:\/\/(g-)?acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.item\.search\.activate\/ reject-dict',
+        r'request if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.item\.search\.activate\/2\.0/i then reject_dict(200)',
+    ),
+    (
+        r'request if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.playboy\.recommend\//i then reject_dict(200)',
+        r'request if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.playboy\.recommend\/1\.0/i then reject(200)',
+    ),
+    (
+        r'response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlehome\.widget\.refresh\.get/i then response.json.jq(".data.homeTopList = []")',
+        r'response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlehome\.widget\.refresh\.get\//i then response.json.jq(".data.homeTopList |= map(select(.sectionType == \"kingkongDo\"))")',
+    ),
+)
+
 JIN10_BASE_REQUEST = r'request if ${url} ~= /^https?:\/\/jad-api\.jin10\.com\/ad/ then reject(404)'
 JIN10_LOWER_PRIORITY_DUPLICATE = r'request if ${url} ~= /^https?:\/\/jad-api\.jin10\.com\/ad/i then reject(200, " ")'
 MAIL163_BASE_REQUEST = r'request if ${url} ~= /^https?:\/\/appconf\.mail\.163\.com\/mailmaster\/api\/http\/urlConfig\.do$/ then reject(404)'
@@ -8552,6 +8572,8 @@ def remove_dead_or_duplicate_rewrite_rules(lines):
     tracked.update((response for _, response in DEAD_RESPONSE_REWRITE_PAIRS))
     tracked.update((JIN10_BASE_REQUEST, JIN10_LOWER_PRIORITY_DUPLICATE,
                     MAIL163_BASE_REQUEST, MAIL163_CANONICAL_REQUEST))
+    for covering, covered in COVERED_REWRITE_PAIRS:
+        tracked.update((covering, covered))
     for line in lines:
         if line.startswith("[") and line.endswith("]"):
             section = line[1:-1]
@@ -8571,6 +8593,9 @@ def remove_dead_or_duplicate_rewrite_rules(lines):
         removable.add(JIN10_LOWER_PRIORITY_DUPLICATE)
     if counts.get(MAIL163_BASE_REQUEST, 0) == 1 and counts.get(MAIL163_CANONICAL_REQUEST, 0) == 1:
         removable.add(MAIL163_BASE_REQUEST)
+    for covering, covered in COVERED_REWRITE_PAIRS:
+        if counts.get(covering, 0) == 1 and counts.get(covered, 0) == 1:
+            removable.add(covered)
 
     output, section, removed = [], "", 0
     for line in lines:
