@@ -37,7 +37,7 @@ class LocalOverrideTests(unittest.TestCase):
             QUERY_ENDPOINT_RULE,
         ]
         cleaned, removed = cleanup_pdd_request_storm_rules(fixture)
-        self.assertEqual(removed, 5)
+        self.assertEqual(removed, 4)
         self.assertNotIn("DOMAIN,meta.pinduoduo.com,REJECT", cleaned)
         self.assertNotIn("IP-CIDR,101.35.204.35/32,REJECT,no-resolve", cleaned)
         self.assertNotIn("IP-CIDR,114.110.97.97/32,REJECT,no-resolve", cleaned)
@@ -677,7 +677,8 @@ AND,((URL-REGEX,"^http:\/\/((25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(25[0-5]
 hostname = creditcard.bankcomm.cn, creditcard.bankcomm.com, creditcardapp.bankcomm.cn, creditcardapp.bankcomm.com
 """
         result = apply(base)
-        self.assertEqual(result.count(r"\/d(\d)?(?:\?|$)"), 2)
+        self.assertEqual(result.count(r"\/d(\d)?(?:\?|$)"), 0)
+        self.assertNotIn("com.xunmeng.pinduoduo", result)
         self.assertEqual(apply(result), result)
 
     def test_pdd_httpdns_ipv6_query_boundary_is_preserved_and_repaired(self):
