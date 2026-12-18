@@ -15,6 +15,7 @@ from optimize_pinduoduo import (
 ROOT = Path(__file__).resolve().parent
 PLUGIN = ROOT / "allAdRewrite.plugin"
 PDD_PATHS = (
+    "/search_hotquery",
     "/api/zaire_biz/chat/resource/get_list_data",
     "/api/caterham/v3/query/new_chat_group",
     "/api/alexa/goods/back_up",
@@ -37,7 +38,6 @@ class PinduoduoOrderOptimizationTests(unittest.TestCase):
         for path in PDD_PATHS:
             broad, narrow = request_rules(path)
             rules.extend((broad, narrow))
-        rules.append(r"^https?:\\/\\/api\\.pinduoduo\\.com\\/search_hotquery reject-dict")
         return ("[Rewrite]\n" + SHIPPING_RULE + "\n" + ORDER_RULE + "\n"
                 + MRK_MATCHER_MARKER + "\n" + MRK_BROAD_RULE + "\n" + MRK_NARROW_RULE + "\n"
                 + "\n".join(rules) + "\n[MITM]\nhostname = api.pinduoduo.com\n")
@@ -79,7 +79,7 @@ class PinduoduoOrderOptimizationTests(unittest.TestCase):
                     path + suffix,
                 )
 
-    def test_combined_query_matcher_is_equivalent_to_six_legacy_rules(self):
+    def test_combined_query_matcher_is_equivalent_to_seven_legacy_rules(self):
         combined = QUERY_ENDPOINT_RULE.split("~= /", 1)[1].split("/i then", 1)[0]
         self.assertLessEqual(len(combined), 240)
         old_patterns = [
@@ -105,14 +105,6 @@ class PinduoduoOrderOptimizationTests(unittest.TestCase):
             legacy_match = any(pattern.search(url) for pattern in old_patterns)
             combined_match = bool(combined_pattern.search(url))
             self.assertEqual(combined_match, legacy_match, url)
-
-    def test_search_hotquery_remains_a_separate_http_https_matcher(self):
-        result = optimize_plugin(self.fixture())
-        standalone = r"^https?:\\/\\/api\\.pinduoduo\\.com\\/search_hotquery reject-dict"
-        self.assertIn(standalone, result)
-        combined = re.compile(QUERY_ENDPOINT_RULE.split("~= /", 1)[1].split("/i then", 1)[0], re.I)
-        self.assertFalse(combined.search("http://api.pinduoduo.com/search_hotquery?x=1"))
-        self.assertFalse(combined.search("https://api.pinduoduo.com/search_hotquery?x=1"))
 
     def test_mrk_matcher_consolidation_preserves_both_hosts_and_marketing_paths(self):
         result = optimize_plugin(self.fixture())
