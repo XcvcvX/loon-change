@@ -7392,12 +7392,12 @@ class PinduoduoHttpdnsSubnetRequestStormTests(unittest.TestCase):
         fixture.extend((JIN10_BASE_REQUEST, JIN10_LOWER_PRIORITY_DUPLICATE,
                         MAIL163_BASE_REQUEST, MAIL163_CANONICAL_REQUEST, "[Script]"))
         cleaned, removed = remove_dead_or_duplicate_rewrite_rules(fixture)
-        self.assertEqual(removed, 5)
+        self.assertEqual(removed, len(DEAD_RESPONSE_REWRITE_PAIRS))
         for _, response in DEAD_RESPONSE_REWRITE_PAIRS:
             self.assertNotIn(response, cleaned)
         self.assertIn(JIN10_BASE_REQUEST, cleaned)
-        self.assertNotIn(JIN10_LOWER_PRIORITY_DUPLICATE, cleaned)
-        self.assertNotIn(MAIL163_BASE_REQUEST, cleaned)
+        self.assertIn(JIN10_LOWER_PRIORITY_DUPLICATE, cleaned)
+        self.assertIn(MAIL163_BASE_REQUEST, cleaned)
         self.assertIn(MAIL163_CANONICAL_REQUEST, cleaned)
         again, second_removed = remove_dead_or_duplicate_rewrite_rules(cleaned)
         self.assertEqual(again, cleaned)
@@ -7457,7 +7457,7 @@ class PinduoduoHttpdnsSubnetRequestStormTests(unittest.TestCase):
             MAIL163_BASE_REQUEST, MAIL163_CANONICAL_REQUEST))
         fixture = ["[Rewrite]", *dict.fromkeys(generated_rules)]
         cleaned, removed = remove_dead_or_duplicate_rewrite_rules(fixture)
-        self.assertEqual(removed, len(DEAD_RESPONSE_REWRITE_PAIRS) + len(COVERED_REWRITE_PAIRS) + 2)
+        self.assertEqual(removed, len(DEAD_RESPONSE_REWRITE_PAIRS) + len(COVERED_REWRITE_PAIRS))
         expected_kept = {
             item.replace("\\", "\\\\")
             for pair in (*DEAD_RESPONSE_REWRITE_PAIRS, *COVERED_REWRITE_PAIRS)
@@ -7465,9 +7465,21 @@ class PinduoduoHttpdnsSubnetRequestStormTests(unittest.TestCase):
         }
         expected_kept.update((
             JIN10_BASE_REQUEST.replace("\\", "\\\\"),
+            JIN10_LOWER_PRIORITY_DUPLICATE.replace("\\", "\\\\"),
+            MAIL163_BASE_REQUEST.replace("\\", "\\\\"),
             MAIL163_CANONICAL_REQUEST.replace("\\", "\\\\"),
         ))
         self.assertEqual(set(cleaned[1:]), expected_kept)
+
+    def test_checked_in_plugin_removes_amap_response_rule_shadowed_by_request_reject(self):
+        from pathlib import Path
+        from apply_local_overrides import DEAD_RESPONSE_REWRITE_PAIRS, apply
+        plugin = Path(__file__).resolve().parents[1] / "allAdRewrite.plugin"
+        cleaned = apply(plugin.read_text(encoding="utf-8"))
+        amap_request, amap_response = DEAD_RESPONSE_REWRITE_PAIRS[0]
+        self.assertIn(amap_request, cleaned)
+        self.assertNotIn(amap_response, cleaned)
+
     def test_fails_closed_on_duplicate_reviewed_rewrite_inventory(self):
         from apply_local_overrides import JIN10_BASE_REQUEST, remove_dead_or_duplicate_rewrite_rules
         with self.assertRaisesRegex(ValueError, "duplicate reviewed Rewrite overlap inventory"):
