@@ -7523,11 +7523,11 @@ WECHAT_RELATEDSEARCH_BROAD_RULE = (
     r'relatedsearchword|searchkeywordreport|geticon|getainfo|jsmonitor) reject-dict'
 )
 WECHAT_RELATEDSEARCH_NARROW_RULE = (
-    r'request if \${url} ~= /^https:\/\/mp\.weixin\.qq\.com\/mp\/relatedsearchword/i '
+    r'request if ${url} ~= /^https:\/\/mp\.weixin\.qq\.com\/mp\/relatedsearchword/i '
     r'then reject_dict(200)'
 )
 WECHAT_MP_ENDPOINT_NARROW_RULE = (
-    r'request if \${url} ~= /^https:\/\/mp\.weixin\.qq\.com\/mp\/'
+    r'request if ${url} ~= /^https:\/\/mp\.weixin\.qq\.com\/mp\/'
     r'(cps_product_info|getappmsgad|jsmonitor|masonryfeed|relatedarticle)\?/i '
     r'then reject_dict(200)'
 )
@@ -8334,7 +8334,7 @@ PDD_REQUEST_STORM_IP_RULES = {
     "IP-CIDR,114.110.97.97/32,REJECT,no-resolve",
 }
 PDD_SEARCH_HOTQUERY_STANDALONE_RULE = r"^https?:\/\/api\.pinduoduo\.com\/search_hotquery reject-dict"
-PDD_GATHER_REQUEST_BLOCK_RULE = r"request if \${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/growth\/nagato\/app\/index\/gather\?/i then reject_dict(200)"
+PDD_GATHER_REQUEST_BLOCK_RULE = r"request if ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/growth\/nagato\/app\/index\/gather\?/i then reject_dict(200)"
 PDD_ZAIRE_LEGACY_REWRITE_RULE = r"^https?:\/\/api\.pinduoduo\.com\/api\/zaire_biz\/chat\/resource\/get_list_data reject-dict"
 
 
