@@ -12,6 +12,7 @@ SECTIONS = ("rewrite", "script", "rule")
 REVIEWED_POST_MERGE_RULE_EXCLUSIONS = {
     "DOMAIN-KEYWORD,httpdns,REJECT",
     "DOMAIN-KEYWORD,httpsdns,REJECT",
+    "IP-CIDR,203.107.1.0/24,REJECT,no-resolve",
 }
 EXPECTED_SOURCE_MIGRATIONS = {
     "aoomee": {
