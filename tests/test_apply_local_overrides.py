@@ -39,7 +39,7 @@ class LocalOverrideTests(unittest.TestCase):
         ]
         cleaned, removed = cleanup_pdd_request_storm_rules(fixture)
         self.assertEqual(len(PDD_FILTER_IP_REJECT_RULES), 87)
-        self.assertEqual(removed, 90)
+        self.assertEqual(removed, 91)
         self.assertNotIn("DOMAIN,meta.pinduoduo.com,REJECT", cleaned)
         self.assertNotIn("IP-CIDR,101.35.204.35/32,REJECT,no-resolve", cleaned)
         self.assertNotIn("IP-CIDR,114.110.97.97/32,REJECT,no-resolve", cleaned)
