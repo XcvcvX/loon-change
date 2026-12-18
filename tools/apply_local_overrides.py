@@ -8348,6 +8348,8 @@ def cleanup_pdd_request_storm_rules(lines):
     removed = set()
     legacy_count = 0
     combined_count = 0
+    combined_seen = set()
+    duplicate_combined_count = 0
 
     def normalize_slashes(value):
         return re.sub(r"\\+/", lambda _match: r"\/", value.strip())
@@ -8376,10 +8378,14 @@ def cleanup_pdd_request_storm_rules(lines):
                 legacy_count += 1
                 continue
             if ("pinduoduo" in normalized and "search_hotquery" in normalized
-                    and normalized.startswith("request if ${url} ~= /^https:")):
+                if normalized in combined_seen:
+                    duplicate_combined_count += 1
+                    continue
+                if combined_seen:
+                    raise ValueError("multiple distinct Pinduoduo combined search_hotquery matchers")
+                combined_seen.add(normalized)
                 combined_count += 1
-                if combined_count > 1:
-                    raise ValueError("duplicate Pinduoduo combined search_hotquery matcher")
+                line = line.replace("https:", "https?:", 1)
                 line = line.replace("https:", "https?:", 1)
 
         output.append(line)
@@ -8388,7 +8394,7 @@ def cleanup_pdd_request_storm_rules(lines):
         raise ValueError("duplicate Pinduoduo legacy search_hotquery matcher")
     if legacy_count and not combined_count:
         raise ValueError("Pinduoduo search_hotquery overlap changed; no combined matcher to preserve")
-    return output, len(removed) + legacy_count
+    return output, len(removed) + legacy_count + duplicate_combined_count
 
 
 def apply(text: str) -> str:
