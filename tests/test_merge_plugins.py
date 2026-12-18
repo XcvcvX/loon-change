@@ -205,12 +205,7 @@ class MergeIntegrationTests(unittest.TestCase):
                 "IP-CIDR6,2001:db8::3/128,REJECT,no-resolve\n"
             ),
         }
-        base = (
-            "[Rule]\n"
-            "IP-CIDR6,2001:db8::4/128,REJECT,no-resolve\n"
-            "IP-CIDR6,2001:db8::5/128,DIRECT,no-resolve\n"
-            "[Rewrite]\n[MITM]\nhostname = \n"
-        )
+        base = "[Rewrite]\n[MITM]\nhostname = \n"
         output, provenance = self.run_merge(
             base, "[Rule]\n", aoomee_files=aoomee_files, return_provenance=True
         )
@@ -224,7 +219,8 @@ class MergeIntegrationTests(unittest.TestCase):
             event for event in provenance["rule_events"]
             if event.get("exclusion_classification") == "excluded_unused_ipv6_reject"
         ]
-        self.assertGreaterEqual(len(excluded), 4)
+        self.assertEqual(len(excluded), 2)
+        self.assertEqual({event[\"source_file\"] for event in excluded}, {\"plugins/didi.lpx\", \"plugins/meituan.lpx\"})
         self.assertTrue(all(event["status"] == "excluded_local_override" for event in excluded))
 
     def test_romeo_ip_rule_events_include_exact_source_file_and_line(self):
