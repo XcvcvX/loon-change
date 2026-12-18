@@ -8597,10 +8597,8 @@ def remove_dead_or_duplicate_rewrite_rules(lines):
     for request, response in DEAD_RESPONSE_REWRITE_PAIRS:
         if counts.get(normalize(request), 0) == 1 and counts.get(normalize(response), 0) == 1:
             removable.add(normalize(response))
-    if counts.get(normalize(JIN10_BASE_REQUEST), 0) == 1 and counts.get(normalize(JIN10_LOWER_PRIORITY_DUPLICATE), 0) == 1:
-        removable.add(normalize(JIN10_LOWER_PRIORITY_DUPLICATE))
-    if counts.get(normalize(MAIL163_BASE_REQUEST), 0) == 1 and counts.get(normalize(MAIL163_CANONICAL_REQUEST), 0) == 1:
-        removable.add(normalize(MAIL163_BASE_REQUEST))
+    # Keep the Jin10 and 163 Mail pairs: the /i variants expand matcher scope,
+    # and the paired reject responses differ. They are not safe exact duplicates.
     for covering, covered in COVERED_REWRITE_PAIRS:
         if counts.get(normalize(covering), 0) == 1 and counts.get(normalize(covered), 0) == 1:
             removable.add(normalize(covered))
