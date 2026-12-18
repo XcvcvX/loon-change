@@ -236,6 +236,25 @@ VERIFIED_LOCAL_RULE_EXCLUSIONS.update({
     },
 })
 
+VERIFIED_LOCAL_RULE_EXCLUSIONS.update({
+    "DOMAIN,meta.pinduoduo.com,REJECT": {
+        "reason": "Removed after user device testing found no observed Pinduoduo regression when the host was allowed; this domain was not verified as a splash-ad-only service.",
+        "source_file": "tools/apply_local_overrides.py",
+    },
+    "IP-CIDR,101.35.204.35/32,REJECT,no-resolve": {
+        "reason": "Removed after device testing associated this exact-host reject with repeated failed Pinduoduo requests; retain no blanket IP-level rejection without a confirmed ad-only service.",
+        "source_file": "tools/apply_local_overrides.py",
+    },
+    "IP-CIDR,114.110.97.97/32,REJECT,no-resolve": {
+        "reason": "Removed after device testing associated this exact-host reject with repeated failed Pinduoduo requests; retain no blanket IP-level rejection without a confirmed ad-only service.",
+        "source_file": "tools/apply_local_overrides.py",
+    },
+    r'URL-REGEX, "^http:\\/\\/((25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\\.){3}(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)(?:\\/v?[0-9]+)?\\/(?:sign_)?(?:(?:d|ss)[46]?|resolve)\\?", REJECT': {
+        "reason": "Generic IPv4 HTTPDNS query-family reject is not splash-specific and was reported in device testing as causing repeated failed requests. IPv6 HTTPDNS and narrower Pinduoduo User-Agent-specific rules remain.",
+        "source_file": "tools/apply_local_overrides.py",
+    },
+})
+
 VERIFIED_LOCAL_REWRITE_COVERAGE = {
     r"request if ${url} ~= /^https:\/\/m5\.amap\.com\/ws\/faas\/amap-navigation\/card-service-(?:car-end|route-plan)/i then reject_dict(200)": {
         "status": "excluded_semantic_duplicate",
