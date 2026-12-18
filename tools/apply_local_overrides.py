@@ -8325,6 +8325,72 @@ def remove_didi_activity_mget_request_duplicates(lines):
     return output, removed
 
 
+
+# Device-verified Pinduoduo request-storm cleanup. Exact post-merge overrides
+# prevent upstream refreshes from reintroducing these noisy rejects.
+PDD_REQUEST_STORM_DOMAIN_RULES = {"DOMAIN,meta.pinduoduo.com,REJECT"}
+PDD_REQUEST_STORM_IP_RULES = {
+    "IP-CIDR,101.35.204.35/32,REJECT,no-resolve",
+    "IP-CIDR,114.110.97.97/32,REJECT,no-resolve",
+}
+PDD_HTTPDNS_IPV4_REJECT_RULE = (
+    'URL-REGEX, "^http:\\/\\/((25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\\.){3}'
+    '(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)(?:\\/v?[0-9]+)?\\/'
+    '(?:sign_)?(?:(?:d|ss)[46]?|resolve)\\?", REJECT'
+)
+PDD_SEARCH_HOTQUERY_LEGACY_RULE = r"^https?:\\/\\/api\\.pinduoduo\\.com\\/search_hotquery reject-dict"
+
+
+def cleanup_pdd_request_storm_rules(lines):
+    """Remove verified PDD noisy blocks and consolidate the overlapping hot-query matcher."""
+    output = []
+    section = ""
+    removed = set()
+    legacy_count = 0
+    combined_count = 0
+
+    def normalize_slashes(value):
+        return re.sub(r"\\\\+/", lambda _match: r"\\/", value.strip())
+
+    normalized_httpdns = normalize_slashes(PDD_HTTPDNS_IPV4_REJECT_RULE)
+    normalized_legacy = normalize_slashes(PDD_SEARCH_HOTQUERY_LEGACY_RULE)
+
+    for line in lines:
+        stripped = line.strip()
+        if stripped.startswith("[") and stripped.endswith("]"):
+            section = stripped[1:-1]
+            output.append(line)
+            continue
+
+        if section == "Rule":
+            if stripped in PDD_REQUEST_STORM_DOMAIN_RULES | PDD_REQUEST_STORM_IP_RULES:
+                removed.add(stripped)
+                continue
+            if stripped.startswith("URL-REGEX,") and normalize_slashes(stripped) == normalized_httpdns:
+                removed.add("PDD_HTTPDNS_IPV4_REJECT_RULE")
+                continue
+
+        if section == "Rewrite":
+            normalized = normalize_slashes(stripped)
+            if normalized == normalized_legacy:
+                legacy_count += 1
+                continue
+            if ("api.pinduoduo.com" in normalized and "search_hotquery" in normalized
+                    and normalized.startswith(r"request if \${url} ~= /^https:")):
+                combined_count += 1
+                if combined_count > 1:
+                    raise ValueError("duplicate Pinduoduo combined search_hotquery matcher")
+                line = re.sub(r"^(\\s*request if \\$\\{url\\} ~= /\\^)https:", r"\\1https?:", line)
+
+        output.append(line)
+
+    if legacy_count > 1:
+        raise ValueError("duplicate Pinduoduo legacy search_hotquery matcher")
+    if legacy_count and not combined_count:
+        raise ValueError("Pinduoduo search_hotquery overlap changed; no combined matcher to preserve")
+    return output, len(removed) + legacy_count
+
+
 def apply(text: str) -> str:
     if "[Script]" not in text or "[MITM]" not in text or "[Rewrite]" not in text:
         raise ValueError("plugin missing [Rewrite], [Script] or [MITM] section")
@@ -8545,6 +8611,7 @@ def apply(text: str) -> str:
     result_lines, _ = migrate_didiads_common_v5_to_local(result_lines)
     result_lines, _ = apply_baidumap_native_integration(result_lines)
     result_lines, _ = remove_didi_activity_mget_request_duplicates(result_lines)
+    result_lines, _ = cleanup_pdd_request_storm_rules(result_lines)
     result = "\n".join(result_lines)
     # Scope YYting to the two confirmed hosts. Upstream and generated plugin
     # text may encode URL slashes with one or multiple backslashes; normalize
