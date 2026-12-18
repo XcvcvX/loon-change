@@ -220,7 +220,7 @@ class MergeIntegrationTests(unittest.TestCase):
             if event.get("exclusion_classification") == "excluded_unused_ipv6_reject"
         ]
         self.assertEqual(len(excluded), 2)
-        self.assertEqual({event[\"source_file\"] for event in excluded}, {\"plugins/didi.lpx\", \"plugins/meituan.lpx\"})
+        self.assertEqual({event["source_file"] for event in excluded}, {"plugins/didi.lpx", "plugins/meituan.lpx"})
         self.assertTrue(all(event["status"] == "excluded_local_override" for event in excluded))
 
     def test_romeo_ip_rule_events_include_exact_source_file_and_line(self):
