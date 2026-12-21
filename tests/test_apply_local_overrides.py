@@ -7484,3 +7484,123 @@ class PinduoduoHttpdnsSubnetRequestStormTests(unittest.TestCase):
         from apply_local_overrides import JIN10_BASE_REQUEST, remove_dead_or_duplicate_rewrite_rules
         with self.assertRaisesRegex(ValueError, "duplicate reviewed Rewrite overlap inventory"):
             remove_dead_or_duplicate_rewrite_rules(["[Rewrite]", JIN10_BASE_REQUEST, JIN10_BASE_REQUEST])
+
+
+class CrossLayerRuleCleanupTests(unittest.TestCase):
+    def test_removes_rule_covered_http_rewrite_and_narrow_rule_duplicate(self):
+        from apply_local_overrides import (
+            AMDC_HTTP_RULE_COVER,
+            HUYA_HTTPDNS_RULE_BROAD,
+            HUYA_HTTPDNS_RULE_NARROW,
+            REVIEWED_CROSS_LAYER_REWRITE_EXCLUSIONS,
+            remove_reviewed_cross_layer_overlaps,
+        )
+        shadow = next(
+            line for line in REVIEWED_CROSS_LAYER_REWRITE_EXCLUSIONS
+            if "amdc.m.taobao.com" in line
+        )
+        fixture = [
+            "[Rule]", AMDC_HTTP_RULE_COVER,
+            HUYA_HTTPDNS_RULE_BROAD, HUYA_HTTPDNS_RULE_NARROW,
+            "[Rewrite]", shadow,
+            "[MITM]", "hostname = amdc.m.taobao.com",
+        ]
+        cleaned, removed = remove_reviewed_cross_layer_overlaps(fixture)
+        self.assertEqual(removed, 2)
+        self.assertNotIn(shadow, cleaned)
+        self.assertNotIn(HUYA_HTTPDNS_RULE_NARROW, cleaned)
+        self.assertIn(AMDC_HTTP_RULE_COVER, cleaned)
+        self.assertIn(HUYA_HTTPDNS_RULE_BROAD, cleaned)
+
+    def test_removes_goofish_legacy_rules_only_with_newer_covering_matchers(self):
+        from apply_local_overrides import (
+            REVIEWED_CROSS_LAYER_REWRITE_EXCLUSIONS,
+            remove_reviewed_cross_layer_overlaps,
+        )
+        legacy = [line for line in REVIEWED_CROSS_LAYER_REWRITE_EXCLUSIONS
+                  if "goofish.com" in line]
+        covers = [coverage for line, (coverage, _reason)
+                  in REVIEWED_CROSS_LAYER_REWRITE_EXCLUSIONS.items()
+                  if "goofish.com" in line]
+        fixture = ["[Rewrite]", *legacy, *covers, "[Script]", "[MITM]"]
+        cleaned, removed = remove_reviewed_cross_layer_overlaps(fixture)
+        self.assertEqual(removed, len(legacy))
+        for line in legacy:
+            self.assertNotIn(line, cleaned)
+        for line in covers:
+            self.assertIn(line, cleaned)
+
+    def test_narrows_amap_matcher_and_removes_only_fully_covered_old_paths(self):
+        from apply_local_overrides import (
+            AMAP_MAIN_PAGE_BASE_COVER,
+            AMAP_MAIN_PAGE_NARROW_MATCHER,
+            AMAP_MAIN_PAGE_WIDE_MATCHER,
+            REVIEWED_CROSS_LAYER_REWRITE_EXCLUSIONS,
+            remove_reviewed_cross_layer_overlaps,
+        )
+        amap_shadows = [line for line in REVIEWED_CROSS_LAYER_REWRITE_EXCLUSIONS
+                        if "m5.amap.com" in line or "m5-zb.amap.com" in line]
+        covers = [coverage for line, (coverage, _reason)
+                  in REVIEWED_CROSS_LAYER_REWRITE_EXCLUSIONS.items()
+                  if "m5.amap.com" in line or "m5-zb.amap.com" in line]
+        fixture = [
+            "[Rewrite]", AMAP_MAIN_PAGE_BASE_COVER, AMAP_MAIN_PAGE_WIDE_MATCHER,
+            *amap_shadows, *covers, "[MITM]", "hostname = *.amap.com",
+        ]
+        cleaned, removed = remove_reviewed_cross_layer_overlaps(fixture)
+        self.assertEqual(removed, len(amap_shadows))
+        self.assertNotIn(AMAP_MAIN_PAGE_WIDE_MATCHER, cleaned)
+        self.assertIn(AMAP_MAIN_PAGE_NARROW_MATCHER, cleaned)
+        for line in amap_shadows:
+            self.assertNotIn(line, cleaned)
+        for line in covers:
+            self.assertIn(line, cleaned)
+
+    def test_cross_layer_cleanup_is_idempotent(self):
+        from apply_local_overrides import (
+            AMDC_HTTP_RULE_COVER,
+            AMAP_MAIN_PAGE_BASE_COVER,
+            AMAP_MAIN_PAGE_WIDE_MATCHER,
+            REVIEWED_CROSS_LAYER_REWRITE_EXCLUSIONS,
+            remove_reviewed_cross_layer_overlaps,
+        )
+        shadows = list(REVIEWED_CROSS_LAYER_REWRITE_EXCLUSIONS)
+        covers = [cover for cover, _reason in REVIEWED_CROSS_LAYER_REWRITE_EXCLUSIONS.values()]
+        fixture = [
+            "[Rule]", AMDC_HTTP_RULE_COVER,
+            "[Rewrite]", AMAP_MAIN_PAGE_BASE_COVER, AMAP_MAIN_PAGE_WIDE_MATCHER,
+            *shadows, *covers, "[MITM]", "hostname = *.amap.com",
+        ]
+        cleaned, _ = remove_reviewed_cross_layer_overlaps(fixture)
+        again, removed = remove_reviewed_cross_layer_overlaps(cleaned)
+        self.assertEqual(removed, 0)
+        self.assertEqual(again, cleaned)
+
+    def test_cross_layer_cleanup_fails_closed_without_covering_matcher(self):
+        from apply_local_overrides import (
+            HUYA_HTTPDNS_RULE_NARROW,
+            REVIEWED_CROSS_LAYER_REWRITE_EXCLUSIONS,
+            remove_reviewed_cross_layer_overlaps,
+        )
+        shadow = next(line for line in REVIEWED_CROSS_LAYER_REWRITE_EXCLUSIONS
+                      if "amdc.m.taobao.com" in line)
+        with self.assertRaisesRegex(ValueError, "coverage missing or ambiguous"):
+            remove_reviewed_cross_layer_overlaps(["[Rewrite]", shadow, "[Rule]"])
+        with self.assertRaisesRegex(ValueError, "Huya HTTPDNS Rule overlap inventory changed"):
+            remove_reviewed_cross_layer_overlaps(["[Rule]", HUYA_HTTPDNS_RULE_NARROW])
+
+    def test_generated_plugin_contains_no_confirmed_cross_layer_shadows(self):
+        from pathlib import Path
+        from apply_local_overrides import (
+            AMAP_MAIN_PAGE_NARROW_MATCHER,
+            AMAP_MAIN_PAGE_WIDE_MATCHER,
+            REVIEWED_CROSS_LAYER_REWRITE_EXCLUSIONS,
+            apply,
+        )
+        plugin = Path(__file__).resolve().parents[1] / "allAdRewrite.plugin"
+        cleaned = apply(plugin.read_text(encoding="utf-8"))
+        for line in REVIEWED_CROSS_LAYER_REWRITE_EXCLUSIONS:
+            self.assertNotIn(line, cleaned)
+        self.assertNotIn(AMAP_MAIN_PAGE_WIDE_MATCHER, cleaned)
+        self.assertIn(AMAP_MAIN_PAGE_NARROW_MATCHER, cleaned)
+        self.assertEqual(apply(cleaned), cleaned)
