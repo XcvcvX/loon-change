@@ -7668,3 +7668,74 @@ class CrossLayerRuleCleanupTests(unittest.TestCase):
         self.assertNotIn(AMAP_MAIN_PAGE_NARROW_MATCHER, cleaned)
         self.assertIn(AMAP_MAIN_PAGE_BASE_RESIDUAL, cleaned)
         self.assertEqual(apply(cleaned), cleaned)
+
+    def test_reviewed_generated_rewrite_cleanup_narrows_only_exact_shadows(self):
+        from apply_local_overrides import apply_reviewed_generated_rewrite_cleanup
+
+        mobile_wide = r"^https?:\/\/mobile-api2011\.elong\.com\/ad(?:v|gateway) reject-200"
+        mobile_specific = r"^https?:\/\/mobile-api2011\.elong\.com\/adgateway\/newad\/list reject-dict"
+        mobile_narrow = r"^(?!(?i:https?:\/\/mobile-api2011\.elong\.com\/adgateway\/newad\/list))(?:https?:\/\/mobile-api2011\.elong\.com\/ad(?:v|gateway)) reject-200"
+
+        mcd_wide = r"^https?:\/\/api\.mcd\.cn\/bff\/portal\/(home\/splash|richpop) reject-200"
+        mcd_specific = r"^https?:\/\/api\.mcd\.cn\/bff\/portal\/richpop reject-dict"
+        mcd_narrow = r"^https?:\/\/api\.mcd\.cn\/bff\/portal\/home\/splash reject-200"
+
+        beingfine_wide = r"^https?:\/\/(img|hwimg)\.beingfine\.cn\/(?:float_button|card) reject-dict"
+        beingfine_duplicate = r"^https?:\/\/hwimg\.beingfine\.cn\/(?:card|Channel) reject-dict"
+        beingfine_narrow = r"^https?:\/\/hwimg\.beingfine\.cn\/Channel reject-dict"
+
+        goofish_response = (
+            r"response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.item\.search\.activate\//i "
+            r'then response.json.jq(".data.cardList |= map(if has(\"cardData\") and (.cardData | has(\"hotwords\")) then .cardData |= del(.hotwords) else . end)")'
+        )
+        goofish_request_v20 = r"request if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.item\.search\.activate\/2\.0/i then reject_dict(200)"
+        goofish_request_wide = r"request if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.item\.search\.activate/i then reject_dict(200)"
+
+        hupu_response = (
+            r"response if ${url} ~= /^https:\/\/goblin\.hupu\.com\/\d\/\d\.\d\.\d+\/interfaceAd\/getOther/i "
+            r'then response.json.jq(".ad_code = -41 | .ads = [] | if has(\"interval\") then .interval = 0 else . end")'
+        )
+        hupu_request = r"request if ${url} ~= /^https?:\/\/goblin\.hupu\.com\/.+\/interfaceAd\// then reject(404)"
+        hupu_narrow = r"request if ${url} ~= /^(?!(?i:https:\/\/goblin\.hupu\.com\/\d\/\d\.\d\.\d+\/interfaceAd\/getOther))(?:https?:\/\/goblin\.hupu\.com\/.+\/interfaceAd\/)/ then reject(404)"
+
+        fixture = [
+            "[Rewrite]",
+            mobile_specific, mobile_wide,
+            mcd_wide, mcd_specific,
+            beingfine_wide, beingfine_duplicate,
+            goofish_request_v20, goofish_request_wide, goofish_response,
+            hupu_request, hupu_response,
+            "[Script]", "[MITM]",
+        ]
+        cleaned, counts = apply_reviewed_generated_rewrite_cleanup(fixture)
+        self.assertEqual(counts, {"removed": 2, "narrowed": 4})
+        self.assertIn(mobile_specific, cleaned)
+        self.assertIn(mobile_narrow, cleaned)
+        self.assertNotIn(mobile_wide, cleaned)
+        self.assertIn(mcd_specific, cleaned)
+        self.assertIn(mcd_narrow, cleaned)
+        self.assertNotIn(mcd_wide, cleaned)
+        self.assertIn(beingfine_wide, cleaned)
+        self.assertIn(beingfine_narrow, cleaned)
+        self.assertNotIn(beingfine_duplicate, cleaned)
+        self.assertIn(goofish_response, cleaned)
+        self.assertNotIn(goofish_request_v20, cleaned)
+        self.assertNotIn(goofish_request_wide, cleaned)
+        self.assertIn(hupu_response, cleaned)
+        self.assertIn(hupu_narrow, cleaned)
+        self.assertNotIn(hupu_request, cleaned)
+        again, second_counts = apply_reviewed_generated_rewrite_cleanup(cleaned)
+        self.assertEqual(second_counts, {"removed": 0, "narrowed": 0})
+        self.assertEqual(again, cleaned)
+
+
+    def test_reviewed_generated_rewrite_cleanup_preserves_rules_without_verified_cover(self):
+        from apply_local_overrides import apply_reviewed_generated_rewrite_cleanup
+        goofish_request = (
+            r"request if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.item\.search\.activate/i "
+            r"then reject_dict(200)"
+        )
+        fixture = ["[Rewrite]", goofish_request, "[MITM]"]
+        cleaned, counts = apply_reviewed_generated_rewrite_cleanup(fixture)
+        self.assertEqual(cleaned, fixture)
+        self.assertEqual(counts, {"removed": 0, "narrowed": 0})
