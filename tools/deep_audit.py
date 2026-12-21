@@ -385,8 +385,14 @@ def infer_rewrite_phase(phase, action):
     return 'legacy'
 
 
-def audit_rewrite_overlaps(rewrite_rows, sample_cap=600, candidate_cap=500):
-    """Sample-driven overlap hints; deliberately not a proof of regex intersection."""
+def audit_rewrite_overlaps(rewrite_rows, sample_cap=None, candidate_cap=500):
+    """Sample every safely parsed Rewrite matcher by default.
+
+    The generated URLs are concrete intersection witnesses, not a proof that two
+    arbitrary regular-expression languages are equivalent or disjoint. A caller
+    may still pass sample_cap explicitly for a bounded diagnostic run.
+    """
+
     rules, skipped = [], []
     for line_no, line in rewrite_rows:
         parsed = parse_rewrite_details(line)
@@ -429,7 +435,9 @@ def audit_rewrite_overlaps(rewrite_rows, sample_cap=600, candidate_cap=500):
         for offset in range(len(labels)):
             host_index['.'.join(labels[offset:])].append(index)
 
-    samples = list(dict.fromkeys(rule['sample'] for rule in rules))[:sample_cap]
+    samples = list(dict.fromkeys(rule['sample'] for rule in rules))
+    if sample_cap is not None:
+        samples = samples[:max(0, sample_cap)]
     groups, seen = [], set()
     for url in samples:
         host = url.split('://', 1)[1].split('/', 1)[0].split(':', 1)[0].lower()
@@ -487,6 +495,7 @@ def audit_rewrite_overlaps(rewrite_rows, sample_cap=600, candidate_cap=500):
         'rewrite_overlap_candidate_groups': groups,
         'rewrite_overlap_manual_review_candidates': skipped[:candidate_cap],
         'rewrite_overlap_sample_cap': sample_cap,
+        'rewrite_overlap_sampling_mode': 'all_unique_safe_samples' if sample_cap is None else 'bounded_sample_cap',
         'rewrite_overlap_skipped_rules': len(skipped),
     }
 
@@ -1396,6 +1405,7 @@ def audit_deep(path):
             'rewrite_unknown_action_candidates': len(unknown_action_candidates),
             'rewrite_overlap_sampled_rules': overlap_report['rewrite_overlap_sampled_rules'],
             'rewrite_overlap_sampled_urls': overlap_report['rewrite_overlap_sampled_urls'],
+            'rewrite_overlap_sampling_mode': overlap_report['rewrite_overlap_sampling_mode'],
             'rewrite_overlap_candidate_groups': len(overlap_report['rewrite_overlap_candidate_groups']),
             'rewrite_case_sensitivity_overlap_groups': sum(
                 x['overlap_type'] == 'case_sensitivity_scope_overlap'
@@ -1438,6 +1448,7 @@ def audit_deep(path):
         'rewrite_overlap_candidate_groups': overlap_report['rewrite_overlap_candidate_groups'],
         'rewrite_overlap_manual_review_candidates': overlap_report['rewrite_overlap_manual_review_candidates'],
         'rewrite_overlap_sample_cap': overlap_report['rewrite_overlap_sample_cap'],
+        'rewrite_overlap_sampling_mode': overlap_report['rewrite_overlap_sampling_mode'],
         'rewrite_overlap_sampled_rules': overlap_report['rewrite_overlap_sampled_rules'],
         'rewrite_overlap_sampled_urls': overlap_report['rewrite_overlap_sampled_urls'],
         'rewrite_overlap_skipped_rules': overlap_report['rewrite_overlap_skipped_rules'],
