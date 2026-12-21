@@ -195,6 +195,34 @@ REVIEWED_REWRITE_OVERLAP_PAIRS.extend([
      [r'response if ${url} ~= /^https:\/\/common\.diditaxi\.com\.cn\/common\/v5\/usercenter\/layout/i then response.json.jq("del(.data.instances.center_marketing_card, .data.instances.center_tool_card, .data.instances.center_widget_list, .data.instances.center_res_light_guide)")']),
 
 ])
+
+# 2026-12-21 full-output audit: low-priority Romeo general rows duplicated
+# by the higher-priority R-Store base matcher. The base rows cover the same
+# URL scopes (including HTTP where applicable) and normalize to the same
+# REJECT-DICT/200 action. Keep the base row; exclude the redundant general row.
+REVIEWED_REWRITE_OVERLAP_PAIRS.extend([
+    [[r"^https?:\/\/mob\.mddcloud\.com\.cn\/adApi\/advert\/(?:first|third)part\/advertList reject-dict"],
+     [r"request if \${url} ~= /^https?:\/\/mob\.mddcloud\.com\.cn\/adApi\/advert\/(first|third)part\/advertList/i then reject_dict(200)"]],
+    [[r"^https?:\/\/gw\.chuangkit\.com\/team\/app\/common\/ad\/ reject-dict"],
+     [r"request if \${url} ~= /^https:\/\/gw\.chuangkit\.com\/team\/app\/common\/ad\//i then reject_dict(200)"]],
+    [[r"^https?:\/\/d\.socdm\.com\/adsv\/ reject-dict"],
+     [r"request if \${url} ~= /^https:\/\/d\.socdm\.com\/adsv\//i then reject_dict(200)"]],
+    [[r"^https?:\/\/dict\.youdao\.com\/course\/tab\/translateTab reject-dict"],
+     [r"request if \${url} ~= /^https:\/\/dict\.youdao\.com\/course\/tab\/translateTab/i then reject_dict(200)"]],
+    [[r"^https?:\/\/api-overmind\.youdao\.com\/openapi\/get\/luna\/dict\/dict-mobile\/prod\/dictCommonConfig reject-dict"],
+     [r"request if \${url} ~= /^https:\/\/api-overmind\.youdao\.com\/openapi\/get\/luna\/dict\/dict-mobile\/prod\/dictCommonConfig/i then reject_dict(200)"]],
+    [[r"^https?:\/\/dict\.youdao\.com\/commonsearch reject-dict"],
+     [r"request if \${url} ~= /^https:\/\/dict\.youdao\.com\/commonsearch/i then reject_dict(200)"]],
+    [[r"^https?:\/\/dict\.youdao\.com\/vip\/activity\/couponinfo reject-dict"],
+     [r"request if \${url} ~= /^https:\/\/dict\.youdao\.com\/vip\/activity\/couponinfo/i then reject_dict(200)"]],
+    [[r"^https?:\/\/dict\.youdao\.com\/dictusertask\/system reject-dict"],
+     [r"request if \${url} ~= /^https:\/\/dict\.youdao\.com\/dictusertask\/system/i then reject_dict(200)"]],
+    [[r"^https?:\/\/client-api-v\d\.oray\.com\/materials\/(?:SLCC_IOS_STARTUP|SLCC_IOS_DEVICE|SUNLOGIN_CLIENT_IOS_PROMOTION) reject-dict"],
+     [r"request if \${url} ~= /^https:\/\/client-api-v2\.oray\.com\/materials\/SLCC_IOS_STARTUP/i then reject_dict(200)",
+      r"request if \${url} ~= /^https:\/\/client-api-v2\.oray\.com\/materials\/SLCC_IOS_DEVICE/i then reject_dict(200)",
+      r"request if \${url} ~= /^https:\/\/client-api-v2\.oray\.com\/materials\/SUNLOGIN_CLIENT_IOS_PROMOTION/i then reject_dict(200)"]],
+])
+
 def remove_reviewed_rewrite_overlap_rules(lines):
     """Remove only confirmed shadowed/duplicate matchers; fail closed on drift."""
     output = list(lines)
