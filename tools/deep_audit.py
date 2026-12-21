@@ -924,7 +924,7 @@ def audit_rewrite_literal_prefix_coverage(rewrite_rows):
         if not prefix.lower().startswith(('http://', 'https://')):
             continue
         authority = prefix.split('://', 1)[1].split('/', 1)[0]
-        if not authority or '.' not in authority or re.search(r'[\\[\\]()*+?{}|]', authority):
+        if not authority or '.' not in authority or any(char in authority for char in '[]()*+?{}|\\\\'):
             continue
         parsed_rules.append({
             'line': line_no, 'phase': phase, 'matcher': matcher,
