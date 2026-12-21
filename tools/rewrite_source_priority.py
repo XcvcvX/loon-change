@@ -175,6 +175,7 @@ def _sample_variants(pattern):
 def _is_fixed_matcher(pattern):
     """Full coverage may be asserted only for fixed literal URL scopes."""
     value = _normalize_pattern(pattern)
+    value = re.sub(r'^\^', '', value)
     value = re.sub(r'^https?://', '', value, flags=re.I)
     return not (
         re.search(r'\\[dDwWsS]', value)
@@ -396,7 +397,17 @@ def apply_independent_rewrite_priority(feeds):
             lower = _matcher_record(lower_source, lower_priority, index, line, details)
             if not lower:
                 continue
-            overlaps = [item for item in higher_rows if _matchers_intersect(lower, item)]
+            overlaps = [
+                item for item in higher_rows
+                if _matchers_intersect(lower, item)
+                and not (
+                    _normalize_pattern(item['details']['pattern'])
+                    == _normalize_pattern(details['pattern'])
+                    and item['details']['flags'] == details['flags']
+                    and item['details']['action'].strip().lower()
+                    == details['action'].strip().lower()
+                )
+            ]
             if not overlaps:
                 continue
             if _higher_sources_fully_cover(lower, overlaps):
