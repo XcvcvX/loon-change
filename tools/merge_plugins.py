@@ -677,6 +677,139 @@ def action_key(line):
     return (name, action)
 
 
+def _priority_rewrite_parts(line):
+    value = line.strip()
+    modern = re.match(r'^request\s+if\s+\$\{url\}\s*~=?\s*/', value, re.I)
+    if modern:
+        start, escaped, close = modern.end(), False, None
+        for index in range(start, len(value)):
+            char = value[index]
+            if escaped: escaped = False
+            elif char == '\\': escaped = True
+            elif char == '/': close = index; break
+        if close is None: return None
+        fm = re.match(r'([A-Za-z]*)', value[close + 1:])
+        flags = fm.group(1).lower() if fm else ''
+        suffix = value[close + 1 + len(flags):]
+        if not re.match(r'\s+then\s+.+$', suffix, re.I): return None
+        if action_key(value)[0] != 'REJECT': return None
+        return {'pattern': value[start:close], 'flags': flags, 'modern': True,
+                'start': start, 'close': close}
+    if action_key(value)[0] != 'REJECT': return None
+    pattern = entry_regex(value)
+    if not pattern or not pattern.startswith('^'): return None
+    return {'pattern': pattern, 'flags': '', 'modern': False,
+            'start': 0, 'close': len(pattern)}
+
+def _priority_sample(pattern):
+    value = norm_regex(pattern).removeprefix('^').removesuffix('$')
+    value = re.sub(r'https\??://', 'https://', value, flags=re.I)
+    for _ in range(4):
+        updated = re.sub(r'\((?:\?:)?([^()|]+)(?:\|[^()]*)+\)', lambda m: m.group(1), value)
+        if updated == value: break
+        value = updated
+    value = re.sub(r'\\[dD]', '1', value)
+    value = re.sub(r'\\[wW]', 'a', value)
+    value = re.sub(r'\\[sS]', '-', value)
+    value = re.sub(r'\[[^]]+\][*+?]?', 'x', value)
+    value = re.sub(r'\\([./?+*{}()|])', r'\1', value)
+    value = re.sub(r'\.\*|\.\+', 'sample', value)
+    value = re.sub(r'\{[0-9]+(?:,[0-9]*)?\}', '', value)
+    value = re.sub(r'[*+?]', '', value)
+    value = value.replace('(?:', '(').replace('(', '').replace(')', '').replace('|', '')
+    if (not value.startswith(('http://', 'https://')) or len(value) > 320
+            or any(ch in value for ch in '\r\n\t ')): return None
+    return value
+
+def _priority_host_bucket(url):
+    host = url.split('://', 1)[1].split('/', 1)[0].split(':', 1)[0].lower()
+    labels = host.split('.')
+    if len(labels) >= 3 and labels[-1] in {'cn','uk','au','jp'} and labels[-2] in {'com','net','org','gov','edu','ac'}:
+        return '.'.join(labels[-3:])
+    return '.'.join(labels[-2:]) if len(labels) >= 2 else host
+
+def _priority_compiled(details):
+    p = details['pattern']
+    if (not p.startswith('^') or len(p) > 240 or set(details['flags']) - {'i'}
+            or re.search(r'\\[1-9]|\\k<|\(\?[=!<]', p)
+            or re.search(r'\([^)]*[+*][^)]*\)[+*{]', p)
+            or re.search(r'\([^)]*\|[^)]*\)[+*{]', p)
+            or len(re.findall(r'(?<!\\)[*+{]', p)) > 8 or p.count('|') > 8):
+        return None
+    try: return re.compile(norm_regex(p), re.I if 'i' in details['flags'] else 0)
+    except re.error: return None
+
+def _priority_format_line(line, details, pattern):
+    pattern = pattern.replace('/', r'\/')
+    value = line.strip()
+    if details['modern']: return value[:details['start']] + pattern + value[details['close']:]
+    return pattern + value[details['close']:]
+
+def apply_independent_rewrite_priority(feeds):
+    """Subtract higher-priority independent request-REJECT scopes from base only."""
+    base = next((item for item in feeds if item[0] == 'base'), None)
+    if base is None: return feeds, [], 0
+    higher = []
+    for source, priority, rows in feeds:
+        if source == 'base' or priority >= base[1]: continue
+        for index, line in enumerate(rows):
+            details = _priority_rewrite_parts(line)
+            if not details: continue
+            rx, sample = _priority_compiled(details), _priority_sample(details['pattern'])
+            if rx and sample:
+                higher.append({'source':source,'priority':priority,'index':index,'line':line,
+                               'details':details,'rx':rx,'sample':sample,
+                               'bucket':_priority_host_bucket(sample)})
+    output, exclusions, changed = [], [], 0
+    for index, line in enumerate(base[2]):
+        details = _priority_rewrite_parts(line)
+        if not details:
+            output.append(line); continue
+        rx, sample = _priority_compiled(details), _priority_sample(details['pattern'])
+        if not rx or not sample:
+            output.append(line); continue
+        bucket = _priority_host_bucket(sample)
+        overlaps = []
+        for h in higher:
+            if h['bucket'] != bucket: continue
+            if any(rx.search(url) and h['rx'].search(url) for url in (sample,h['sample'])):
+                overlaps.append(h)
+        if not overlaps:
+            output.append(line); continue
+        # Full coverage is only asserted for identical normalized matcher text
+        # with an equal or stronger case-insensitive flag on the retained source.
+        same = [h for h in overlaps if norm_regex(h['details']['pattern']).removeprefix('^') == norm_regex(details['pattern']).removeprefix('^') and not ('i' in details['flags'] and 'i' not in h['details']['flags'])]
+        if same:
+            residual, status = None, 'excluded_fully_covered_by_independent_source'
+            kind = 'same_matcher_higher_priority_source'
+        else:
+            tests = []
+            for h in overlaps:
+                body = norm_regex(h['details']['pattern']).removeprefix('^')
+                if 'i' in h['details']['flags']: body = '(?i:' + body + ')'
+                tests.append('(?!' + body + ')')
+            base_body = norm_regex(details['pattern']).removeprefix('^')
+            if len(tests) > 8: output.append(line); continue
+            pattern = '^' + ''.join(tests) + '(?:' + base_body + ')'
+            if len(pattern) > 512: output.append(line); continue
+            residual = _priority_format_line(line, details, pattern)
+            if residual == line: output.append(line); continue
+            status = 'excluded_overlapping_scope_by_independent_source'
+            kind = 'base_matcher_narrowed_around_independent_paths'
+            output.append(residual)
+        exclusions.append({
+            'status':status,'coverage_kind':kind,'source':'base','priority':base[1],
+            'source_entry_index':index,'source_raw_line':line,'input_line':line,
+            'residual_output_line':residual,'covered_by':[h['line'] for h in overlaps],
+            'covered_by_sources':[{'source':h['source'],'priority':h['priority'],
+                                  'source_entry_index':h['index'],'input_line':h['line']} for h in overlaps],
+            'reason':'Independent App source has higher priority than base; remove only the overlapping base URL scope and retain the independent source.',
+            'transform_stage':'merge_independent_source_priority'})
+        changed += 1
+    base[2][:] = output
+    return feeds, exclusions, changed
+
+
 # ---------------- 统一优先级合并器 ----------------
 def priority_merge(feeds):
     """feeds: 按【输出位置顺序】喂入的 (prio, 行列表)。
@@ -2880,6 +3013,7 @@ goofish_splash_trigger = (
 rw_feeds.append(('xianyu_jd_targeted', 0, jd_splash_asset_rules))
 sc_feeds.append(('xianyu_jd_targeted', 0, [goofish_splash_trigger]))
 
+rw_feeds, rewrite_priority_exclusions, rewrite_priority_changed_rows = apply_independent_rewrite_priority(rw_feeds)
 merged_rw, rw_unguarded = priority_merge([(p, x) for _, p, x in rw_feeds])
 merged_sc, sc_unguarded = priority_merge([(p, x) for _, p, x in sc_feeds])
 # 无守卫行（generic/cron）归入 Script 段末尾，再整体去重
@@ -3934,7 +4068,7 @@ if args.provenance_out:
         'upstream_revisions': upstream_revisions,
         'repository': 'XcvcvX/loon-change',
         'scope': ['Rewrite', 'Script', 'Rule'],
-        'rewrite_exclusions': zhangle_rewrite_exclusions + zhangle_block_rewrite_exclusions + mgtv_unused_indexes_rewrite_exclusions + block_rewrite_exclusions + lite_advertising_rewrite_exclusions + ttjj_start_image_rewrite_exclusions + thelong_duplicate_exclusions + aoomee_duplicate_exclusions,
+        'rewrite_exclusions': (zhangle_rewrite_exclusions + zhangle_block_rewrite_exclusions + mgtv_unused_indexes_rewrite_exclusions + block_rewrite_exclusions + lite_advertising_rewrite_exclusions + ttjj_start_image_rewrite_exclusions + thelong_duplicate_exclusions + aoomee_duplicate_exclusions + rewrite_priority_exclusions),
         'mitm_exclusions': block_mitm_exclusions + zhangle_mitm_exclusions,
         'scope_adjustments': block_scope_adjustments,
         'rule_scope_adjustments': rule_scope_adjustments,
@@ -3975,6 +4109,8 @@ if args.provenance_out:
         },
         'summary': {
             'rewrite_output_entries': len(rewrite_provenance),
+            'rewrite_priority_overlap_source_rows_changed': rewrite_priority_changed_rows,
+            'rewrite_priority_overlap_exclusions': len(rewrite_priority_exclusions),
             'script_output_entries': len(script_provenance),
             'rule_output_entries': len(rule_items),
             'rule_source_events': len(rule_provenance_events),
