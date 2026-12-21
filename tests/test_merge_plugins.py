@@ -1431,6 +1431,28 @@ hostname = *.amap.com
         self.assertEqual(changed, 0)
 
 
+    def test_priority_leaves_qqmusic_cdn_scope_to_dedicated_optimizer(self):
+        from rewrite_source_priority import apply_independent_rewrite_priority
+
+        base_line = (
+            r'request if ${url} ~= /^https:\/\/cdn\\.example\\.com'
+            r'\/music\/common\/upload\/t_splash_info\// then reject(404)'
+        )
+        app_line = (
+            r'request if ${url} ~= /^https:\/\/y\\.gtimg\\.cn'
+            r'\/music\/common\/upload\/t_splash_info\// then reject(404)'
+        )
+        feeds = [
+            ('base', 4, [base_line]),
+            ('thelong', 3, [app_line]),
+        ]
+        updated, exclusions, changed = apply_independent_rewrite_priority(feeds)
+        self.assertEqual(updated[0][2], [base_line])
+        self.assertEqual(updated[1][2], [app_line])
+        self.assertEqual(exclusions, [])
+        self.assertEqual(changed, 0)
+
+
     def test_independent_app_matcher_takes_precedence_over_romeo_general_feed(self):
         from rewrite_source_priority import apply_independent_rewrite_priority
 
