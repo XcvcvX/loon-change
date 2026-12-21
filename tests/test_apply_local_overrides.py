@@ -235,13 +235,13 @@ class LocalOverrideTests(unittest.TestCase):
         ):
             self.assertNotIn(broad, cleaned)
         self.assertFalse(any("abTest-gateway/abTest-api" in line for line in cleaned))
-        self.assertFalse(any("lf-cdn-tos.bytescm.com" in line and "/obj/static/ad//" in line.replace("\", "") for line in cleaned))
+        self.assertFalse(any("lf-cdn-tos.bytescm.com" in line and "/obj/static/ad//" in line.replace("\\", "") for line in cleaned))
         self.assertFalse(any("http://mercury-gateway.ixiaochuan.cn" in line for line in cleaned))
         for marker in ("alimama", "defaultts|omts|vmind", "e.jparking.cn/ad-api",
                        "lf-cdn-tos.bytescm.com/obj/static/ad", "business.msstatic.com/advertiser",
                        "mercury-gateway.ixiaochuan.cn/mercury", "ad.shunchangzhixing.com/getAd",
                        "api.sogaha.cn/ssp/ad/get?ip"):
-            self.assertTrue(any(marker in line.replace("\", "") for line in cleaned), marker)
+            self.assertTrue(any(marker in line.replace("\\", "") for line in cleaned), marker)
         self.assertEqual(remove_shared_host_domain_rejects(cleaned), (cleaned, 0))
 
     def test_shared_host_domain_reject_is_preserved_without_path_guard_or_mitm(self):
@@ -1737,7 +1737,7 @@ hostname = creditcard.bankcomm.cn, creditcard.bankcomm.com, creditcardapp.bankco
         from apply_local_overrides import (
             TAOBAO_CANONICAL_SCRIPT_TRIGGERS, TAOBAO_REDUNDANT_SCRIPT_TRIGGERS,
         )
-        single_escape = lambda trigger: trigger.replace("\\\\\", "\")
+        single_escape = lambda trigger: trigger.replace("\\\\\\", "\\")
         triggers = tuple(single_escape(item) for item in (
             *TAOBAO_CANONICAL_SCRIPT_TRIGGERS, *TAOBAO_REDUNDANT_SCRIPT_TRIGGERS,
         ))
@@ -4874,7 +4874,7 @@ class BilibiliProtobufDuplicateTriggerTests(unittest.TestCase):
         self.assertIn(mainlist, result)
         sparkle_lines = [line for line in result if "bilibili.protobuf.response.js" in line]
         self.assertEqual(len(sparkle_lines), 1)
-        normalized_sparkle = sparkle_lines[0].replace("\", "")
+        normalized_sparkle = sparkle_lines[0].replace("\\", "")
         self.assertNotIn("main.community.reply.v1.Reply", normalized_sparkle)
         for marker in ("dynamic.v2.Dynamic", "view(unite)?", "community.service.dm", "polymer.app.search"):
             self.assertIn(marker, normalized_sparkle)
@@ -6844,7 +6844,7 @@ class PeiyinxiuNoopResponseTriggerTests(unittest.TestCase):
         self.assertEqual(removed, 4)
         remaining = [line for line in result if PEIYINXIU_SCRIPT_URL in line]
         self.assertEqual(len(remaining), 1)
-        self.assertIn("/Api/Film/GetConfigValue", remaining[0].replace("\\\", "").replace("\", ""))
+        self.assertIn("/Api/Film/GetConfigValue", remaining[0].replace("\\\\", "").replace("\\", ""))
         self.assertIn("tag=PEIYINXIU,", remaining[0])
         self.assertFalse(any("tag=PEIYINXIU-" in line for line in result))
         again, second_removed = remove_noop_peiyinxiu_response_triggers(result)
@@ -6872,7 +6872,7 @@ class PeiyinxiuNoopResponseTriggerTests(unittest.TestCase):
         result = apply(plugin)
         lines = [line for line in result.splitlines() if PEIYINXIU_SCRIPT_URL in line]
         self.assertEqual(len(lines), 1)
-        self.assertIn("/Api/Film/GetConfigValue", lines[0].replace("\\\", "").replace("\", ""))
+        self.assertIn("/Api/Film/GetConfigValue", lines[0].replace("\\\\", "").replace("\\", ""))
         self.assertEqual(apply(result), result)
 
 
@@ -7517,26 +7517,26 @@ class PinduoduoHttpdnsSubnetRequestStormTests(unittest.TestCase):
             remove_dead_or_duplicate_rewrite_rules,
         )
         generated_rules = [
-            item.replace("\", "\\\")
+            item.replace("\\", "\\\\")
             for pair in (*DEAD_RESPONSE_REWRITE_PAIRS, *COVERED_REWRITE_PAIRS)
             for item in pair
         ]
-        generated_rules.extend(item.replace("\", "\\\") for item in (
+        generated_rules.extend(item.replace("\\", "\\\\") for item in (
             JIN10_BASE_REQUEST, JIN10_LOWER_PRIORITY_DUPLICATE,
             MAIL163_BASE_REQUEST, MAIL163_CANONICAL_REQUEST))
         fixture = ["[Rewrite]", *dict.fromkeys(generated_rules)]
         cleaned, removed = remove_dead_or_duplicate_rewrite_rules(fixture)
         self.assertEqual(removed, len(DEAD_RESPONSE_REWRITE_PAIRS) + len(COVERED_REWRITE_PAIRS))
         expected_kept = {
-            item.replace("\", "\\\")
+            item.replace("\\", "\\\\")
             for pair in (*DEAD_RESPONSE_REWRITE_PAIRS, *COVERED_REWRITE_PAIRS)
             for item in (pair[0],)
         }
         expected_kept.update((
-            JIN10_BASE_REQUEST.replace("\", "\\\"),
-            JIN10_LOWER_PRIORITY_DUPLICATE.replace("\", "\\\"),
-            MAIL163_BASE_REQUEST.replace("\", "\\\"),
-            MAIL163_CANONICAL_REQUEST.replace("\", "\\\"),
+            JIN10_BASE_REQUEST.replace("\\", "\\\\"),
+            JIN10_LOWER_PRIORITY_DUPLICATE.replace("\\", "\\\\"),
+            MAIL163_BASE_REQUEST.replace("\\", "\\\\"),
+            MAIL163_CANONICAL_REQUEST.replace("\\", "\\\\"),
         ))
         self.assertEqual(set(cleaned[1:]), expected_kept)
 
@@ -7637,7 +7637,6 @@ class CrossLayerRuleCleanupTests(unittest.TestCase):
             self.assertNotIn(line, cleaned)
         for line in covers:
             self.assertIn(line, cleaned)
-
 
     def test_reviewed_generated_rewrite_cleanup_narrows_real_overlaps(self):
         from apply_local_overrides import apply_reviewed_generated_rewrite_cleanup
