@@ -1981,6 +1981,59 @@ AMAP_DUPLICATE_REQUEST_REWRITES = {
 }
 
 
+
+def _amap_request_rewrite_parts(line):
+    """Parse a reviewed modern Amap request line into matcher, flags and action."""
+    value = line.strip()
+    marker = "~= /"
+    if marker not in value:
+        return None
+    start = value.index(marker) + len(marker)
+    escaped = False
+    close = None
+    for index in range(start, len(value)):
+        char = value[index]
+        if escaped:
+            escaped = False
+        elif char == "\\":
+            escaped = True
+        elif char == "/":
+            close = index
+            break
+    if close is None:
+        return None
+    flags_match = re.match(r"([A-Za-z]*)", value[close + 1:])
+    flags = flags_match.group(1).lower() if flags_match else ""
+    suffix = value[close + 1 + len(flags):]
+    action_match = re.match(r"\s+then\s+(.+)$", suffix, re.I)
+    if not action_match:
+        return None
+    return value[start:close], flags, action_match.group(1).strip().lower()
+
+
+def _amap_request_rewrite_signature(line):
+    """Normalize capture-only syntax when comparing reviewed Amap matcher pairs."""
+    parts = _amap_request_rewrite_parts(line)
+    if parts is None:
+        return None
+    return parts[0].replace("(?:", "("), parts[1], parts[2]
+
+
+def _amap_priority_residual_exists(lines, covering):
+    """Recognize a source-priority residual that retains the cover's remaining URL scope."""
+    parts = _amap_request_rewrite_parts(covering)
+    if parts is None:
+        return False
+    pattern, _flags, action = parts
+    body = re.sub(r"\\+/", "/", pattern).removeprefix("^")
+    needle = ("(?:" + body + ")").replace("/", r"\/")
+    suffix = "then " + action
+    return any(
+        "(?!" in line and needle in line and line.rstrip().endswith(suffix)
+        for line in lines
+    )
+
+
 def remove_redundant_amap_request_rewrites(lines):
     """Remove only reviewed Amap request matchers covered by a retained canonical matcher."""
     counts = {line: 0 for pair in AMAP_DUPLICATE_REQUEST_REWRITES.items() for line in pair}
@@ -1992,6 +2045,18 @@ def remove_redundant_amap_request_rewrites(lines):
     if any(count > 1 for count in counts.values()):
         raise ValueError("duplicate Amap request rewrite inventory; refusing cleanup")
     for duplicate, covering in AMAP_DUPLICATE_REQUEST_REWRITES.items():
+        if counts[duplicate] and counts[covering] == 0:
+            # Source-priority reconciliation can remove an equivalent lower-priority
+            # base spelling before this cleanup runs. Permit only reviewed pairs whose
+            # regex and action are identical after normalizing capture-group syntax.
+            duplicate_signature = _amap_request_rewrite_signature(duplicate)
+            covering_signature = _amap_request_rewrite_signature(covering)
+            if (
+                duplicate_signature is not None
+                and duplicate_signature == covering_signature
+            ) or _amap_priority_residual_exists(lines, covering):
+                continue
+            raise ValueError("Amap covering request rewrite missing or ambiguous: " + duplicate)
         if counts[duplicate] and counts[covering] != 1:
             raise ValueError("Amap covering request rewrite missing or ambiguous: " + duplicate)
 
@@ -8658,6 +8723,32 @@ AMAP_MAIN_PAGE_WIDE_MATCHER = r'request if ${url} ~= /^https:\/\/m5\.amap\.com\/
 AMAP_MAIN_PAGE_NARROW_MATCHER = r'request if ${url} ~= /^https:\/\/m5\.amap\.com\/ws\/faas\/amap-navigation\/(?:main-page-aiqs|usr-profile-fc\/homeV2)/i then reject_dict(200)'
 AMAP_MAIN_PAGE_BASE_COVER = r'^https?:\/\/m\d\.amap\.com\/ws\/faas\/amap-navigation\/(?:main-page-assets|main-page-location|ridewalk-end-fc) reject-dict'
 
+def _amap_main_page_base_residual():
+    """Keep only base URL space not owned by the higher-priority standalone Amap plugin."""
+    high = AMAP_MAIN_PAGE_WIDE_MATCHER.split("~= /", 1)[1].rsplit("/i then", 1)[0]
+    base = AMAP_MAIN_PAGE_BASE_COVER.split(None, 1)[0].removeprefix("^")
+    high = high.replace(r"\/", "/").removeprefix("^")
+    base = base.replace(r"\/", "/")
+    pattern = "^(?!(?i:" + high + "))(?:" + base + ")"
+    return pattern.replace("/", r"\/") + " reject-dict"
+
+
+AMAP_MAIN_PAGE_BASE_RESIDUAL = _amap_main_page_base_residual()
+
+
+def _is_amap_main_page_base_residual(line):
+    value = line.strip()
+    return (
+        value.startswith("^(?!(?i:")
+        and r"m5\.amap\.com" in value
+        and r"m\d\.amap\.com" in value
+        and all(path in value for path in (
+            "main-page-assets", "main-page-location", "ridewalk-end-fc"
+        ))
+        and value.endswith(" reject-dict")
+    )
+
+
 
 def remove_reviewed_cross_layer_overlaps(lines):
     """Remove only verified Rule/Rewrite overlaps; preserve protocol/path-specific coverage."""
@@ -8685,22 +8776,52 @@ def remove_reviewed_cross_layer_overlaps(lines):
     for shadow, (cover, _reason) in REVIEWED_CROSS_LAYER_REWRITE_EXCLUSIONS.items():
         if count("Rewrite", shadow):
             cover_section = "Rule" if cover.startswith("URL-REGEX,") else "Rewrite"
-            if count("Rewrite", shadow) != 1 or count(cover_section, cover) != 1:
+            alternate_amap_cover = (
+                cover == AMAP_MAIN_PAGE_BASE_COVER
+                and count("Rewrite", AMAP_MAIN_PAGE_WIDE_MATCHER) == 1
+            )
+            cover_count = count(cover_section, cover)
+            if (count("Rewrite", shadow) != 1
+                    or (cover_count != 1 and not alternate_amap_cover)):
                 raise ValueError("reviewed cross-layer Rewrite coverage missing or ambiguous: " + shadow)
             removals.append(("Rewrite", shadow))
 
-    # This composite Amap rule contains three alternatives already covered by
-    # R-Store. Keep its two unique alternatives rather than deleting the rule.
-    if count("Rewrite", AMAP_MAIN_PAGE_WIDE_MATCHER):
-        if count("Rewrite", AMAP_MAIN_PAGE_WIDE_MATCHER) != 1 or count("Rewrite", AMAP_MAIN_PAGE_NARROW_MATCHER):
-            raise ValueError("Amap main-page overlap inventory changed; refusing scope narrowing")
-        if count("Rewrite", AMAP_MAIN_PAGE_BASE_COVER) != 1:
-            raise ValueError("Amap base main-page covering matcher missing; refusing scope narrowing")
-        wide_index = next(index for index, value in rows["Rewrite"] if value == AMAP_MAIN_PAGE_WIDE_MATCHER)
-        output[wide_index] = AMAP_MAIN_PAGE_NARROW_MATCHER
-    elif count("Rewrite", AMAP_MAIN_PAGE_NARROW_MATCHER):
-        if count("Rewrite", AMAP_MAIN_PAGE_NARROW_MATCHER) != 1 or count("Rewrite", AMAP_MAIN_PAGE_BASE_COVER) != 1:
-            raise ValueError("Amap narrowed main-page matcher lost its reviewed coverage")
+    # Independent Amap is priority=-1 and must keep its wide matcher. The
+    # lower-priority base matcher is narrowed around that complete URL scope.
+    wide_count = count("Rewrite", AMAP_MAIN_PAGE_WIDE_MATCHER)
+    narrow_count = count("Rewrite", AMAP_MAIN_PAGE_NARROW_MATCHER)
+    base_count = count("Rewrite", AMAP_MAIN_PAGE_BASE_COVER)
+    residuals = [
+        (index, value) for index, value in rows["Rewrite"]
+        if _is_amap_main_page_base_residual(value)
+    ]
+    if wide_count == 1:
+        if narrow_count:
+            raise ValueError("Amap independent matcher inventory changed; refusing priority reconciliation")
+        if base_count == 1:
+            base_index = next(index for index, value in rows["Rewrite"]
+                              if value == AMAP_MAIN_PAGE_BASE_COVER)
+            output[base_index] = AMAP_MAIN_PAGE_BASE_RESIDUAL
+        elif len(residuals) != 1:
+            raise ValueError("Amap base matcher must be narrowed while independent matcher stays wide")
+    elif wide_count == 0 and narrow_count == 1:
+        # Migrate checked-in snapshots produced by the previous strategy, which
+        # narrowed the independent plugin and left the broad base matcher intact.
+        if base_count == 1:
+            narrow_index = next(index for index, value in rows["Rewrite"]
+                                if value == AMAP_MAIN_PAGE_NARROW_MATCHER)
+            base_index = next(index for index, value in rows["Rewrite"]
+                              if value == AMAP_MAIN_PAGE_BASE_COVER)
+            output[narrow_index] = AMAP_MAIN_PAGE_WIDE_MATCHER
+            output[base_index] = AMAP_MAIN_PAGE_BASE_RESIDUAL
+        elif len(residuals) == 1:
+            narrow_index = next(index for index, value in rows["Rewrite"]
+                                if value == AMAP_MAIN_PAGE_NARROW_MATCHER)
+            output[narrow_index] = AMAP_MAIN_PAGE_WIDE_MATCHER
+        else:
+            raise ValueError("Legacy Amap narrow matcher lacks its reviewed base coverage")
+    elif wide_count or narrow_count or base_count or residuals:
+        raise ValueError("Amap independent/base matcher inventory changed; refusing priority reconciliation")
 
     if removals:
         remove_values = set(removals)

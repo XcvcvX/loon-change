@@ -27,6 +27,7 @@ blockAdsV2、独立 filter、Thelongdarkorg 与 MyBlockAds 补充源；其他保
 """
 import argparse, datetime, ipaddress, json, os, re, sys, urllib.request
 from rule_semantics import normalize_enable_switches
+from rewrite_source_priority import apply_independent_rewrite_priority
 from source_guard import (validate_alipayadblock, validate_blockv2, validate_filter,
                           validate_myblockads, fetch_validated)
 from mitm_policy import mitm_skip_host
@@ -686,6 +687,8 @@ def priority_merge(feeds):
     units, uprio, order, unguarded = {}, {}, [], {}
     for prio, lines in feeds:
         for l in lines:
+            if l is None:
+                continue
             uk = unguarded_key(l)
             if uk is not None:
                 old = unguarded.get(uk)
@@ -2880,6 +2883,7 @@ goofish_splash_trigger = (
 rw_feeds.append(('xianyu_jd_targeted', 0, jd_splash_asset_rules))
 sc_feeds.append(('xianyu_jd_targeted', 0, [goofish_splash_trigger]))
 
+rw_feeds, rewrite_priority_exclusions, rewrite_priority_changed_rows = apply_independent_rewrite_priority(rw_feeds)
 merged_rw, rw_unguarded = priority_merge([(p, x) for _, p, x in rw_feeds])
 merged_sc, sc_unguarded = priority_merge([(p, x) for _, p, x in sc_feeds])
 # 无守卫行（generic/cron）归入 Script 段末尾，再整体去重
@@ -3657,6 +3661,8 @@ if args.provenance_out:
         candidates = collections.defaultdict(list)
         for source, priority, lines, input_section in feeds:
             for index, line in enumerate(lines):
+                if line is None:
+                    continue
                 key = _provenance_key(line)
                 eligible = (input_section == section or
                             (section == 'Script' and input_section == 'Rewrite'
@@ -3849,13 +3855,44 @@ if args.provenance_out:
                                line_number, raw_line)
                 indices[section] += 1
 
+    if args.amap:
+        amap_origin_index = 0
+        for section, line_number, raw_line in _raw_rows(args.amap):
+            if section != 'Rewrite':
+                continue
+            _record_origin(
+                'amap', 'Rewrite', amap_origin_index,
+                os.path.relpath(args.amap, os.getcwd()), line_number, raw_line
+            )
+            amap_origin_index += 1
+
+    # Attach exact upstream filename/line metadata to both sides of every
+    # source-priority exclusion before the provenance report is serialized.
+    for exclusion in rewrite_priority_exclusions:
+        source_key = (
+            exclusion.get('source'), 'Rewrite',
+            exclusion.get('source_entry_index'),
+        )
+        origin = source_origins.get(source_key)
+        if origin:
+            exclusion.update(origin)
+        for covered in exclusion.get('covered_by_sources', []):
+            covered_key = (
+                covered.get('source'), 'Rewrite',
+                covered.get('source_entry_index'),
+            )
+            covered_origin = source_origins.get(covered_key)
+            if covered_origin:
+                covered.update(covered_origin)
+
     rw_provenance_feeds = [(source, priority, lines, 'Rewrite')
                            for source, priority, lines in rw_feeds]
     sc_provenance_feeds = [(source, priority, lines, 'Script')
                            for source, priority, lines in sc_feeds]
     sc_provenance_feeds += [
         (source, priority,
-         [line for line in lines if unguarded_key(line) is not None], 'Rewrite')
+         [line if line is not None and unguarded_key(line) is not None else None
+          for line in lines], 'Rewrite')
         for source, priority, lines in rw_feeds
     ]
     rewrite_provenance = _section_provenance(
@@ -3934,7 +3971,7 @@ if args.provenance_out:
         'upstream_revisions': upstream_revisions,
         'repository': 'XcvcvX/loon-change',
         'scope': ['Rewrite', 'Script', 'Rule'],
-        'rewrite_exclusions': zhangle_rewrite_exclusions + zhangle_block_rewrite_exclusions + mgtv_unused_indexes_rewrite_exclusions + block_rewrite_exclusions + lite_advertising_rewrite_exclusions + ttjj_start_image_rewrite_exclusions + thelong_duplicate_exclusions + aoomee_duplicate_exclusions,
+        'rewrite_exclusions': (zhangle_rewrite_exclusions + zhangle_block_rewrite_exclusions + mgtv_unused_indexes_rewrite_exclusions + block_rewrite_exclusions + lite_advertising_rewrite_exclusions + ttjj_start_image_rewrite_exclusions + thelong_duplicate_exclusions + aoomee_duplicate_exclusions + rewrite_priority_exclusions),
         'mitm_exclusions': block_mitm_exclusions + zhangle_mitm_exclusions,
         'scope_adjustments': block_scope_adjustments,
         'rule_scope_adjustments': rule_scope_adjustments,
@@ -3975,6 +4012,8 @@ if args.provenance_out:
         },
         'summary': {
             'rewrite_output_entries': len(rewrite_provenance),
+            'rewrite_priority_overlap_source_rows_changed': rewrite_priority_changed_rows,
+            'rewrite_priority_overlap_exclusions': len(rewrite_priority_exclusions),
             'script_output_entries': len(script_provenance),
             'rule_output_entries': len(rule_items),
             'rule_source_events': len(rule_provenance_events),

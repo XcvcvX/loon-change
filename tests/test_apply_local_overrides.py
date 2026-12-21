@@ -5471,9 +5471,35 @@ class AmapDuplicateRequestRewriteTests(unittest.TestCase):
             AMAP_DUPLICATE_REQUEST_REWRITES,
             remove_redundant_amap_request_rewrites,
         )
-        duplicate, covering = next(iter(AMAP_DUPLICATE_REQUEST_REWRITES.items()))
+        # Use a strict-subset pair: only capture/non-capture-equivalent pairs may survive alone.
+        duplicate, covering = list(AMAP_DUPLICATE_REQUEST_REWRITES.items())[2]
         with self.assertRaisesRegex(ValueError, "covering request rewrite missing"):
             remove_redundant_amap_request_rewrites(["[Rewrite]", duplicate])
+
+    def test_keeps_priority_narrowed_residual_for_strict_subset_amap_matcher(self):
+        import re
+        from apply_local_overrides import (
+            AMAP_DUPLICATE_REQUEST_REWRITES,
+            _amap_request_rewrite_parts,
+            remove_redundant_amap_request_rewrites,
+        )
+        duplicate, covering = list(AMAP_DUPLICATE_REQUEST_REWRITES.items())[2]
+        pattern, flags, action = _amap_request_rewrite_parts(covering)
+        body = re.sub(r"\\+/", "/", pattern).removeprefix("^")
+        residual_pattern = (
+            r"^(?!https://m5\.amap\.com/other)(?:" + body + ")"
+        ).replace("/", r"\/")
+        residual = (
+            "request if ${url} ~= /" + residual_pattern
+            + "/" + flags + " then " + action
+        )
+        cleaned, removed = remove_redundant_amap_request_rewrites([
+            "[Rewrite]", duplicate, residual,
+        ])
+        self.assertEqual(removed, 0)
+        self.assertIn(duplicate, cleaned)
+        self.assertIn(residual, cleaned)
+
 
     def test_checked_in_plugin_cleanup_keeps_earlier_covering_rules(self):
         from pathlib import Path
@@ -7425,6 +7451,19 @@ class PinduoduoHttpdnsSubnetRequestStormTests(unittest.TestCase):
         self.assertEqual(second_removed, 0)
 
 
+    def test_keeps_higher_priority_amap_matcher_when_base_cover_was_pruned(self):
+        from apply_local_overrides import (
+            AMAP_DUPLICATE_REQUEST_REWRITES,
+            remove_redundant_amap_request_rewrites,
+        )
+        duplicate = next(iter(AMAP_DUPLICATE_REQUEST_REWRITES))
+        # Source-priority reconciliation can already remove the lower-priority
+        # equivalent base row. The surviving independent-App matcher must remain.
+        cleaned, removed = remove_redundant_amap_request_rewrites(["[Rewrite]", duplicate])
+        self.assertEqual(cleaned, ["[Rewrite]", duplicate])
+        self.assertEqual(removed, 0)
+
+
     def test_removes_additional_goofish_rules_covered_by_broader_matchers(self):
         from apply_local_overrides import COVERED_REWRITE_PAIRS, remove_dead_or_duplicate_rewrite_rules
         fixture = ["[Rewrite]", *dict.fromkeys(
@@ -7530,9 +7569,10 @@ class CrossLayerRuleCleanupTests(unittest.TestCase):
         for line in covers:
             self.assertIn(line, cleaned)
 
-    def test_narrows_amap_matcher_and_removes_only_fully_covered_old_paths(self):
+    def test_preserves_independent_amap_matcher_and_removes_only_cross_layer_shadows(self):
         from apply_local_overrides import (
             AMAP_MAIN_PAGE_BASE_COVER,
+            AMAP_MAIN_PAGE_BASE_RESIDUAL,
             AMAP_MAIN_PAGE_NARROW_MATCHER,
             AMAP_MAIN_PAGE_WIDE_MATCHER,
             REVIEWED_CROSS_LAYER_REWRITE_EXCLUSIONS,
@@ -7550,8 +7590,19 @@ class CrossLayerRuleCleanupTests(unittest.TestCase):
         ]
         cleaned, removed = remove_reviewed_cross_layer_overlaps(fixture)
         self.assertEqual(removed, len(amap_shadows))
-        self.assertNotIn(AMAP_MAIN_PAGE_WIDE_MATCHER, cleaned)
-        self.assertIn(AMAP_MAIN_PAGE_NARROW_MATCHER, cleaned)
+        self.assertIn(AMAP_MAIN_PAGE_WIDE_MATCHER, cleaned)
+        self.assertNotIn(AMAP_MAIN_PAGE_NARROW_MATCHER, cleaned)
+        self.assertIn(AMAP_MAIN_PAGE_BASE_RESIDUAL, cleaned)
+        self.assertNotIn(AMAP_MAIN_PAGE_BASE_COVER, cleaned)
+        residual_pattern = AMAP_MAIN_PAGE_BASE_RESIDUAL.split(None, 1)[0].replace(r"\/", "/")
+        wide_pattern = AMAP_MAIN_PAGE_WIDE_MATCHER.split("~= /", 1)[1].rsplit("/i then", 1)[0].replace(r"\/", "/")
+        residual_regex = re.compile(residual_pattern)
+        wide_regex = re.compile(wide_pattern, re.I)
+        amap_base_path = "/ws/faas/amap-navigation/main-page-assets"
+        self.assertFalse(residual_regex.search("https://m5.amap.com" + amap_base_path))
+        self.assertTrue(wide_regex.search("https://m5.amap.com" + amap_base_path))
+        self.assertTrue(residual_regex.search("https://m1.amap.com" + amap_base_path))
+        self.assertTrue(residual_regex.search("http://m5.amap.com" + amap_base_path))
         for line in amap_shadows:
             self.assertNotIn(line, cleaned)
         for line in covers:
@@ -7561,6 +7612,7 @@ class CrossLayerRuleCleanupTests(unittest.TestCase):
         from apply_local_overrides import (
             AMDC_HTTP_RULE_COVER,
             AMAP_MAIN_PAGE_BASE_COVER,
+            AMAP_MAIN_PAGE_BASE_RESIDUAL,
             AMAP_MAIN_PAGE_WIDE_MATCHER,
             HUYA_HTTPDNS_RULE_BROAD,
             HUYA_HTTPDNS_RULE_NARROW,
@@ -7568,11 +7620,7 @@ class CrossLayerRuleCleanupTests(unittest.TestCase):
             remove_reviewed_cross_layer_overlaps,
         )
         shadows = list(REVIEWED_CROSS_LAYER_REWRITE_EXCLUSIONS)
-        rule_covers = [
-            AMDC_HTTP_RULE_COVER,
-            HUYA_HTTPDNS_RULE_BROAD,
-            HUYA_HTTPDNS_RULE_NARROW,
-        ]
+        rule_covers = [AMDC_HTTP_RULE_COVER, HUYA_HTTPDNS_RULE_BROAD, HUYA_HTTPDNS_RULE_NARROW]
         rewrite_covers = [
             cover for cover, _reason in REVIEWED_CROSS_LAYER_REWRITE_EXCLUSIONS.values()
             if not cover.startswith("URL-REGEX,") and cover != AMAP_MAIN_PAGE_BASE_COVER
@@ -7584,6 +7632,8 @@ class CrossLayerRuleCleanupTests(unittest.TestCase):
             "[MITM]", "hostname = *.amap.com",
         ]
         cleaned, _ = remove_reviewed_cross_layer_overlaps(fixture)
+        self.assertIn(AMAP_MAIN_PAGE_WIDE_MATCHER, cleaned)
+        self.assertIn(AMAP_MAIN_PAGE_BASE_RESIDUAL, cleaned)
         again, removed = remove_reviewed_cross_layer_overlaps(cleaned)
         self.assertEqual(removed, 0)
         self.assertEqual(again, cleaned)
@@ -7604,6 +7654,7 @@ class CrossLayerRuleCleanupTests(unittest.TestCase):
     def test_generated_plugin_contains_no_confirmed_cross_layer_shadows(self):
         from pathlib import Path
         from apply_local_overrides import (
+            AMAP_MAIN_PAGE_BASE_RESIDUAL,
             AMAP_MAIN_PAGE_NARROW_MATCHER,
             AMAP_MAIN_PAGE_WIDE_MATCHER,
             REVIEWED_CROSS_LAYER_REWRITE_EXCLUSIONS,
@@ -7613,6 +7664,7 @@ class CrossLayerRuleCleanupTests(unittest.TestCase):
         cleaned = apply(plugin.read_text(encoding="utf-8"))
         for line in REVIEWED_CROSS_LAYER_REWRITE_EXCLUSIONS:
             self.assertNotIn(line, cleaned)
-        self.assertNotIn(AMAP_MAIN_PAGE_WIDE_MATCHER, cleaned)
-        self.assertIn(AMAP_MAIN_PAGE_NARROW_MATCHER, cleaned)
+        self.assertIn(AMAP_MAIN_PAGE_WIDE_MATCHER, cleaned)
+        self.assertNotIn(AMAP_MAIN_PAGE_NARROW_MATCHER, cleaned)
+        self.assertIn(AMAP_MAIN_PAGE_BASE_RESIDUAL, cleaned)
         self.assertEqual(apply(cleaned), cleaned)

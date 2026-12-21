@@ -157,6 +157,44 @@ class FinalizeProvenanceTests(unittest.TestCase):
             self.assertEqual(exclusions[jin_old]["covered_by"], jin_request)
             self.assertNotIn(broad_list_v, exclusions)
 
+    def test_requires_independent_amap_wide_matcher_and_disjoint_base_residual(self):
+        from apply_local_overrides import (
+            AMAP_MAIN_PAGE_BASE_COVER,
+            AMAP_MAIN_PAGE_BASE_RESIDUAL,
+            AMAP_MAIN_PAGE_WIDE_MATCHER,
+        )
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            before, after, final, provenance = [root / name for name in (
+                "before.plugin", "after.plugin", "final.plugin", "provenance.json"
+            )]
+            source = "[Rewrite]\n" + AMAP_MAIN_PAGE_BASE_COVER + "\n" + AMAP_MAIN_PAGE_WIDE_MATCHER + "\n"
+            final_text = "[Rewrite]\n" + AMAP_MAIN_PAGE_WIDE_MATCHER + "\n" + AMAP_MAIN_PAGE_BASE_RESIDUAL + "\n"
+            before.write_text(source, encoding="utf-8")
+            after.write_text(source, encoding="utf-8")
+            final.write_text(final_text, encoding="utf-8")
+            provenance.write_text(json.dumps({"rewrite": [], "script": [], "rule_events": []}), encoding="utf-8")
+            report = reconcile(before, after, final, provenance)
+            self.assertTrue(report["summary"]["amap_independent_priority_validated"])
+
+    def test_finalizer_rejects_legacy_amap_narrow_base_pair(self):
+        from apply_local_overrides import (
+            AMAP_MAIN_PAGE_BASE_COVER,
+            AMAP_MAIN_PAGE_NARROW_MATCHER,
+        )
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            before, after, final, provenance = [root / name for name in (
+                "before.plugin", "after.plugin", "final.plugin", "provenance.json"
+            )]
+            legacy = "[Rewrite]\n" + AMAP_MAIN_PAGE_BASE_COVER + "\n" + AMAP_MAIN_PAGE_NARROW_MATCHER + "\n"
+            before.write_text(legacy, encoding="utf-8")
+            after.write_text(legacy, encoding="utf-8")
+            final.write_text(legacy, encoding="utf-8")
+            provenance.write_text(json.dumps({"rewrite": [], "script": [], "rule_events": []}), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "Amap independent-source priority invariant failed"):
+                reconcile(before, after, final, provenance)
+
     def test_records_pangolin_shadowed_rewrite_and_script_exclusions(self):
         from apply_local_overrides import (
             PANGOLIN_BROAD_AD_REQUEST,

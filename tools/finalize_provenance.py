@@ -6,7 +6,14 @@ import collections
 import json
 from pathlib import Path
 
-from apply_local_overrides import NON_AD_TELEMETRY_DOMAIN_BLOCK_RULES
+from apply_local_overrides import (
+    AMAP_MAIN_PAGE_BASE_COVER,
+    AMAP_MAIN_PAGE_BASE_RESIDUAL,
+    AMAP_MAIN_PAGE_NARROW_MATCHER,
+    AMAP_MAIN_PAGE_WIDE_MATCHER,
+    NON_AD_TELEMETRY_DOMAIN_BLOCK_RULES,
+    _is_amap_main_page_base_residual,
+)
 from optimize_pinduoduo import QUERY_ENDPOINT_RULE
 
 SECTIONS = ("Rewrite", "Script", "Rule")
@@ -622,9 +629,9 @@ VERIFIED_LOCAL_REWRITE_COVERAGE.update({
     },
     r'request if ${url} ~= /^https:\/\/m5\.amap\.com\/ws\/faas\/amap-navigation\/(main-page-assets|main-page-location|ridewalk-end-fc)/i then reject_dict(200)': {
         "status": "excluded_semantic_duplicate",
-        "covered_by": r'^https?:\/\/m\d\.amap\.com\/ws\/faas\/amap-navigation\/(?:main-page-assets|main-page-location|ridewalk-end-fc) reject-dict',
-        "coverage_kind": "broader_base_host_same_paths",
-        "reason": "The R-Store base matcher covers the same three paths for every m-digit Amap host, including m5.amap.com.",
+        "covered_by": AMAP_MAIN_PAGE_WIDE_MATCHER,
+        "coverage_kind": "higher_priority_independent_source_same_scope",
+        "reason": "The priority -1 standalone Amap matcher remains wide and covers these m5 paths; the overlapping base matcher is narrowed so it no longer handles them.",
     },
     r'request if ${url} ~= /^https:\/\/m5-zb\.amap\.com\/ws\/boss\/transportation\/diversion\/resource\/driving/i then reject_dict(200)': {
         "status": "excluded_semantic_duplicate",
@@ -632,16 +639,50 @@ VERIFIED_LOCAL_REWRITE_COVERAGE.update({
         "coverage_kind": "merged_same_action_path_alternative",
         "reason": "The newer grouped Amap matcher already contains the complete transportation/diversion/resource/driving path.",
     },
-    r'request if ${url} ~= /^https:\/\/m5\.amap\.com\/ws\/faas\/amap-navigation\/(?:main-page-assets|main-page-aiqs|main-page-location|ridewalk-end-fc|usr-profile-fc\/homeV2)/i then reject_dict(200)': {
-        "status": "excluded_scope_narrowing",
-        "covered_by": r'request if ${url} ~= /^https:\/\/m5\.amap\.com\/ws\/faas\/amap-navigation\/(?:main-page-aiqs|usr-profile-fc\/homeV2)/i then reject_dict(200)',
-        "covered_by_section": "Rewrite",
-        "additional_coverage": r'^https?:\/\/m\d\.amap\.com\/ws\/faas\/amap-navigation\/(?:main-page-assets|main-page-location|ridewalk-end-fc) reject-dict',
-        "coverage_kind": "split_scope_narrowing",
-        "reason": "Three alternatives are already covered by the broader R-Store m-digit host matcher; the two unique Amap alternatives are retained in the narrowed matcher.",
-    },
 })
 
+
+
+
+def _validate_amap_independent_priority(output):
+    """Require standalone Amap priority to own m5 HTTPS paths, not base."""
+    rewrite = output.get("Rewrite", [])
+    residuals = [
+        line for line in rewrite
+        if _is_amap_main_page_base_residual(line)
+    ]
+    tracked = any(line in rewrite for line in (
+        AMAP_MAIN_PAGE_WIDE_MATCHER,
+        AMAP_MAIN_PAGE_NARROW_MATCHER,
+        AMAP_MAIN_PAGE_BASE_COVER,
+    )) or bool(residuals)
+    if not tracked:
+        return False
+    if (rewrite.count(AMAP_MAIN_PAGE_WIDE_MATCHER) != 1
+            or AMAP_MAIN_PAGE_NARROW_MATCHER in rewrite
+            or AMAP_MAIN_PAGE_BASE_COVER in rewrite
+            or len(residuals) != 1):
+        raise ValueError(
+            "Amap independent-source priority invariant failed: keep one wide independent matcher "
+            "and one narrowed base residual, without the legacy narrow/base pair."
+        )
+    residual_pattern = residuals[0].split(None, 1)[0].replace(r"\/", "/")
+    wide_pattern = (
+        AMAP_MAIN_PAGE_WIDE_MATCHER.split("~= /", 1)[1]
+        .rsplit("/i then", 1)[0].replace(r"\/", "/")
+    )
+    import re
+    residual_regex = re.compile(residual_pattern)
+    wide_regex = re.compile(wide_pattern, re.I)
+    path = "/ws/faas/amap-navigation/main-page-assets"
+    https_m5 = "https://m5.amap.com" + path
+    if residual_regex.search(https_m5) or not wide_regex.search(https_m5):
+        raise ValueError("Amap base residual still overlaps the independent m5 HTTPS matcher")
+    if not residual_regex.search("https://m1.amap.com" + path):
+        raise ValueError("Amap base residual lost non-m5 HTTPS coverage")
+    if not residual_regex.search("http://m5.amap.com" + path):
+        raise ValueError("Amap base residual lost the HTTP-only coverage branch")
+    return True
 
 
 def reconcile(before, after_spotify, final, provenance_path, after_fliggy=None):
@@ -649,6 +690,7 @@ def reconcile(before, after_spotify, final, provenance_path, after_fliggy=None):
     spotify = plugin_rows(after_spotify)
     fliggy = plugin_rows(after_fliggy) if after_fliggy else spotify
     output = plugin_rows(final)
+    amap_independent_priority_validated = _validate_amap_independent_priority(output)
     report = json.loads(Path(provenance_path).read_text(encoding="utf-8"))
 
     spotify_added = {
@@ -869,6 +911,7 @@ def reconcile(before, after_spotify, final, provenance_path, after_fliggy=None):
         "script_output_entries": len(output["Script"]),
         "rule_output_entries": len(output["Rule"]),
         "post_transform_reconciled": True,
+        "amap_independent_priority_validated": amap_independent_priority_validated,
         "excluded_local_override_rule_entries": sum(
             event.get("status") == "excluded_local_override"
             for event in report.get("rule_events", [])

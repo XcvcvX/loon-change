@@ -1275,6 +1275,257 @@ hostname = *.amap.com
         self.assertNotIn("*.amap.com", mitm)
         self.assertNotIn("hostname = 103.", mitm)
 
+    def test_independent_request_reject_subtracts_only_the_overlapping_base_url_scope(self):
+        from rewrite_source_priority import apply_independent_rewrite_priority
+        base_line = r'^https?:\/\/api\.example\.com\/v\d\/ad reject-dict'
+        independent_line = (
+            r'request if ${url} ~= /^https:\/\/api\.example\.com\/v3\/ad/i '
+            r'then reject(404)'
+        )
+        updated, exclusions, changed = apply_independent_rewrite_priority([
+            ('base', 4, [base_line]), ('aoomee', 2, [independent_line]),
+        ])
+        residual = updated[0][2][0]
+        self.assertEqual(changed, 1)
+        self.assertEqual(len(exclusions), 1)
+        self.assertEqual(exclusions[0]['status'], 'excluded_overlapping_scope_by_independent_source')
+        self.assertEqual(updated[1][2], [independent_line])
+        self.assertIn('(?!', residual)
+        self.assertIn('v3', residual)
+        def matcher(line):
+            if line.startswith('request '):
+                found = re.search(r'~=\s*/(.*?)/([a-z]*)\s+then\b', line)
+                return found.group(1), 'i' in found.group(2)
+            return line.split(None, 1)[0], False
+        residual_pattern, residual_i = matcher(residual)
+        independent_pattern, independent_i = matcher(independent_line)
+        residual_regex = re.compile(residual_pattern.replace(r'\/', '/'), re.I if residual_i else 0)
+        independent_regex = re.compile(independent_pattern.replace(r'\/', '/'), re.I if independent_i else 0)
+        self.assertFalse(residual_regex.search('https://api.example.com/v3/ad'))
+        self.assertTrue(independent_regex.search('https://api.example.com/v3/ad'))
+        self.assertTrue(residual_regex.search('https://api.example.com/v2/ad'))
+        self.assertTrue(residual_regex.search('http://api.example.com/v3/ad'))
+        repeated, repeated_exclusions, repeated_changed = apply_independent_rewrite_priority(updated)
+        self.assertEqual(repeated, updated)
+        self.assertEqual(repeated_exclusions, [])
+        self.assertEqual(repeated_changed, 0)
+
+    def test_independent_equivalent_request_matcher_removes_lower_priority_base_row(self):
+        from rewrite_source_priority import apply_independent_rewrite_priority
+        base_line = r'^https:\/\/shared\.example\.com\/ad reject-dict'
+        independent_line = (
+            r'request if ${url} ~= /^https:\/\/shared\.example\.com\/ad/ '
+            r'then reject(404)'
+        )
+        base_unrelated = r'^https:\/\/shared\.example\.com\/normal reject-dict'
+        updated, exclusions, changed = apply_independent_rewrite_priority([
+            ('base', 4, [base_line, base_unrelated]), ('zmjapp', 0, [independent_line]),
+        ])
+        self.assertEqual(updated[0][2], [None, base_unrelated])
+        self.assertEqual(updated[1][2], [independent_line])
+        self.assertEqual(changed, 1)
+        self.assertEqual(exclusions[0]['status'], 'excluded_fully_covered_by_independent_source')
+
+    def test_highest_priority_amap_owns_paths_shared_with_lower_app_source_and_base(self):
+        from rewrite_source_priority import apply_independent_rewrite_priority
+        base_line = (
+            r'^https?:\/\/m\d\.amap\.com\/ws\/faas\/amap-navigation\/'
+            r'(?:main-page-assets|main-page-location|ridewalk-end-fc) reject-dict'
+        )
+        aoomee_line = (
+            r'request if ${url} ~= /^https:\/\/m5\.amap\.com'
+            r'\/ws\/faas\/amap-navigation\/(main-page-assets|main-page-location|ridewalk-end-fc)/i '
+            r'then reject_dict(200)'
+        )
+        amap_line = (
+            r'request if ${url} ~= /^https:\/\/m5\.amap\.com'
+            r'\/ws\/faas\/amap-navigation\/(?:main-page-assets|main-page-aiqs|main-page-location|ridewalk-end-fc|usr-profile-fc\/homeV2)/i '
+            r'then reject_dict(200)'
+        )
+        aoomee_unrelated = r'^https?:\/\/m5\.amap\.com\/unrelated\/ad reject-dict'
+        feeds = [
+            ('base', 4, [base_line]),
+            ('aoomee', 2, [aoomee_line, aoomee_unrelated]),
+            ('amap', -1, [amap_line]),
+        ]
+        updated, exclusions, changed = apply_independent_rewrite_priority(feeds)
+        self.assertEqual(updated[2][2], [amap_line])
+        self.assertEqual(updated[1][2], [None, aoomee_unrelated])
+        self.assertEqual(changed, 2)
+        self.assertEqual(exclusions[0]['source_entry_index'], 0)
+        self.assertEqual(
+            [item['source'] for item in exclusions],
+            ['aoomee', 'base'],
+        )
+        residual = updated[0][2][0]
+        residual_pattern = residual.split(None, 1)[0].replace(r'\/', '/')
+        independent_pattern = re.search(r'~=\s*/(.*?)/i\s+then', amap_line).group(1).replace(r'\/', '/')
+        residual_regex = re.compile(residual_pattern)
+        independent_regex = re.compile(independent_pattern, re.I)
+        https_m5 = 'https://m5.amap.com/ws/faas/amap-navigation/main-page-assets'
+        self.assertFalse(residual_regex.search(https_m5))
+        self.assertTrue(independent_regex.search(https_m5))
+        self.assertTrue(residual_regex.search(https_m5.replace('https://', 'http://', 1)))
+        self.assertTrue(residual_regex.search(https_m5.replace('m5.', 'm1.', 1)))
+
+    def test_priority_pruning_does_not_treat_unescaped_dot_as_literal(self):
+        import re
+        from rewrite_source_priority import apply_independent_rewrite_priority
+
+        base_line = r'^https:\/\/api.example\.com\/ad reject-dict'
+        higher_line = (
+            r'request if ${url} ~= /^https:\/\/api\.example\.com\/ad/ '
+            r'then reject(404)'
+        )
+        updated, exclusions, changed = apply_independent_rewrite_priority([
+            ('base', 4, [base_line]),
+            ('aoomee', 2, [higher_line]),
+        ])
+        self.assertEqual(changed, 1)
+        self.assertEqual(len(exclusions), 1)
+        residual = updated[0][2][0]
+        residual_pattern = residual.split(None, 1)[0].replace(r'\/', '/')
+        residual_regex = re.compile(residual_pattern)
+        self.assertFalse(residual_regex.search('https://api.example.com/ad'))
+        self.assertTrue(residual_regex.search('https://apiXexample.com/ad'))
+
+    def test_priority_guard_overflow_keeps_original_row_only_once(self):
+        from rewrite_source_priority import apply_independent_rewrite_priority
+
+        base_line = r'^https:\/\/api\.example\.com\/.* reject-dict'
+        high_lines = []
+        for alternatives in range(1, 10):
+            branch = '|'.join(['sample'] * alternatives)
+            high_lines.append(
+                r'request if ${url} ~= /^https:\/\/api\.example\.com\/(?:'
+                + branch
+                + r')/ then reject(404)'
+            )
+        updated, exclusions, changed = apply_independent_rewrite_priority([
+            ('base', 4, [base_line]),
+            ('aoomee', 2, high_lines),
+        ])
+        self.assertEqual(updated[0][2], [base_line])
+        self.assertEqual(exclusions, [])
+        self.assertEqual(changed, 0)
+
+    def test_priority_pattern_length_guard_keeps_original_row_only_once(self):
+        from rewrite_source_priority import apply_independent_rewrite_priority
+
+        path = 'a' * 100
+        base_line = r'^https:\/\/api\.example\.com\/' + path + r'.* reject-dict'
+        high_lines = []
+        for alternatives in (3, 6, 9):
+            endings = '|'.join(['e'] * alternatives)
+            high_lines.append(
+                r'request if ${url} ~= /^https:\/\/api\.example\.com\/'
+                + path
+                + r'sampl(?:' + endings + r')/ then reject(404)'
+            )
+        updated, exclusions, changed = apply_independent_rewrite_priority([
+            ('base', 4, [base_line]),
+            ('aoomee', 2, high_lines),
+        ])
+        self.assertEqual(updated[0][2], [base_line])
+        self.assertEqual(exclusions, [])
+        self.assertEqual(changed, 0)
+
+
+    def test_priority_leaves_qqmusic_cdn_scope_to_dedicated_optimizer(self):
+        from rewrite_source_priority import apply_independent_rewrite_priority
+
+        base_line = (
+            r'request if ${url} ~= /^https:\/\/cdn\.example\.com'
+            r'\/music\/common\/upload\/t_splash_info\// then reject(404)'
+        )
+        app_line = (
+            r'request if ${url} ~= /^https:\/\/y\.gtimg\.cn'
+            r'\/music\/common\/upload\/t_splash_info\// then reject(404)'
+        )
+        feeds = [
+            ('base', 4, [base_line]),
+            ('thelong', 3, [app_line]),
+        ]
+        updated, exclusions, changed = apply_independent_rewrite_priority(feeds)
+        self.assertEqual(updated[0][2], [base_line])
+        self.assertEqual(updated[1][2], [app_line])
+        self.assertEqual(exclusions, [])
+        self.assertEqual(changed, 0)
+
+
+    def test_independent_app_matcher_takes_precedence_over_romeo_general_feed(self):
+        from rewrite_source_priority import apply_independent_rewrite_priority
+
+        app_line = (
+            r'request if ${url} ~= /^https:\/\/api\.example\.com\/ad/ '
+            r'then reject_dict(200)'
+        )
+        general_line = (
+            r'request if ${url} ~= /^https:\/\/api\.example\.com\/ad/ '
+            r'then reject(404)'
+        )
+        unrelated_line = (
+            r'request if ${url} ~= /^https:\/\/api\.example\.com\/content/ '
+            r'then reject(404)'
+        )
+        feeds = [
+            ('base', 4, []),
+            ('zmjgen', 6, [general_line, unrelated_line]),
+            ('zmjapp', 0, [app_line]),
+        ]
+        updated, exclusions, changed = apply_independent_rewrite_priority(feeds)
+        self.assertEqual(updated[1][2], [None, unrelated_line])
+        self.assertEqual(updated[2][2], [app_line])
+        self.assertEqual(changed, 1)
+        self.assertEqual(exclusions[0]['source'], 'zmjgen')
+        self.assertEqual(
+            exclusions[0]['status'],
+            'excluded_fully_covered_by_higher_priority_app_source',
+        )
+
+
+    def test_priority_filter_keeps_composable_response_edits_and_conditioned_requests(self):
+        from rewrite_source_priority import apply_independent_rewrite_priority
+        base_response = r'response if ${url} ~= /^https:\/\/api\.example\.com\/home/ then response.json.delete("legacy")'
+        independent_response = r'response if ${url} ~= /^https:\/\/api\.example\.com\/home/ then response.json.delete("promotion")'
+        base_request = r'^https:\/\/api\.example\.com\/v\d\/ad reject-dict'
+        conditioned_request = (
+            r'request if ${url} ~= /^https:\/\/api\.example\.com\/v3\/ad/i '
+            r'&& ${request.method} == "POST" then reject(404)'
+        )
+        updated, exclusions, changed = apply_independent_rewrite_priority([
+            ('base', 4, [base_response, base_request]),
+            ('aoomee', 2, [independent_response, conditioned_request]),
+        ])
+        self.assertEqual(updated[0][2], [base_response, base_request])
+        self.assertEqual(updated[1][2], [independent_response, conditioned_request])
+        self.assertEqual(exclusions, [])
+        self.assertEqual(changed, 0)
+
+    def test_independent_priority_defers_specialized_pdd_and_qunar_splash_rules(self):
+        from rewrite_source_priority import apply_independent_rewrite_priority
+        pdd_base = (
+            r'request if ${url} ~= /^https?:\/\/api\.(pinduoduo|yangkeduo)\.com'
+            r'\/api\/cappuccino\/splash/ then reject(404)'
+        )
+        pdd_independent = (
+            r'request if ${url} ~= /^https:\/\/api\.pinduoduo\.com'
+            r'\/api\/cappuccino\/splash/i then reject(404)'
+        )
+        qunar_base = r'^https?:\/\/homefront\.qunar\.com\/front\/splash\/ad reject-dict'
+        qunar_independent = (
+            r'request if ${url} ~= /^https:\/\/homefront\.qunar\.com\/front\/splash\/ad/ '
+            r'then reject(404)'
+        )
+        feeds = [
+            ('base', 4, [pdd_base, qunar_base]),
+            ('zmjapp', 0, [pdd_independent, qunar_independent]),
+        ]
+        updated, exclusions, changed = apply_independent_rewrite_priority(feeds)
+        self.assertEqual(updated, feeds)
+        self.assertEqual(exclusions, [])
+        self.assertEqual(changed, 0)
+
     def test_repeated_sections_are_accumulated(self):
         output = self.run_merge(
             "[Rewrite]\n^https://one.example.com/a reject\n"
