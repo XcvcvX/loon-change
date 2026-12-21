@@ -1435,11 +1435,11 @@ hostname = *.amap.com
         from rewrite_source_priority import apply_independent_rewrite_priority
 
         base_line = (
-            r'request if ${url} ~= /^https:\/\/cdn\\.example\\.com'
+            r'request if ${url} ~= /^https:\/\/cdn\.example\.com'
             r'\/music\/common\/upload\/t_splash_info\// then reject(404)'
         )
         app_line = (
-            r'request if ${url} ~= /^https:\/\/y\\.gtimg\\.cn'
+            r'request if ${url} ~= /^https:\/\/y\.gtimg\.cn'
             r'\/music\/common\/upload\/t_splash_info\// then reject(404)'
         )
         feeds = [
