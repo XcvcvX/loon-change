@@ -5476,6 +5476,31 @@ class AmapDuplicateRequestRewriteTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "covering request rewrite missing"):
             remove_redundant_amap_request_rewrites(["[Rewrite]", duplicate])
 
+    def test_keeps_priority_narrowed_residual_for_strict_subset_amap_matcher(self):
+        import re
+        from apply_local_overrides import (
+            AMAP_DUPLICATE_REQUEST_REWRITES,
+            _amap_request_rewrite_parts,
+            remove_redundant_amap_request_rewrites,
+        )
+        duplicate, covering = list(AMAP_DUPLICATE_REQUEST_REWRITES.items())[2]
+        pattern, flags, action = _amap_request_rewrite_parts(covering)
+        body = re.sub(r"\\+/", "/", pattern).removeprefix("^")
+        residual_pattern = (
+            r"^(?!https://m5\\.amap\\.com/other)(?:" + body + ")"
+        ).replace("/", r"\\/")
+        residual = (
+            "request if ${url} ~= /" + residual_pattern
+            + "/" + flags + " then " + action
+        )
+        cleaned, removed = remove_redundant_amap_request_rewrites([
+            "[Rewrite]", duplicate, residual,
+        ])
+        self.assertEqual(removed, 0)
+        self.assertIn(duplicate, cleaned)
+        self.assertIn(residual, cleaned)
+
+
     def test_checked_in_plugin_cleanup_keeps_earlier_covering_rules(self):
         from pathlib import Path
         from apply_local_overrides import AMAP_DUPLICATE_REQUEST_REWRITES, apply
