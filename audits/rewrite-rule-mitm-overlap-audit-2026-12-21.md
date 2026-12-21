@@ -87,3 +87,39 @@ CI 完成后，以 PR 的生产构建预检、深度审计报告和最终生成�
 - 首次合并后的生产产物显示，滴滴 v5 旧规则仍然存在：旧的 DidiAds 脚本触发器已不在上游输入中，原清理函数因此走了保留原始行的提前返回分支。
 - 修正：把已验证的 v5 覆盖清理从该条件分支中独立出来，在主覆盖流程中无条件调用；只在 v\\d 新规则存在时删除旧规则。
 - 新增整包 `apply()` 回归断言，要求最终插件不含旧 v5 规则且保留 v\\d 新规则。
+
+
+## 追加：Rewrite 交叉命中逐组复核（2026-12-22）
+
+### 审计范围与结论
+
+本次以主分支生产产物（2,211 条 Rewrite）及同一构建的 `rule-provenance.json` 为准。深度审计对 2,041 条可安全解析的规则生成 2,014 个唯一样本 URL，得到 15 组交叉命中候选。另有 170 条因 lookaround、复杂正则或样本生成限制而跳过，不能据此推断它们不存在交叉命中。
+
+逐组回查了最终行、来源优先级和动作。**本轮没有把任何一组直接删除**：15 组均存在协议、大小写、路径、响应阶段或拒绝返回行为差异；样本命中只能证明交集，不能证明一条规则的完整匹配集合被另一条覆盖。保留这些规则比仅按“都属于 block”合并更安全。
+
+### 逐组复核记录
+
+| 最终行 | 交叉命中端点 | 来源 | 复核结论 |
+|---|---|---|---|
+| 824 / 832 | `pic.k.sohu.com/img8|img数字/wb/tj/` | base / base | 仅部分覆盖：`img8` 与 `img\d` 范围不同；`reject-200` 与 `reject(404)` 返回行为不同。保留。 |
+| 1012 / 1616 | `issuecdn.baidupcs.com/issue/netdisk/guanggao/` | base / base | 同阶段前缀交集，但一个以斜杠结尾、一个更宽，拒绝状态分别为 200 与 404。保留。 |
+| 1315 / 1316 | `ut.xiaojukeji.com/ut/kappa/api/owner/index/dialog` | base / base | 请求拒绝与响应正文替换跨阶段交集；不能把正文替换视为同动作重复。保留。 |
+| 1359 / 2295 | `qadx.qinlinad.com/ad/` | base / zmjgen | HTTPS + 忽略大小写的窄路径与 http(s) 大小写敏感规则交集；动作分别为 404 与 JSON 200。保留。 |
+| 1485 / 2258 | `shopapi.io.mi.com/.../homePage/pageConfig` | base / zmjgen | 协议与大小写范围不同；虽然两者均指向 200 拒绝，但不能证明覆盖集合等价。保留。 |
+| 1589 / 1592 | `mime.baidu.com/v数字/start_screen_ads/list` | base / base | 端点高度重叠，但分别为 404 与 reject-dict；需保留返回行为差异。 |
+| 1742 / 2292 | `lanfanapp.com/api/v1/ads/` | base / zmjgen | base 覆盖多个版本，zmjgen 仅 v1 HTTPS 且忽略大小写；动作分别为 404 与 JSON 200。保留。 |
+| 1805 / 2294 | `cdn.cmgadx.com/sdk/pool/` | base / zmjgen | base 只匹配 JSON 文件，zmjgen 覆盖目录下更广资源；不是完整子集关系。保留。 |
+| 2010 / 2240 | `appconf.mail.163.com/.../urlConfig.do` | base / zmjgen | matcher 仅大小写标志不同，后者扩大大小写范围；动作分别为 404 与 JSON 200。保留。 |
+| 2114 / 2423 | `mcsp.cloudpnr.com/api/miniapp/popular/T_MINIAPP` | base / aoomee | 请求阶段拒绝与响应阶段删除 JSON 字段交集；大小写范围也不同。不能在没有 Loon 阶段行为验证时删除响应规则。保留。 |
+| 810 / 2248 | `api.jr.mi.com/v数字/adv/` | base / zmjgen | base 路径前缀更宽；新规则要求斜杠且忽略大小写，拒绝状态不同。保留。 |
+| 1153 / 2284 | `sfo.mddcloud.com.cn/api/v2/sfo/popup_displays` | base / zmjgen | 版本范围、协议表达式及末尾 s 可选性不同；不能证明窄规则被宽规则完全覆盖。保留。 |
+| 954 / 2293 | `api.flydigi.com/android/v2/ad` | base / zmjgen | base 的版本/平台匹配较宽，但大小写范围和拒绝返回行为不同。保留。 |
+| 719 / 2299 | `m.client.10010.com/mobileService/customer/accountListData.htm` | base / zmjgen | legacy reject-img 与响应 JSON mock 的动作语义不同；不能仅凭同 URL 样本认定响应 mock 永远不可达。保留。 |
+| 2448 / 2451 | `*.chelaile.net.cn/adpub/` | aoomee / aoomee | 广泛子域 matcher 与 api/cdn.api 子集相交；动作分别为 reject(404) 与 legacy reject，返回行为未证明等价。保留。 |
+
+### 本轮执行策略
+
+- 没有按动作家族相同（例如都归类为 block）就合并规则；HTTP 状态码、空响应/JSON 响应和大小写范围都可能影响客户端行为。
+- 没有把 request 与 response 交集直接当成响应规则无效；只有在请求阶段规则的完整覆盖范围、Loon 执行阶段和大小写/协议范围均可证明时，才允许移除后阶段规则。
+- 没有改写上游源或正式插件规则，因此生产规则数量保持 2,211；本轮新增的是可追溯的复核记录，不声称减少了运行时匹配次数。
+- 下一轮应优先增加成对 matcher 的保守包含关系判定与动作等价测试；对复杂正则继续标记为未知并保留，不把采样命中升级成删除依据。
