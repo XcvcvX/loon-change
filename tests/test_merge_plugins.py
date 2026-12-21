@@ -3497,19 +3497,3 @@ class ByteimgRuleScopeTests(MergeIntegrationTests):
 
 if __name__ == "__main__":
     unittest.main()
-
-        ))
-        feeds = [
-            ('base', 4, [base_line]),
-            ('block', 5, []),
-            ('zmjgen', 6, [general_line]),
-        ]
-        updated, exclusions, changed = apply_independent_rewrite_priority(feeds)
-        self.assertEqual(updated[2][2], [None])
-        self.assertEqual(changed, 1)
-        self.assertEqual(exclusions[0]['status'],
-                         'excluded_fully_covered_by_higher_priority_source')
-
-
-if __name__ == "__main__":
-    unittest.main()
