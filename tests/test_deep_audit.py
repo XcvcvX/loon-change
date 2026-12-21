@@ -905,5 +905,43 @@ request if ${url} ~= /^https:\\/\\/api\\.example\\.com\\/ad$/ then future-action
         self.assertEqual(report["rule_mitm_interaction_candidates"], [])
 
 
+    def test_url_regex_rule_fullly_covers_same_http_rewrite(self):
+        from deep_audit import audit_url_regex_rule_rewrite_interactions
+        rules = [
+            (239, r'URL-REGEX, "^http:\/\/amdc\.m\.taobao\.com\/amdc\/mobileDispatch", REJECT')
+        ]
+        rewrites = [
+            (2447, r'request if ${url} ~= /^http:\/\/amdc\.m\.taobao\.com\/amdc\/mobileDispatch/i then reject(200)')
+        ]
+        report = audit_url_regex_rule_rewrite_interactions(rules, rewrites)
+        self.assertEqual(report["summary"]["rule_url_regex_rewrite_full_covers"], 1)
+        self.assertEqual(report["candidates"][0]["overlap_kind"], "fully_covered_by_rule_url_regex")
+
+    def test_http_url_regex_rule_does_not_claim_to_cover_https_branch(self):
+        from deep_audit import audit_url_regex_rule_rewrite_interactions
+        rules = [
+            (192, r'URL-REGEX, "^http:\/\/cdn\.wup\.huya\.com\/launch\/queryHttpDns", REJECT')
+        ]
+        rewrites = [
+            (1066, r'request if ${url} ~= /^https?:\/\/cdn\.wup\.huya\.com\/launch\/queryHttpDns$/ then reject(404)')
+        ]
+        report = audit_url_regex_rule_rewrite_interactions(rules, rewrites)
+        self.assertEqual(report["summary"]["rule_url_regex_rewrite_full_covers"], 0)
+        self.assertEqual(report["summary"]["rule_url_regex_rewrite_partial_overlaps"], 1)
+        self.assertEqual(report["candidates"][0]["covered_protocol_branches"], [True, False])
+
+    def test_url_regex_rule_audit_ignores_unrelated_host_and_non_reject_rule(self):
+        from deep_audit import audit_url_regex_rule_rewrite_interactions
+        rules = [
+            (1, r'URL-REGEX, "^http:\/\/other\.example\.com\/ad", REJECT'),
+            (2, r'URL-REGEX, "^http:\/\/api\.example\.com\/ad", DIRECT'),
+        ]
+        rewrites = [
+            (3, r'request if ${url} ~= /^http:\/\/api\.example\.com\/ad\/slot/i then reject(200)')
+        ]
+        report = audit_url_regex_rule_rewrite_interactions(rules, rewrites)
+        self.assertEqual(report["candidates"], [])
+
+
 if __name__ == '__main__':
     unittest.main()
