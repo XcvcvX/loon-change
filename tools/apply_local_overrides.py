@@ -9259,6 +9259,7 @@ def apply(text: str) -> str:
     result_lines, _ = consolidate_pdd_homepage_native_response(result_lines)
     result_lines, _ = narrow_pdd_philo_hub_response_rules(result_lines)
     result_lines, _ = apply_didi_script_and_homepage_cleanup(result_lines)
+    result_lines, _ = remove_shadowed_didi_usercenter_layout_native_rule(result_lines)
     result_lines, _ = remove_meituan_legacy_httpdns_ip_rules(result_lines)
     result_lines, _ = narrow_meituan_mitm_hosts(result_lines)
     result_lines, _ = migrate_didiads_common_v5_to_local(result_lines)
