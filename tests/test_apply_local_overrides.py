@@ -7352,8 +7352,9 @@ class JDPureAllAdIntegrationTests(unittest.TestCase):
         lines = plugin_path.read_text(encoding="utf-8").splitlines()
         actual_mget_rules = [
             line for line in lines
-            if "res.xiaojukeji.com" in line
-            and "/resapi/activity/" in line
+            if "xiaojukeji" in line
+            and "resapi" in line
+            and "activity" in line
             and "mget" in line
         ]
         self.assertEqual(len(actual_mget_rules), 3)
@@ -7362,8 +7363,9 @@ class JDPureAllAdIntegrationTests(unittest.TestCase):
         self.assertEqual(removed, 1)
         remaining_mget_rules = [
             line for line in cleaned
-            if "res.xiaojukeji.com" in line
-            and "/resapi/activity/" in line
+            if "xiaojukeji" in line
+            and "resapi" in line
+            and "activity" in line
             and "mget" in line
         ]
         self.assertEqual(len(remaining_mget_rules), 2)
