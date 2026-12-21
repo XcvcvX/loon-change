@@ -32933,51 +32933,6 @@
       "trace_status": "mapped"
     },
     {
-      "canonical_key": "('guarded', '^http://amdc\\\\.m\\\\.taobao\\\\.com/amdc/mobileDispatch', ('REJECT', 'reject', 'reject(200)'))",
-      "output_entry_index": 2004,
-      "output_line": "request if ${url} ~= /^http:\\/\\/amdc\\.m\\.taobao\\.com\\/amdc\\/mobileDispatch/i then reject(200)",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "request if ${url} ~= /^http:\\/\\/amdc\\.m\\.taobao\\.com\\/amdc\\/mobileDispatch/i then reject(200)",
-          "input_section": "Rewrite",
-          "priority": 2,
-          "source": "aoomee",
-          "source_entry_index": 138,
-          "source_file": "plugins/amap.lpx",
-          "source_line_number": 8,
-          "source_original_section": "Rewrite",
-          "source_raw_line": "request if ${url} ~= /^http:\\/\\/amdc\\.m\\.taobao\\.com\\/amdc\\/mobileDispatch/i then reject(200)"
-        },
-        {
-          "disposition": "duplicate_same_semantics",
-          "input_line": "request if ${url} ~= /^http:\\/\\/amdc\\.m\\.taobao\\.com\\/amdc\\/mobileDispatch/i then reject(200)",
-          "input_section": "Rewrite",
-          "priority": 2,
-          "source": "aoomee",
-          "source_entry_index": 216,
-          "source_file": "plugins/goofish.lpx",
-          "source_line_number": 23,
-          "source_original_section": "Rewrite",
-          "source_raw_line": "request if ${url} ~= /^http:\\/\\/amdc\\.m\\.taobao\\.com\\/amdc\\/mobileDispatch/i then reject(200)"
-        },
-        {
-          "disposition": "duplicate_same_semantics",
-          "input_line": "request if ${url} ~= /^http:\\/\\/amdc\\.m\\.taobao\\.com\\/amdc\\/mobileDispatch/i then reject(200)",
-          "input_section": "Rewrite",
-          "priority": 2,
-          "source": "aoomee",
-          "source_entry_index": 323,
-          "source_file": "plugins/taobao.lpx",
-          "source_line_number": 13,
-          "source_original_section": "Rewrite",
-          "source_raw_line": "request if ${url} ~= /^http:\\/\\/amdc\\.m\\.taobao\\.com\\/amdc\\/mobileDispatch/i then reject(200)"
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
       "canonical_key": "('guarded', '^https://mps\\\\.amap\\\\.com/ws/mps/scene\\\\?', ('REJECT', 'reject_dict', 'reject_dict(200)'))",
       "output_entry_index": 2005,
       "output_line": "request if ${url} ~= /^https:\\/\\/mps\\.amap\\.com\\/ws\\/mps\\/scene\\?/i then reject_dict(200)",
@@ -33128,27 +33083,6 @@
       "trace_status": "mapped"
     },
     {
-      "canonical_key": "('guarded', '^https://m5\\\\.amap\\\\.com/ws/faas/amap-navigation/(main-page-assets|main-page-location|ridewalk-end-fc)', ('REJECT', 'reject_dict', 'reject_dict(200)'))",
-      "output_entry_index": 2015,
-      "output_line": "request if ${url} ~= /^https:\\/\\/m5\\.amap\\.com\\/ws\\/faas\\/amap-navigation\\/(main-page-assets|main-page-location|ridewalk-end-fc)/i then reject_dict(200)",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "request if ${url} ~= /^https:\\/\\/m5\\.amap\\.com\\/ws\\/faas\\/amap-navigation\\/(main-page-assets|main-page-location|ridewalk-end-fc)/i then reject_dict(200)",
-          "input_section": "Rewrite",
-          "priority": 2,
-          "source": "aoomee",
-          "source_entry_index": 149,
-          "source_file": "plugins/amap.lpx",
-          "source_line_number": 19,
-          "source_original_section": "Rewrite",
-          "source_raw_line": "request if ${url} ~= /^https:\\/\\/m5\\.amap\\.com\\/ws\\/faas\\/amap-navigation\\/(main-page-assets|main-page-location|ridewalk-end-fc)/i then reject_dict(200)"
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
       "canonical_key": "('guarded', '^https://m5\\\\.amap\\\\.com/ws/(mapapi/hint_text/offline_data|message/notice/list|shield/search/new_hotword)', ('REJECT', 'reject_dict', 'reject_dict(200)'))",
       "output_entry_index": 2016,
       "output_line": "request if ${url} ~= /^https:\\/\\/m5\\.amap\\.com\\/ws\\/(mapapi\\/hint_text\\/offline_data|message\\/notice\\/list|shield\\/search\\/new_hotword)/i then reject_dict(200)",
@@ -33286,27 +33220,6 @@
           "source_line_number": 26,
           "source_original_section": "Rewrite",
           "source_raw_line": "request if ${url} ~= /^https:\\/\\/m5-zb\\.amap\\.com\\/ws\\/boss\\/order\\/car\\/rights_information/i then reject_dict(200)"
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https://m5-zb\\\\.amap\\\\.com/ws/boss/transportation/diversion/resource/driving', ('REJECT', 'reject_dict', 'reject_dict(200)'))",
-      "output_entry_index": 2023,
-      "output_line": "request if ${url} ~= /^https:\\/\\/m5-zb\\.amap\\.com\\/ws\\/boss\\/transportation\\/diversion\\/resource\\/driving/i then reject_dict(200)",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "request if ${url} ~= /^https:\\/\\/m5-zb\\.amap\\.com\\/ws\\/boss\\/transportation\\/diversion\\/resource\\/driving/i then reject_dict(200)",
-          "input_section": "Rewrite",
-          "priority": 2,
-          "source": "aoomee",
-          "source_entry_index": 157,
-          "source_file": "plugins/amap.lpx",
-          "source_line_number": 27,
-          "source_original_section": "Rewrite",
-          "source_raw_line": "request if ${url} ~= /^https:\\/\\/m5-zb\\.amap\\.com\\/ws\\/boss\\/transportation\\/diversion\\/resource\\/driving/i then reject_dict(200)"
         }
       ],
       "trace_status": "mapped"
@@ -34110,27 +34023,6 @@
       "trace_status": "mapped"
     },
     {
-      "canonical_key": "('guarded', '^https://acs\\\\.m\\\\.goofish\\\\.com/gw/mtop\\\\.taobao\\\\.idle\\\\.playboy\\\\.recommend/2\\\\.0', ('response.json.jq', 'response.json.jq(\".data.recommends = [] | .data.items = [] | .data.next = false\")'))",
-      "output_entry_index": 2074,
-      "output_line": "response if ${url} ~= /^https:\\/\\/acs\\.m\\.goofish\\.com\\/gw\\/mtop\\.taobao\\.idle\\.playboy\\.recommend\\/2\\.0/i then response.json.jq(\".data.recommends = [] | .data.items = [] | .data.next = false\")",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "response if ${url} ~= /^https:\\/\\/acs\\.m\\.goofish\\.com\\/gw\\/mtop\\.taobao\\.idle\\.playboy\\.recommend\\/2\\.0/i then response.json.jq(\".data.recommends = [] | .data.items = [] | .data.next = false\")",
-          "input_section": "Rewrite",
-          "priority": 2,
-          "source": "aoomee",
-          "source_entry_index": 208,
-          "source_file": "plugins/goofish.lpx",
-          "source_line_number": 14,
-          "source_original_section": "Rewrite",
-          "source_raw_line": "response if ${url} ~= /^https:\\/\\/acs\\.m\\.goofish\\.com\\/gw\\/mtop\\.taobao\\.idle\\.playboy\\.recommend\\/2\\.0/i then response.json.jq(\".data.recommends = [] | .data.items = [] | .data.next = false\")"
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
       "canonical_key": "('guarded', '^https://acs\\\\.m\\\\.goofish\\\\.com/gw/mtop\\\\.taobao\\\\.idle\\\\.fun\\\\.follow\\\\.often\\\\.visit', ('response.json.jq', 'response.json.jq(\".data.sections = []\")'))",
       "output_entry_index": 2075,
       "output_line": "response if ${url} ~= /^https:\\/\\/acs\\.m\\.goofish\\.com\\/gw\\/mtop\\.taobao\\.idle\\.fun\\.follow\\.often\\.visit/i then response.json.jq(\".data.sections = []\")",
@@ -34236,27 +34128,6 @@
       "trace_status": "mapped"
     },
     {
-      "canonical_key": "('guarded', '^https://acs\\\\.m\\\\.goofish\\\\.com/gw/mtop\\\\.taobao\\\\.idle\\\\.trade\\\\.full\\\\.info', ('response.json.jq', 'response.json.jq(\".data.components |= map(select(.render != \\\\\"bannerVO\\\\\"))\")'))",
-      "output_entry_index": 2080,
-      "output_line": "response if ${url} ~= /^https:\\/\\/acs\\.m\\.goofish\\.com\\/gw\\/mtop\\.taobao\\.idle\\.trade\\.full\\.info/i then response.json.jq(\".data.components |= map(select(.render != \\\"bannerVO\\\"))\")",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "response if ${url} ~= /^https:\\/\\/acs\\.m\\.goofish\\.com\\/gw\\/mtop\\.taobao\\.idle\\.trade\\.full\\.info/i then response.json.jq(\".data.components |= map(select(.render != \\\"bannerVO\\\"))\")",
-          "input_section": "Rewrite",
-          "priority": 2,
-          "source": "aoomee",
-          "source_entry_index": 214,
-          "source_file": "plugins/goofish.lpx",
-          "source_line_number": 21,
-          "source_original_section": "Rewrite",
-          "source_raw_line": "response if ${url} ~= /^https:\\/\\/acs\\.m\\.goofish\\.com\\/gw\\/mtop\\.taobao\\.idle\\.trade\\.full\\.info/i then response.json.jq(\".data.components |= map(select(.render != \\\"bannerVO\\\"))\")"
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
       "canonical_key": "('guarded', '^https://acs\\\\.m\\\\.goofish\\\\.com/gw/mtop\\\\.taobao\\\\.idle\\\\.trade\\\\.order\\\\.render/', ('response.json.jq', 'response.json.jq(\"del(.data.bottomBarVO.benefitPointAtmosphere) | .data.components |= map(select(.render != \\\\\"meanTimeBuyVO\\\\\"))\")'))",
       "output_entry_index": 2081,
       "output_line": "response if ${url} ~= /^https:\\/\\/acs\\.m\\.goofish\\.com\\/gw\\/mtop\\.taobao\\.idle\\.trade\\.order\\.render\\//i then response.json.jq(\"del(.data.bottomBarVO.benefitPointAtmosphere) | .data.components |= map(select(.render != \\\"meanTimeBuyVO\\\"))\")",
@@ -34273,27 +34144,6 @@
           "source_line_number": 22,
           "source_original_section": "Rewrite",
           "source_raw_line": "response if ${url} ~= /^https:\\/\\/acs\\.m\\.goofish\\.com\\/gw\\/mtop\\.taobao\\.idle\\.trade\\.order\\.render\\//i then response.json.jq(\"del(.data.bottomBarVO.benefitPointAtmosphere) | .data.components |= map(select(.render != \\\"meanTimeBuyVO\\\"))\")"
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https://acs\\\\.m\\\\.goofish\\\\.com/gw/mtop\\\\.taobao\\\\.idlemtopsearch\\\\.search\\\\.discover/1\\\\.0', ('REJECT', 'reject_dict', 'reject_dict(200)'))",
-      "output_entry_index": 2083,
-      "output_line": "request if ${url} ~= /^https:\\/\\/acs\\.m\\.goofish\\.com\\/gw\\/mtop\\.taobao\\.idlemtopsearch\\.search\\.discover\\/1\\.0/i then reject_dict(200)",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "request if ${url} ~= /^https:\\/\\/acs\\.m\\.goofish\\.com\\/gw\\/mtop\\.taobao\\.idlemtopsearch\\.search\\.discover\\/1\\.0/i then reject_dict(200)",
-          "input_section": "Rewrite",
-          "priority": 2,
-          "source": "aoomee",
-          "source_entry_index": 218,
-          "source_file": "plugins/goofish.lpx",
-          "source_line_number": 25,
-          "source_original_section": "Rewrite",
-          "source_raw_line": "request if ${url} ~= /^https:\\/\\/acs\\.m\\.goofish\\.com\\/gw\\/mtop\\.taobao\\.idlemtopsearch\\.search\\.discover\\/1\\.0/i then reject_dict(200)"
         }
       ],
       "trace_status": "mapped"
@@ -34357,27 +34207,6 @@
           "source_line_number": 30,
           "source_original_section": "Rewrite",
           "source_raw_line": "request if ${url} ~= /^https:\\/\\/acs\\.m\\.goofish\\.com\\/gw\\/mtop\\.taobao\\.idlemtopsearch\\.item\\.search\\.activate/i then reject_dict(200)"
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https://acs\\\\.m\\\\.goofish\\\\.com/gw/mtop\\\\.taobao\\\\.idle\\\\.local\\\\.home\\\\.top', ('REJECT', 'reject_dict', 'reject_dict(200)'))",
-      "output_entry_index": 2088,
-      "output_line": "request if ${url} ~= /^https:\\/\\/acs\\.m\\.goofish\\.com\\/gw\\/mtop\\.taobao\\.idle\\.local\\.home\\.top/i then reject_dict(200)",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "request if ${url} ~= /^https:\\/\\/acs\\.m\\.goofish\\.com\\/gw\\/mtop\\.taobao\\.idle\\.local\\.home\\.top/i then reject_dict(200)",
-          "input_section": "Rewrite",
-          "priority": 2,
-          "source": "aoomee",
-          "source_entry_index": 224,
-          "source_file": "plugins/goofish.lpx",
-          "source_line_number": 31,
-          "source_original_section": "Rewrite",
-          "source_raw_line": "request if ${url} ~= /^https:\\/\\/acs\\.m\\.goofish\\.com\\/gw\\/mtop\\.taobao\\.idle\\.local\\.home\\.top/i then reject_dict(200)"
         }
       ],
       "trace_status": "mapped"
@@ -36283,21 +36112,15 @@
       "trace_status": "mapped"
     },
     {
-      "canonical_key": "('guarded', '^https://m5\\\\.amap\\\\.com/ws/faas/amap-navigation/(?:main-page-assets|main-page-aiqs|main-page-location|ridewalk-end-fc|usr-profile-fc/homeV2)', ('REJECT', 'reject_dict', 'reject_dict(200)'))",
-      "output_entry_index": 2202,
-      "output_line": "request if ${url} ~= /^https:\\/\\/m5\\.amap\\.com\\/ws\\/faas\\/amap-navigation\\/(?:main-page-assets|main-page-aiqs|main-page-location|ridewalk-end-fc|usr-profile-fc\\/homeV2)/i then reject_dict(200)",
-      "section": "Rewrite",
+      "output_line": "request if ${url} ~= /^https:\\/\\/m5\\.amap\\.com\\/ws\\/faas\\/amap-navigation\\/(?:main-page-aiqs|usr-profile-fc\\/homeV2)/i then reject_dict(200)",
+      "provenance_kind": "post_merge_transform",
       "sources": [
         {
-          "disposition": "selected",
-          "input_line": "request if ${url} ~= /^https:\\/\\/m5\\.amap\\.com\\/ws\\/faas\\/amap-navigation\\/(?:main-page-assets|main-page-aiqs|main-page-location|ridewalk-end-fc|usr-profile-fc\\/homeV2)/i then reject_dict(200)",
-          "input_section": "Rewrite",
-          "priority": -1,
-          "source": "amap",
-          "source_entry_index": 8
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
         }
-      ],
-      "trace_status": "mapped"
+      ]
     },
     {
       "canonical_key": "('guarded', '^https://m5\\\\.amap\\\\.com/ws/c3frontend/af-comment/contentNearbyCard\\\\?', ('REJECT', 'reject_dict', 'reject_dict(200)'))",
@@ -39285,6 +39108,97 @@
       "source_file": "apply_local_overrides.py",
       "source_raw_line": "request if ${url} ~= /^https?:\\/\\/.*\\.i18n-pglstatp\\.com\\/obj\\/ad-pattern-sg/ then reject(404)",
       "status": "excluded_unreachable_domain_reject",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "coverage_kind": "same_http_url_prefix_rule_rejects_before_rewrite",
+      "covered_by": "URL-REGEX, \"^http:\\/\\/amdc\\.m\\.taobao\\.com\\/amdc\\/mobileDispatch\", REJECT",
+      "covered_by_section": "Rule",
+      "input_line": "request if ${url} ~= /^http:\\/\\/amdc\\.m\\.taobao\\.com\\/amdc\\/mobileDispatch/i then reject(200)",
+      "reason": "The retained HTTP URL-REGEX Rule blocks this exact HTTP endpoint before request Rewrite processing; the HTTPS scheme is not part of the exclusion.",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "source_raw_line": "request if ${url} ~= /^http:\\/\\/amdc\\.m\\.taobao\\.com\\/amdc\\/mobileDispatch/i then reject(200)",
+      "status": "excluded_unreachable_rule",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "coverage_kind": "request_terminates_before_response",
+      "covered_by": "request if ${url} ~= /^https:\\/\\/acs\\.m\\.goofish\\.com\\/gw\\/mtop\\.taobao\\.idle\\.playboy\\.recommend\\//i then reject_dict(200)",
+      "input_line": "response if ${url} ~= /^https:\\/\\/acs\\.m\\.goofish\\.com\\/gw\\/mtop\\.taobao\\.idle\\.playboy\\.recommend\\/2\\.0/i then response.json.jq(\".data.recommends = [] | .data.items = [] | .data.next = false\")",
+      "reason": "The retained newer request-stage endpoint reject already blocks /recommend/ including /2.0 before this older response cleaner can run.",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "source_raw_line": "response if ${url} ~= /^https:\\/\\/acs\\.m\\.goofish\\.com\\/gw\\/mtop\\.taobao\\.idle\\.playboy\\.recommend\\/2\\.0/i then response.json.jq(\".data.recommends = [] | .data.items = [] | .data.next = false\")",
+      "status": "excluded_unreachable_response",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "coverage_kind": "replaced_by_path_scoped_response_filter",
+      "covered_by": "response if ${url} ~= /^https:\\/\\/acs\\.m\\.goofish\\.com\\/gw\\/mtop\\.taobao\\.idle\\.local\\.home\\.top\\//i then response.json.jq(\".data.data.components |= map(select(.key == \\\"fish_home_second_stage_top_cardV3\\\"))\")",
+      "input_line": "request if ${url} ~= /^https:\\/\\/acs\\.m\\.goofish\\.com\\/gw\\/mtop\\.taobao\\.idle\\.local\\.home\\.top/i then reject_dict(200)",
+      "reason": "The old whole-endpoint reject prevented the newer home-top response filter from retaining the intended second-stage top card; the selective response rule is kept.",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "source_raw_line": "request if ${url} ~= /^https:\\/\\/acs\\.m\\.goofish\\.com\\/gw\\/mtop\\.taobao\\.idle\\.local\\.home\\.top/i then reject_dict(200)",
+      "status": "excluded_unreachable_request",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "coverage_kind": "replaced_by_selective_response_filter",
+      "covered_by": "response if ${url} ~= /^https:\\/\\/acs\\.m\\.goofish\\.com\\/gw\\/mtop\\.taobao\\.idlemtopsearch\\.search\\.discover\\//i then response.json.jq(\".data.resultList |= map(select(.type != \\\"MarketHotSpot\\\"))\")",
+      "input_line": "request if ${url} ~= /^https:\\/\\/acs\\.m\\.goofish\\.com\\/gw\\/mtop\\.taobao\\.idlemtopsearch\\.search\\.discover\\/1\\.0/i then reject_dict(200)",
+      "reason": "The old request reject blocked the newer selective search response filter; the latter removes only MarketHotSpot entries.",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "source_raw_line": "request if ${url} ~= /^https:\\/\\/acs\\.m\\.goofish\\.com\\/gw\\/mtop\\.taobao\\.idlemtopsearch\\.search\\.discover\\/1\\.0/i then reject_dict(200)",
+      "status": "excluded_unreachable_request",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "coverage_kind": "stricter_same_endpoint_allow_list",
+      "covered_by": "response if ${url} ~= /^https:\\/\\/acs\\.m\\.goofish\\.com\\/gw\\/mtop\\.taobao\\.idle\\.trade\\.full\\.info\\//i then response.json.jq(\".data.components |= map(select(.render | . == \\\"orderStatusVO\\\" or . == \\\"addressInfoVO\\\" or . == \\\"orderInfoVO\\\"))\")",
+      "input_line": "response if ${url} ~= /^https:\\/\\/acs\\.m\\.goofish\\.com\\/gw\\/mtop\\.taobao\\.idle\\.trade\\.full\\.info/i then response.json.jq(\".data.components |= map(select(.render != \\\"bannerVO\\\"))\")",
+      "reason": "The retained allow-list response filter is stricter and already excludes bannerVO; the older same-endpoint response traversal is redundant.",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "source_raw_line": "response if ${url} ~= /^https:\\/\\/acs\\.m\\.goofish\\.com\\/gw\\/mtop\\.taobao\\.idle\\.trade\\.full\\.info/i then response.json.jq(\".data.components |= map(select(.render != \\\"bannerVO\\\"))\")",
+      "status": "excluded_semantic_duplicate",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "coverage_kind": "broader_base_host_same_paths",
+      "covered_by": "^https?:\\/\\/m\\d\\.amap\\.com\\/ws\\/faas\\/amap-navigation\\/(?:main-page-assets|main-page-location|ridewalk-end-fc) reject-dict",
+      "input_line": "request if ${url} ~= /^https:\\/\\/m5\\.amap\\.com\\/ws\\/faas\\/amap-navigation\\/(main-page-assets|main-page-location|ridewalk-end-fc)/i then reject_dict(200)",
+      "reason": "The R-Store base matcher covers the same three paths for every m-digit Amap host, including m5.amap.com.",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "source_raw_line": "request if ${url} ~= /^https:\\/\\/m5\\.amap\\.com\\/ws\\/faas\\/amap-navigation\\/(main-page-assets|main-page-location|ridewalk-end-fc)/i then reject_dict(200)",
+      "status": "excluded_semantic_duplicate",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "coverage_kind": "merged_same_action_path_alternative",
+      "covered_by": "request if ${url} ~= /^https:\\/\\/m5-zb\\.amap\\.com\\/ws\\/boss\\/(?:pay\\/web\\/paySuccess\\/info\\/request|transportation\\/diversion\\/resource\\/driving)/i then reject_dict(200)",
+      "input_line": "request if ${url} ~= /^https:\\/\\/m5-zb\\.amap\\.com\\/ws\\/boss\\/transportation\\/diversion\\/resource\\/driving/i then reject_dict(200)",
+      "reason": "The newer grouped Amap matcher already contains the complete transportation/diversion/resource/driving path.",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "source_raw_line": "request if ${url} ~= /^https:\\/\\/m5-zb\\.amap\\.com\\/ws\\/boss\\/transportation\\/diversion\\/resource\\/driving/i then reject_dict(200)",
+      "status": "excluded_semantic_duplicate",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "additional_coverage": "^https?:\\/\\/m\\d\\.amap\\.com\\/ws\\/faas\\/amap-navigation\\/(?:main-page-assets|main-page-location|ridewalk-end-fc) reject-dict",
+      "coverage_kind": "split_scope_narrowing",
+      "covered_by": "request if ${url} ~= /^https:\\/\\/m5\\.amap\\.com\\/ws\\/faas\\/amap-navigation\\/(?:main-page-aiqs|usr-profile-fc\\/homeV2)/i then reject_dict(200)",
+      "covered_by_section": "Rewrite",
+      "input_line": "request if ${url} ~= /^https:\\/\\/m5\\.amap\\.com\\/ws\\/faas\\/amap-navigation\\/(?:main-page-assets|main-page-aiqs|main-page-location|ridewalk-end-fc|usr-profile-fc\\/homeV2)/i then reject_dict(200)",
+      "reason": "Three alternatives are already covered by the broader R-Store m-digit host matcher; the two unique Amap alternatives are retained in the narrowed matcher.",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "source_raw_line": "request if ${url} ~= /^https:\\/\\/m5\\.amap\\.com\\/ws\\/faas\\/amap-navigation\\/(?:main-page-assets|main-page-aiqs|main-page-location|ridewalk-end-fc|usr-profile-fc\\/homeV2)/i then reject_dict(200)",
+      "status": "excluded_scope_narrowing",
       "transform_stage": "local_overrides"
     }
   ],
@@ -48500,19 +48414,6 @@
       "status": "included"
     },
     {
-      "normalized_line": "URL-REGEX, \"^http:\\/\\/cdn\\.wup\\.huya\\.com\\/launch\\/queryHttpDns$\", REJECT",
-      "original_input_line": "URL-REGEX, \"^http:\\/\\/cdn\\.wup\\.huya\\.com\\/launch\\/queryHttpDns$\", REJECT",
-      "output_entry_index": 610,
-      "output_line": "URL-REGEX, \"^http:\\/\\/cdn\\.wup\\.huya\\.com\\/launch\\/queryHttpDns$\", REJECT",
-      "source": "zmjgen",
-      "source_entry_index": 519,
-      "source_file": "Plugin/Remove_ads_by_keli.lpx",
-      "source_line_number": 29,
-      "source_original_section": "Rule",
-      "source_raw_line": "URL-REGEX, \"^http:\\/\\/cdn\\.wup\\.huya\\.com\\/launch\\/queryHttpDns$\", REJECT",
-      "status": "included"
-    },
-    {
       "normalized_line": "DOMAIN-SUFFIX,m1.ad.10010.com,REJECT",
       "original_input_line": "DOMAIN-SUFFIX, m1.ad.10010.com, REJECT",
       "output_entry_index": 611,
@@ -50639,6 +50540,21 @@
       "source_line_number": 27,
       "source_original_section": "Rule",
       "source_raw_line": "DOMAIN, business.msstatic.com, REJECT",
+      "status": "excluded_local_override",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "excluded_after_merge_line": "URL-REGEX, \"^http:\\/\\/cdn\\.wup\\.huya\\.com\\/launch\\/queryHttpDns$\", REJECT",
+      "exclusion_source_file": "tools/apply_local_overrides.py",
+      "normalized_line": "URL-REGEX, \"^http:\\/\\/cdn\\.wup\\.huya\\.com\\/launch\\/queryHttpDns$\", REJECT",
+      "original_input_line": "URL-REGEX, \"^http:\\/\\/cdn\\.wup\\.huya\\.com\\/launch\\/queryHttpDns$\", REJECT",
+      "reason": "The narrower exact-path Rule is fully covered by the retained broader same-action HTTP URL-REGEX Rule from Block_HTTPDNS.lpx.",
+      "source": "zmjgen",
+      "source_entry_index": 519,
+      "source_file": "Plugin/Remove_ads_by_keli.lpx",
+      "source_line_number": 29,
+      "source_original_section": "Rule",
+      "source_raw_line": "URL-REGEX, \"^http:\\/\\/cdn\\.wup\\.huya\\.com\\/launch\\/queryHttpDns$\", REJECT",
       "status": "excluded_local_override",
       "transform_stage": "local_overrides"
     }
@@ -55266,7 +55182,7 @@
       "safe_unique_v2_rewrite_added": 0,
       "script_skipped_existing_handler": 1
     },
-    "excluded_local_override_rule_entries": 226,
+    "excluded_local_override_rule_entries": 227,
     "myblockads_input_entries": {
       "mitm_hosts_declared": 0,
       "rewrite": 0,
@@ -55281,10 +55197,10 @@
     },
     "post_transform_reconciled": true,
     "restored_local_rule_entries": 0,
-    "rewrite_output_entries": 2217,
+    "rewrite_output_entries": 2210,
     "rule_covered_or_duplicate_events": 121,
     "rule_included_events": 622,
-    "rule_output_entries": 497,
+    "rule_output_entries": 496,
     "rule_safety_excluded_events": 5,
     "rule_scope_adjustments": 0,
     "rule_source_events": 847,
