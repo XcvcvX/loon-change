@@ -1317,7 +1317,7 @@ hostname = *.amap.com
             r'request if ${url} ~= /^https:\/\/shared\.example\.com\/ad/ '
             r'then reject(404)'
         )
-        base_unrelated = r'^https:\\/\\/shared\\.example\\.com\\/normal reject-dict'
+        base_unrelated = r'^https:\/\/shared\.example\.com\/normal reject-dict'
         updated, exclusions, changed = apply_independent_rewrite_priority([
             ('base', 4, [base_line, base_unrelated]), ('zmjapp', 0, [independent_line]),
         ])
@@ -1342,7 +1342,7 @@ hostname = *.amap.com
             r'\/ws\/faas\/amap-navigation\/(?:main-page-assets|main-page-aiqs|main-page-location|ridewalk-end-fc|usr-profile-fc\/homeV2)/i '
             r'then reject_dict(200)'
         )
-        aoomee_unrelated = r'^https?:\\/\\/m5\\.amap\\.com\\/unrelated\\/ad reject-dict'
+        aoomee_unrelated = r'^https?:\/\/m5\.amap\.com\/unrelated\/ad reject-dict'
         feeds = [
             ('base', 4, [base_line]),
             ('aoomee', 2, [aoomee_line, aoomee_unrelated]),
