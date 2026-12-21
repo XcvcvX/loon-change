@@ -16,6 +16,10 @@
 - [optimization history part2](optimization-history-part2.md)
 - [optimization history part3](optimization-history-part3.md)
 
+## 当前审计（2026-12-21）
+
+- [Rewrite / Rule / MITM 跨段重叠审计（2026-12-21）](rewrite-rule-mitm-overlap-audit-2026-12-21.md)：以生成插件为基线，追溯 Rule 完全覆盖的 Rewrite、闲鱼旧版整接口规则、高德重复路径及 MITM 覆盖策略；新增 URL-REGEX Rule 与 Rewrite 交叉审计。
+
 ## 当前审计（2026-12-18）
 
 - [拼多多请求风暴相关规则清理（2026-12-18）](pinduoduo-request-storm-rule-cleanup-2026-12-18.md)：根据设备测试移除 meta 域名、重复 hotquery 拦截、IPv4 HTTPDNS 泛规则及两条精确 IP 拦截，保留合并后的 HTTPS 查询规则和 IPv6 HTTPDNS。
