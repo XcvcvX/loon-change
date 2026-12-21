@@ -400,12 +400,12 @@ def apply_independent_rewrite_priority(feeds):
             overlaps = [
                 item for item in higher_rows
                 if _matchers_intersect(lower, item)
+                and item['details']['action'].strip().lower()
+                == details['action'].strip().lower()
                 and not (
                     _normalize_pattern(item['details']['pattern'])
                     == _normalize_pattern(details['pattern'])
                     and item['details']['flags'] == details['flags']
-                    and item['details']['action'].strip().lower()
-                    == details['action'].strip().lower()
                 )
             ]
             if not overlaps:
