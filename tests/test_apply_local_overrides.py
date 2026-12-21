@@ -894,6 +894,14 @@ hostname = creditcard.bankcomm.cn, creditcard.bankcomm.com, creditcardapp.bankco
         self.assertIn(broad, rewrite)
         self.assertIn(case_insensitive, rewrite)
 
+    def test_modern_request_guard_removes_legacy_terminal_shadow(self):
+        from apply_local_overrides import remove_shadowed_terminal_block_rules
+        guard = r"request if ${url} ~= /^https?:\/\/support\.you\.163\.com\/xhr\/boot\/getBootMedia/ then reject(404)"
+        shadow = r"^https?:\/\/support\.you\.163\.com\/xhr\/boot\/getBootMedia reject-200"
+        cleaned, removed = remove_shadowed_terminal_block_rules([guard, shadow])
+        self.assertEqual((cleaned, removed), ([guard], 1))
+        self.assertEqual(remove_shadowed_terminal_block_rules(cleaned), (cleaned, 0))
+
     def test_preserves_terminal_variant_if_it_precedes_its_guard(self):
         from apply_local_overrides import SHADOWED_TERMINAL_BLOCK_RULE_PAIRS
         guard, shadow = SHADOWED_TERMINAL_BLOCK_RULE_PAIRS[0]
