@@ -1981,6 +1981,39 @@ AMAP_DUPLICATE_REQUEST_REWRITES = {
 }
 
 
+
+def _amap_request_rewrite_signature(line):
+    """Return a structural signature for reviewed modern Amap request rules."""
+    value = line.strip()
+    marker = "~= /"
+    if marker not in value:
+        return None
+    start = value.index(marker) + len(marker)
+    escaped = False
+    close = None
+    for index in range(start, len(value)):
+        char = value[index]
+        if escaped:
+            escaped = False
+        elif char == "\\\\":
+            escaped = True
+        elif char == "/":
+            close = index
+            break
+    if close is None:
+        return None
+    flags_match = re.match(r"([A-Za-z]*)", value[close + 1:])
+    flags = flags_match.group(1).lower() if flags_match else ""
+    suffix = value[close + 1 + len(flags):]
+    action_match = re.match(r"\\s+then\\s+(.+)$", suffix, re.I)
+    if not action_match:
+        return None
+    # Capturing vs non-capturing groups do not change request matching here.
+    pattern = value[start:close].replace("(?:", "(")
+    return pattern, flags, action_match.group(1).strip().lower()
+
+
+
 def remove_redundant_amap_request_rewrites(lines):
     """Remove only reviewed Amap request matchers covered by a retained canonical matcher."""
     counts = {line: 0 for pair in AMAP_DUPLICATE_REQUEST_REWRITES.items() for line in pair}
@@ -1993,11 +2026,14 @@ def remove_redundant_amap_request_rewrites(lines):
         raise ValueError("duplicate Amap request rewrite inventory; refusing cleanup")
     for duplicate, covering in AMAP_DUPLICATE_REQUEST_REWRITES.items():
         if counts[duplicate] and counts[covering] == 0:
-            # The source-priority merge may already have removed the lower-priority
-            # base spelling because this higher-priority Amap spelling owns the same
-            # URL scope. In that case the surviving row is itself the canonical
-            # representative; keep it rather than requiring the pruned base row.
-            continue
+            # Source-priority reconciliation can remove an equivalent lower-priority
+            # base spelling before this cleanup runs. Permit only reviewed pairs whose
+            # regex and action are identical after normalizing capture-group syntax.
+            duplicate_signature = _amap_request_rewrite_signature(duplicate)
+            covering_signature = _amap_request_rewrite_signature(covering)
+            if duplicate_signature is not None and duplicate_signature == covering_signature:
+                continue
+            raise ValueError("Amap covering request rewrite missing or ambiguous: " + duplicate)
         if counts[duplicate] and counts[covering] != 1:
             raise ValueError("Amap covering request rewrite missing or ambiguous: " + duplicate)
 
