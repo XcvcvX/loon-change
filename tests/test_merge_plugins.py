@@ -1431,6 +1431,37 @@ hostname = *.amap.com
         self.assertEqual(changed, 0)
 
 
+    def test_independent_app_matcher_takes_precedence_over_romeo_general_feed(self):
+        from rewrite_source_priority import apply_independent_rewrite_priority
+
+        app_line = (
+            r'request if ${url} ~= /^https:\/\/api\\.example\\.com\/ad/ '
+            r'then reject_dict(200)'
+        )
+        general_line = (
+            r'request if ${url} ~= /^https:\/\/api\\.example\\.com\/ad/ '
+            r'then reject(404)'
+        )
+        unrelated_line = (
+            r'request if ${url} ~= /^https:\/\/api\\.example\\.com\/content/ '
+            r'then reject(404)'
+        )
+        feeds = [
+            ('base', 4, []),
+            ('zmjgen', 6, [general_line, unrelated_line]),
+            ('zmjapp', 0, [app_line]),
+        ]
+        updated, exclusions, changed = apply_independent_rewrite_priority(feeds)
+        self.assertEqual(updated[1][2], [None, unrelated_line])
+        self.assertEqual(updated[2][2], [app_line])
+        self.assertEqual(changed, 1)
+        self.assertEqual(exclusions[0]['source'], 'zmjgen')
+        self.assertEqual(
+            exclusions[0]['status'],
+            'excluded_fully_covered_by_higher_priority_app_source',
+        )
+
+
     def test_priority_filter_keeps_composable_response_edits_and_conditioned_requests(self):
         from rewrite_source_priority import apply_independent_rewrite_priority
         base_response = r'response if ${url} ~= /^https:\/\/api\.example\.com\/home/ then response.json.delete("legacy")'
