@@ -8723,23 +8723,40 @@ def remove_reviewed_cross_layer_overlaps(lines):
 
     # Independent Amap is priority=-1 and must keep its wide matcher. The
     # lower-priority base matcher is narrowed around that complete URL scope.
-    if count("Rewrite", AMAP_MAIN_PAGE_WIDE_MATCHER):
-        if count("Rewrite", AMAP_MAIN_PAGE_WIDE_MATCHER) != 1 or count("Rewrite", AMAP_MAIN_PAGE_NARROW_MATCHER):
+    wide_count = count("Rewrite", AMAP_MAIN_PAGE_WIDE_MATCHER)
+    narrow_count = count("Rewrite", AMAP_MAIN_PAGE_NARROW_MATCHER)
+    base_count = count("Rewrite", AMAP_MAIN_PAGE_BASE_COVER)
+    residuals = [
+        (index, value) for index, value in rows["Rewrite"]
+        if _is_amap_main_page_base_residual(value)
+    ]
+    if wide_count == 1:
+        if narrow_count:
             raise ValueError("Amap independent matcher inventory changed; refusing priority reconciliation")
-        residuals = [
-            (index, value) for index, value in rows["Rewrite"]
-            if _is_amap_main_page_base_residual(value)
-        ]
-        if count("Rewrite", AMAP_MAIN_PAGE_BASE_COVER) == 1:
-            base_index = next(
-                index for index, value in rows["Rewrite"]
-                if value == AMAP_MAIN_PAGE_BASE_COVER
-            )
+        if base_count == 1:
+            base_index = next(index for index, value in rows["Rewrite"]
+                              if value == AMAP_MAIN_PAGE_BASE_COVER)
             output[base_index] = AMAP_MAIN_PAGE_BASE_RESIDUAL
         elif len(residuals) != 1:
             raise ValueError("Amap base matcher must be narrowed while independent matcher stays wide")
-    elif count("Rewrite", AMAP_MAIN_PAGE_NARROW_MATCHER):
-        raise ValueError("Amap lower-priority narrowed matcher found without its independent wide source")
+    elif wide_count == 0 and narrow_count == 1:
+        # Migrate checked-in snapshots produced by the previous strategy, which
+        # narrowed the independent plugin and left the broad base matcher intact.
+        if base_count == 1:
+            narrow_index = next(index for index, value in rows["Rewrite"]
+                                if value == AMAP_MAIN_PAGE_NARROW_MATCHER)
+            base_index = next(index for index, value in rows["Rewrite"]
+                              if value == AMAP_MAIN_PAGE_BASE_COVER)
+            output[narrow_index] = AMAP_MAIN_PAGE_WIDE_MATCHER
+            output[base_index] = AMAP_MAIN_PAGE_BASE_RESIDUAL
+        elif len(residuals) == 1:
+            narrow_index = next(index for index, value in rows["Rewrite"]
+                                if value == AMAP_MAIN_PAGE_NARROW_MATCHER)
+            output[narrow_index] = AMAP_MAIN_PAGE_WIDE_MATCHER
+        else:
+            raise ValueError("Legacy Amap narrow matcher lacks its reviewed base coverage")
+    elif wide_count or narrow_count or base_count or residuals:
+        raise ValueError("Amap independent/base matcher inventory changed; refusing priority reconciliation")
 
     if removals:
         remove_values = set(removals)
