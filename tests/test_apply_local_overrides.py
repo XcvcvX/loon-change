@@ -5279,7 +5279,7 @@ class XiaohongshuV4AndCommentMigrationTests(unittest.TestCase):
             fixture.extend(remove)
         fixture.append("[Script]")
         cleaned, removed = remove_reviewed_rewrite_overlap_rules(fixture)
-        self.assertEqual(removed, 36)
+        self.assertEqual(removed, 42)
         for keep, _ in REVIEWED_REWRITE_OVERLAP_PAIRS:
             for canonical in keep:
                 self.assertIn(canonical, cleaned)
@@ -7350,28 +7350,27 @@ class JDPureAllAdIntegrationTests(unittest.TestCase):
 
         plugin_path = Path(__file__).resolve().parents[1] / "allAdRewrite.plugin"
         lines = plugin_path.read_text(encoding="utf-8").splitlines()
-        actual_mget_scripts = [
+        actual_mget_rules = [
             line for line in lines
-            if "xiaojukeji" in line
-            and "resapi" in line
-            and "activity" in line
+            if "res.xiaojukeji.com" in line
+            and "/resapi/activity/" in line
             and "mget" in line
         ]
-        self.assertEqual(len(actual_mget_scripts), 0)
+        self.assertEqual(len(actual_mget_rules), 3)
+
         cleaned, removed = remove_didi_activity_mget_request_duplicates(lines)
-        self.assertEqual(removed, 0)
-        cleaned_text = "\\n".join(cleaned)
-        self.assertIn("xiaojukeji", cleaned_text)
-        self.assertIn("activity", cleaned_text)
-        self.assertIn("getInsActivityV2", cleaned_text)
-        self.assertIn("reject-dict", cleaned_text)
-        self.assertFalse(any(
-            "xiaojukeji" in line
-            and "resapi" in line
-            and "activity" in line
+        self.assertEqual(removed, 1)
+        remaining_mget_rules = [
+            line for line in cleaned
+            if "res.xiaojukeji.com" in line
+            and "/resapi/activity/" in line
             and "mget" in line
-            for line in cleaned
-        ))
+        ]
+        self.assertEqual(len(remaining_mget_rules), 2)
+        self.assertTrue(any("(?!" in line and "mget$" in line for line in remaining_mget_rules))
+        self.assertTrue(any("mget$" in line and "reject_dict(200)" in line for line in remaining_mget_rules))
+        self.assertFalse(any(r"mget\?" in line for line in remaining_mget_rules))
+        self.assertEqual(remove_didi_activity_mget_request_duplicates(cleaned), (cleaned, 0))
 
 
 class PinduoduoHttpdnsSubnetRequestStormTests(unittest.TestCase):
