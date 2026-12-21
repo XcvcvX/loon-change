@@ -12,6 +12,7 @@ from apply_local_overrides import (
     AMAP_MAIN_PAGE_NARROW_MATCHER,
     AMAP_MAIN_PAGE_WIDE_MATCHER,
     NON_AD_TELEMETRY_DOMAIN_BLOCK_RULES,
+    _is_amap_main_page_base_residual,
 )
 from optimize_pinduoduo import QUERY_ENDPOINT_RULE
 
@@ -646,21 +647,26 @@ VERIFIED_LOCAL_REWRITE_COVERAGE.update({
 def _validate_amap_independent_priority(output):
     """Require standalone Amap priority to own m5 HTTPS paths, not base."""
     rewrite = output.get("Rewrite", [])
+    residuals = [
+        line for line in rewrite
+        if _is_amap_main_page_base_residual(line)
+    ]
     tracked = any(line in rewrite for line in (
-        AMAP_MAIN_PAGE_WIDE_MATCHER, AMAP_MAIN_PAGE_NARROW_MATCHER,
-        AMAP_MAIN_PAGE_BASE_COVER, AMAP_MAIN_PAGE_BASE_RESIDUAL,
-    ))
+        AMAP_MAIN_PAGE_WIDE_MATCHER,
+        AMAP_MAIN_PAGE_NARROW_MATCHER,
+        AMAP_MAIN_PAGE_BASE_COVER,
+    )) or bool(residuals)
     if not tracked:
         return False
     if (rewrite.count(AMAP_MAIN_PAGE_WIDE_MATCHER) != 1
             or AMAP_MAIN_PAGE_NARROW_MATCHER in rewrite
             or AMAP_MAIN_PAGE_BASE_COVER in rewrite
-            or rewrite.count(AMAP_MAIN_PAGE_BASE_RESIDUAL) != 1):
+            or len(residuals) != 1):
         raise ValueError(
             "Amap independent-source priority invariant failed: keep one wide independent matcher "
             "and one narrowed base residual, without the legacy narrow/base pair."
         )
-    residual_pattern = AMAP_MAIN_PAGE_BASE_RESIDUAL.split(None, 1)[0].replace(r"\/", "/")
+    residual_pattern = residuals[0].split(None, 1)[0].replace(r"\/", "/")
     wide_pattern = (
         AMAP_MAIN_PAGE_WIDE_MATCHER.split("~= /", 1)[1]
         .rsplit("/i then", 1)[0].replace(r"\/", "/")
