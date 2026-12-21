@@ -1409,6 +1409,28 @@ hostname = *.amap.com
         self.assertEqual(exclusions, [])
         self.assertEqual(changed, 0)
 
+    def test_priority_pattern_length_guard_keeps_original_row_only_once(self):
+        from rewrite_source_priority import apply_independent_rewrite_priority
+
+        path = 'a' * 100
+        base_line = r'^https:\/\/api\.example\.com\/' + path + r'.* reject-dict'
+        high_lines = []
+        for alternatives in (3, 6, 9):
+            endings = '|'.join(['e'] * alternatives)
+            high_lines.append(
+                r'request if ${url} ~= /^https:\/\/api\.example\.com\/'
+                + path
+                + r'sampl(?:' + endings + r')/ then reject(404)'
+            )
+        updated, exclusions, changed = apply_independent_rewrite_priority([
+            ('base', 4, [base_line]),
+            ('aoomee', 2, high_lines),
+        ])
+        self.assertEqual(updated[0][2], [base_line])
+        self.assertEqual(exclusions, [])
+        self.assertEqual(changed, 0)
+
+
     def test_priority_filter_keeps_composable_response_edits_and_conditioned_requests(self):
         from rewrite_source_priority import apply_independent_rewrite_priority
         base_response = r'response if ${url} ~= /^https:\/\/api\.example\.com\/home/ then response.json.delete("legacy")'
