@@ -298,18 +298,20 @@ def apply_independent_rewrite_priority(feeds):
                 if candidate:
                     higher_rows.append(candidate)
 
-        output = []
+        # Keep source feed positions stable for provenance: a fully removed
+        # row becomes a None tombstone rather than shifting every later index.
+        output = list(lower_rows)
         for index, line in enumerate(lower_rows):
+            if line is None:
+                continue
             details = _parse_request_reject(line)
             if (not details
                     or _is_owned_by_specialized_splash_optimizer(details['pattern'])):
-                output.append(line)
                 continue
             lower = _matcher_record(
                 lower_source, lower_priority, index, line, details
             )
             if not lower:
-                output.append(line)
                 continue
 
             overlaps = [
@@ -317,11 +319,11 @@ def apply_independent_rewrite_priority(feeds):
                 if _matchers_intersect(lower, candidate)
             ]
             if not overlaps:
-                output.append(line)
                 continue
 
             if _higher_sources_fully_cover(lower, overlaps):
                 residual = None
+                output[index] = None
                 status = (
                     'excluded_fully_covered_by_independent_source'
                     if lower_source == 'base'
@@ -351,9 +353,8 @@ def apply_independent_rewrite_priority(feeds):
                     continue
                 residual = _format_line(line, details, narrowed)
                 if residual == line:
-                    output.append(line)
                     continue
-                output.append(residual)
+                output[index] = residual
                 status = (
                     'excluded_overlapping_scope_by_independent_source'
                     if lower_source == 'base'
