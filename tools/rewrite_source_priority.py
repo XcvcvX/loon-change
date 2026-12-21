@@ -413,18 +413,24 @@ def apply_independent_rewrite_priority(feeds):
                 and item['details']['action'].strip().lower()
                 == details['action'].strip().lower()
             ]
-            # An exact same-action higher-priority duplicate is retained in the
-            # feed for provenance merging; it must suppress other intersecting
-            # matchers from creating an unnecessary negative-lookahead residual.
-            overlaps = [] if exact_covers else [
-                item for item in higher_rows
-                if _matchers_intersect(lower, item)
-                and (
-                    item['source'] in app_sources
-                    or item['details']['action'].strip().lower()
-                    == details['action'].strip().lower()
-                )
-            ]
+            # Exact base-vs-general duplicates are removed like other fully
+            # covered lower-priority scopes. Other exact cross-source duplicates
+            # remain in the feed so the provenance mapper can record every source.
+            base_covers_general = (
+                lower_source not in app_sources and lower_source != 'base'
+                and any(item['source'] == 'base' for item in exact_covers)
+            )
+            overlaps = exact_covers if base_covers_general else (
+                [] if exact_covers else [
+                    item for item in higher_rows
+                    if _matchers_intersect(lower, item)
+                    and (
+                        item['source'] in app_sources
+                        or item['details']['action'].strip().lower()
+                        == details['action'].strip().lower()
+                    )
+                ]
+            )
             if not overlaps:
                 continue
             if _higher_sources_fully_cover(lower, overlaps):
