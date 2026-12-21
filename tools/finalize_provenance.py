@@ -6,7 +6,13 @@ import collections
 import json
 from pathlib import Path
 
-from apply_local_overrides import (,    AMAP_MAIN_PAGE_BASE_COVER,,    AMAP_MAIN_PAGE_BASE_RESIDUAL,,    AMAP_MAIN_PAGE_NARROW_MATCHER,,    AMAP_MAIN_PAGE_WIDE_MATCHER,,    NON_AD_TELEMETRY_DOMAIN_BLOCK_RULES,,)
+from apply_local_overrides import (
+    AMAP_MAIN_PAGE_BASE_COVER,
+    AMAP_MAIN_PAGE_BASE_RESIDUAL,
+    AMAP_MAIN_PAGE_NARROW_MATCHER,
+    AMAP_MAIN_PAGE_WIDE_MATCHER,
+    NON_AD_TELEMETRY_DOMAIN_BLOCK_RULES,
+)
 from optimize_pinduoduo import QUERY_ENDPOINT_RULE
 
 SECTIONS = ("Rewrite", "Script", "Rule")
@@ -620,7 +626,12 @@ VERIFIED_LOCAL_REWRITE_COVERAGE.update({
         "coverage_kind": "stricter_same_endpoint_allow_list",
         "reason": "The retained allow-list response filter is stricter and already excludes bannerVO; the older same-endpoint response traversal is redundant.",
     },
-    r'request if ${url} ~= /^https:\/\/m5\.amap\.com\/ws\/faas\/amap-navigation\/(main-page-assets|main-page-location|ridewalk-end-fc)/i then reject_dict(200)': {,        "status": "excluded_semantic_duplicate",,        "covered_by": AMAP_MAIN_PAGE_WIDE_MATCHER,,        "coverage_kind": "higher_priority_independent_source_same_scope",,        "reason": "The priority -1 standalone Amap matcher remains wide and covers these m5 paths; the overlapping base matcher is narrowed so it no longer handles them.",,    },
+    r'request if ${url} ~= /^https:\/\/m5\.amap\.com\/ws\/faas\/amap-navigation\/(main-page-assets|main-page-location|ridewalk-end-fc)/i then reject_dict(200)': {
+        "status": "excluded_semantic_duplicate",
+        "covered_by": AMAP_MAIN_PAGE_WIDE_MATCHER,
+        "coverage_kind": "higher_priority_independent_source_same_scope",
+        "reason": "The priority -1 standalone Amap matcher remains wide and covers these m5 paths; the overlapping base matcher is narrowed so it no longer handles them.",
+    },
     r'request if ${url} ~= /^https:\/\/m5-zb\.amap\.com\/ws\/boss\/transportation\/diversion\/resource\/driving/i then reject_dict(200)': {
         "status": "excluded_semantic_duplicate",
         "covered_by": r'request if ${url} ~= /^https:\/\/m5-zb\.amap\.com\/ws\/boss\/(?:pay\/web\/paySuccess\/info\/request|transportation\/diversion\/resource\/driving)/i then reject_dict(200)',
