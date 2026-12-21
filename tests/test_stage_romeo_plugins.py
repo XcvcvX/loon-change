@@ -13,6 +13,7 @@ from stage_romeo_plugins import (
     ZMJDE_APP_MAP,
     ZMJDE_GENERAL_MAP,
     ZMJDE_PLUGIN_MAP,
+    HTTPDNS_XIMALAYA_SHADOW_RULE,
     stage,
     _remove_httpdns_ximalaya_shadow_rule,
 )
