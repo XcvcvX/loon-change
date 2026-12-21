@@ -943,7 +943,7 @@ def audit_url_regex_rule_rewrite_interactions(rule_rows, rewrite_rows):
             if prefix:
                 branches.append({
                     'scheme': scheme, 'prefix': prefix,
-                    'remainder': remainder
+                    'remainder': remainder, 'pattern': variant
                 })
         if branches:
             rule_matchers.append({
@@ -964,7 +964,7 @@ def audit_url_regex_rule_rewrite_interactions(rule_rows, rewrite_rows):
             if prefix:
                 rewrite_branches.append({
                     'scheme': scheme, 'prefix': prefix,
-                    'remainder': remainder
+                    'remainder': remainder, 'pattern': variant
                 })
         if not rewrite_branches:
             continue
@@ -990,32 +990,33 @@ def audit_url_regex_rule_rewrite_interactions(rule_rows, rewrite_rows):
                 if not covered:
                     fully_covers = False
 
-            # Partial overlap is allowed to cross HTTP/HTTPS, but requires
-            # the same literal authority and compatible literal path prefixes.
-            # Sharing only a host (for example api.weibo.cn) is not enough:
-            # /httpdns/config and /2/messageflow/notice are unrelated paths.
-            def split_host_path(url_prefix):
-                rest = re.sub(r'^https?://', '', url_prefix, flags=re.I)
-                authority, separator, path_prefix = rest.partition('/')
-                if not authority:
-                    return None, None
-                # Dynamic authorities are excluded from this simple proof.
-                if re.search(r'[\\*?+()\[\]{}|]', authority):
-                    return None, None
-                return authority.lower(), ('/' + path_prefix) if separator else ''
+            # Partial overlap is reported only with a concrete URL witness
+            # that matches both complete regular expressions. Host-only and
+            # common-scheme prefixes are insufficient (e.g. two different
+            # api.weibo.cn paths must not be reported as intersecting).
+            def has_overlap_witness(rule_branch, rewrite_branch):
+                try:
+                    rule_regex = re.compile(
+                        re.sub(r'\\+/', '/', rule_branch['pattern'])
+                    )
+                    rewrite_regex = re.compile(
+                        re.sub(r'\\+/', '/', rewrite_branch['pattern']),
+                        re.I if 'i' in flags else 0
+                    )
+                except re.error:
+                    return False
+                samples = {
+                    build_overlap_sample(rule_branch['pattern']),
+                    build_overlap_sample(rewrite_branch['pattern']),
+                }
+                for sample in samples:
+                    if sample and rule_regex.search(sample) and rewrite_regex.search(sample):
+                        return True
+                return False
 
             for rewrite_branch in rewrite_branches:
-                rewrite_host, rewrite_path = split_host_path(rewrite_branch['prefix'])
-                if rewrite_host is None:
-                    continue
                 for rule_branch in rule['branches']:
-                    rule_host, rule_path = split_host_path(rule_branch['prefix'])
-                    if rule_host is None or rule_host != rewrite_host:
-                        continue
-                    if (
-                        rewrite_path.startswith(rule_path)
-                        or rule_path.startswith(rewrite_path)
-                    ):
+                    if has_overlap_witness(rule_branch, rewrite_branch):
                         same_host_path_overlap = True
                         break
                 if same_host_path_overlap:
