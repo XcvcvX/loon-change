@@ -580,6 +580,70 @@ VERIFIED_LOCAL_SCRIPT_EXCLUSIONS = {
 }
 
 
+VERIFIED_LOCAL_RULE_EXCLUSIONS.update({
+    r'URL-REGEX, "^http:\/\/cdn\.wup\.huya\.com\/launch\/queryHttpDns$", REJECT': {
+        "reason": "The narrower exact-path Rule is fully covered by the retained broader same-action HTTP URL-REGEX Rule from Block_HTTPDNS.lpx.",
+        "source_file": "tools/apply_local_overrides.py",
+    },
+})
+
+
+VERIFIED_LOCAL_REWRITE_COVERAGE.update({
+    r'request if ${url} ~= /^http:\/\/amdc\.m\.taobao\.com\/amdc\/mobileDispatch/i then reject(200)': {
+        "status": "excluded_unreachable_rule",
+        "covered_by": r'URL-REGEX, "^http:\/\/amdc\.m\.taobao\.com\/amdc\/mobileDispatch", REJECT',
+        "covered_by_section": "Rule",
+        "coverage_kind": "same_http_url_prefix_rule_rejects_before_rewrite",
+        "reason": "The retained HTTP URL-REGEX Rule blocks this exact HTTP endpoint before request Rewrite processing; the HTTPS scheme is not part of the exclusion.",
+    },
+    r'response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.playboy\.recommend\/2\.0/i then response.json.jq(".data.recommends = [] | .data.items = [] | .data.next = false")': {
+        "status": "excluded_unreachable_response",
+        "covered_by": r'request if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.playboy\.recommend\//i then reject_dict(200)',
+        "coverage_kind": "request_terminates_before_response",
+        "reason": "The retained newer request-stage endpoint reject already blocks /recommend/ including /2.0 before this older response cleaner can run.",
+    },
+    r'request if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.local\.home\.top/i then reject_dict(200)': {
+        "status": "excluded_unreachable_request",
+        "covered_by": r'response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.local\.home\.top\//i then response.json.jq(".data.data.components |= map(select(.key == \"fish_home_second_stage_top_cardV3\"))")',
+        "coverage_kind": "replaced_by_path_scoped_response_filter",
+        "reason": "The old whole-endpoint reject prevented the newer home-top response filter from retaining the intended second-stage top card; the selective response rule is kept.",
+    },
+    r'request if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.search\.discover\/1\.0/i then reject_dict(200)': {
+        "status": "excluded_unreachable_request",
+        "covered_by": r'response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.search\.discover\//i then response.json.jq(".data.resultList |= map(select(.type != \"MarketHotSpot\"))")',
+        "coverage_kind": "replaced_by_selective_response_filter",
+        "reason": "The old request reject blocked the newer selective search response filter; the latter removes only MarketHotSpot entries.",
+    },
+    r'response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.trade\.full\.info/i then response.json.jq(".data.components |= map(select(.render != \"bannerVO\"))")': {
+        "status": "excluded_semantic_duplicate",
+        "covered_by": r'response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.trade\.full\.info\//i then response.json.jq(".data.components |= map(select(.render | . == \"orderStatusVO\" or . == \"addressInfoVO\" or . == \"orderInfoVO\"))")',
+        "coverage_kind": "stricter_same_endpoint_allow_list",
+        "reason": "The retained allow-list response filter is stricter and already excludes bannerVO; the older same-endpoint response traversal is redundant.",
+    },
+    r'request if ${url} ~= /^https:\/\/m5\.amap\.com\/ws\/faas\/amap-navigation\/(main-page-assets|main-page-location|ridewalk-end-fc)/i then reject_dict(200)': {
+        "status": "excluded_semantic_duplicate",
+        "covered_by": r'^https?:\/\/m\d\.amap\.com\/ws\/faas\/amap-navigation\/(?:main-page-assets|main-page-location|ridewalk-end-fc) reject-dict',
+        "coverage_kind": "broader_base_host_same_paths",
+        "reason": "The R-Store base matcher covers the same three paths for every m-digit Amap host, including m5.amap.com.",
+    },
+    r'request if ${url} ~= /^https:\/\/m5-zb\.amap\.com\/ws\/boss\/transportation\/diversion\/resource\/driving/i then reject_dict(200)': {
+        "status": "excluded_semantic_duplicate",
+        "covered_by": r'request if ${url} ~= /^https:\/\/m5-zb\.amap\.com\/ws\/boss\/(?:pay\/web\/paySuccess\/info\/request|transportation\/diversion\/resource\/driving)/i then reject_dict(200)',
+        "coverage_kind": "merged_same_action_path_alternative",
+        "reason": "The newer grouped Amap matcher already contains the complete transportation/diversion/resource/driving path.",
+    },
+    r'request if ${url} ~= /^https:\/\/m5\.amap\.com\/ws\/faas\/amap-navigation\/(?:main-page-assets|main-page-aiqs|main-page-location|ridewalk-end-fc|usr-profile-fc\/homeV2)/i then reject_dict(200)': {
+        "status": "excluded_scope_narrowing",
+        "covered_by": r'request if ${url} ~= /^https:\/\/m5\.amap\.com\/ws\/faas\/amap-navigation\/(?:main-page-aiqs|usr-profile-fc\/homeV2)/i then reject_dict(200)',
+        "covered_by_section": "Rewrite",
+        "additional_coverage": r'^https?:\/\/m\d\.amap\.com\/ws\/faas\/amap-navigation\/(?:main-page-assets|main-page-location|ridewalk-end-fc) reject-dict',
+        "coverage_kind": "split_scope_narrowing",
+        "reason": "Three alternatives are already covered by the broader R-Store m-digit host matcher; the two unique Amap alternatives are retained in the narrowed matcher.",
+    },
+})
+
+
+
 def reconcile(before, after_spotify, final, provenance_path, after_fliggy=None):
     base = plugin_rows(before)
     spotify = plugin_rows(after_spotify)
