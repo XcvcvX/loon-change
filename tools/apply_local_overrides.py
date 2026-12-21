@@ -235,6 +235,12 @@ REVIEWED_REWRITE_OVERLAP_PAIRS.extend([
       r"^https?:\\/\\/l[0-9]{1}\\.51fanli\\.net\\/app\\/images\\/splash\\/2022\\/1[0-2]{1}\\/.*\\.jpg reject-200"]],
 ])
 
+# CMB China: the HTTP/HTTPS matcher covers the HTTPS-only duplicate at the same path.
+# Keep the broader protocol matcher; remove only the narrower HTTPS-only entry.
+REVIEWED_REWRITE_OVERLAP_PAIRS.extend([
+    [[r"request if ${url} ~= /^https?:\\/\\/mbmodule-openapi\\.paas\\.cmbchina\\.com\\/graphic\\/v2\\/module\\/graphic/i then reject_dict(200)"], [r"request if ${url} ~= /^https:\\/\\/mbmodule-openapi\\.paas\\.cmbchina\\.com\\/graphic\\/v2\\/module\\/graphic/i then reject(404)"]],
+])
+
 # Yyting audio app: request-stage rejection already terminates the exact ad-list endpoint;
 # the legacy image-only response rejection is unreachable and redundant.
 REVIEWED_REWRITE_OVERLAP_PAIRS.extend([
@@ -1541,6 +1547,7 @@ DIDI_CORE_LEGACY_JSON_RULE = "^https:\\/\\/conf\\.diditaxi\\.com\\.cn\\/homepage
 DIDI_CORE_NATIVE_RULE_CURRENT = "response if ${url} ~= /^https:\\/\\/conf\\.diditaxi\\.com\\.cn\\/homepage\\/v\\d\\/core\\?/i then response.json.jq(\".data.order_cards.nav_list_card.data |= map(select(.nav_id == \\\"dache_anycar\\\" or .nav_id == \\\"carmate\\\" or .nav_id == \\\"driverservice\\\" or .nav_id == \\\"zhandianbashi\\\" or .nav_id == \\\"pincheche\\\" or .nav_id == \\\"bike\\\" or .nav_id == \\\"nav_more_v3\\\")) | .data.disorder_cards.top_nav_list.data.top_nav_info |= map(select(.nav_id == \\\"chu_xing\\\" or .nav_id == \\\"freight_cargo\\\"))\")"
 DIDI_CORE_NATIVE_RULE = "response if ${url} ~= /^https:\\/\\/conf\\.diditaxi\\.com\\.cn\\/homepage\\/v\\d\\/core\\?/i then response.json.jq(\"(if (try (.data.disorder_cards.bottom_nav_list.data | type) catch null) == \\\"array\\\" then .data.disorder_cards.bottom_nav_list.data |= map(select(.id == \\\"v6x_home\\\" or .id == \\\"home_page\\\" or .id == \\\"user_center\\\")) else . end) | (if (try (.data.order_cards.nav_list_card.data | type) catch null) == \\\"array\\\" then .data.order_cards.nav_list_card.data |= map(select(.nav_id == \\\"dache_anycar\\\" or .nav_id == \\\"carmate\\\" or .nav_id == \\\"driverservice\\\" or .nav_id == \\\"zhandianbashi\\\" or .nav_id == \\\"pincheche\\\" or .nav_id == \\\"bike\\\" or .nav_id == \\\"nav_more_v3\\\")) else . end) | (if (try (.data.disorder_cards.top_nav_list.data.top_nav_info | type) catch null) == \\\"array\\\" then .data.disorder_cards.top_nav_list.data.top_nav_info |= map(select(.nav_id == \\\"chu_xing\\\" or .nav_id == \\\"freight_cargo\\\")) else . end)\")"
 DIDI_USERCENTER_LAYOUT_LEGACY_JSON_RULE = "^https:\\/\\/common\\.diditaxi\\.com\\.cn\\/common\\/v5\\/usercenter\\/layout response-body-json-jq 'del(.data.instances.center_marketing_card, .data.instances.center_tool_card, .data.instances.center_widget_list, .data.instances.center_res_light_guide) | .data.instances.center_wallet_finance_card.data.view_info |= map(select(.title == \"优惠卡券\"))'"
+DIDI_USERCENTER_LAYOUT_V5_NATIVE_LEGACY_RULE = "response if ${url} ~= /^https:\\/\\/common\\.diditaxi\\.com\\.cn\\/common\\/v5\\/usercenter\\/layout/i then response.json.jq(\"del(.data.instances.center_marketing_card, .data.instances.center_tool_card, .data.instances.center_widget_list, .data.instances.center_res_light_guide)\")"
 DIDI_USERCENTER_LAYOUT_NATIVE_PREFIX = "response if ${url} ~= /^https:\\/\\/common\\.diditaxi\\.com\\.cn\\/common\\/v\\d\\/usercenter\\/layout/i then response.json.jq("
 DIDIADS_COMMON_V5_SCRIPT = "response if ${url} ~= /^https?:\\/\\/common\\.diditaxi\\.com\\.cn\\/common\\/v5/i then script(\"https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/didi/didiAds.js\") with enable=didiiuxk_enable, tag=\"微信小程序个人中心净化\", timeout=60, requires_body=true"
 DIDIADS_LOCAL_COMMON_V5_SCRIPT = DIDIADS_COMMON_V5_SCRIPT.replace("https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/didi/didiAds.js", "https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/didi/didi-ads.js")
@@ -1554,6 +1561,33 @@ DIDIADS_NOOP_SCRIPT_RULES = (
     "response if ${url} ~= /^https?:\\/\\/daijia\\.kuaidadi\\.com\\/gateway/i then script(\"https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/didi/didiAds.js\") with enable=didiiuxk_enable, tag=\"滴滴出行\", timeout=60, requires_body=true",
     "response if ${url} ~= /^https?:\\/\\/daijia\\.kuaidadi\\.com:443\\/gateway/i then script(\"https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/didi/didiAds.js\") with enable=didiiuxk_enable, tag=\"滴滴出行\", timeout=60, requires_body=true",
 )
+
+
+
+def remove_shadowed_didi_usercenter_layout_native_rule(lines):
+    """Remove the v5 Didi layout cleaner only when the newer v\\d cleaner covers it."""
+    output = list(lines)
+    old = [line for line in output
+           if line.strip() == DIDI_USERCENTER_LAYOUT_V5_NATIVE_LEGACY_RULE]
+    normalized = lambda value: re.sub(r"\\\\+", "", value.strip()).lower()
+    drifted = [
+        line for line in output
+        if "common/v5/usercenter/layout" in normalized(line)
+        and "response.json.jq(" in normalized(line)
+        and line.strip() != DIDI_USERCENTER_LAYOUT_V5_NATIVE_LEGACY_RULE
+    ]
+    covering = [line for line in output
+                if line.strip().startswith(DIDI_USERCENTER_LAYOUT_NATIVE_PREFIX)]
+    if drifted:
+        raise ValueError("Didi v5 usercenter layout native rule drifted")
+    if len(old) > 1:
+        raise ValueError("duplicate Didi v5 usercenter layout native rule")
+    if len(covering) > 1:
+        raise ValueError("duplicate Didi usercenter layout covering rule")
+    if not covering or not old:
+        return output, 0
+    return [line for line in output
+            if line.strip() != DIDI_USERCENTER_LAYOUT_V5_NATIVE_LEGACY_RULE], 1
 
 
 def apply_didi_script_and_homepage_cleanup(lines):
@@ -1586,6 +1620,8 @@ def apply_didi_script_and_homepage_cleanup(lines):
         raise ValueError("duplicate Didi legacy core JSON rules")
     if old_core_json:
         output = [line for line in output if line.strip() != DIDI_CORE_LEGACY_JSON_RULE]
+
+    output, _ = remove_shadowed_didi_usercenter_layout_native_rule(output)
 
     old_user_layout = [i for i, line in enumerate(output) if line.strip() == DIDI_USERCENTER_LAYOUT_LEGACY_JSON_RULE]
     drifted_user_layout = [line for line in output if "usercenter/layout" in norm(line) and "response-body-json-jq" in line and line.strip() != DIDI_USERCENTER_LAYOUT_LEGACY_JSON_RULE]
