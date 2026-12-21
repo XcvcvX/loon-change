@@ -124,7 +124,7 @@ def _first_alternation_group(pattern):
                 body_start = start + 1
             if close + 1 < len(pattern) and pattern[close + 1] in '?*+{':
                 return 'unsupported'
-            boundaries = [body_start] + group['pipes'] + [close]
+            boundaries = [body_start] + [position + 1 for position in group['pipes']] + [close]
             branches = [
                 pattern[boundaries[i]:boundaries[i + 1]]
                 for i in range(len(boundaries) - 1)
