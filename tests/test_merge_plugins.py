@@ -637,7 +637,7 @@ class MergeIntegrationTests(unittest.TestCase):
         extra = '[Rewrite]\n# > 大师兄\n# hostname = sdk.alibaba.com.ailbaba.me, adservice.sigmob.cn\n' + '\n'.join(lines) + '\n[MITM]\nhostname = \n'
         output, provenance = self.run_merge(base, extra, return_provenance=True)
         matched = [line for line in output.splitlines() if 'sdk\\.alibaba' in line and 'version' in line]
-        self.assertEqual(len(matched), 2)
+        self.assertEqual(len(matched), 2, '\\n'.join(matched))
         patterns = [re.compile(line.split(' ~= ', 1)[1].split(' then ', 1)[0].strip().strip('/')) for line in matched]
         for url in (
             'https://sdk.alibaba.com.ailbaba.me/xgapp.php/v1/version',
@@ -3137,7 +3137,7 @@ hostname = *.amap.com
 
         rewrite = next(item for item in report["rewrite"]
                        if "same.example.com/ad" in item["output_line"])
-        self.assertEqual(len(rewrite["sources"]), 2)
+        self.assertEqual(len(rewrite["sources"]), 2, repr(rewrite))
         self.assertEqual(rewrite["sources"][0]["source"], "base")
         self.assertEqual(rewrite["sources"][0]["disposition"], "selected")
         self.assertEqual(rewrite["sources"][1]["source"], "block")
