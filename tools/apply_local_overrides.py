@@ -256,12 +256,14 @@ def remove_reviewed_rewrite_overlap_rules(lines):
 
 def remove_shadowed_terminal_block_rules(lines):
     guards = {guard for guard, _ in SHADOWED_TERMINAL_BLOCK_RULE_PAIRS}
-    shadow_to_guard = {shadow: guard for guard, shadow in SHADOWED_TERMINAL_BLOCK_RULE_PAIRS}
+    shadow_to_guards = {}
+    for guard, shadow in SHADOWED_TERMINAL_BLOCK_RULE_PAIRS:
+        shadow_to_guards.setdefault(shadow, set()).add(guard)
     output, seen_guards, removed = [], set(), 0
     for line in lines:
         value = line.strip()
-        guard = shadow_to_guard.get(value)
-        if guard is not None and guard in seen_guards:
+        matching_guards = shadow_to_guards.get(value, set())
+        if matching_guards & seen_guards:
             removed += 1
             continue
         if value in guards:
