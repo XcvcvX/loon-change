@@ -1277,9 +1277,9 @@ hostname = *.amap.com
 
     def test_independent_request_reject_subtracts_only_the_overlapping_base_url_scope(self):
         from rewrite_source_priority import apply_independent_rewrite_priority
-        base_line = r'^https?:\\/\\/api\\.example\\.com\\/v\\d\\/ad reject-dict'
+        base_line = r'^https?:\/\/api\.example\.com\/v\d\/ad reject-dict'
         independent_line = (
-            r'request if ${url} ~= /^https:\\/\\/api\\.example\\.com\\/v3\\/ad/i '
+            r'request if ${url} ~= /^https:\/\/api\.example\.com\/v3\/ad/i '
             r'then reject(404)'
         )
         updated, exclusions, changed = apply_independent_rewrite_priority([
@@ -1292,16 +1292,15 @@ hostname = *.amap.com
         self.assertEqual(updated[1][2], [independent_line])
         self.assertIn('(?!', residual)
         self.assertIn('v3', residual)
-
         def matcher(line):
             if line.startswith('request '):
                 found = re.search(r'~=\s*/(.*?)/([a-z]*)\s+then\b', line)
-                return found.group(1), ('i' in found.group(2))
+                return found.group(1), 'i' in found.group(2)
             return line.split(None, 1)[0], False
         residual_pattern, residual_i = matcher(residual)
         independent_pattern, independent_i = matcher(independent_line)
-        residual_regex = re.compile(residual_pattern.replace(r'\\/', '/'), re.I if residual_i else 0)
-        independent_regex = re.compile(independent_pattern.replace(r'\\/', '/'), re.I if independent_i else 0)
+        residual_regex = re.compile(residual_pattern.replace(r'\/', '/'), re.I if residual_i else 0)
+        independent_regex = re.compile(independent_pattern.replace(r'\/', '/'), re.I if independent_i else 0)
         self.assertFalse(residual_regex.search('https://api.example.com/v3/ad'))
         self.assertTrue(independent_regex.search('https://api.example.com/v3/ad'))
         self.assertTrue(residual_regex.search('https://api.example.com/v2/ad'))
@@ -1313,9 +1312,9 @@ hostname = *.amap.com
 
     def test_independent_equivalent_request_matcher_removes_lower_priority_base_row(self):
         from rewrite_source_priority import apply_independent_rewrite_priority
-        base_line = r'^https:\\/\\/shared\\.example\\.com\\/ad reject-dict'
+        base_line = r'^https:\/\/shared\.example\.com\/ad reject-dict'
         independent_line = (
-            r'request if ${url} ~= /^https:\\/\\/shared\\.example\\.com\\/ad/ '
+            r'request if ${url} ~= /^https:\/\/shared\.example\.com\/ad/ '
             r'then reject(404)'
         )
         updated, exclusions, changed = apply_independent_rewrite_priority([
@@ -1328,11 +1327,11 @@ hostname = *.amap.com
 
     def test_priority_filter_keeps_composable_response_edits_and_conditioned_requests(self):
         from rewrite_source_priority import apply_independent_rewrite_priority
-        base_response = r'response if ${url} ~= /^https:\\/\\/api\\.example\\.com\\/home/ then response.json.delete("legacy")'
-        independent_response = r'response if ${url} ~= /^https:\\/\\/api\\.example\\.com\\/home/ then response.json.delete("promotion")'
-        base_request = r'^https:\\/\\/api\\.example\\.com\\/v\\d\\/ad reject-dict'
+        base_response = r'response if ${url} ~= /^https:\/\/api\.example\.com\/home/ then response.json.delete("legacy")'
+        independent_response = r'response if ${url} ~= /^https:\/\/api\.example\.com\/home/ then response.json.delete("promotion")'
+        base_request = r'^https:\/\/api\.example\.com\/v\d\/ad reject-dict'
         conditioned_request = (
-            r'request if ${url} ~= /^https:\\/\\/api\\.example\\.com\\/v3\\/ad/i '
+            r'request if ${url} ~= /^https:\/\/api\.example\.com\/v3\/ad/i '
             r'&& ${request.method} == "POST" then reject(404)'
         )
         updated, exclusions, changed = apply_independent_rewrite_priority([
