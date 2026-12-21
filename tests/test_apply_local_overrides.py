@@ -20,6 +20,23 @@ hostname = creditcard.bankcomm.cn, creditcard.bankcomm.com, creditcardapp.bankco
 
 class LocalOverrideTests(unittest.TestCase):
 
+    def test_reviewed_rewrite_overlap_cleanup_normalizes_escape_depth(self):
+        from apply_local_overrides import remove_reviewed_rewrite_overlap_rules
+        broad = r"^https?:\\/\\/l[0-9]{1}\\.51fanli\\.net\\/app\\/images\\/splash\\/202\\d{1}\\/\\d{2}\\/.*.jpg reject-200"
+        april_to_september = r"^https?:\\/\\/l[0-9]{1}\\.51fanli\\.net\\/app\\/images\\/splash\\/2022\\/0[4-9]{1}\\/.*\\.jpg reject-200"
+        october_to_december = r"^https?:\\/\\/l[0-9]{1}\\.51fanli\\.net\\/app\\/images\\/splash\\/2022\\/1[0-2]{1}\\/.*\\.jpg reject-200"
+        # The production feed can contain the same regex with one additional
+        # escaping layer. The broad 202x/month matcher covers both 2022 subsets.
+        fixture = ["[Rewrite]", broad.replace(r"\\", r"\\\\"), april_to_september,
+                   october_to_december]
+        cleaned, removed = remove_reviewed_rewrite_overlap_rules(fixture)
+        self.assertEqual(removed, 2)
+        self.assertIn(broad, cleaned)
+        self.assertNotIn(april_to_september, cleaned)
+        self.assertNotIn(october_to_december, cleaned)
+        self.assertEqual(remove_reviewed_rewrite_overlap_rules(cleaned), (cleaned, 0))
+
+
     def test_pdd_request_storm_rules_removed_and_hotquery_overlap_removed(self):
         from apply_local_overrides import (
             PDD_SEARCH_HOTQUERY_STANDALONE_RULE, PDD_FILTER_IP_REJECT_RULES,

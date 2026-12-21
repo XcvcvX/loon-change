@@ -251,19 +251,26 @@ REVIEWED_REWRITE_OVERLAP_PAIRS.extend([
 ])
 
 def remove_reviewed_rewrite_overlap_rules(lines):
-    """Remove only confirmed shadowed/duplicate matchers; fail closed on drift."""
+    """Remove confirmed overlaps after normalizing regex escape depth; fail closed on drift."""
     output = list(lines)
     removed = 0
+
+    def normalize(value):
+        # Source feeds and generated Loon output can represent the same escaped
+        # slash with different backslash depth. Collapse each run to one slash
+        # before exact inventory matching; do not alter any other regex syntax.
+        return re.sub(r"\\+", r"\\", value.strip())
+
     for keep_lines, remove_lines in REVIEWED_REWRITE_OVERLAP_PAIRS:
-        if not all(sum(line.strip() == keep for line in output) == 1
+        if not all(sum(normalize(line) == normalize(keep) for line in output) == 1
                    for keep in keep_lines):
             continue
         for shadow in remove_lines:
-            count = sum(line.strip() == shadow for line in output)
+            count = sum(normalize(line) == normalize(shadow) for line in output)
             if count > 1:
                 raise ValueError("duplicate reviewed Rewrite overlap; refusing ambiguous cleanup")
             if count == 1:
-                output = [line for line in output if line.strip() != shadow]
+                output = [line for line in output if normalize(line) != normalize(shadow)]
                 removed += 1
     return output, removed
 
