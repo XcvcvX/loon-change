@@ -48,6 +48,16 @@ def _parse_request_reject(line):
             'start': 0, 'close': len(matcher)}
 
 
+def _is_owned_by_specialized_splash_optimizer(pattern):
+    """Leave PDD/Qunar splash inventories intact for their dedicated canonicalizer."""
+    value = _normalize_pattern(pattern).lower().replace(r"\.", ".")
+    return (
+        "api.(pinduoduo|yangkeduo).com/api/cappuccino/splash" in value
+        or "api.pinduoduo.com/api/cappuccino/splash" in value
+        or "api.yangkeduo.com/api/cappuccino/splash" in value
+        or "homefront.qunar.com/front/splash/ad" in value
+    )
+
 def _make_sample(pattern):
     value = _normalize_pattern(pattern).removeprefix('^').removesuffix('$')
     value = re.sub(r'https\??://', 'https://', value, flags=re.I)
@@ -123,7 +133,8 @@ def apply_independent_rewrite_priority(feeds):
             continue
         for index, line in enumerate(rows):
             details = _parse_request_reject(line)
-            if not details:
+            if (not details
+                    or _is_owned_by_specialized_splash_optimizer(details['pattern'])):
                 continue
             regex = _compile(details)
             sample = _make_sample(details['pattern']) if regex else None
@@ -137,7 +148,8 @@ def apply_independent_rewrite_priority(feeds):
     output, exclusions, changed = [], [], 0
     for index, line in enumerate(base[2]):
         details = _parse_request_reject(line)
-        if not details:
+        if (not details
+                or _is_owned_by_specialized_splash_optimizer(details['pattern'])):
             output.append(line)
             continue
         regex = _compile(details)
