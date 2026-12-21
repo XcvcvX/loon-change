@@ -842,6 +842,7 @@ hostname = creditcard.bankcomm.cn, creditcard.bankcomm.com, creditcardapp.bankco
             (r"^https?:\/\/cdn1\.mbs\.boc\.cn\/ubas-mgateway-static\/images\/theme\/ reject-200", r"^https?:\/\/cdn1\.mbs\.boc\.cn\/ubas-mgateway-static\/images\/theme\/ reject-dict"),
             (r"^https?:\/\/mbs\.boc\.cn\/ubas-mgateway-static\/images\/theme\/ reject-200", r"^https?:\/\/mbs\.boc\.cn\/ubas-mgateway-static\/images\/theme\/ reject-dict"),
             (r"^https?:\/\/support\.you\.163\.com\/xhr\/boot\/getBootMedia reject", r"^https?:\/\/support\.you\.163\.com\/xhr\/boot\/getBootMedia reject-200"),
+            (r"request if ${url} ~= /^https?:\/\/support\.you\.163\.com\/xhr\/boot\/getBootMedia/ then reject(404)", r"^https?:\/\/support\.you\.163\.com\/xhr\/boot\/getBootMedia reject-200"),
             (r"^https?:\/\/us\.l\.qq\.com\/exapp reject-200", r"^https?:\/\/us\.l\.qq\.com\/exapp reject"),
             (r"^https?:\/\/x\.seeyouyima\.com\/adx\/staticstics\? reject", r"^https?:\/\/x\.seeyouyima\.com\/adx\/staticstics\? reject-200"),
             (r"request if ${url} ~= /^https:\/\/acs\.m\.taobao\.com\/gw\/mtop\.taobao\.idle\.home\.welcome/i then reject_dict(200)", r"request if ${url} ~= /^https:\/\/acs\.m\.taobao\.com\/gw\/mtop\.taobao\.idle\.home\.welcome/i then reject(404)"),
@@ -866,6 +867,24 @@ hostname = creditcard.bankcomm.cn, creditcard.bankcomm.com, creditcardapp.bankco
         self.assertEqual(apply(result), result)
 
 
+    def test_removes_legacy_image_only_rules_covered_by_request_reject(self):
+        from apply_local_overrides import remove_reviewed_rewrite_overlap_rules
+        rules = [
+            r"^https?:\/\/118\.178\.214\.118\/yyting\/advertclient\/ClientAdvertList\.action reject-img",
+            r"request if ${url} ~= /^https?:\/\/118\.178\.214\.118\/yyting\/advertclient\/ClientAdvertList\.action/ then reject(404)",
+            r"^https?:\/\/dapis\.mting\.info\/yyting\/advertclient\/ClientAdvertList\.action reject-img",
+            r"request if ${url} ~= /^https?:\/\/dapis\.mting\.info\/yyting\/advertclient\/ClientAdvertList\.action/ then reject(404)",
+        ]
+        cleaned, removed = remove_reviewed_rewrite_overlap_rules(rules)
+        self.assertEqual(removed, 2)
+        self.assertEqual(cleaned, [rules[1], rules[3]])
+        self.assertEqual(remove_reviewed_rewrite_overlap_rules(cleaned), (cleaned, 0))
+
+    def test_preserves_legacy_image_only_rule_without_request_guard(self):
+        from apply_local_overrides import remove_reviewed_rewrite_overlap_rules
+        rule = r"^https?:\/\/118\.178\.214\.118\/yyting\/advertclient\/ClientAdvertList\.action reject-img"
+        self.assertEqual(remove_reviewed_rewrite_overlap_rules([rule]), ([rule], 0))
+
     def test_preserves_163_case_insensitive_variant_because_it_expands_match_scope(self):
         broad = r"request if ${url} ~= /^https?:\\/\\/appconf\\.mail\\.163\\.com\\/mailmaster\\/api\\/http\\/urlConfig\\.do$/ then reject(404)"
         case_insensitive = r"request if ${url} ~= /^https?:\\/\\/appconf\\.mail\\.163\\.com\\/mailmaster\\/api\\/http\\/urlConfig\\.do$/i then reject_dict(200)"
@@ -874,6 +893,14 @@ hostname = creditcard.bankcomm.cn, creditcard.bankcomm.com, creditcardapp.bankco
         rewrite = result.split("[Rewrite]", 1)[1].split("[Script]", 1)[0]
         self.assertIn(broad, rewrite)
         self.assertIn(case_insensitive, rewrite)
+
+    def test_modern_request_guard_removes_legacy_terminal_shadow(self):
+        from apply_local_overrides import remove_shadowed_terminal_block_rules
+        guard = r"request if ${url} ~= /^https?:\/\/support\.you\.163\.com\/xhr\/boot\/getBootMedia/ then reject(404)"
+        shadow = r"^https?:\/\/support\.you\.163\.com\/xhr\/boot\/getBootMedia reject-200"
+        cleaned, removed = remove_shadowed_terminal_block_rules([guard, shadow])
+        self.assertEqual((cleaned, removed), ([guard], 1))
+        self.assertEqual(remove_shadowed_terminal_block_rules(cleaned), (cleaned, 0))
 
     def test_preserves_terminal_variant_if_it_precedes_its_guard(self):
         from apply_local_overrides import SHADOWED_TERMINAL_BLOCK_RULE_PAIRS
