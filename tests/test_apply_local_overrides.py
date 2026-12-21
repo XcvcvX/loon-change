@@ -5279,7 +5279,7 @@ class XiaohongshuV4AndCommentMigrationTests(unittest.TestCase):
             fixture.extend(remove)
         fixture.append("[Script]")
         cleaned, removed = remove_reviewed_rewrite_overlap_rules(fixture)
-        self.assertEqual(removed, 39)
+        self.assertEqual(removed, 38)
         for keep, _ in REVIEWED_REWRITE_OVERLAP_PAIRS:
             for canonical in keep:
                 self.assertIn(canonical, cleaned)
@@ -5321,7 +5321,7 @@ class XiaohongshuV4AndCommentMigrationTests(unittest.TestCase):
         issue_specific = "^https?:\\/\\/issuecdn\\.baidupcs\\.com\\/issue\\/netdisk\\/guanggao\\/ reject-200"
         issue_broad = "request if ${url} ~= /^https?:\\/\\/issuecdn\\.baidupcs\\.com\\/issue\\/netdisk\\/guanggao/ then reject(404)"
         elong_specific = "^https?:\\/\\/mobile-api2011\\.elong\\.com\\/adgateway\\/newad\\/list reject-dict"
-        elong_broad = "^https?:\\/\\/mobile-api2011\\.elong\\.com\\/ad(?:v|gateway) reject-200"
+        elong_broad = "^(?!(?i:https?:\\/\\/mobile-api2011\\.elong\\.com\\/adgateway\\/newad\\/list))(?:https?:\\/\\/mobile-api2011\\.elong\\.com\\/ad(?:v|gateway)) reject-200"
         self.assertIn(pic_specific, rewrite)
         self.assertIn(issue_specific, rewrite)
         self.assertIn(elong_specific, rewrite)
@@ -7637,6 +7637,57 @@ class CrossLayerRuleCleanupTests(unittest.TestCase):
             self.assertNotIn(line, cleaned)
         for line in covers:
             self.assertIn(line, cleaned)
+
+    def test_reviewed_generated_rewrite_cleanup_narrows_real_overlaps(self):
+        from apply_local_overrides import apply_reviewed_generated_rewrite_cleanup
+        mobile_wide = r"^https?:\/\/mobile-api2011\.elong\.com\/ad(?:v|gateway) reject-200"
+        mobile_specific = r"^https?:\/\/mobile-api2011\.elong\.com\/adgateway\/newad\/list reject-dict"
+        mcd_wide = r"^https?:\/\/api\.mcd\.cn\/bff\/portal\/(home\/splash|richpop) reject-200"
+        mcd_specific = r"^https?:\/\/api\.mcd\.cn\/bff\/portal\/richpop reject-dict"
+        beingfine_wide = r"^https?:\/\/(img|hwimg)\.beingfine\.cn\/(?:float_button|card) reject-dict"
+        beingfine_duplicate = r"^https?:\/\/hwimg\.beingfine\.cn\/(?:card|Channel) reject-dict"
+        hupu_request = r"request if ${url} ~= /^https?:\/\/goblin\.hupu\.com\/.+\/interfaceAd\// then reject(404)"
+        hupu_response = (
+            r'response if ${url} ~= /^https:\/\/goblin\.hupu\.com\/\d\/\d\.\d\.\d+\/interfaceAd\/getOther/i '
+            r'then response.json.jq(".ad_code = -41 | .ads = [] | if has(\"interval\") then .interval = 0 else . end")'
+        )
+        fixture = ["[Rewrite]", mobile_wide, mobile_specific, mcd_wide, mcd_specific,
+                   beingfine_wide, beingfine_duplicate, hupu_request, hupu_response,
+                   "[Script]", "[MITM]"]
+        cleaned, counts = apply_reviewed_generated_rewrite_cleanup(fixture)
+        self.assertEqual(counts, {"removed": 0, "narrowed": 4})
+        self.assertNotIn(mobile_wide, cleaned)
+        self.assertIn(mobile_specific, cleaned)
+        self.assertIn(mcd_specific, cleaned)
+        self.assertNotIn(mcd_wide, cleaned)
+        self.assertIn(beingfine_wide, cleaned)
+        self.assertNotIn(beingfine_duplicate, cleaned)
+        self.assertIn(hupu_response, cleaned)
+        self.assertNotIn(hupu_request, cleaned)
+        again, second_counts = apply_reviewed_generated_rewrite_cleanup(cleaned)
+        self.assertEqual(second_counts, {"removed": 0, "narrowed": 0})
+        self.assertEqual(again, cleaned)
+
+    def test_goofish_selective_response_cleaner_is_not_shadowed_by_request_rejects(self):
+        from apply_local_overrides import apply_reviewed_generated_rewrite_cleanup
+        response = (
+            r'response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.item\.search\.activate\//i '
+            r'then response.json.jq(".data.cardList |= map(if has(\"cardData\") and (.cardData | has(\"hotwords\")) then .cardData |= del(.hotwords) else . end)")'
+        )
+        broad = r"request if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.item\.search\.activate/i then reject_dict(200)"
+        versioned = r"request if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.item\.search\.activate\/2\.0/i then reject_dict(200)"
+        legacy = r"^https?:\/\/(g-)?acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.item\.search\.activate\/ reject-dict"
+        fixture = ["[Rewrite]", broad, versioned, legacy, response, "[Script]", "[MITM]"]
+        cleaned, counts = apply_reviewed_generated_rewrite_cleanup(fixture)
+        self.assertEqual(counts, {"removed": 1, "narrowed": 2})
+        self.assertIn(response, cleaned)
+        self.assertNotIn(versioned, cleaned)
+        self.assertNotIn(broad, cleaned)
+        self.assertNotIn(legacy, cleaned)
+        self.assertTrue(any("(?!" in line and "acs" in line for line in cleaned))
+        again, second_counts = apply_reviewed_generated_rewrite_cleanup(cleaned)
+        self.assertEqual(second_counts, {"removed": 0, "narrowed": 0})
+        self.assertEqual(again, cleaned)
 
     def test_cross_layer_cleanup_is_idempotent(self):
         from apply_local_overrides import (

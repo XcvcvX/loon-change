@@ -637,7 +637,7 @@ class MergeIntegrationTests(unittest.TestCase):
         extra = '[Rewrite]\n# > 大师兄\n# hostname = sdk.alibaba.com.ailbaba.me, adservice.sigmob.cn\n' + '\n'.join(lines) + '\n[MITM]\nhostname = \n'
         output, provenance = self.run_merge(base, extra, return_provenance=True)
         matched = [line for line in output.splitlines() if 'sdk\\.alibaba' in line and 'version' in line]
-        self.assertEqual(len(matched), 2)
+        self.assertEqual(len(matched), 2, '\\n'.join(matched))
         patterns = [re.compile(line.split(' ~= ', 1)[1].split(' then ', 1)[0].strip().strip('/')) for line in matched]
         for url in (
             'https://sdk.alibaba.com.ailbaba.me/xgapp.php/v1/version',
@@ -1526,6 +1526,44 @@ hostname = *.amap.com
         self.assertEqual(exclusions, [])
         self.assertEqual(changed, 0)
 
+
+    def test_base_priority_removes_fully_covered_romeo_general_rows(self):
+        from rewrite_source_priority import apply_independent_rewrite_priority
+        base_line = r'^https?:\/\/apiwz\.midukanshu\.com\/advert\/ reject(404)'
+        general_line = (
+            r'request if ${url} ~= /^https?:\/\/apiwz\.midukanshu\.com'
+            r'\/advert\/getPopup$/ then reject(404)'
+        )
+        unrelated_line = (
+            r'request if ${url} ~= /^https?:\/\/apiwz\.midukanshu\.com'
+            r'\/profile\/other$/ then reject(404)'
+        )
+        feeds = [('base', 4, [base_line]), ('block', 5, []),
+                 ('zmjgen', 6, [general_line, unrelated_line])]
+        updated, exclusions, changed = apply_independent_rewrite_priority(feeds)
+        self.assertEqual(updated[0][2], [base_line])
+        self.assertEqual(updated[2][2], [None, unrelated_line])
+        self.assertEqual(changed, 1)
+        self.assertEqual(exclusions[0]['source'], 'zmjgen')
+        self.assertEqual(exclusions[0]['covered_by_sources'][0]['source'], 'base')
+        self.assertEqual(exclusions[0]['status'], 'excluded_fully_covered_by_higher_priority_source')
+
+    def test_same_source_literal_prefix_duplicate_is_removed_but_other_action_is_kept(self):
+        from rewrite_source_priority import apply_independent_rewrite_priority
+        broad = r'^https?:\/\/res\.hongyibo\.com\.cn\/os\/gs\/resapi\/activity reject-dict'
+        narrow = r'^https?:\/\/res\.hongyibo\.com\.cn\/os\/gs\/resapi\/activity\/mget\?_t reject-dict'
+        other_action = r'^https?:\/\/res\.hongyibo\.com\.cn\/os\/gs\/resapi\/activity\/mget\?_v reject(404)'
+        updated, exclusions, changed = apply_independent_rewrite_priority([
+            ('base', 4, [narrow, broad, other_action])
+        ])
+        self.assertEqual(updated[0][2], [None, broad, other_action])
+        self.assertEqual(changed, 1)
+        self.assertEqual(exclusions[0]['status'], 'excluded_fully_covered_by_same_source_rule')
+        self.assertEqual(exclusions[0]['covered_by_sources'][0]['source'], 'base')
+
+    def test_optional_scheme_is_fixed_for_full_coverage(self):
+        from rewrite_source_priority import _is_fixed_matcher
+        self.assertTrue(_is_fixed_matcher(r'^https?:\/\/api\.example\.com/ad'))
     def test_repeated_sections_are_accumulated(self):
         output = self.run_merge(
             "[Rewrite]\n^https://one.example.com/a reject\n"
@@ -3099,7 +3137,7 @@ hostname = *.amap.com
 
         rewrite = next(item for item in report["rewrite"]
                        if "same.example.com/ad" in item["output_line"])
-        self.assertEqual(len(rewrite["sources"]), 2)
+        self.assertEqual(len(rewrite["sources"]), 2, repr(rewrite))
         self.assertEqual(rewrite["sources"][0]["source"], "base")
         self.assertEqual(rewrite["sources"][0]["disposition"], "selected")
         self.assertEqual(rewrite["sources"][1]["source"], "block")

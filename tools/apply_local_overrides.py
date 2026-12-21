@@ -193,9 +193,7 @@ REVIEWED_REWRITE_OVERLAP_PAIRS.extend([
     # Didi: the specialized v\d allow-list supersedes the legacy v5 delete-list.
     ([r'response if ${url} ~= /^https:\/\/common\.diditaxi\.com\.cn\/common\/v\d\/usercenter\/layout/i then response.json.jq(".data |= (.instances |= (to_entries | map(select(.key as $k | ["center_base_info_card", "center_tool_card", "center_wallet_finance_card", "center_order_related_card"] | index($k))) | from_entries)) | .data.instances.center_wallet_finance_card.data.view_info |= map(select(.title == "优惠卡券"))")'],
      [r'response if ${url} ~= /^https:\/\/common\.diditaxi\.com\.cn\/common\/v5\/usercenter\/layout/i then response.json.jq("del(.data.instances.center_marketing_card, .data.instances.center_tool_card, .data.instances.center_widget_list, .data.instances.center_res_light_guide)")']),
-    # Goofish: request-stage rejection makes the response-only hotwords edit unreachable.
-    ([r"request if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.item\.search\.activate/i then reject_dict(200)"],
-     [r'response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.item\.search\.activate\//i then response.json.jq(".data.cardList |= map(if has(\"cardData\") and (.cardData | has(\"hotwords\")) then .cardData |= del(.hotwords) else . end)")']),
+
 ])
 def remove_reviewed_rewrite_overlap_rules(lines):
     """Remove only confirmed shadowed/duplicate matchers; fail closed on drift."""
@@ -8636,10 +8634,7 @@ DEAD_RESPONSE_REWRITE_PAIRS = (
 )
 
 COVERED_REWRITE_PAIRS = (
-    (
-        r'^https?:\/\/(g-)?acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.item\.search\.activate\/ reject-dict',
-        r'response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.item\.search\.activate\//i then response.json.jq(".data.cardList |= map(if has(\"cardData\") and (.cardData | has(\"hotwords\")) then .cardData |= del(.hotwords) else . end)")',
-    ),
+
     (
         r'^https?:\/\/(g-)?acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.item\.search\.activate\/ reject-dict',
         r'request if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.item\.search\.activate\/2\.0/i then reject_dict(200)',
@@ -8871,6 +8866,95 @@ def remove_reviewed_cross_layer_overlaps(lines):
     return output, len(removals)
 
 
+# Exact final-artifact Rewrite cleanups from the full-output overlap audit.
+def apply_reviewed_generated_rewrite_cleanup(lines):
+    """Narrow verified matcher subsets and preserve selective Goofish response edits."""
+    output = list(lines)
+    section_headers = any(line.startswith("[") and line.endswith("]") for line in output)
+    section = ""
+    rows = []
+
+    def normalize(value):
+        return re.sub(r"\\+/", r"\/", value.strip())
+
+    for index, line in enumerate(output):
+        if line.startswith("[") and line.endswith("]"):
+            section = line[1:-1]
+        elif (not section_headers or section == "Rewrite") and line.strip() and not line.lstrip().startswith("#"):
+            rows.append((index, normalize(line)))
+
+    counts = {}
+    for _, value in rows:
+        counts[value] = counts.get(value, 0) + 1
+    removed = narrowed = 0
+
+    def replace_exact(old, new, required=()):
+        nonlocal narrowed
+        old_key, new_key = normalize(old), normalize(new)
+        old_count, new_count = counts.get(old_key, 0), counts.get(new_key, 0)
+        if old_count > 1 or new_count > 1 or (old_count and new_count):
+            raise ValueError("reviewed Rewrite narrowing inventory is ambiguous: " + old_key)
+        if old_count == 0 or any(counts.get(normalize(item), 0) != 1 for item in required):
+            return
+        index = next(i for i, value in rows if value == old_key)
+        output[index] = new
+        counts[old_key] = 0
+        counts[new_key] = 1
+        rows[:] = [(i, new_key if i == index else value) for i, value in rows]
+        narrowed += 1
+
+    def remove_exact(target, required=()):
+        nonlocal removed
+        key = normalize(target)
+        count = counts.get(key, 0)
+        if count > 1:
+            raise ValueError("reviewed Rewrite removal inventory is ambiguous: " + key)
+        if count == 0 or any(counts.get(normalize(item), 0) != 1 for item in required):
+            return
+        index = next(i for i, value in rows if value == key)
+        output.pop(index)
+        counts[key] = 0
+        rows[:] = [(i - 1 if i > index else i, value) for i, value in rows if i != index]
+        removed += 1
+
+    replace_exact(
+        r"^https?:\/\/mobile-api2011\.elong\.com\/ad(?:v|gateway) reject-200",
+        r"^(?!(?i:https?:\/\/mobile-api2011\.elong\.com\/adgateway\/newad\/list))(?:https?:\/\/mobile-api2011\.elong\.com\/ad(?:v|gateway)) reject-200",
+        [r"^https?:\/\/mobile-api2011\.elong\.com\/adgateway\/newad\/list reject-dict"],
+    )
+    replace_exact(
+        r"^https?:\/\/api\.mcd\.cn\/bff\/portal\/(home\/splash|richpop) reject-200",
+        r"^https?:\/\/api\.mcd\.cn\/bff\/portal\/home\/splash reject-200",
+        [r"^https?:\/\/api\.mcd\.cn\/bff\/portal\/richpop reject-dict"],
+    )
+    replace_exact(
+        r"^https?:\/\/hwimg\.beingfine\.cn\/(?:card|Channel) reject-dict",
+        r"^https?:\/\/hwimg\.beingfine\.cn\/Channel reject-dict",
+        [r"^https?:\/\/(img|hwimg)\.beingfine\.cn\/(?:float_button|card) reject-dict"],
+    )
+    replace_exact(
+        r"request if ${url} ~= /^https?:\/\/goblin\.hupu\.com\/.+\/interfaceAd\// then reject(404)",
+        r"request if ${url} ~= /^(?!(?i:https:\/\/goblin\.hupu\.com\/\d\/\d\.\d\.\d+\/interfaceAd\/getOther))(?:https?:\/\/goblin\.hupu\.com\/.+\/interfaceAd\/)/ then reject(404)",
+        [r'response if ${url} ~= /^https:\/\/goblin\.hupu\.com\/\d\/\d\.\d\.\d+\/interfaceAd\/getOther/i then response.json.jq(".ad_code = -41 | .ads = [] | if has(\"interval\") then .interval = 0 else . end")'],
+    )
+
+    response = (
+        r'response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.item\.search\.activate\//i '
+        r'then response.json.jq(".data.cardList |= map(if has(\"cardData\") and (.cardData | has(\"hotwords\")) then .cardData |= del(.hotwords) else . end)")'
+    )
+    broad = r"request if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.item\.search\.activate/i then reject_dict(200)"
+    broad_narrow = r"request if ${url} ~= /^(?!(?i:https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.item\.search\.activate\/))(?:https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.item\.search\.activate)/i then reject_dict(200)"
+    versioned = r"request if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.item\.search\.activate\/2\.0/i then reject_dict(200)"
+    legacy = r"^https?:\/\/(g-)?acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.item\.search\.activate\/ reject-dict"
+    legacy_narrow = r"^(?!(?i:https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.item\.search\.activate\/))(?:https?:\/\/(g-)?acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.item\.search\.activate\/) reject-dict"
+    if counts.get(normalize(response), 0) == 1:
+        replace_exact(broad, broad_narrow, [response])
+        replace_exact(legacy, legacy_narrow, [response])
+        remove_exact(versioned, [response])
+
+    return output, {"removed": removed, "narrowed": narrowed}
+
+
 def apply(text: str) -> str:
     if "[Script]" not in text or "[MITM]" not in text or "[Rewrite]" not in text:
         raise ValueError("plugin missing [Rewrite], [Script] or [MITM] section")
@@ -9069,6 +9153,7 @@ def apply(text: str) -> str:
         rewrite_lines.extend(rule for rule in GAODING_NATIVE_RULES if rule not in existing_rewrites and ((rule == GAODING_NATIVE_RULES[0] and GAODING_TEMPLATE_SCRIPT_TRIGGER in gaoding_converted_triggers) or (rule == GAODING_NATIVE_RULES[1] and GAODING_MINE_SCRIPT_TRIGGER in gaoding_converted_triggers)))
         rewrite_lines, _ = remove_redundant_amap_request_rewrites(rewrite_lines)
         rewrite_lines, _ = remove_dead_or_duplicate_rewrite_rules(rewrite_lines)
+        rewrite_lines, _ = apply_reviewed_generated_rewrite_cleanup(rewrite_lines)
         return rewrite_lines
 
     result_lines, rewrite_lines = [], []
