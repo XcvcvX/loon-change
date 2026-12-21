@@ -263,23 +263,26 @@ def apply_independent_rewrite_priority(feeds):
     """Apply README App-source precedence before handing the residual to base.
 
     Standalone App sources are processed in priority order (Amap, zmjapp,
-    qxapp, Romeo AOOMEE, Thelong). A lower-priority App matcher is removed
-    when a higher-priority App source covers its complete fixed URL scope,
-    or narrowed where only part of its scope overlaps. R-Store base is then
-    narrowed against the remaining higher-priority App rules. Generic sources,
-    response edits, conditional requests and unsupported regex shapes are left
-    untouched. PDD/Qunar splash inventories stay with their dedicated optimizer.
+    qxapp, Romeo AOOMEE, Thelong). Their URL scopes take precedence over R-Store
+    base and lower-priority general/supplement feeds (BlockAds, Romeo general,
+    MyBlockAds and AlipayAdBlock). Fully covered lower-priority matchers are
+    removed; partial overlaps are narrowed to retain their non-overlapping
+    URL/protocol coverage. Response edits, conditional requests and unsupported
+    regex shapes are left untouched. PDD/Qunar splash inventories stay with
+    their dedicated optimizer.
     """
     base = next((feed for feed in feeds if feed[0] == 'base'), None)
     if base is None:
         return feeds, [], 0
 
     app_sources = {'amap', 'zmjapp', 'qxapp', 'aoomee', 'thelong'}
+    lower_priority_targets = app_sources | {
+        'base', 'block', 'zmjgen', 'myblockads', 'alipayadblock',
+    }
     targets = sorted(
-        [feed for feed in feeds if feed[0] in app_sources],
+        [feed for feed in feeds if feed[0] in lower_priority_targets],
         key=lambda feed: feed[1],
     )
-    targets.append(base)
 
     exclusions = []
     changed = 0
