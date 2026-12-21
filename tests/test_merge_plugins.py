@@ -1343,6 +1343,30 @@ hostname = *.amap.com
         self.assertEqual(exclusions, [])
         self.assertEqual(changed, 0)
 
+    def test_independent_priority_defers_specialized_pdd_and_qunar_splash_rules(self):
+        from rewrite_source_priority import apply_independent_rewrite_priority
+        pdd_base = (
+            r'request if ${url} ~= /^https?:\\/\\/api\\.(pinduoduo|yangkeduo)\\.com'
+            r'\\/api\\/cappuccino\\/splash/ then reject(404)'
+        )
+        pdd_independent = (
+            r'request if ${url} ~= /^https:\\/\\/api\\.pinduoduo\\.com'
+            r'\\/api\\/cappuccino\\/splash/i then reject(404)'
+        )
+        qunar_base = r'^https?:\\/\\/homefront\\.qunar\\.com\\/front\\/splash\\/ad reject-dict'
+        qunar_independent = (
+            r'request if ${url} ~= /^https:\\/\\/homefront\\.qunar\\.com\\/front\\/splash\\/ad/ '
+            r'then reject(404)'
+        )
+        feeds = [
+            ('base', 4, [pdd_base, qunar_base]),
+            ('zmjapp', 0, [pdd_independent, qunar_independent]),
+        ]
+        updated, exclusions, changed = apply_independent_rewrite_priority(feeds)
+        self.assertEqual(updated, feeds)
+        self.assertEqual(exclusions, [])
+        self.assertEqual(changed, 0)
+
     def test_repeated_sections_are_accumulated(self):
         output = self.run_merge(
             "[Rewrite]\n^https://one.example.com/a reject\n"
