@@ -8379,6 +8379,8 @@ def remove_soul_ip_redundant_handlers(lines):
 # Didi activity endpoint: the native Rewrite covers HTTP/HTTPS mget and xpget,
 # while three HTTPS-only Script triggers duplicate its mget coverage.
 DIDI_ACTIVITY_MGET_REWRITE = r"^https?:\\/\\/res\\.xiaojukeji\\.com\\/resapi\\/activity\\/(?:m|xp)get reject-dict"
+# The merged matcher explicitly excludes bare /mget, so keep that dedicated exception.
+DIDI_ACTIVITY_MGET_GUARDED_REWRITE = r"^(?!(?i:https:\\/\\/res\\.xiaojukeji\\.com\\/resapi\\/activity\\/mget$))(?:https?:\\/\\/res\\.xiaojukeji\\.com\\/resapi\\/activity\\/(?:m|xp)get) reject-dict"
 DIDI_ACTIVITY_MGET_REQUEST_RULES = (
     r"request if ${url} ~= /^https:\\/\\/res\\.xiaojukeji\\.com\\/resapi\\/activity\\/mget/i then reject_dict(200)",
     r"request if ${url} ~= /^https:\\/\\/res\\.xiaojukeji\\.com\\/resapi\\/activity\\/mget\\?/i then reject_dict(200)",
@@ -8387,37 +8389,54 @@ DIDI_ACTIVITY_MGET_REQUEST_RULES = (
 
 
 def remove_didi_activity_mget_request_duplicates(lines):
-    """Drop only the reviewed HTTPS mget request-rule duplicates when native Rewrite exists."""
+    """Remove only Didi request rows proven redundant by the matching native rule."""
     def normalize(value):
         return value.strip().replace("\\", "").lower()
 
-    expected_rewrite = normalize(DIDI_ACTIVITY_MGET_REWRITE)
-    expected_requests = {normalize(item): item for item in DIDI_ACTIVITY_MGET_REQUEST_RULES}
-    rewrite_count = 0
-    request_counts = {key: 0 for key in expected_requests}
+    canonical_patterns = {
+        normalize(DIDI_ACTIVITY_MGET_REWRITE): "legacy",
+        normalize(DIDI_ACTIVITY_MGET_GUARDED_REWRITE): "guarded",
+    }
+    canonical_counts = {key: 0 for key in canonical_patterns}
+    request_counts = {normalize(item): 0 for item in DIDI_ACTIVITY_MGET_REQUEST_RULES}
     section = ""
     for line in lines:
         if line.startswith("[") and line.endswith("]"):
             section = line[1:-1]
             continue
         value = normalize(line)
-        if section == "Rewrite" and value == expected_rewrite:
-            rewrite_count += 1
-        elif section == "Rewrite" and value in request_counts:
+        if section != "Rewrite":
+            continue
+        if value in canonical_counts:
+            canonical_counts[value] += 1
+        elif value in request_counts:
             request_counts[value] += 1
 
-    if rewrite_count > 1 or any(count > 1 for count in request_counts.values()):
+    if (any(count > 1 for count in canonical_counts.values())
+            or any(count > 1 for count in request_counts.values())
+            or sum(canonical_counts.values()) > 1):
         raise ValueError("duplicate Didi activity mget inventory; refusing ambiguous cleanup")
-    if rewrite_count != 1:
+
+    active = next((kind for key, kind in canonical_patterns.items()
+                   if canonical_counts[key] == 1), None)
+    if active is None:
         return list(lines), 0
 
+    # The legacy matcher covers all three variants. The guarded matcher excludes
+    # exactly /mget$, so preserve that handler and only remove the /mget? row.
+    removable = (
+        set(request_counts)
+        if active == "legacy"
+        else {normalize(DIDI_ACTIVITY_MGET_REQUEST_RULES[1])}
+    )
     output, section, removed = [], "", 0
     for line in lines:
         if line.startswith("[") and line.endswith("]"):
             section = line[1:-1]
             output.append(line)
             continue
-        if section == "Rewrite" and normalize(line) in expected_requests:
+        normalized = normalize(line)
+        if section == "Rewrite" and normalized in removable:
             removed += 1
             continue
         output.append(line)
