@@ -31,7 +31,7 @@ class LocalOverrideTests(unittest.TestCase):
                    october_to_december]
         cleaned, removed = remove_reviewed_rewrite_overlap_rules(fixture)
         self.assertEqual(removed, 2)
-        self.assertIn(broad, cleaned)
+        self.assertIn(fixture[1], cleaned)
         self.assertNotIn(april_to_september, cleaned)
         self.assertNotIn(october_to_december, cleaned)
         self.assertEqual(remove_reviewed_rewrite_overlap_rules(cleaned), (cleaned, 0))
