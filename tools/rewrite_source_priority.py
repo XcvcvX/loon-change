@@ -6,9 +6,9 @@ import re
 def _normalize_pattern(pattern):
     value = re.sub(r'\\+/', '/', pattern)
     # Some converted Loon feeds encode a literal dot as two backslashes plus
-    # dot. Canonicalize that representation before compiling or proving scope
-    # coverage; otherwise a fixed hostname is mistaken for a dynamic regex.
-    return re.sub(r'(?:\\){2}\.', r'\.', value)
+    # can contain more than two backslashes, not just the common doubled form.
+    # Normalize any repeated backslash run before a literal dot; converted feeds
+    return re.sub(r'\\{2,}\.', lambda _match: r'\.', value)
 
 
 def _is_reject_action(action):
