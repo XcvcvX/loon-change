@@ -1372,9 +1372,9 @@ hostname = *.amap.com
         import re
         from rewrite_source_priority import apply_independent_rewrite_priority
 
-        base_line = r'^https:\/\/api.example\\.com\/ad reject-dict'
+        base_line = r'^https:\/\/api.example\.com\/ad reject-dict'
         higher_line = (
-            r'request if ${url} ~= /^https:\/\/api\\.example\\.com\/ad/ '
+            r'request if ${url} ~= /^https:\/\/api\.example\.com\/ad/ '
             r'then reject(404)'
         )
         updated, exclusions, changed = apply_independent_rewrite_priority([
@@ -1392,12 +1392,12 @@ hostname = *.amap.com
     def test_priority_guard_overflow_keeps_original_row_only_once(self):
         from rewrite_source_priority import apply_independent_rewrite_priority
 
-        base_line = r'^https:\/\/api\\.example\\.com\/.* reject-dict'
+        base_line = r'^https:\/\/api\.example\.com\/.* reject-dict'
         high_lines = []
         for alternatives in range(1, 10):
             branch = '|'.join(['sample'] * alternatives)
             high_lines.append(
-                r'request if ${url} ~= /^https:\/\/api\\.example\\.com\/(?:'
+                r'request if ${url} ~= /^https:\/\/api\.example\.com\/(?:'
                 + branch
                 + r')/ then reject(404)'
             )
