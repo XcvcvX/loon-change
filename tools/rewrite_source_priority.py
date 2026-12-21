@@ -417,7 +417,7 @@ def apply_independent_rewrite_priority(feeds):
             # covered lower-priority scopes. Other exact cross-source duplicates
             # remain in the feed so the provenance mapper can record every source.
             base_covers_general = (
-                lower_source not in app_sources and lower_source != 'base'
+                lower_source == 'zmjgen'
                 and any(item['source'] == 'base' for item in exact_covers)
             )
             overlaps = exact_covers if base_covers_general else (
