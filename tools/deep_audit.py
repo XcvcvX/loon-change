@@ -1026,6 +1026,11 @@ def audit_url_regex_rule_rewrite_interactions(rule_rows, rewrite_rows):
                         'fully_covered_by_rule_url_regex'
                         if fully_covers else 'partial_protocol_or_prefix_overlap'
                     ),
+                    # Keep the established key for existing report consumers.
+                    'overlap_kind': (
+                        'fully_covered_by_rule_url_regex'
+                        if fully_covers else 'partial_protocol_or_prefix_overlap'
+                    ),
                     'covered_protocol_branches': matched_branches,
                     'note': (
                         '完整覆盖：固定主机/路径前缀 Rule 覆盖 Rewrite 的所有协议分支。'
