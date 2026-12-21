@@ -35,6 +35,7 @@ def _parse_request_reject(line):
             return None
         return {
             'pattern': value[start:close], 'flags': flags, 'modern': True,
+            'action': action_match.group(1).strip(),
             'start': start, 'close': close,
         }
 
@@ -45,7 +46,7 @@ def _parse_request_reject(line):
     if not matcher.startswith('^'):
         return None
     return {'pattern': matcher, 'flags': '', 'modern': False,
-            'start': 0, 'close': len(matcher)}
+            'action': parts[1].strip(), 'start': 0, 'close': len(matcher)}
 
 
 def _is_owned_by_specialized_splash_optimizer(pattern):
@@ -174,7 +175,7 @@ def _sample_variants(pattern):
 def _is_fixed_matcher(pattern):
     """Full coverage may be asserted only for fixed literal URL scopes."""
     value = _normalize_pattern(pattern)
-    value = re.sub(r'^https\?://', '', value, flags=re.I)
+    value = re.sub(r'^https?://', '', value, flags=re.I)
     return not (
         re.search(r'\\[dDwWsS]', value)
         or re.search(r'(?<!\\)\[[^]]+\]', value)
@@ -261,96 +262,163 @@ def _format_line(line, details, pattern):
     return pattern + value[details['close']:]
 
 
-def apply_independent_rewrite_priority(feeds):
-    """Apply README App-source precedence before handing the residual to base.
-
-    Standalone App sources are processed in priority order (Amap, zmjapp,
-    qxapp, Romeo AOOMEE, Thelong). Their URL scopes take precedence over R-Store
-    base and lower-priority general/supplement feeds (BlockAds, Romeo general,
-    MyBlockAds and AlipayAdBlock). Fully covered lower-priority matchers are
-    removed; partial overlaps are narrowed to retain their non-overlapping
-    URL/protocol coverage. Response edits, conditional requests and unsupported
-    regex shapes are left untouched. PDD/Qunar splash inventories stay with
-    their dedicated optimizer.
-    """
-    base = next((feed for feed in feeds if feed[0] == 'base'), None)
-    if base is None:
-        return feeds, [], 0
-
-    app_sources = {'amap', 'zmjapp', 'qxapp', 'aoomee', 'thelong'}
-    lower_priority_targets = app_sources | {
-        'base', 'block', 'zmjgen', 'myblockads', 'alipayadblock',
+def _literal_url_prefix(pattern):
+    """Return a provable literal URL prefix; regex syntax ends the fixed prefix."""
+    value = _normalize_pattern(pattern)
+    if not value.startswith('^'):
+        return None
+    body = value[1:]
+    scheme = None
+    for candidate in ('https?://', 'https://', 'http://'):
+        if body.lower().startswith(candidate):
+            scheme = candidate
+            body = body[len(candidate):]
+            break
+    if scheme is None:
+        return None
+    prefix, index = [], 0
+    while index < len(body):
+        char = body[index]
+        if char == '\\':
+            if index + 1 >= len(body):
+                break
+            escaped = body[index + 1]
+            if escaped not in './-_:?&=%+#':
+                break
+            prefix.append(escaped)
+            index += 2
+        elif char.isalnum() or char in ':/?&=%_+-#':
+            prefix.append(char)
+            index += 1
+        else:
+            break
+    return {
+        'scheme': scheme, 'prefix': ''.join(prefix),
+        'complete': index == len(body), 'normalized_pattern': value,
     }
-    targets = sorted(
-        [feed for feed in feeds if feed[0] in lower_priority_targets],
-        key=lambda feed: feed[1],
-    )
 
-    exclusions = []
-    changed = 0
-    for lower_feed in targets:
-        lower_source, lower_priority, lower_rows = lower_feed
+
+def _literal_prefix_covers(cover, candidate):
+    if not cover or not candidate or not cover['complete']:
+        return False
+    if cover['scheme'] != 'https?://' and cover['scheme'] != candidate['scheme']:
+        return False
+    return len(cover['prefix']) < len(candidate['prefix']) and candidate['prefix'].startswith(cover['prefix'])
+
+
+def _deduplicate_same_source_prefix_rows(feeds):
+    """Remove same-action literal-prefix subsets within one source feed only."""
+    updated, exclusions, changed = [], [], 0
+    for source, priority, rows in feeds:
+        output, records = list(rows), []
+        for index, line in enumerate(rows):
+            if line is None:
+                continue
+            details = _parse_request_reject(line)
+            if not details or _is_owned_by_specialized_splash_optimizer(details['pattern']):
+                continue
+            prefix = _literal_url_prefix(details['pattern'])
+            if prefix:
+                records.append({'index': index, 'line': line, 'details': details, 'prefix': prefix})
+        for candidate in records:
+            details, covers = candidate['details'], []
+            for cover in records:
+                if cover['index'] == candidate['index']:
+                    continue
+                if cover['details']['action'].strip().lower() != details['action'].strip().lower():
+                    continue
+                if 'i' not in cover['details']['flags'] and 'i' in details['flags']:
+                    continue
+                same_pattern = cover['prefix']['normalized_pattern'] == candidate['prefix']['normalized_pattern']
+                if same_pattern:
+                    if cover['index'] < candidate['index']:
+                        covers.append(cover)
+                elif _literal_prefix_covers(cover['prefix'], candidate['prefix']):
+                    covers.append(cover)
+            if not covers:
+                continue
+            cover = max(covers, key=lambda item: (len(item['prefix']['prefix']), -item['index']))
+            output[candidate['index']] = None
+            exclusions.append({
+                'status': 'excluded_fully_covered_by_same_source_rule',
+                'coverage_kind': 'same_source_literal_url_prefix_same_action',
+                'source': source, 'priority': priority,
+                'source_entry_index': candidate['index'],
+                'source_raw_line': candidate['line'],
+                'input_line': candidate['line'], 'residual_output_line': None,
+                'covered_by': [cover['line']],
+                'covered_by_sources': [{
+                    'source': source, 'priority': priority,
+                    'source_entry_index': cover['index'], 'input_line': cover['line'],
+                }],
+                'reason': 'A broader literal URL-prefix Rewrite in the same source has the identical request rejection action and fully covers this row.',
+                'transform_stage': 'merge_same_source_rewrite_prefix_dedup',
+            })
+            changed += 1
+        updated.append((source, priority, output))
+    return updated, exclusions, changed
+
+
+def apply_independent_rewrite_priority(feeds):
+    """Apply full source-tier priority and action-aware same-source prefix dedup."""
+    app_sources = {'amap', 'zmjapp', 'qxapp', 'aoomee', 'thelong'}
+    targets_set = app_sources | {'base', 'block', 'zmjgen', 'myblockads', 'alipayadblock'}
+    working, exclusions, changed = _deduplicate_same_source_prefix_rows([
+        (source, priority, list(rows)) for source, priority, rows in feeds
+    ])
+    targets = sorted(
+        [i for i, feed in enumerate(working) if feed[0] in targets_set],
+        key=lambda i: working[i][1],
+    )
+    for target_index in targets:
+        lower_source, lower_priority, lower_rows = working[target_index]
         higher_rows = []
-        for source, priority, rows in feeds:
-            if source not in app_sources or priority >= lower_priority:
+        for source, priority, rows in working:
+            if source not in targets_set or priority >= lower_priority:
                 continue
             for index, line in enumerate(rows):
                 if line is None:
                     continue
                 details = _parse_request_reject(line)
-                if (not details
-                        or _is_owned_by_specialized_splash_optimizer(details['pattern'])):
+                if not details or _is_owned_by_specialized_splash_optimizer(details['pattern']):
                     continue
-                candidate = _matcher_record(source, priority, index, line, details)
-                if candidate:
-                    higher_rows.append(candidate)
+                record = _matcher_record(source, priority, index, line, details)
+                if record:
+                    higher_rows.append(record)
 
-        # Keep source feed positions stable for provenance: a fully removed
-        # row becomes a None tombstone rather than shifting every later index.
         output = list(lower_rows)
         for index, line in enumerate(lower_rows):
             if line is None:
                 continue
             details = _parse_request_reject(line)
-            if (not details
-                    or _is_owned_by_specialized_splash_optimizer(details['pattern'])):
+            if not details or _is_owned_by_specialized_splash_optimizer(details['pattern']):
                 continue
-            lower = _matcher_record(
-                lower_source, lower_priority, index, line, details
-            )
+            lower = _matcher_record(lower_source, lower_priority, index, line, details)
             if not lower:
                 continue
-
-            overlaps = [
-                candidate for candidate in higher_rows
-                if _matchers_intersect(lower, candidate)
-            ]
+            overlaps = [item for item in higher_rows if _matchers_intersect(lower, item)]
             if not overlaps:
                 continue
-
             if _higher_sources_fully_cover(lower, overlaps):
                 residual = None
                 output[index] = None
-                status = (
-                    'excluded_fully_covered_by_independent_source'
-                    if lower_source == 'base'
-                    else 'excluded_fully_covered_by_higher_priority_app_source'
-                )
+                if lower_source == 'base':
+                    status = 'excluded_fully_covered_by_independent_source'
+                elif all(item['source'] in app_sources for item in overlaps):
+                    status = 'excluded_fully_covered_by_higher_priority_app_source'
+                else:
+                    status = 'excluded_fully_covered_by_higher_priority_source'
                 coverage_kind = 'higher_priority_source_covers_all_fixed_url_branches'
             else:
                 guards = []
-                for candidate in overlaps:
-                    body = _normalize_pattern(
-                        candidate['details']['pattern']
-                    ).removeprefix('^')
-                    if 'i' in candidate['details']['flags']:
+                for item in overlaps:
+                    body = _normalize_pattern(item['details']['pattern']).removeprefix('^')
+                    if 'i' in item['details']['flags']:
                         body = '(?i:' + body + ')'
                     guard = '(?!' + body + ')'
                     if guard not in guards:
                         guards.append(guard)
-                base_body = _normalize_pattern(
-                    details['pattern']
-                ).removeprefix('^')
+                base_body = _normalize_pattern(details['pattern']).removeprefix('^')
                 if len(guards) > 8:
                     continue
                 narrowed = '^' + ''.join(guards) + '(?:' + base_body + ')'
@@ -360,43 +428,29 @@ def apply_independent_rewrite_priority(feeds):
                 if residual == line:
                     continue
                 output[index] = residual
-                status = (
-                    'excluded_overlapping_scope_by_independent_source'
-                    if lower_source == 'base'
-                    else 'excluded_overlapping_scope_by_higher_priority_app_source'
-                )
+                if lower_source == 'base':
+                    status = 'excluded_overlapping_scope_by_independent_source'
+                elif all(item['source'] in app_sources for item in overlaps):
+                    status = 'excluded_overlapping_scope_by_higher_priority_app_source'
+                else:
+                    status = 'excluded_overlapping_scope_by_higher_priority_source'
                 coverage_kind = 'lower_priority_matcher_narrowed_around_higher_priority_urls'
-
             exclusions.append({
-                'status': status,
-                'coverage_kind': coverage_kind,
-                'source': lower_source,
-                'priority': lower_priority,
-                'source_entry_index': index,
-                'source_raw_line': line,
-                'input_line': line,
-                'residual_output_line': residual,
-                'covered_by': [candidate['line'] for candidate in overlaps],
-                'covered_by_sources': [
-                    {
-                        'source': candidate['source'],
-                        'priority': candidate['priority'],
-                        'source_entry_index': candidate['index'],
-                        'input_line': candidate['line'],
-                    }
-                    for candidate in overlaps
-                ],
-                'reason': (
-                    'A higher-priority standalone App source owns the overlapping '
-                    'request-REJECT URL scope. The lower-priority source is removed '
-                    'for fully covered fixed scopes or narrowed so its non-overlapping '
-                    'URL and protocol coverage remains.'
-                ),
-                'transform_stage': 'merge_independent_source_priority',
+                'status': status, 'coverage_kind': coverage_kind,
+                'source': lower_source, 'priority': lower_priority,
+                'source_entry_index': index, 'source_raw_line': line,
+                'input_line': line, 'residual_output_line': residual,
+                'covered_by': [item['line'] for item in overlaps],
+                'covered_by_sources': [{
+                    'source': item['source'], 'priority': item['priority'],
+                    'source_entry_index': item['index'], 'input_line': item['line'],
+                } for item in overlaps],
+                'reason': 'A higher-priority source owns the overlapping request-REJECT URL scope. Fully covered fixed scopes are removed; partial overlaps are narrowed so non-overlapping URL/protocol coverage remains.',
+                'transform_stage': 'merge_source_priority',
             })
             changed += 1
+        working[target_index] = (lower_source, lower_priority, output)
+    return working, exclusions, changed
 
-        lower_rows[:] = output
 
-    return feeds, exclusions, changed
 
