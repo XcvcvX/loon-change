@@ -1001,11 +1001,11 @@ request if ${url} ~= /^https:\\/\\/api\\.example\\.com\\/ad$/ then future-action
 
     def test_rewrite_literal_prefix_coverage_requires_same_phase_flags_and_exact_action(self):
         fixture = r'''[Rewrite]
-request if ${url} ~= /^https:\\/\\/api\\.example\\.com\\/ads\\// then reject(404)
-request if ${url} ~= /^https:\\/\\/api\\.example\\.com\\/ads\\/banner/ then reject(404)
-request if ${url} ~= /^https:\\/\\/api\\.example\\.com\\/ads\\/video/ then reject(200)
-response if ${url} ~= /^https:\\/\\/api\\.example\\.com\\/ads\\/json/ then reject(404)
-request if ${url} ~= /^https:\\/\\/api\\.example\\.com\\/ADS\\/image/i then reject(404)
+request if ${url} ~= /^https://api\.example\.com/ads/ then reject(404)
+request if ${url} ~= /^https://api\.example\.com/ads/banner/ then reject(404)
+request if ${url} ~= /^https://api\.example\.com/ads/video/ then reject(200)
+response if ${url} ~= /^https://api\.example\.com/ads/json/ then reject(404)
+request if ${url} ~= /^https://api\.example\.com/ADS/image/i then reject(404)
 '''
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / 'literal-prefix-coverage.plugin'
