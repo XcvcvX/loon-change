@@ -1982,8 +1982,8 @@ AMAP_DUPLICATE_REQUEST_REWRITES = {
 
 
 
-def _amap_request_rewrite_signature(line):
-    """Return a structural signature for reviewed modern Amap request rules."""
+def _amap_request_rewrite_parts(line):
+    """Parse a reviewed modern Amap request line into matcher, flags and action."""
     value = line.strip()
     marker = "~= /"
     if marker not in value:
@@ -2008,10 +2008,30 @@ def _amap_request_rewrite_signature(line):
     action_match = re.match(r"\s+then\s+(.+)$", suffix, re.I)
     if not action_match:
         return None
-    # Capturing vs non-capturing groups do not change request matching here.
-    pattern = value[start:close].replace("(?:", "(")
-    return pattern, flags, action_match.group(1).strip().lower()
+    return value[start:close], flags, action_match.group(1).strip().lower()
 
+
+def _amap_request_rewrite_signature(line):
+    """Normalize capture-only syntax when comparing reviewed Amap matcher pairs."""
+    parts = _amap_request_rewrite_parts(line)
+    if parts is None:
+        return None
+    return parts[0].replace("(?:", "("), parts[1], parts[2]
+
+
+def _amap_priority_residual_exists(lines, covering):
+    """Recognize a source-priority residual that retains the cover's remaining URL scope."""
+    parts = _amap_request_rewrite_parts(covering)
+    if parts is None:
+        return False
+    pattern, _flags, action = parts
+    body = re.sub(r"\\+/", "/", pattern).removeprefix("^")
+    needle = ("(?:" + body + ")").replace("/", r"\/")
+    suffix = "then " + action
+    return any(
+        "(?!" in line and needle in line and line.rstrip().endswith(suffix)
+        for line in lines
+    )
 
 
 def remove_redundant_amap_request_rewrites(lines):
@@ -2031,7 +2051,10 @@ def remove_redundant_amap_request_rewrites(lines):
             # regex and action are identical after normalizing capture-group syntax.
             duplicate_signature = _amap_request_rewrite_signature(duplicate)
             covering_signature = _amap_request_rewrite_signature(covering)
-            if duplicate_signature is not None and duplicate_signature == covering_signature:
+            if (
+                duplicate_signature is not None
+                and duplicate_signature == covering_signature
+            ) or _amap_priority_residual_exists(lines, covering):
                 continue
             raise ValueError("Amap covering request rewrite missing or ambiguous: " + duplicate)
         if counts[duplicate] and counts[covering] != 1:
