@@ -1317,10 +1317,11 @@ hostname = *.amap.com
             r'request if ${url} ~= /^https:\/\/shared\.example\.com\/ad/ '
             r'then reject(404)'
         )
+        base_unrelated = r'^https:\\/\\/shared\\.example\\.com\\/normal reject-dict'
         updated, exclusions, changed = apply_independent_rewrite_priority([
-            ('base', 4, [base_line]), ('zmjapp', 0, [independent_line]),
+            ('base', 4, [base_line, base_unrelated]), ('zmjapp', 0, [independent_line]),
         ])
-        self.assertEqual(updated[0][2], [None])
+        self.assertEqual(updated[0][2], [None, base_unrelated])
         self.assertEqual(updated[1][2], [independent_line])
         self.assertEqual(changed, 1)
         self.assertEqual(exclusions[0]['status'], 'excluded_fully_covered_by_independent_source')
@@ -1341,15 +1342,17 @@ hostname = *.amap.com
             r'\/ws\/faas\/amap-navigation\/(?:main-page-assets|main-page-aiqs|main-page-location|ridewalk-end-fc|usr-profile-fc\/homeV2)/i '
             r'then reject_dict(200)'
         )
+        aoomee_unrelated = r'^https?:\\/\\/m5\\.amap\\.com\\/unrelated\\/ad reject-dict'
         feeds = [
             ('base', 4, [base_line]),
-            ('aoomee', 2, [aoomee_line]),
+            ('aoomee', 2, [aoomee_line, aoomee_unrelated]),
             ('amap', -1, [amap_line]),
         ]
         updated, exclusions, changed = apply_independent_rewrite_priority(feeds)
         self.assertEqual(updated[2][2], [amap_line])
-        self.assertEqual(updated[1][2], [None])
+        self.assertEqual(updated[1][2], [None, aoomee_unrelated])
         self.assertEqual(changed, 2)
+        self.assertEqual(exclusions[0]['source_entry_index'], 0)
         self.assertEqual(
             [item['source'] for item in exclusions],
             ['aoomee', 'base'],
