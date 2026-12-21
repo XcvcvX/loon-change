@@ -950,12 +950,23 @@ def audit_url_regex_rule_rewrite_interactions(rule_rows, rewrite_rows):
 
             any_prefix_overlap = False
             if not fully_covers:
+                def strip_scheme(prefix):
+                    return re.sub(r'^https?://', '', prefix, flags=re.I)
                 for rewrite_prefix in rewrite_prefixes:
                     for rule_variant in rule_variants:
                         rule_prefix, _ = _url_regex_literal_prefix(rule_variant)
-                        if rule_prefix and (
+                        if not rule_prefix:
+                            continue
+                        # A HTTP Rule and an HTTPS-capable Rewrite can still
+                        # share the same host/path language even though their
+                        # complete URL prefixes differ at the scheme boundary.
+                        rewrite_rest = strip_scheme(rewrite_prefix)
+                        rule_rest = strip_scheme(rule_prefix)
+                        if (
                             rewrite_prefix.startswith(rule_prefix)
                             or rule_prefix.startswith(rewrite_prefix)
+                            or rewrite_rest.startswith(rule_rest)
+                            or rule_rest.startswith(rewrite_rest)
                         ):
                             any_prefix_overlap = True
                             break
