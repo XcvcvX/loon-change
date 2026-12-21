@@ -827,6 +827,11 @@ def reconcile(before, after_spotify, final, provenance_path, after_fliggy=None):
             raise ValueError(
                 "verified Rewrite coverage missing from final plugin: " + metadata["covered_by"]
             )
+        additional_coverage = metadata.get("additional_coverage")
+        if additional_coverage and additional_coverage not in output[covered_section]:
+            raise ValueError(
+                "additional verified Rewrite coverage missing from final plugin: " + additional_coverage
+            )
         exclusions.append({
             **metadata,
             "source_raw_line": removed_line,
