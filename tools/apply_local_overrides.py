@@ -196,15 +196,6 @@ REVIEWED_REWRITE_OVERLAP_PAIRS.extend([
     # Goofish: request-stage rejection makes the response-only hotwords edit unreachable.
     ([r"request if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.item\.search\.activate/i then reject_dict(200)"],
      [r'response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.item\.search\.activate\//i then response.json.jq(".data.cardList |= map(if has(\"cardData\") and (.cardData | has(\"hotwords\")) then .cardData |= del(.hotwords) else . end)")']),
-    # Hupu: request-stage rejection makes the response-only getOther edit unreachable.
-    ([r"request if ${url} ~= /^https?:\/\/goblin\.hupu\.com\/.+\/interfaceAd\// then reject(404)"],
-     [r'response if ${url} ~= /^https:\/\/goblin\.hupu\.com\/\d\/\d\.\d\.\d+\/interfaceAd\/getOther/i then response.json.jq(".ad_code = -41 | .ads = [] | if has(\"interval\") then .interval = 0 else . end)")']),
-    # MCSP: request rejection prevents this same endpoint's response JSON deletion.
-    ([r"^https?:\/\/mcsp\.cloudpnr\.com\/api\/miniapp\/popular\/T_MINIAPP$ reject(404)"],
-     [r'response if ${url} ~= /^https:\/\/mcsp\.cloudpnr\.com\/api\/miniapp\/popular\/T_MINIAPP$/i then response.json.delete("data")']),
-    # Home app: the broader recommendation matcher already includes /banner.
-    ([r"request if ${url} ~= /^https?:\/\/home\.mi\.com\/cgi-op\/api\/v\d\/recommendation/ then reject(404)"],
-     [r"request if ${url} ~= /^https?:\/\/home\.mi\.com\/cgi-op\/api\/v\d\/recommendation\/banner/i then reject(404)"]),
 ])
 def remove_reviewed_rewrite_overlap_rules(lines):
     """Remove only confirmed shadowed/duplicate matchers; fail closed on drift."""
