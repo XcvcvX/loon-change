@@ -2074,8 +2074,12 @@ def remove_redundant_amap_request_rewrites(lines):
             if (
                 duplicate_signature is not None
                 and duplicate_signature == covering_signature
-            ) or _amap_priority_residual_exists(lines, covering):
+            ):
                 covered_duplicates.add(duplicate)
+                continue
+            if _amap_priority_residual_exists(lines, covering):
+                # A narrowed residual is not proof that this strict-subset row
+                # is redundant; preserve the row while accepting the safe residual.
                 continue
         raise ValueError("Amap covering request rewrite missing or ambiguous: " + duplicate)
 
