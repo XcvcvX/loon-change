@@ -3851,6 +3851,36 @@ if args.provenance_out:
                                line_number, raw_line)
                 indices[section] += 1
 
+    if args.amap:
+        amap_origin_index = 0
+        for section, line_number, raw_line in _raw_rows(args.amap):
+            if section != 'Rewrite':
+                continue
+            _record_origin(
+                'amap', 'Rewrite', amap_origin_index,
+                os.path.relpath(args.amap, os.getcwd()), line_number, raw_line
+            )
+            amap_origin_index += 1
+
+    # Attach exact upstream filename/line metadata to both sides of every
+    # source-priority exclusion before the provenance report is serialized.
+    for exclusion in rewrite_priority_exclusions:
+        source_key = (
+            exclusion.get('source'), 'Rewrite',
+            exclusion.get('source_entry_index'),
+        )
+        origin = source_origins.get(source_key)
+        if origin:
+            exclusion.update(origin)
+        for covered in exclusion.get('covered_by_sources', []):
+            covered_key = (
+                covered.get('source'), 'Rewrite',
+                covered.get('source_entry_index'),
+            )
+            covered_origin = source_origins.get(covered_key)
+            if covered_origin:
+                covered.update(covered_origin)
+
     rw_provenance_feeds = [(source, priority, lines, 'Rewrite')
                            for source, priority, lines in rw_feeds]
     sc_provenance_feeds = [(source, priority, lines, 'Script')
