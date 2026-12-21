@@ -188,25 +188,24 @@ REVIEWED_REWRITE_OVERLAP_PAIRS = [[["request if ${url} ~= /^https?:\\/\\/amap-ao
 # Each deletion is conditional on its exact canonical covering rule being present.
 REVIEWED_REWRITE_OVERLAP_PAIRS.extend([
     # Baidu MIME: broader advertisement path covers the narrower subpath.
-    ([r"request if ${url} ~= /^https?:\\/\\/mime\\.baidu\\.com\\/v\\d\\/activity\\/advertisement/ then reject(404)"],
-     [r"request if ${url} ~= /^https?:\\/\\/mime\\.baidu\\.com\\/v\\d\\/activity\\/advertisementnonrealtime/ then reject(404)"]),
-    # Chelaile: broad adpub host/path matcher already covers api and cdn.api.
-    ([r"request if ${url} ~= /^https?:\\/\\/[^\\/]*chelaile\\.net\\.cn\\/adpub\\/.*/i then reject(404)"],
-     [r"^https?:\\/\\/(api|cdn\\.api)\\.chelaile\\.net\\.cn\\/adpub\\/.* reject"]),
-    # Didi: the dedicated App allow-list supersedes the older general delete-list.
-    ([r"response if ${url} ~= /^https:\\/\\/common\\.diditaxi\\.com\\.cn\\/common\\/v\\d\\/usercenter\\/layout/i then response.json.jq(\".data |= (.instances |= (to_entries | map(select(.key as $k | [\\\"center_base_info_card\\\", \\\"center_tool_card\\\", \\\"center_wallet_finance_card\\\", \\\"center_order_related_card\\\"] | index($k))) | from_entries)) | .data.instances.center_wallet_finance_card.data.view_info |= map(select(.title == \\\"优惠卡券\\\"))\")"],
-     [r"response if ${url} ~= /^https:\\/\\/common\\.diditaxi\\.com\\.cn\\/common\\/v5\\/usercenter\\/layout/i then response.json.jq(\"del(.data.instances.center_marketing_card, .data.instances.center_tool_card, .data.instances.center_widget_list, .data.instances.center_res_light_guide)\")"]),
-    # Goofish: request rejection makes the response-only hotwords cleanup unreachable.
-    ([r"request if ${url} ~= /^https:\\/\\/acs\\.m\\.goofish\\.com\\/gw\\/mtop\\.taobao\\.idlemtopsearch\\.item\\.search\\.activate/i then reject_dict(200)"],
-     [r"response if ${url} ~= /^https:\\/\\/acs\\.m\\.goofish\\.com\\/gw\\/mtop\\.taobao\\.idlemtopsearch\\.item\\.search\\.activate\\//i then response.json.jq(\".data.cardList |= map(if has(\\\"cardData\\\") and (.cardData | has(\\\"hotwords\\\")) then .cardData |= del(.hotwords) else . end)\")"]),
-    # China Unicom: request-stage image rejection covers this exact response mock URL.
-    ([r"^https?:\\/\\/m\\.client\\.10010\\.com\\/mobileService\\/(activity|customer)\\/(?:accountListData|get_client_adv|get_startadv) reject-img"],
-     [r"response if ${url} ~= /^https?:\\/\\/m\\.client\\.10010\\.com\\/mobileService\\/customer\\/accountListData\\.htm/i then response.body.mock(\"json\", \"{\\\"imgIndex\\\":\\\"0\\\",\\\"adv\\\":{\\\"startup_adv\\\":{\\\"advCntList\\\":[],\\\"buttonList\\\":[]}},\\\"respCode\\\":\\\"0000\\\"}\")"]),
-    # Hupu: broad request blocker covers the exact getOther response rewrite.
-    ([r"request if ${url} ~= /^https?:\\/\\/goblin\\.hupu\\.com\\/.+\\/interfaceAd\\// then reject(404)"],
-     [r"response if ${url} ~= /^https:\\/\\/goblin\\.hupu\\.com\\/\\d\\/\\d\\.\\d\\.\\d+\\/interfaceAd\\/getOther/i then response.json.jq(\".ad_code = -41 | .ads = [] | if has(\\\"interval\\\") then .interval = 0 else . end\")"]),
+    ([r"request if ${url} ~= /^https?:\/\/mime\.baidu\.com\/v\d\/activity\/advertisement/ then reject(404)"],
+     [r"request if ${url} ~= /^https?:\/\/mime\.baidu\.com\/v\d\/activity\/advertisementnonrealtime/ then reject(404)"]),
+    # Didi: the specialized v\d allow-list supersedes the legacy v5 delete-list.
+    ([r'response if ${url} ~= /^https:\/\/common\.diditaxi\.com\.cn\/common\/v\d\/usercenter\/layout/i then response.json.jq(".data |= (.instances |= (to_entries | map(select(.key as $k | ["center_base_info_card", "center_tool_card", "center_wallet_finance_card", "center_order_related_card"] | index($k))) | from_entries)) | .data.instances.center_wallet_finance_card.data.view_info |= map(select(.title == "优惠卡券"))")'],
+     [r'response if ${url} ~= /^https:\/\/common\.diditaxi\.com\.cn\/common\/v5\/usercenter\/layout/i then response.json.jq("del(.data.instances.center_marketing_card, .data.instances.center_tool_card, .data.instances.center_widget_list, .data.instances.center_res_light_guide)")']),
+    # Goofish: request-stage rejection makes the response-only hotwords edit unreachable.
+    ([r"request if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.item\.search\.activate/i then reject_dict(200)"],
+     [r'response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.item\.search\.activate\//i then response.json.jq(".data.cardList |= map(if has(\"cardData\") and (.cardData | has(\"hotwords\")) then .cardData |= del(.hotwords) else . end)")']),
+    # Hupu: request-stage rejection makes the response-only getOther edit unreachable.
+    ([r"request if ${url} ~= /^https?:\/\/goblin\.hupu\.com\/.+\/interfaceAd\// then reject(404)"],
+     [r'response if ${url} ~= /^https:\/\/goblin\.hupu\.com\/\d\/\d\.\d\.\d+\/interfaceAd\/getOther/i then response.json.jq(".ad_code = -41 | .ads = [] | if has(\"interval\") then .interval = 0 else . end)")']),
+    # MCSP: request rejection prevents this same endpoint's response JSON deletion.
+    ([r"^https?:\/\/mcsp\.cloudpnr\.com\/api\/miniapp\/popular\/T_MINIAPP$ reject(404)"],
+     [r'response if ${url} ~= /^https:\/\/mcsp\.cloudpnr\.com\/api\/miniapp\/popular\/T_MINIAPP$/i then response.json.delete("data")']),
+    # Home app: the broader recommendation matcher already includes /banner.
+    ([r"request if ${url} ~= /^https?:\/\/home\.mi\.com\/cgi-op\/api\/v\d\/recommendation/ then reject(404)"],
+     [r"request if ${url} ~= /^https?:\/\/home\.mi\.com\/cgi-op\/api\/v\d\/recommendation\/banner/i then reject(404)"]),
 ])
-
 def remove_reviewed_rewrite_overlap_rules(lines):
     """Remove only confirmed shadowed/duplicate matchers; fail closed on drift."""
     output = list(lines)
