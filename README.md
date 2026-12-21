@@ -160,9 +160,9 @@ Rewrite 的优先级也按来源而不只按“正则完全相同”处理：高
 |---|---:|
 | [Argument] | 21 |
 | [Rule] | 496 |
-| [Rewrite] | 2230 |
+| [Rewrite] | 2231 |
 | [Script] | 308 |
-| [MITM] hostname 条目 | 1162 |
+| [MITM] hostname 条目 | 1164 |
 | 唯一远程脚本 URL | 133 |
 <!-- AUTO_PLUGIN_STATS:END -->
 
