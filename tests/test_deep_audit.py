@@ -956,5 +956,18 @@ request if ${url} ~= /^https:\\/\\/api\\.example\\.com\\/ad$/ then future-action
         self.assertEqual(report["candidates"], [])
 
 
+    def test_same_host_but_different_dynamic_and_literal_paths_are_not_overlaps(self):
+        from deep_audit import audit_url_regex_rule_rewrite_interactions
+        rules = [
+            (269, r'URL-REGEX, "^http:\/\/api\.weibo\.cn\/\d+\/httpdns\/config", REJECT')
+        ]
+        rewrites = [
+            (2700, r'request if \${url} ~= /^https:\/\/api\.weibo\.cn\/2\/messageflow\/notice/i then reject(200)')
+        ]
+        report = audit_url_regex_rule_rewrite_interactions(rules, rewrites)
+        self.assertEqual(report["summary"]["rule_url_regex_rewrite_overlaps"], 0)
+        self.assertEqual(report["candidates"], [])
+
+
 if __name__ == '__main__':
     unittest.main()
