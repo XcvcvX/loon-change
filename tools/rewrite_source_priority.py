@@ -50,7 +50,7 @@ def _parse_request_reject(line):
 
 def _is_owned_by_specialized_splash_optimizer(pattern):
     """Leave dedicated PDD/Qunar/QQ Music inventories to their canonicalizers."""
-    value = _normalize_pattern(pattern).lower().replace(r"\\.", ".")
+    value = _normalize_pattern(pattern).lower().replace(r"\.", ".")
     pdd_cappuccino = (
         "cappuccino/splash" in value
         and ("pinduoduo" in value or "yangkeduo" in value)
