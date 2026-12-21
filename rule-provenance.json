@@ -33491,27 +33491,6 @@
       "trace_status": "mapped"
     },
     {
-      "canonical_key": "('guarded', '^https://common\\\\.diditaxi\\\\.com\\\\.cn/common/v5/usercenter/layout', ('response.json.jq', 'response.json.jq(\"del(.data.instances.center_marketing_card, .data.instances.center_tool_card, .data.instances.center_widget_list, .data.instances.center_res_light_guide)\")'))",
-      "output_entry_index": 2043,
-      "output_line": "response if ${url} ~= /^https:\\/\\/common\\.diditaxi\\.com\\.cn\\/common\\/v5\\/usercenter\\/layout/i then response.json.jq(\"del(.data.instances.center_marketing_card, .data.instances.center_tool_card, .data.instances.center_widget_list, .data.instances.center_res_light_guide)\")",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "response if ${url} ~= /^https:\\/\\/common\\.diditaxi\\.com\\.cn\\/common\\/v5\\/usercenter\\/layout/i then response.json.jq(\"del(.data.instances.center_marketing_card, .data.instances.center_tool_card, .data.instances.center_widget_list, .data.instances.center_res_light_guide)\")",
-          "input_section": "Rewrite",
-          "priority": 2,
-          "source": "aoomee",
-          "source_entry_index": 193,
-          "source_file": "plugins/didi.lpx",
-          "source_line_number": 46,
-          "source_original_section": "Rewrite",
-          "source_raw_line": "response if ${url} ~= /^https:\\/\\/common\\.diditaxi\\.com\\.cn\\/common\\/v5\\/usercenter\\/layout/i then response.json.jq(\"del(.data.instances.center_marketing_card, .data.instances.center_tool_card, .data.instances.center_widget_list, .data.instances.center_res_light_guide)\")"
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
       "canonical_key": "('guarded', '^https://conf\\\\.diditaxi\\\\.com\\\\.cn/homepage/v1/core\\\\?', ('response.json.jq', 'response.json.jq(\".data.order_cards.nav_list_card.data |= [.[] | select(.nav_id == \\\\\"bike\\\\\" or .nav_id == \\\\\"driverservice\\\\\" or .nav_id == \\\\\"carmate\\\\\")]\")'))",
       "output_entry_index": 2044,
       "output_line": "response if ${url} ~= /^https:\\/\\/conf\\.diditaxi\\.com\\.cn\\/homepage\\/v1\\/core\\?/i then response.json.jq(\".data.order_cards.nav_list_card.data |= [.[] | select(.nav_id == \\\"bike\\\" or .nav_id == \\\"driverservice\\\" or .nav_id == \\\"carmate\\\")]\")",
@@ -59799,7 +59778,7 @@
     },
     "post_transform_reconciled": true,
     "restored_local_rule_entries": 0,
-    "rewrite_output_entries": 2215,
+    "rewrite_output_entries": 2214,
     "rewrite_priority_overlap_exclusions": 168,
     "rewrite_priority_overlap_source_rows_changed": 168,
     "rule_covered_or_duplicate_events": 121,
