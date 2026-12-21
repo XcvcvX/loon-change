@@ -176,7 +176,7 @@ def _is_fixed_matcher(pattern):
     return not (
         re.search(r'\\[dDwWsS]', value)
         or re.search(r'(?<!\\)\[[^]]+\]', value)
-        or re.search(r'(?<!\\)\.\*|(?<!\\)\.\+', value)
+        or re.search(r'(?<!\\)\\.', value)
         or re.search(r'(?<!\\)[*+{?]', value)
     )
 
@@ -347,11 +347,9 @@ def apply_independent_rewrite_priority(feeds):
                     details['pattern']
                 ).removeprefix('^')
                 if len(guards) > 8:
-                    output.append(line)
                     continue
                 narrowed = '^' + ''.join(guards) + '(?:' + base_body + ')'
                 if len(narrowed) > 512:
-                    output.append(line)
                     continue
                 residual = _format_line(line, details, narrowed)
                 if residual == line:
