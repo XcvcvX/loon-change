@@ -8,7 +8,7 @@ def _normalize_pattern(pattern):
     # Some converted Loon feeds encode a literal dot as two backslashes plus
     # dot. Canonicalize that representation before compiling or proving scope
     # coverage; otherwise a fixed hostname is mistaken for a dynamic regex.
-    return re.sub(r'\\\\\\.', r'\\.', value)
+    return re.sub(r'\\\\\\.', r'\.', value)
 
 
 def _is_reject_action(action):
