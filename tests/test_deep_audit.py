@@ -999,10 +999,6 @@ request if ${url} ~= /^https:\\/\\/api\\.example\\.com\\/ad$/ then future-action
         self.assertEqual(report["candidates"], [])
 
 
-if __name__ == '__main__':
-    unittest.main()
-
-
     def test_rewrite_literal_prefix_coverage_requires_same_phase_flags_and_exact_action(self):
         fixture = r'''[Rewrite]
 request if ${url} ~= /^https:\\/\\/api\\.example\\.com\\/ads\\// then reject(404)
@@ -1021,4 +1017,8 @@ request if ${url} ~= /^https:\\/\\/api\\.example\\.com\\/ADS\\/image/i then reje
         self.assertEqual(candidates[0]['narrow_line'], 3)
         self.assertFalse(candidates[0]['deletion_candidate'])
         self.assertEqual(report['summary']['rewrite_literal_prefix_coverage_candidates'], 1)
+
+
+if __name__ == '__main__':
+    unittest.main()
 
