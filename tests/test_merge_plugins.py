@@ -1325,6 +1325,46 @@ hostname = *.amap.com
         self.assertEqual(changed, 1)
         self.assertEqual(exclusions[0]['status'], 'excluded_fully_covered_by_independent_source')
 
+    def test_highest_priority_amap_owns_paths_shared_with_lower_app_source_and_base(self):
+        from rewrite_source_priority import apply_independent_rewrite_priority
+        base_line = (
+            r'^https?:\\/\\/m\\d\\.amap\\.com\\/ws\\/faas\\/amap-navigation\\/'
+            r'(?:main-page-assets|main-page-location|ridewalk-end-fc) reject-dict'
+        )
+        aoomee_line = (
+            r'request if ${url} ~= /^https:\\/\\/m5\\.amap\\.com'
+            r'\\/ws\\/faas\\/amap-navigation\\/(main-page-assets|main-page-location|ridewalk-end-fc)/i '
+            r'then reject_dict(200)'
+        )
+        amap_line = (
+            r'request if ${url} ~= /^https:\\/\\/m5\\.amap\\.com'
+            r'\\/ws\\/faas\\/amap-navigation\\/(?:main-page-assets|main-page-aiqs|main-page-location|ridewalk-end-fc|usr-profile-fc\\/homeV2)/i '
+            r'then reject_dict(200)'
+        )
+        feeds = [
+            ('base', 4, [base_line]),
+            ('aoomee', 2, [aoomee_line]),
+            ('amap', -1, [amap_line]),
+        ]
+        updated, exclusions, changed = apply_independent_rewrite_priority(feeds)
+        self.assertEqual(updated[2][2], [amap_line])
+        self.assertEqual(updated[1][2], [])
+        self.assertEqual(changed, 2)
+        self.assertEqual(
+            [item['source'] for item in exclusions],
+            ['aoomee', 'base'],
+        )
+        residual = updated[0][2][0]
+        residual_pattern = residual.split(None, 1)[0].replace(r'\\/', '/')
+        independent_pattern = re.search(r'~=\s*/(.*?)/i\s+then', amap_line).group(1).replace(r'\\/', '/')
+        residual_regex = re.compile(residual_pattern)
+        independent_regex = re.compile(independent_pattern, re.I)
+        https_m5 = 'https://m5.amap.com/ws/faas/amap-navigation/main-page-assets'
+        self.assertFalse(residual_regex.search(https_m5))
+        self.assertTrue(independent_regex.search(https_m5))
+        self.assertTrue(residual_regex.search(https_m5.replace('https://', 'http://', 1)))
+        self.assertTrue(residual_regex.search(https_m5.replace('m5.', 'm1.', 1)))
+
     def test_priority_filter_keeps_composable_response_edits_and_conditioned_requests(self):
         from rewrite_source_priority import apply_independent_rewrite_priority
         base_response = r'response if ${url} ~= /^https:\/\/api\.example\.com\/home/ then response.json.delete("legacy")'
