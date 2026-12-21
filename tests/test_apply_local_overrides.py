@@ -867,6 +867,22 @@ hostname = creditcard.bankcomm.cn, creditcard.bankcomm.com, creditcardapp.bankco
         self.assertEqual(apply(result), result)
 
 
+    def test_removes_51fanli_month_rules_covered_by_year_month_wildcard(self):
+        from apply_local_overrides import remove_reviewed_rewrite_overlap_rules
+        broad = r"^https?:\\/\\/l[0-9]{1}\\.51fanli\\.net\\/app\\/images\\/splash\\/202\\d{1}\\/\\d{2}\\/.*.jpg reject-200"
+        april_to_september = r"^https?:\\/\\/l[0-9]{1}\\.51fanli\\.net\\/app\\/images\\/splash\\/2022\\/0[4-9]{1}\\/.*\\.jpg reject-200"
+        october_to_december = r"^https?:\\/\\/l[0-9]{1}\\.51fanli\\.net\\/app\\/images\\/splash\\/2022\\/1[0-2]{1}\\/.*\\.jpg reject-200"
+        fixture = [broad, april_to_september, october_to_december]
+        cleaned, removed = remove_reviewed_rewrite_overlap_rules(fixture)
+        self.assertEqual(removed, 2)
+        self.assertEqual(cleaned, [broad])
+        self.assertEqual(remove_reviewed_rewrite_overlap_rules(cleaned), (cleaned, 0))
+
+    def test_preserves_51fanli_month_rules_without_broad_cover(self):
+        from apply_local_overrides import remove_reviewed_rewrite_overlap_rules
+        narrow = r"^https?:\\/\\/l[0-9]{1}\\.51fanli\\.net\\/app\\/images\\/splash\\/2022\\/0[4-9]{1}\\/.*\\.jpg reject-200"
+        self.assertEqual(remove_reviewed_rewrite_rules([narrow]) if False else remove_reviewed_rewrite_overlap_rules([narrow]), ([narrow], 0))
+
     def test_removes_legacy_image_only_rules_covered_by_request_reject(self):
         from apply_local_overrides import remove_reviewed_rewrite_overlap_rules
         rules = [
