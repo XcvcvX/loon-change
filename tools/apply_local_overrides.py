@@ -221,6 +221,9 @@ REVIEWED_REWRITE_OVERLAP_PAIRS.extend([
      [r"request if ${url} ~= /^https:\/\/client-api-v2\.oray\.com\/materials\/SLCC_IOS_STARTUP/i then reject_dict(200)",
       r"request if ${url} ~= /^https:\/\/client-api-v2\.oray\.com\/materials\/SLCC_IOS_DEVICE/i then reject_dict(200)",
       r"request if ${url} ~= /^https:\/\/client-api-v2\.oray\.com\/materials\/SUNLOGIN_CLIENT_IOS_PROMOTION/i then reject_dict(200)"]],
+    # Youdao course3: the base course\\d matcher already covers this endpoint.
+    [[r"^https?:\\/\\/cdke\\.youdao\\.com\\/course\\d\\/recommend\\/dict\\/startup reject-dict"],
+     [r"request if ${url} ~= /^https:\\/\\/cdke\\.youdao\\.com\\/course3\\/recommend\\/dict\\/startup/i then reject_dict(200)"]],
 ])
 
 def remove_reviewed_rewrite_overlap_rules(lines):
