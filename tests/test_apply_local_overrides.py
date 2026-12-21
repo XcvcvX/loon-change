@@ -7555,6 +7555,15 @@ class CrossLayerRuleCleanupTests(unittest.TestCase):
         self.assertNotIn(AMAP_MAIN_PAGE_NARROW_MATCHER, cleaned)
         self.assertIn(AMAP_MAIN_PAGE_BASE_RESIDUAL, cleaned)
         self.assertNotIn(AMAP_MAIN_PAGE_BASE_COVER, cleaned)
+        residual_pattern = AMAP_MAIN_PAGE_BASE_RESIDUAL.split(None, 1)[0].replace(r"\/", "/")
+        wide_pattern = AMAP_MAIN_PAGE_WIDE_MATCHER.split("~= /", 1)[1].rsplit("/i then", 1)[0].replace(r"\/", "/")
+        residual_regex = re.compile(residual_pattern)
+        wide_regex = re.compile(wide_pattern, re.I)
+        amap_base_path = "/ws/faas/amap-navigation/main-page-assets"
+        self.assertFalse(residual_regex.search("https://m5.amap.com" + amap_base_path))
+        self.assertTrue(wide_regex.search("https://m5.amap.com" + amap_base_path))
+        self.assertTrue(residual_regex.search("https://m1.amap.com" + amap_base_path))
+        self.assertTrue(residual_regex.search("http://m5.amap.com" + amap_base_path))
         for line in amap_shadows:
             self.assertNotIn(line, cleaned)
         for line in covers:
