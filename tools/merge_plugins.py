@@ -11030,7 +11030,7 @@ def apply_rewrite_source_priority(feeds):
                 if len(new_pattern) > 512 or len(lookaheads) > 8:
                     continue
                 # Keep slashes escaped for Loon's /regex/ delimiters.
-                output_pattern = new_pattern.replace('/', r'\\/')
+                output_pattern = new_pattern.replace('/', r'\/')
                 output_line = _priority_format_rewrite(
                     original, lower['details'], output_pattern
                 )
