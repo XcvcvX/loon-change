@@ -8771,7 +8771,7 @@ def apply_reviewed_generated_rewrite_cleanup(lines):
     # removing hotwords. Broad request rejects made that cleaner unreachable.
     goofish_activate_response = (
         r"response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.item\.search\.activate\//i "
-        r"then response.json.jq(\".data.cardList |= map(if has(\\"cardData\\") and (.cardData | has(\\"hotwords\\")) then .cardData |= del(.hotwords) else . end)\")"
+        r'then response.json.jq(".data.cardList |= map(if has(\"cardData\") and (.cardData | has(\"hotwords\")) then .cardData |= del(.hotwords) else . end)")'
     )
     remove_exact(
         r"request if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.item\.search\.activate\/2\.0/i then reject_dict(200)",
@@ -8786,7 +8786,7 @@ def apply_reviewed_generated_rewrite_cleanup(lines):
     # rejection for every other interfaceAd URL (and all HTTP getOther URLs).
     hupu_response = (
         r"response if ${url} ~= /^https:\/\/goblin\.hupu\.com\/\d\/\d\.\d\.\d+\/interfaceAd\/getOther/i "
-        r"then response.json.jq(\".ad_code = -41 | .ads = [] | if has(\\"interval\\") then .interval = 0 else . end\")"
+        r'then response.json.jq(".ad_code = -41 | .ads = [] | if has(\"interval\") then .interval = 0 else . end")'
     )
     replace_exact(
         r"request if ${url} ~= /^https?:\/\/goblin\.hupu\.com\/.+\/interfaceAd\// then reject(404)",
