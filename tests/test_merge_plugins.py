@@ -1480,8 +1480,60 @@ hostname = *.amap.com
         self.assertEqual(exclusions[0]['source'], 'zmjgen')
         self.assertEqual(
             exclusions[0]['status'],
-            'excluded_fully_covered_by_higher_priority_app_source',
+            'excluded_fully_covered_by_higher_priority_source',
         )
+
+
+    def test_base_priority_removes_fully_covered_romeo_general_rows(self):
+        from rewrite_source_priority import apply_independent_rewrite_priority
+
+        base_line = r'^https?:\\/\\/apiwz\\.midukanshu\\.com\\/advert\\/getPopup$ reject(404)'
+        general_line = (
+            r'request if ${url} ~= /^https?:\\/\\/apiwz\\.midukanshu\\.com'
+            r'\\/advert\\/getPopup$/ then reject(404)'
+        )
+        unrelated_line = (
+            r'request if ${url} ~= /^https?:\\/\\/apiwz\\.midukanshu\\.com'
+            r'\\/advert\\/other$/ then reject(404)'
+        )
+        feeds = [
+            ('base', 4, [base_line]),
+            ('block', 5, []),
+            ('zmjgen', 6, [general_line, unrelated_line]),
+        ]
+        updated, exclusions, changed = apply_independent_rewrite_priority(feeds)
+        self.assertEqual(updated[0][2], [base_line])
+        self.assertEqual(updated[2][2], [None, unrelated_line])
+        self.assertEqual(changed, 1)
+        self.assertEqual(exclusions[0]['source'], 'zmjgen')
+        self.assertEqual(
+            exclusions[0]['covered_by_sources'][0]['source'], 'base'
+        )
+        self.assertEqual(
+            exclusions[0]['status'],
+            'excluded_fully_covered_by_higher_priority_source',
+        )
+
+
+    def test_base_priority_narrows_case_insensitive_general_matcher_without_losing_case_scope(self):
+        import re
+        from rewrite_source_priority import apply_independent_rewrite_priority
+
+        base_line = r'^https:\/\/api\\.example\\.com\\/ad reject-dict'
+        general_line = (
+            r'request if ${url} ~= /^https:\/\/api\\.example\\.com\\/ad/i '
+            r'then reject_dict(200)'
+        )
+        updated, exclusions, changed = apply_independent_rewrite_priority([
+            ('base', 4, [base_line]),
+            ('zmjgen', 6, [general_line]),
+        ])
+        self.assertEqual(changed, 1)
+        self.assertTrue(updated[1][2][0].startswith('request if'))
+        pattern = re.search(r'~=\\s*/(.*?)/i\\s+then', updated[1][2][0]).group(1)
+        regex = re.compile(pattern.replace(r'\\/', '/'), re.I)
+        self.assertFalse(regex.search('https://api.example.com/ad'))
+        self.assertTrue(regex.search('https://api.example.com/AD'))
 
 
     def test_priority_filter_keeps_composable_response_edits_and_conditioned_requests(self):
