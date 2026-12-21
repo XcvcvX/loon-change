@@ -1368,6 +1368,47 @@ hostname = *.amap.com
         self.assertTrue(residual_regex.search(https_m5.replace('https://', 'http://', 1)))
         self.assertTrue(residual_regex.search(https_m5.replace('m5.', 'm1.', 1)))
 
+    def test_priority_pruning_does_not_treat_unescaped_dot_as_literal(self):
+        import re
+        from rewrite_source_priority import apply_independent_rewrite_priority
+
+        base_line = r'^https:\/\/api.example\\.com\/ad reject-dict'
+        higher_line = (
+            r'request if ${url} ~= /^https:\/\/api\\.example\\.com\/ad/ '
+            r'then reject(404)'
+        )
+        updated, exclusions, changed = apply_independent_rewrite_priority([
+            ('base', 4, [base_line]),
+            ('aoomee', 2, [higher_line]),
+        ])
+        self.assertEqual(changed, 1)
+        self.assertEqual(len(exclusions), 1)
+        residual = updated[0][2][0]
+        residual_pattern = residual.split(None, 1)[0].replace(r'\/', '/')
+        residual_regex = re.compile(residual_pattern)
+        self.assertFalse(residual_regex.search('https://api.example.com/ad'))
+        self.assertTrue(residual_regex.search('https://apiXexample.com/ad'))
+
+    def test_priority_guard_overflow_keeps_original_row_only_once(self):
+        from rewrite_source_priority import apply_independent_rewrite_priority
+
+        base_line = r'^https:\/\/api\\.example\\.com\/.* reject-dict'
+        high_lines = []
+        for alternatives in range(1, 10):
+            branch = '|'.join(['sample'] * alternatives)
+            high_lines.append(
+                r'request if ${url} ~= /^https:\/\/api\\.example\\.com\/(?:'
+                + branch
+                + r')/ then reject(404)'
+            )
+        updated, exclusions, changed = apply_independent_rewrite_priority([
+            ('base', 4, [base_line]),
+            ('aoomee', 2, high_lines),
+        ])
+        self.assertEqual(updated[0][2], [base_line])
+        self.assertEqual(exclusions, [])
+        self.assertEqual(changed, 0)
+
     def test_priority_filter_keeps_composable_response_edits_and_conditioned_requests(self):
         from rewrite_source_priority import apply_independent_rewrite_priority
         base_response = r'response if ${url} ~= /^https:\/\/api\.example\.com\/home/ then response.json.delete("legacy")'
