@@ -1563,7 +1563,9 @@ hostname = *.amap.com
 
     def test_optional_scheme_is_fixed_for_full_coverage(self):
         from rewrite_source_priority import _is_fixed_matcher
-        self.assertTrue(_is_fixed_matcher(r'^https?:\\/\\/api\\.example\\.com\\/ad
+        self.assertTrue(_is_fixed_matcher("^https?://api" + r"\.example\.com/ad$"))
+
+    def test_repeated_sections_are_accumulated(self):
         output = self.run_merge(
             "[Rewrite]\n^https://one.example.com/a reject\n"
             "[Rewrite]\n^https://two.example.com/b reject\n[MITM]\nhostname = one.example.com,two.example.com\n",
