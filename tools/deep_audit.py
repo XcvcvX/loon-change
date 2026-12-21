@@ -900,6 +900,81 @@ def _url_regex_http_variants(pattern):
     return [value]
 
 
+
+def audit_rewrite_literal_prefix_coverage(rewrite_rows):
+    """Find conservative same-phase Rewrite prefix coverage without deleting rules.
+
+    A covering matcher must be start-anchored and consist solely of a fixed
+    literal URL prefix. The covered matcher may add a regex suffix. Phase,
+    regex flags, and the complete action expression must be identical.
+    This is a proof only for this deliberately narrow matcher subset.
+    """
+    parsed_rules = []
+    for line_no, line in rewrite_rows:
+        parsed = parse_rewrite_details(line)
+        if not parsed:
+            continue
+        phase, matcher, flags, action = parsed
+        phase = infer_rewrite_phase(phase, action)
+        if not matcher.startswith('^') or set(flags) - {'i'}:
+            continue
+        normalized = re.sub(r'\\+/', '/', matcher)
+        prefix, remainder = _url_regex_literal_prefix(normalized)
+        prefix = prefix.removeprefix('^')
+        if not prefix.lower().startswith(('http://', 'https://')):
+            continue
+        authority = prefix.split('://', 1)[1].split('/', 1)[0]
+        if not authority or '.' not in authority or any(char in authority for char in '[]()*+?{}|\\\\'):
+            continue
+        parsed_rules.append({
+            'line': line_no, 'phase': phase, 'matcher': matcher,
+            'flags': flags, 'action': action, 'prefix': prefix,
+            'remainder': remainder
+        })
+
+    findings = []
+    for i, left in enumerate(parsed_rules):
+        for right in parsed_rules[i + 1:]:
+            if (left['phase'], left['flags'], left['action']) != (
+                right['phase'], right['flags'], right['action']
+            ):
+                continue
+            if left['matcher'] == right['matcher']:
+                continue
+            if left['remainder'] and not right['remainder']:
+                broad, narrow = right, left
+            elif right['remainder'] and not left['remainder']:
+                broad, narrow = left, right
+            elif not left['remainder'] and not right['remainder']:
+                broad, narrow = (left, right) if len(left['prefix']) < len(right['prefix']) else (right, left)
+            else:
+                continue
+            if not broad['remainder'] and len(broad['prefix']) < len(narrow['prefix']):
+                comparable_broad = broad['prefix'].casefold() if 'i' in broad['flags'] else broad['prefix']
+                comparable_narrow = narrow['prefix'].casefold() if 'i' in narrow['flags'] else narrow['prefix']
+                if comparable_narrow.startswith(comparable_broad):
+                    findings.append({
+                        'broad_line': broad['line'],
+                        'narrow_line': narrow['line'],
+                        'phase': broad['phase'],
+                        'flags': broad['flags'],
+                        'action': broad['action'],
+                        'broad_pattern': broad['matcher'],
+                        'narrow_pattern': narrow['matcher'],
+                        'broad_literal_prefix': broad['prefix'],
+                        'narrow_literal_prefix': narrow['prefix'],
+                        'classification': 'same_phase_same_action_literal_prefix_coverage',
+                        'deletion_candidate': False,
+                        'note': '保守子集证明：宽规则为起始锚定的固定 URL 字面前缀，窄规则以该前缀开头；动作、阶段和 flags 完全一致。仅作覆盖诊断，不自动删除。'
+                    })
+
+    return {
+        'summary': {'rewrite_literal_prefix_coverage_candidates': len(findings)},
+        'candidates': findings,
+        'scope_note': '仅覆盖起始锚定、固定主机字面前缀、无尾部正则的宽规则；必须同阶段、同 flags、动作全文完全一致。其他情况均跳过，不代表不存在覆盖。'
+    }
+
+
 def audit_url_regex_rule_rewrite_interactions(rule_rows, rewrite_rows):
     """Compare simple URL-REGEX REJECT Rules with Rewrite URL matchers conservatively.
 
@@ -1255,6 +1330,7 @@ def audit_deep(path):
             broad.append({'line': n, 'phase': phase, 'pattern': matcher,
                           'flags': flags, 'action': action, 'reasons': reasons, 'scope': scope})
     overlap_report = audit_rewrite_overlaps(rewrite)
+    prefix_coverage_report = audit_rewrite_literal_prefix_coverage(rewrite)
     duplicate_json_delete_paths = audit_duplicate_json_delete_paths(rewrite)
 
     duplicates, conflicts, exact_action_duplicates = [], [], []
@@ -1414,6 +1490,7 @@ def audit_deep(path):
             ),
             'rewrite_overlap_manual_review_candidates': len(overlap_report['rewrite_overlap_manual_review_candidates']),
             'rewrite_overlap_skipped_rules': overlap_report['rewrite_overlap_skipped_rules'],
+            'rewrite_literal_prefix_coverage_candidates': prefix_coverage_report['summary']['rewrite_literal_prefix_coverage_candidates'],
             'mitm_positive_unique_hosts': len(positive),
             'mitm_wildcards': len(wild),
             'mitm_exact_hosts_covered_by_wildcards': len(overlaps),
@@ -1454,6 +1531,8 @@ def audit_deep(path):
         'rewrite_overlap_sampled_rules': overlap_report['rewrite_overlap_sampled_rules'],
         'rewrite_overlap_sampled_urls': overlap_report['rewrite_overlap_sampled_urls'],
         'rewrite_overlap_skipped_rules': overlap_report['rewrite_overlap_skipped_rules'],
+        'rewrite_literal_prefix_coverage_candidates': prefix_coverage_report['candidates'],
+        'rewrite_literal_prefix_coverage_scope_note': prefix_coverage_report['scope_note'],
         'rewrite_unparsed_entries': unknown,
         'rule_mitm_interaction_candidates': rule_mitm_report['rule_mitm_interaction_candidates'],
         'rule_url_regex_rewrite_candidates': url_regex_rule_report['candidates'],
@@ -1531,6 +1610,7 @@ def build_automated_diagnostics(report):
         'rewrite_scope': 'rewrite_scope_review_candidates',
         'rewrite_action_semantics': 'rewrite_action_semantic_review_candidates',
         'rewrite_overlap_skipped_or_ambiguous': 'rewrite_overlap_manual_review_candidates',
+        'rewrite_literal_prefix_coverage': 'rewrite_literal_prefix_coverage_candidates',
         'rewrite_block_action_variants': 'rewrite_block_action_variant_groups',
         'rewrite_same_family_multi_operation': 'rewrite_same_family_multi_operation_groups',
         'rewrite_unclassified_multi_action': 'rewrite_unclassified_multi_action_groups'
@@ -1598,6 +1678,7 @@ def render_markdown(report):
         'rewrite_overlap_candidate_groups':'交叉命中候选组',
         'rewrite_case_sensitivity_overlap_groups':'大小写匹配范围不同的交叉命中组',
         'rewrite_overlap_manual_review_candidates':'跳过/自动诊断警告候选',
+        'rewrite_literal_prefix_coverage_candidates':'同阶段同动作字面前缀覆盖候选',
         'rule_entries':'Rule 条目',
         'domain_reject_rules_overlapping_mitm':'Rule REJECT 与 MITM 主机重叠候选',
         'rule_url_regex_rewrite_overlaps':'URL-REGEX Rule 与 Rewrite 交叉命中',
@@ -1650,6 +1731,7 @@ def render_markdown(report):
         ('rewrite_unknown_action_candidates','未分类 Rewrite 动作候选'),
         ('rewrite_overlap_candidate_groups','Rewrite 样本交叉命中候选'),
         ('rewrite_overlap_manual_review_candidates','Rewrite 交叉审计跳过/自动诊断警告候选'),
+        ('rewrite_literal_prefix_coverage_candidates','Rewrite 同阶段同动作字面前缀覆盖候选'),
         ('rule_mitm_interaction_candidates','Rule REJECT / MITM / Rewrite-Script 跨层交叉候选'),
         ('rule_url_regex_rewrite_candidates','URL-REGEX Rule 与 Rewrite 逐条交叉核对'),
         ('mitm_without_obvious_literal_guard','未发现明显字面守卫的 MITM 候选'),

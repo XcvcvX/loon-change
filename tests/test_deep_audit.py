@@ -999,5 +999,26 @@ request if ${url} ~= /^https:\\/\\/api\\.example\\.com\\/ad$/ then future-action
         self.assertEqual(report["candidates"], [])
 
 
+    def test_rewrite_literal_prefix_coverage_requires_same_phase_flags_and_exact_action(self):
+        fixture = r'''[Rewrite]
+request if ${url} ~= /^https://api\.example\.com/ads/ then reject(404)
+request if ${url} ~= /^https://api\.example\.com/ads/banner/ then reject(404)
+request if ${url} ~= /^https://api\.example\.com/ads/video/ then reject(200)
+response if ${url} ~= /^https://api\.example\.com/ads/json/ then reject(404)
+request if ${url} ~= /^https://api\.example\.com/ADS/image/i then reject(404)
+'''
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'literal-prefix-coverage.plugin'
+            path.write_text(fixture, encoding='utf-8')
+            report = audit_deep(path)
+        candidates = report['rewrite_literal_prefix_coverage_candidates']
+        self.assertEqual(len(candidates), 1)
+        self.assertEqual(candidates[0]['broad_line'], 2)
+        self.assertEqual(candidates[0]['narrow_line'], 3)
+        self.assertFalse(candidates[0]['deletion_candidate'])
+        self.assertEqual(report['summary']['rewrite_literal_prefix_coverage_candidates'], 1)
+
+
 if __name__ == '__main__':
     unittest.main()
+
