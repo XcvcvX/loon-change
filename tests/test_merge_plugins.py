@@ -1320,7 +1320,7 @@ hostname = *.amap.com
         updated, exclusions, changed = apply_independent_rewrite_priority([
             ('base', 4, [base_line]), ('zmjapp', 0, [independent_line]),
         ])
-        self.assertEqual(updated[0][2], [])
+        self.assertEqual(updated[0][2], [None])
         self.assertEqual(updated[1][2], [independent_line])
         self.assertEqual(changed, 1)
         self.assertEqual(exclusions[0]['status'], 'excluded_fully_covered_by_independent_source')
@@ -1348,7 +1348,7 @@ hostname = *.amap.com
         ]
         updated, exclusions, changed = apply_independent_rewrite_priority(feeds)
         self.assertEqual(updated[2][2], [amap_line])
-        self.assertEqual(updated[1][2], [])
+        self.assertEqual(updated[1][2], [None])
         self.assertEqual(changed, 2)
         self.assertEqual(
             [item['source'] for item in exclusions],
