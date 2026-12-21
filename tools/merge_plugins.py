@@ -687,6 +687,8 @@ def priority_merge(feeds):
     units, uprio, order, unguarded = {}, {}, [], {}
     for prio, lines in feeds:
         for l in lines:
+            if l is None:
+                continue
             uk = unguarded_key(l)
             if uk is not None:
                 old = unguarded.get(uk)
@@ -3659,6 +3661,8 @@ if args.provenance_out:
         candidates = collections.defaultdict(list)
         for source, priority, lines, input_section in feeds:
             for index, line in enumerate(lines):
+                if line is None:
+                    continue
                 key = _provenance_key(line)
                 eligible = (input_section == section or
                             (section == 'Script' and input_section == 'Rewrite'
@@ -3887,7 +3891,7 @@ if args.provenance_out:
                            for source, priority, lines in sc_feeds]
     sc_provenance_feeds += [
         (source, priority,
-         [line for line in lines if unguarded_key(line) is not None], 'Rewrite')
+         [line for line in lines if line is not None and unguarded_key(line) is not None], 'Rewrite')
         for source, priority, lines in rw_feeds
     ]
     rewrite_provenance = _section_provenance(
