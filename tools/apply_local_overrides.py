@@ -1995,7 +1995,7 @@ def _amap_request_rewrite_signature(line):
         char = value[index]
         if escaped:
             escaped = False
-        elif char == "\\\\":
+        elif char == "\\":
             escaped = True
         elif char == "/":
             close = index
@@ -2005,7 +2005,7 @@ def _amap_request_rewrite_signature(line):
     flags_match = re.match(r"([A-Za-z]*)", value[close + 1:])
     flags = flags_match.group(1).lower() if flags_match else ""
     suffix = value[close + 1 + len(flags):]
-    action_match = re.match(r"\\s+then\\s+(.+)$", suffix, re.I)
+    action_match = re.match(r"\s+then\s+(.+)$", suffix, re.I)
     if not action_match:
         return None
     # Capturing vs non-capturing groups do not change request matching here.
