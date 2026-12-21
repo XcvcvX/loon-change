@@ -411,6 +411,21 @@ hostname = *.example.com, api.example.com, unused.test
                          'nested_quantifier')
 
 
+    def test_rewrite_overlap_default_samples_all_unique_safe_urls_beyond_600(self):
+        from deep_audit import audit_rewrite_overlaps
+        rows = [
+            (
+                index,
+                r'request if ${url} ~= /^https:\/\/host%d\.example\.com\/ad/ then reject(404)' % index,
+            )
+            for index in range(620)
+        ]
+        report = audit_rewrite_overlaps(rows)
+        self.assertIsNone(report['rewrite_overlap_sample_cap'])
+        self.assertEqual(report['rewrite_overlap_sampling_mode'], 'all_unique_safe_samples')
+        self.assertEqual(report['rewrite_overlap_sampled_rules'], 620)
+        self.assertEqual(report['rewrite_overlap_sampled_urls'], 620)
+
     def test_rewrite_overlap_legacy_phase_is_ambiguous(self):
         from deep_audit import audit_rewrite_overlaps
         rows = [
