@@ -439,7 +439,7 @@ hostname = *.example.com, api.example.com, unused.test
         self.assertIsNone(report['rewrite_overlap_candidate_cap'])
         self.assertEqual(report['rewrite_overlap_sampled_rules'], 1020)
         self.assertEqual(report['rewrite_overlap_sampled_urls'], 1020)
-        self.assertGreaterEqual(report['rewrite_overlap_candidate_groups'], 510)
+        self.assertGreaterEqual(len(report['rewrite_overlap_candidate_groups']), 510)
 
     def test_rewrite_overlap_legacy_phase_is_ambiguous(self):
         from deep_audit import audit_rewrite_overlaps
