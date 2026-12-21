@@ -7561,6 +7561,8 @@ class CrossLayerRuleCleanupTests(unittest.TestCase):
             AMDC_HTTP_RULE_COVER,
             AMAP_MAIN_PAGE_BASE_COVER,
             AMAP_MAIN_PAGE_WIDE_MATCHER,
+            HUYA_HTTPDNS_RULE_BROAD,
+            HUYA_HTTPDNS_RULE_NARROW,
             REVIEWED_CROSS_LAYER_REWRITE_EXCLUSIONS,
             remove_reviewed_cross_layer_overlaps,
         )
