@@ -8616,6 +8616,108 @@ def remove_dead_or_duplicate_rewrite_rules(lines):
     return output, removed
 
 
+
+# Cross-section cleanup derived from the generated production plugin audit.
+# Every removal requires its exact covering Rule/Rewrite to remain present.
+AMDC_HTTP_RULE_COVER = r'URL-REGEX, "^http:\/\/amdc\.m\.taobao\.com\/amdc\/mobileDispatch", REJECT'
+HUYA_HTTPDNS_RULE_BROAD = r'URL-REGEX, "^http:\/\/cdn\.wup\.huya\.com\/launch\/queryHttpDns", REJECT'
+HUYA_HTTPDNS_RULE_NARROW = r'URL-REGEX, "^http:\/\/cdn\.wup\.huya\.com\/launch\/queryHttpDns$", REJECT'
+
+REVIEWED_CROSS_LAYER_REWRITE_EXCLUSIONS = {
+    r'request if ${url} ~= /^http:\/\/amdc\.m\.taobao\.com\/amdc\/mobileDispatch/i then reject(200)': (
+        AMDC_HTTP_RULE_COVER,
+        "Rule [URL-REGEX] rejects this exact HTTP endpoint before its legacy request Rewrite; the HTTPS variant is not removed."
+    ),
+    r'response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.playboy\.recommend\/2\.0/i then response.json.jq(".data.recommends = [] | .data.items = [] | .data.next = false")': (
+        r'request if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.playboy\.recommend\//i then reject_dict(200)',
+        "The newer FleaMarket request-stage reject covers this endpoint and terminates the request before the older response JSON cleaner."
+    ),
+    r'request if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.local\.home\.top/i then reject_dict(200)': (
+        r'response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.local\.home\.top\//i then response.json.jq(".data.data.components |= map(select(.key == \"fish_home_second_stage_top_cardV3\"))")',
+        "The old whole-endpoint reject makes the newer path-scoped home-top response cleaner unreachable; retain the newer response filter."
+    ),
+    r'request if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.search\.discover\/1\.0/i then reject_dict(200)': (
+        r'response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.search\.discover\//i then response.json.jq(".data.resultList |= map(select(.type != \"MarketHotSpot\"))")',
+        "The older request reject blocks the newer response filter that selectively removes MarketHotSpot entries; retain the selective response filter."
+    ),
+    r'response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.trade\.full\.info/i then response.json.jq(".data.components |= map(select(.render != \"bannerVO\"))")': (
+        r'response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.trade\.full\.info\//i then response.json.jq(".data.components |= map(select(.render | . == \"orderStatusVO\" or . == \"addressInfoVO\" or . == \"orderInfoVO\"))")',
+        "The newer allow-list response filter is stricter and already excludes bannerVO; the older same-endpoint response traversal is redundant."
+    ),
+    r'request if ${url} ~= /^https:\/\/m5\.amap\.com\/ws\/faas\/amap-navigation\/(main-page-assets|main-page-location|ridewalk-end-fc)/i then reject_dict(200)': (
+        r'^https?:\/\/m\d\.amap\.com\/ws\/faas\/amap-navigation\/(?:main-page-assets|main-page-location|ridewalk-end-fc) reject-dict',
+        "The R-Store base matcher covers the same three paths for every m-digit Amap host, including m5.amap.com."
+    ),
+    r'request if ${url} ~= /^https:\/\/m5-zb\.amap\.com\/ws\/boss\/transportation\/diversion\/resource\/driving/i then reject_dict(200)': (
+        r'request if ${url} ~= /^https:\/\/m5-zb\.amap\.com\/ws\/boss\/(?:pay\/web\/paySuccess\/info\/request|transportation\/diversion\/resource\/driving)/i then reject_dict(200)',
+        "The newer grouped Amap matcher already contains the complete transportation/diversion/resource/driving path."
+    ),
+}
+
+AMAP_MAIN_PAGE_WIDE_MATCHER = r'request if ${url} ~= /^https:\/\/m5\.amap\.com\/ws\/faas\/amap-navigation\/(?:main-page-assets|main-page-aiqs|main-page-location|ridewalk-end-fc|usr-profile-fc\/homeV2)/i then reject_dict(200)'
+AMAP_MAIN_PAGE_NARROW_MATCHER = r'request if ${url} ~= /^https:\/\/m5\.amap\.com\/ws\/faas\/amap-navigation\/(?:main-page-aiqs|usr-profile-fc\/homeV2)/i then reject_dict(200)'
+AMAP_MAIN_PAGE_BASE_COVER = r'^https?:\/\/m\d\.amap\.com\/ws\/faas\/amap-navigation\/(?:main-page-assets|main-page-location|ridewalk-end-fc) reject-dict'
+
+
+def remove_reviewed_cross_layer_overlaps(lines):
+    """Remove only verified Rule/Rewrite overlaps; preserve protocol/path-specific coverage."""
+    output = list(lines)
+    section = ""
+    rows = {"Rule": [], "Rewrite": []}
+    for index, line in enumerate(output):
+        if line.startswith("[") and line.endswith("]"):
+            section = line[1:-1]
+        elif section in rows and line.strip() and not line.lstrip().startswith("#"):
+            rows[section].append((index, line.strip()))
+
+    def count(section_name, value):
+        return sum(row == value for _, row in rows[section_name])
+
+    removals = []
+    # The narrow Huya Rule is a strict subset of the retained broader HTTP Rule.
+    if count("Rule", HUYA_HTTPDNS_RULE_NARROW):
+        if count("Rule", HUYA_HTTPDNS_RULE_BROAD) != 1 or count("Rule", HUYA_HTTPDNS_RULE_NARROW) != 1:
+            raise ValueError("Huya HTTPDNS Rule overlap inventory changed; refusing cleanup")
+        removals.append(("Rule", HUYA_HTTPDNS_RULE_NARROW))
+
+    # Whole request/response entries are removed only when their exact retained
+    # matcher is present. Any changed or ambiguous inventory fails closed.
+    for shadow, (cover, _reason) in REVIEWED_CROSS_LAYER_REWRITE_EXCLUSIONS.items():
+        if count("Rewrite", shadow):
+            cover_section = "Rule" if cover.startswith("URL-REGEX,") else "Rewrite"
+            if count("Rewrite", shadow) != 1 or count(cover_section, cover) != 1:
+                raise ValueError("reviewed cross-layer Rewrite coverage missing or ambiguous: " + shadow)
+            removals.append(("Rewrite", shadow))
+
+    # This composite Amap rule contains three alternatives already covered by
+    # R-Store. Keep its two unique alternatives rather than deleting the rule.
+    if count("Rewrite", AMAP_MAIN_PAGE_WIDE_MATCHER):
+        if count("Rewrite", AMAP_MAIN_PAGE_WIDE_MATCHER) != 1 or count("Rewrite", AMAP_MAIN_PAGE_NARROW_MATCHER):
+            raise ValueError("Amap main-page overlap inventory changed; refusing scope narrowing")
+        if count("Rewrite", AMAP_MAIN_PAGE_BASE_COVER) != 1:
+            raise ValueError("Amap base main-page covering matcher missing; refusing scope narrowing")
+        wide_index = next(index for index, value in rows["Rewrite"] if value == AMAP_MAIN_PAGE_WIDE_MATCHER)
+        output[wide_index] = AMAP_MAIN_PAGE_NARROW_MATCHER
+    elif count("Rewrite", AMAP_MAIN_PAGE_NARROW_MATCHER):
+        if count("Rewrite", AMAP_MAIN_PAGE_NARROW_MATCHER) != 1 or count("Rewrite", AMAP_MAIN_PAGE_BASE_COVER) != 1:
+            raise ValueError("Amap narrowed main-page matcher lost its reviewed coverage")
+
+    if removals:
+        remove_values = set(removals)
+        output2, current_section = [], ""
+        for line in output:
+            if line.startswith("[") and line.endswith("]"):
+                current_section = line[1:-1]
+                output2.append(line)
+                continue
+            if current_section in {"Rule", "Rewrite"} and (current_section, line.strip()) in remove_values:
+                continue
+            output2.append(line)
+        output = output2
+
+    return output, len(removals)
+
+
 def apply(text: str) -> str:
     if "[Script]" not in text or "[MITM]" not in text or "[Rewrite]" not in text:
         raise ValueError("plugin missing [Rewrite], [Script] or [MITM] section")
@@ -8862,6 +8964,8 @@ def apply(text: str) -> str:
             result_lines.extend(scoped_yyting)
         else:
             result_lines.append(candidate)
+    result = "\n".join(result_lines)
+    result_lines, _ = remove_reviewed_cross_layer_overlaps(result.splitlines())
     result = "\n".join(result_lines)
     # Keep the unrelated Bankcomm override in [Script], idempotently.
     if RULE not in result:
