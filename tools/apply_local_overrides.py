@@ -2058,39 +2058,32 @@ def remove_redundant_amap_request_rewrites(lines):
 
     if any(count > 1 for count in counts.values()):
         raise ValueError("duplicate Amap request rewrite inventory; refusing cleanup")
-
-    covered_duplicates = set()
     for duplicate, covering in AMAP_DUPLICATE_REQUEST_REWRITES.items():
-        if not counts[duplicate]:
-            continue
-        if counts[covering] == 1:
-            covered_duplicates.add(duplicate)
-            continue
-        if counts[covering] == 0:
-            # Source-priority reconciliation can replace the literal covering row
-            # with an equivalent capture-normalized matcher or a guarded residual.
+        if counts[duplicate] and counts[covering] == 0:
+            # Source-priority reconciliation can remove an equivalent lower-priority
+            # base spelling before this cleanup runs. Permit only reviewed pairs whose
+            # regex and action are identical after normalizing capture-group syntax.
             duplicate_signature = _amap_request_rewrite_signature(duplicate)
             covering_signature = _amap_request_rewrite_signature(covering)
             if (
                 duplicate_signature is not None
                 and duplicate_signature == covering_signature
-            ):
-                covered_duplicates.add(duplicate)
+            ) or _amap_priority_residual_exists(lines, covering):
                 continue
-            if _amap_priority_residual_exists(lines, covering):
-                # A narrowed residual is not proof that this strict-subset row
-                # is redundant; preserve the row while accepting the safe residual.
-                continue
-        raise ValueError("Amap covering request rewrite missing or ambiguous: " + duplicate)
+            raise ValueError("Amap covering request rewrite missing or ambiguous: " + duplicate)
+        if counts[duplicate] and counts[covering] != 1:
+            raise ValueError("Amap covering request rewrite missing or ambiguous: " + duplicate)
 
     output, removed = [], 0
     for line in lines:
-        if line.strip() in covered_duplicates:
+        if any(
+            line.strip() == duplicate and counts[covering] == 1
+            for duplicate, covering in AMAP_DUPLICATE_REQUEST_REWRITES.items()
+        ):
             removed += 1
             continue
         output.append(line)
     return output, removed
-
 
 AMAP_LEGACY_SCRIPT_EXPECTED_COUNT = None
 AMAP_LEGACY_SCRIPT_PATH_MARKERS = (
