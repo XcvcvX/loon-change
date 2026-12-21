@@ -176,7 +176,7 @@ def _is_fixed_matcher(pattern):
     return not (
         re.search(r'\\[dDwWsS]', value)
         or re.search(r'(?<!\\)\[[^]]+\]', value)
-        or re.search(r'(?<!\\)\\.', value)
+        or re.search(r'(?<!\\)\.', value)
         or re.search(r'(?<!\\)[*+{?]', value)
     )
 
