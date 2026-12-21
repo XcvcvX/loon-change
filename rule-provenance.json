@@ -29604,23 +29604,6 @@
       "trace_status": "mapped"
     },
     {
-      "canonical_key": "('guarded', '^https://dict\\\\.youdao\\\\.com/course/tab/translateTab', ('REJECT', 'reject_dict', 'reject_dict(200)'))",
-      "output_entry_index": 1824,
-      "output_line": "request if ${url} ~= /^https:\\/\\/dict\\.youdao\\.com\\/course\\/tab\\/translateTab/i then reject_dict(200)",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "request if ${url} ~= /^https:\\/\\/dict\\.youdao\\.com\\/course\\/tab\\/translateTab/i then reject_dict(200)",
-          "input_section": "Rewrite",
-          "priority": 6,
-          "source": "zmjgen",
-          "source_entry_index": 53
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
       "canonical_key": "('guarded', '^https://dict\\\\.youdao\\\\.com/homepage/tile', ('REJECT', 'reject_dict', 'reject_dict(200)'))",
       "output_entry_index": 1825,
       "output_line": "request if ${url} ~= /^https:\\/\\/dict\\.youdao\\.com\\/homepage\\/tile/i then reject_dict(200)",
@@ -29638,23 +29621,6 @@
       "trace_status": "mapped"
     },
     {
-      "canonical_key": "('guarded', '^https://api-overmind\\\\.youdao\\\\.com/openapi/get/luna/dict/dict-mobile/prod/dictCommonConfig', ('REJECT', 'reject_dict', 'reject_dict(200)'))",
-      "output_entry_index": 1826,
-      "output_line": "request if ${url} ~= /^https:\\/\\/api-overmind\\.youdao\\.com\\/openapi\\/get\\/luna\\/dict\\/dict-mobile\\/prod\\/dictCommonConfig/i then reject_dict(200)",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "request if ${url} ~= /^https:\\/\\/api-overmind\\.youdao\\.com\\/openapi\\/get\\/luna\\/dict\\/dict-mobile\\/prod\\/dictCommonConfig/i then reject_dict(200)",
-          "input_section": "Rewrite",
-          "priority": 6,
-          "source": "zmjgen",
-          "source_entry_index": 55
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
       "canonical_key": "('guarded', '^https://cdke\\\\.youdao\\\\.com/course3/recommend/dict/startup', ('REJECT', 'reject_dict', 'reject_dict(200)'))",
       "output_entry_index": 1827,
       "output_line": "request if ${url} ~= /^https:\\/\\/cdke\\.youdao\\.com\\/course3\\/recommend\\/dict\\/startup/i then reject_dict(200)",
@@ -29667,74 +29633,6 @@
           "priority": 6,
           "source": "zmjgen",
           "source_entry_index": 56
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https://dict\\\\.youdao\\\\.com/commonsearch', ('REJECT', 'reject_dict', 'reject_dict(200)'))",
-      "output_entry_index": 1828,
-      "output_line": "request if ${url} ~= /^https:\\/\\/dict\\.youdao\\.com\\/commonsearch/i then reject_dict(200)",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "request if ${url} ~= /^https:\\/\\/dict\\.youdao\\.com\\/commonsearch/i then reject_dict(200)",
-          "input_section": "Rewrite",
-          "priority": 6,
-          "source": "zmjgen",
-          "source_entry_index": 57
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https://dict\\\\.youdao\\\\.com/vip/activity/couponinfo', ('REJECT', 'reject_dict', 'reject_dict(200)'))",
-      "output_entry_index": 1829,
-      "output_line": "request if ${url} ~= /^https:\\/\\/dict\\.youdao\\.com\\/vip\\/activity\\/couponinfo/i then reject_dict(200)",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "request if ${url} ~= /^https:\\/\\/dict\\.youdao\\.com\\/vip\\/activity\\/couponinfo/i then reject_dict(200)",
-          "input_section": "Rewrite",
-          "priority": 6,
-          "source": "zmjgen",
-          "source_entry_index": 58
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https://dict\\\\.youdao\\\\.com/dictusertask/system', ('REJECT', 'reject_dict', 'reject_dict(200)'))",
-      "output_entry_index": 1830,
-      "output_line": "request if ${url} ~= /^https:\\/\\/dict\\.youdao\\.com\\/dictusertask\\/system/i then reject_dict(200)",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "request if ${url} ~= /^https:\\/\\/dict\\.youdao\\.com\\/dictusertask\\/system/i then reject_dict(200)",
-          "input_section": "Rewrite",
-          "priority": 6,
-          "source": "zmjgen",
-          "source_entry_index": 59
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https?://mob\\\\.mddcloud\\\\.com\\\\.cn/adApi/advert/(first|third)part/advertList', ('REJECT', 'reject_dict', 'reject_dict(200)'))",
-      "output_entry_index": 1831,
-      "output_line": "request if ${url} ~= /^https?:\\/\\/mob\\.mddcloud\\.com\\.cn\\/adApi\\/advert\\/(first|third)part\\/advertList/i then reject_dict(200)",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "request if ${url} ~= /^https?:\\/\\/mob\\.mddcloud\\.com\\.cn\\/adApi\\/advert\\/(first|third)part\\/advertList/i then reject_dict(200)",
-          "input_section": "Rewrite",
-          "priority": 6,
-          "source": "zmjgen",
-          "source_entry_index": 61
         }
       ],
       "trace_status": "mapped"
@@ -29803,23 +29701,6 @@
           "priority": 6,
           "source": "zmjgen",
           "source_entry_index": 68
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https://gw\\\\.chuangkit\\\\.com/team/app/common/ad/', ('REJECT', 'reject_dict', 'reject_dict(200)'))",
-      "output_entry_index": 1839,
-      "output_line": "request if ${url} ~= /^https:\\/\\/gw\\.chuangkit\\.com\\/team\\/app\\/common\\/ad\\//i then reject_dict(200)",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "request if ${url} ~= /^https:\\/\\/gw\\.chuangkit\\.com\\/team\\/app\\/common\\/ad\\//i then reject_dict(200)",
-          "input_section": "Rewrite",
-          "priority": 6,
-          "source": "zmjgen",
-          "source_entry_index": 69
         }
       ],
       "trace_status": "mapped"
@@ -29905,57 +29786,6 @@
           "priority": 6,
           "source": "zmjgen",
           "source_entry_index": 75
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https://client-api-v2\\\\.oray\\\\.com/materials/SLCC_IOS_STARTUP', ('REJECT', 'reject_dict', 'reject_dict(200)'))",
-      "output_entry_index": 1846,
-      "output_line": "request if ${url} ~= /^https:\\/\\/client-api-v2\\.oray\\.com\\/materials\\/SLCC_IOS_STARTUP/i then reject_dict(200)",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "request if ${url} ~= /^https:\\/\\/client-api-v2\\.oray\\.com\\/materials\\/SLCC_IOS_STARTUP/i then reject_dict(200)",
-          "input_section": "Rewrite",
-          "priority": 6,
-          "source": "zmjgen",
-          "source_entry_index": 76
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https://client-api-v2\\\\.oray\\\\.com/materials/SLCC_IOS_DEVICE', ('REJECT', 'reject_dict', 'reject_dict(200)'))",
-      "output_entry_index": 1847,
-      "output_line": "request if ${url} ~= /^https:\\/\\/client-api-v2\\.oray\\.com\\/materials\\/SLCC_IOS_DEVICE/i then reject_dict(200)",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "request if ${url} ~= /^https:\\/\\/client-api-v2\\.oray\\.com\\/materials\\/SLCC_IOS_DEVICE/i then reject_dict(200)",
-          "input_section": "Rewrite",
-          "priority": 6,
-          "source": "zmjgen",
-          "source_entry_index": 77
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https://client-api-v2\\\\.oray\\\\.com/materials/SUNLOGIN_CLIENT_IOS_PROMOTION', ('REJECT', 'reject_dict', 'reject_dict(200)'))",
-      "output_entry_index": 1848,
-      "output_line": "request if ${url} ~= /^https:\\/\\/client-api-v2\\.oray\\.com\\/materials\\/SUNLOGIN_CLIENT_IOS_PROMOTION/i then reject_dict(200)",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "request if ${url} ~= /^https:\\/\\/client-api-v2\\.oray\\.com\\/materials\\/SUNLOGIN_CLIENT_IOS_PROMOTION/i then reject_dict(200)",
-          "input_section": "Rewrite",
-          "priority": 6,
-          "source": "zmjgen",
-          "source_entry_index": 78
         }
       ],
       "trace_status": "mapped"
@@ -30058,23 +29888,6 @@
           "priority": 6,
           "source": "zmjgen",
           "source_entry_index": 86
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https://d\\\\.socdm\\\\.com/adsv/', ('REJECT', 'reject_dict', 'reject_dict(200)'))",
-      "output_entry_index": 1858,
-      "output_line": "request if ${url} ~= /^https:\\/\\/d\\.socdm\\.com\\/adsv\\//i then reject_dict(200)",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "request if ${url} ~= /^https:\\/\\/d\\.socdm\\.com\\/adsv\\//i then reject_dict(200)",
-          "input_section": "Rewrite",
-          "priority": 6,
-          "source": "zmjgen",
-          "source_entry_index": 88
         }
       ],
       "trace_status": "mapped"
@@ -60075,7 +59888,7 @@
     },
     "post_transform_reconciled": true,
     "restored_local_rule_entries": 0,
-    "rewrite_output_entries": 2231,
+    "rewrite_output_entries": 2220,
     "rewrite_priority_overlap_exclusions": 168,
     "rewrite_priority_overlap_source_rows_changed": 168,
     "rule_covered_or_duplicate_events": 121,
