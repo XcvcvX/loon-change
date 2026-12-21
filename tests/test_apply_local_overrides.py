@@ -1914,6 +1914,54 @@ hostname = creditcard.bankcomm.cn, creditcard.bankcomm.com, creditcardapp.bankco
             self.assertIn(gated, result)
 
 
+    def test_removes_didi_v5_layout_cleaner_when_vd_cover_exists(self):
+        from apply_local_overrides import (
+            DIDI_USERCENTER_LAYOUT_V5_NATIVE_LEGACY_RULE,
+            DIDI_USERCENTER_LAYOUT_NATIVE_PREFIX,
+            remove_shadowed_didi_usercenter_layout_native_rule,
+        )
+        covering = DIDI_USERCENTER_LAYOUT_NATIVE_PREFIX + '"newer allow-list action")'
+        fixture = ["[Rewrite]", DIDI_USERCENTER_LAYOUT_V5_NATIVE_LEGACY_RULE, covering]
+        cleaned, removed = remove_shadowed_didi_usercenter_layout_native_rule(fixture)
+        self.assertEqual(removed, 1)
+        self.assertNotIn(DIDI_USERCENTER_LAYOUT_V5_NATIVE_LEGACY_RULE, cleaned)
+        self.assertIn(covering, cleaned)
+        self.assertEqual(remove_shadowed_didi_usercenter_layout_native_rule(cleaned), (cleaned, 0))
+
+    def test_preserves_didi_v5_layout_cleaner_without_vd_cover(self):
+        from apply_local_overrides import (
+            DIDI_USERCENTER_LAYOUT_V5_NATIVE_LEGACY_RULE,
+            remove_shadowed_didi_usercenter_layout_native_rule,
+        )
+        fixture = ["[Rewrite]", DIDI_USERCENTER_LAYOUT_V5_NATIVE_LEGACY_RULE]
+        self.assertEqual(remove_shadowed_didi_usercenter_layout_native_rule(fixture), (fixture, 0))
+
+    def test_fails_closed_when_didi_v5_layout_cleaner_drifts(self):
+        from apply_local_overrides import (
+            DIDI_USERCENTER_LAYOUT_V5_NATIVE_LEGACY_RULE,
+            remove_shadowed_didi_usercenter_layout_native_rule,
+        )
+        drifted = DIDI_USERCENTER_LAYOUT_V5_NATIVE_LEGACY_RULE.replace("del(", "changed(")
+        with self.assertRaisesRegex(ValueError, "Didi v5 usercenter layout native rule drifted"):
+            remove_shadowed_didi_usercenter_layout_native_rule(["[Rewrite]", drifted])
+
+    def test_removes_cmbchina_https_only_rewrite_covered_by_http_https_rule(self):
+        from apply_local_overrides import remove_reviewed_rewrite_overlap_rules
+        keep = "request if ${url} ~= /^https?:\\\\/\\\\/mbmodule-openapi\\\\.paas\\\\.cmbchina\\\\.com\\\\/graphic\\\\/v2\\\\/module\\\\/graphic/i then reject_dict(200)"
+        remove = "request if ${url} ~= /^https:\\\\/\\\\/mbmodule-openapi\\\\.paas\\\\.cmbchina\\\\.com\\\\/graphic\\\\/v2\\\\/module\\\\/graphic/i then reject(404)"
+        fixture = ["[Rewrite]", remove, keep]
+        cleaned, removed = remove_reviewed_rewrite_overlap_rules(fixture)
+        self.assertEqual(removed, 1)
+        self.assertNotIn(remove, cleaned)
+        self.assertIn(keep, cleaned)
+        self.assertEqual(remove_reviewed_rewrite_overlap_rules(cleaned), (cleaned, 0))
+
+    def test_preserves_cmbchina_https_only_rule_without_broad_cover(self):
+        from apply_local_overrides import remove_reviewed_rewrite_overlap_rules
+        remove = "request if ${url} ~= /^https:\\\\/\\\\/mbmodule-openapi\\\\.paas\\\\.cmbchina\\\\.com\\\\/graphic\\\\/v2\\\\/module\\\\/graphic/i then reject(404)"
+        fixture = ["[Rewrite]", remove]
+        self.assertEqual(remove_reviewed_rewrite_overlap_rules(fixture), (fixture, 0))
+
     def test_consolidates_didi_core_and_usercenter_rules_and_removes_noop_scripts(self):
         from apply_local_overrides import (
             DIDI_CORE_LEGACY_SCRIPT, DIDI_USERCENTER_LEGACY_SCRIPT,
