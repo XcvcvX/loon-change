@@ -2,7 +2,7 @@
 #!desc=综合规则仅使用 R-Store base；保留 Romeo 独立 App 插件、高德、Spotify、瓜子影视与支付宝专项规则；单插件自包含
 #!author=R-Store / Romeo / RuCu6（Amap）/ zirawell / ddgksf2013（本仓库自动构建）
 #!homepage=https://github.com/XcvcvX/loon-change
-#!merged-at=2026-12-21 16:05 UTC
+#!merged-at=2026-12-21 16:17 UTC
 #!note=综合规则只取 R-Store base；独立 App 专项规则单独保留；高德独立规则优先级最高；脚本/JQ 依赖本仓库镜像。
 #!sources=R-Store-base(QuanX->Loon)+Romeo-independent-App+Romeo-Spotify+RuCu6-Amap+zirawell-AlipayAdBlock+ddgksf2013/GuaZiVideoAds+xingjiu29-Fliggy+zirawell-BaiduMap
 
@@ -960,8 +960,6 @@ request if ${url} ~= /^https?:\/\/external\.fcbox\.com\/wxgw\/post\/suggestion\/
 ^https?:\/\/fm\.fenqile\.com\/routev\d\/other\/(startImg|getfloatAd)\.json reject-img
 ^https?:\/\/tiku\.fenbi\.com\/activity\/app\/(?:launcher|versions) reject-dict
 ^https?:\/\/market-api\.fenbi\.com\/iphone\/v\d\/assistant\/entrance\/show reject-dict
-^https?:\/\/l[0-9]{1}\.51fanli\.net\/app\/images\/splash\/2022\/0[4-9]{1}\/.*\.jpg reject-200
-^https?:\/\/l[0-9]{1}\.51fanli\.net\/app\/images\/splash\/2022\/1[0-2]{1}\/.*\.jpg reject-200
 ^https?:\/\/l[0-9]{1}\.51fanli\.net\/app\/images\/splash\/202\d{1}\/\d{2}\/.*.jpg reject-200
 request if ${url} ~= /^https?:\/\/g(.*)\.dushu365\.com\/chief-orch\/config\/config\/v\d+\/(shortCut|appUpdateUnite|loadingAd|appConfig)/ then reject(404)
 request if ${url} ~= /^https?:\/\/g(.*)\.dushu365\.com\/fandeng-orch\/dual2211\/config/ then reject(404)
@@ -2283,7 +2281,6 @@ request if ${url} ~= /^http:\/\/home\.umetrip\.com\/gateway\/api\/umetrip\/nativ
 request if ${url} ~= /^http:\/\/umerp\.umetrip\.com\/gateway\/api\/umetrip\/native/i then reject(404)
 request if ${url} ~= /^(?!https?:\/\/(client\.)?app(\.coc)?\.10086\.cn\/biz-orange\/DN\/init\/startInit)(?:https:\/\/client\.app\.coc\.10086\.cn\/biz-orange\/DN\/init\/startInit$)/i then reject(404)
 request if ${url} ~= /^https:\/\/dict\.youdao\.com\/homepage\/tile/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/cdke\.youdao\.com\/course3\/recommend\/dict\/startup/i then reject_dict(200)
 request if ${url} ~= /^http?:\/\/sfo\.mddcloud\.com\.cn\/api\/v2\/sfo\/popup_displays?/i then reject_dict(200)
 request if ${url} ~= /^(?!https?:\/\/tower\.ubixioe\.com\/mob\/mediation)(?:https?:\/\/tower\.ubixioe\.com\/mob\/mediation)/i then reject(404)
 request if ${url} ~= /^https?:\/\/conf-darwin\.xycdn\.com/i then reject_dict(200)
