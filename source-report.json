@@ -163,7 +163,7 @@
   "zmjde": {
     "commit": "de6c9dffe48b5f48f31bbe5370b4fee4ef91a741",
     "required_plugins": 8,
-    "rule_lines": 766,
+    "rule_lines": 765,
     "upstream_repository": "https://github.com/ifflagged/Romeo",
     "source_mode": "Romeo Modules/Loon/Kelee/Official; historical zmjde merge priority retained",
     "app_plugin_paths": [
