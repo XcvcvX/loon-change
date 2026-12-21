@@ -3891,7 +3891,8 @@ if args.provenance_out:
                            for source, priority, lines in sc_feeds]
     sc_provenance_feeds += [
         (source, priority,
-         [line for line in lines if line is not None and unguarded_key(line) is not None], 'Rewrite')
+         [line if line is not None and unguarded_key(line) is not None else None
+          for line in lines], 'Rewrite')
         for source, priority, lines in rw_feeds
     ]
     rewrite_provenance = _section_provenance(
