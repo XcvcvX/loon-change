@@ -7542,7 +7542,8 @@ class CrossLayerRuleCleanupTests(unittest.TestCase):
                         if "m5.amap.com" in line or "m5-zb.amap.com" in line]
         covers = [coverage for line, (coverage, _reason)
                   in REVIEWED_CROSS_LAYER_REWRITE_EXCLUSIONS.items()
-                  if "m5.amap.com" in line or "m5-zb.amap.com" in line]
+                  if ("m5.amap.com" in line or "m5-zb.amap.com" in line)
+                  and coverage != AMAP_MAIN_PAGE_BASE_COVER]
         fixture = [
             "[Rewrite]", AMAP_MAIN_PAGE_BASE_COVER, AMAP_MAIN_PAGE_WIDE_MATCHER,
             *amap_shadows, *dict.fromkeys(covers), "[MITM]", "hostname = *.amap.com",
@@ -7574,7 +7575,7 @@ class CrossLayerRuleCleanupTests(unittest.TestCase):
         ]
         rewrite_covers = [
             cover for cover, _reason in REVIEWED_CROSS_LAYER_REWRITE_EXCLUSIONS.values()
-            if not cover.startswith("URL-REGEX,")
+            if not cover.startswith("URL-REGEX,") and cover != AMAP_MAIN_PAGE_BASE_COVER
         ]
         fixture = [
             "[Rule]", *rule_covers,
