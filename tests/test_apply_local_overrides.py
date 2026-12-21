@@ -5279,7 +5279,7 @@ class XiaohongshuV4AndCommentMigrationTests(unittest.TestCase):
             fixture.extend(remove)
         fixture.append("[Script]")
         cleaned, removed = remove_reviewed_rewrite_overlap_rules(fixture)
-        self.assertEqual(removed, 36)
+        self.assertEqual(removed, 39)
         for keep, _ in REVIEWED_REWRITE_OVERLAP_PAIRS:
             for canonical in keep:
                 self.assertIn(canonical, cleaned)
@@ -5501,14 +5501,36 @@ class AmapDuplicateRequestRewriteTests(unittest.TestCase):
         self.assertIn(residual, cleaned)
 
 
-    def test_checked_in_plugin_cleanup_keeps_earlier_covering_rules(self):
+    def test_checked_in_plugin_cleanup_preserves_effective_amap_coverage(self):
         from pathlib import Path
-        from apply_local_overrides import AMAP_DUPLICATE_REQUEST_REWRITES, apply
+        from apply_local_overrides import (
+            AMAP_DUPLICATE_REQUEST_REWRITES,
+            _amap_priority_residual_exists,
+            _amap_request_rewrite_signature,
+            apply,
+        )
         plugin = Path(__file__).resolve().parents[1] / "allAdRewrite.plugin"
         cleaned = apply(plugin.read_text(encoding="utf-8"))
+        cleaned_lines = cleaned.splitlines()
         for duplicate, covering in AMAP_DUPLICATE_REQUEST_REWRITES.items():
-            self.assertNotIn(duplicate, cleaned)
-            self.assertIn(covering, cleaned)
+            has_duplicate = duplicate in cleaned
+            has_covering = covering in cleaned
+            has_priority_residual = _amap_priority_residual_exists(cleaned_lines, covering)
+            if has_duplicate:
+                # Source-priority consolidation may remove the literal base rule.
+                # In that case the equivalent higher-priority rule or residual must
+                # preserve the matcher's coverage; never discard it merely to lower count.
+                self.assertTrue(
+                    _amap_request_rewrite_signature(duplicate)
+                    == _amap_request_rewrite_signature(covering)
+                    or has_priority_residual,
+                    f"uncovered Amap duplicate retained: {duplicate}",
+                )
+            else:
+                self.assertTrue(
+                    has_covering or has_priority_residual,
+                    f"Amap duplicate removed without retained coverage: {duplicate}",
+                )
 
 
 if __name__ == "__main__":
@@ -7346,32 +7368,40 @@ class JDPureAllAdIntegrationTests(unittest.TestCase):
 
     def test_didi_activity_cleanup_matches_real_generated_plugin_escaping(self):
         from pathlib import Path
-        from apply_local_overrides import remove_didi_activity_mget_request_duplicates
+        from apply_local_overrides import (
+            DIDI_ACTIVITY_MGET_GUARDED_REWRITE,
+            DIDI_ACTIVITY_MGET_REQUEST_RULES,
+            remove_didi_activity_mget_request_duplicates,
+        )
+
+        # The current anti-lookahead matcher covers /mget? but deliberately
+        # excludes the bare /mget endpoint, whose explicit request row must remain.
+        guarded_fixture = [
+            "[Rewrite]",
+            DIDI_ACTIVITY_MGET_GUARDED_REWRITE,
+            DIDI_ACTIVITY_MGET_REQUEST_RULES[1],
+            DIDI_ACTIVITY_MGET_REQUEST_RULES[2],
+            "[Script]",
+        ]
+        guarded_cleaned, guarded_removed = remove_didi_activity_mget_request_duplicates(guarded_fixture)
+        self.assertEqual(guarded_removed, 1)
+        self.assertNotIn(DIDI_ACTIVITY_MGET_REQUEST_RULES[1], guarded_cleaned)
+        self.assertIn(DIDI_ACTIVITY_MGET_REQUEST_RULES[2], guarded_cleaned)
+        self.assertEqual(remove_didi_activity_mget_request_duplicates(guarded_cleaned), (guarded_cleaned, 0))
 
         plugin_path = Path(__file__).resolve().parents[1] / "allAdRewrite.plugin"
         lines = plugin_path.read_text(encoding="utf-8").splitlines()
-        actual_mget_scripts = [
-            line for line in lines
-            if "xiaojukeji" in line
-            and "resapi" in line
-            and "activity" in line
-            and "mget" in line
-        ]
-        self.assertEqual(len(actual_mget_scripts), 0)
         cleaned, removed = remove_didi_activity_mget_request_duplicates(lines)
-        self.assertEqual(removed, 0)
-        cleaned_text = "\\n".join(cleaned)
-        self.assertIn("xiaojukeji", cleaned_text)
-        self.assertIn("activity", cleaned_text)
-        self.assertIn("getInsActivityV2", cleaned_text)
-        self.assertIn("reject-dict", cleaned_text)
+        self.assertLessEqual(removed, 1)
+        self.assertIn("getInsActivityV2", "\\n".join(cleaned))
         self.assertFalse(any(
             "xiaojukeji" in line
             and "resapi" in line
             and "activity" in line
-            and "mget" in line
+            and r"mget\?" in line
             for line in cleaned
         ))
+        self.assertEqual(remove_didi_activity_mget_request_duplicates(cleaned), (cleaned, 0))
 
 
 class PinduoduoHttpdnsSubnetRequestStormTests(unittest.TestCase):

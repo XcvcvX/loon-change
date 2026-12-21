@@ -183,6 +183,20 @@ SHADOWED_TERMINAL_BLOCK_RULE_PAIRS = (
 REVIEWED_REWRITE_OVERLAP_PAIRS = [[["request if ${url} ~= /^https?:\\/\\/amap-aos-info-nogw\\.amap\\.com\\/ws\\/aos\\/alimama\\/splash_screen_rt/ then reject(404)"],["request if ${url} ~= /^https:\\/\\/amap-aos-info-nogw\\.amap\\.com\\/ws\\/aos\\/alimama\\/splash_screen_rt/i then reject_dict(200)"]],[["request if ${url} ~= /^https?:\\/\\/(client\\.)?app(\\.coc)?\\.10086\\.cn\\/biz-orange\\/DN\\/init\\/startInit/ then reject(404)"],["request if ${url} ~= /^https:\\/\\/client\\.app\\.coc\\.10086\\.cn\\/biz-orange\\/DN\\/init\\/startInit$/i then reject(404)"]],[["^https?:\\/\\/mbs\\.boc\\.cn\\/ubas-mgateway-static\\/images\\/theme\\/ reject-200"],["^https?:\\/\\/mbs\\.boc\\.cn\\/ubas-mgateway-static\\/images\\/theme\\/ mock-response-body data-type=text status-code=200"]],[["^https?:\\/\\/mbs\\.boc\\.cn\\/ubas-mgateway-static\\/images\\/advertType\\/.+.jpg reject-200"],["^https?:\\/\\/mbs\\.boc\\.cn\\/ubas-mgateway-static\\/images\\/advertType\\/.+.jpg mock-response-body data-type=text status-code=200"]],[["^https?:\\/\\/cdn1\\.mbs\\.boc\\.cn\\/ubas-mgateway-static\\/images\\/theme\\/ reject-200"],["^https?:\\/\\/cdn1\\.mbs\\.boc\\.cn\\/ubas-mgateway-static\\/images\\/theme\\/ mock-response-body data-type=text status-code=200"]],[["^https?:\\/\\/cdn1\\.mbs\\.boc\\.cn\\/ubas-mgateway-static\\/images\\/advertType\\/\\.+\\.jpg reject-200"],["^https?:\\/\\/cdn1\\.mbs\\.boc\\.cn\\/ubas-mgateway-static\\/images\\/advertType\\/\\.+\\.jpg mock-response-body data-type=text status-code=200"]],[["^https?:\\/\\/us\\.l\\.qq\\.com\\/exapp reject-200"],["request if ${url} ~= /^https?:\\/\\/us\\.l\\.qq\\.com\\/exapp/ then reject(404)"]],[["^https?:\\/\\/webappcfg\\.paas\\.cmbchina\\.com\\/v\\d\\/func\\/getmarketconfig reject-200"],["request if ${url} ~= /^https?:\\/\\/webappcfg\\.paas\\.cmbchina\\.com\\/v\\d\\/func\\/getmarketconfig/i then reject(200, \" \")"]],[["request if ${url} ~= /^https?:\\/\\/api\\.zcool\\.com\\.cn\\/v\\d\\.\\d\\.\\d\\/common\\/open-screen/ then reject(404)"],["request if ${url} ~= /^https:\\/\\/api\\.zcool\\.com\\.cn\\/v\\d\\.\\d\\.\\d\\/common\\/open-screen/i then reject_dict(200)"]],[["^https?:\\/\\/app\\.10099\\.com\\.cn\\/contact-web\\/api\\/version\\/getFlashScreenPage reject-200"],["request if ${url} ~= /^https:\\/\\/app\\.10099\\.com\\.cn\\/contact-web\\/api\\/version\\/getFlashScreenPage/i then reject(404)"]],[["request if ${url} ~= /^https?:\\/\\/acs\\.m\\.taobao\\.com\\/gw\\/mtop\\.film\\.mtopadvertiseapi\\.(queryadvertise|queryloadingbanner)\\// then reject(404)"],["request if ${url} ~= /^https:\\/\\/acs\\.m\\.taobao\\.com\\/gw\\/mtop\\.film\\.mtopadvertiseapi\\.queryadvertise/i then reject_dict(200)"]],[["^https?:\\/\\/acs\\.m\\.taobao\\.com\\/gw\\/mtop\\.film\\.life\\.popup\\.get\\/ reject-dict"],["request if ${url} ~= /^https:\\/\\/acs\\.m\\.taobao\\.com\\/gw\\/mtop\\.film\\.life\\.popup\\.get\\//i then reject_dict(200)"]],[["request if ${url} ~= /^https?:\\/\\/acs\\.m\\.taobao\\.com\\/gw\\/mtop\\.etao\\.noah\\.query\\/.+tao_splash/ then reject(404)"],["request if ${url} ~= /^https:\\/\\/acs\\.m\\.taobao\\.com\\/gw\\/mtop\\.etao\\.noah\\.query\\/.+tao_splash/i then reject_dict(200)"]],[["request if ${url} ~= /^https?:\\/\\/acs\\.m\\.taobao\\.com\\/gw\\/mtop\\.alimama\\.etao\\.config\\.query\\/.+?etao_advertise/ then reject(404)"],["request if ${url} ~= /^https:\\/\\/acs\\.m\\.taobao\\.com\\/gw\\/mtop\\.alimama\\.etao\\.config\\.query\\/.+?etao_advertise/i then reject_dict(200)"]],[["^https?:\\/\\/acs\\.m\\.taobao\\.com\\/gw\\/mtop\\.alibaba\\.advertisementservice\\.getadv reject-dict"],["request if ${url} ~= /^https:\\/\\/acs\\.m\\.taobao\\.com\\/gw\\/mtop\\.alibaba\\.advertisementservice\\.getadv/i then reject_dict(200)"]],[["^https?:\\/\\/acs\\.m\\.taobao\\.com\\/gw\\/mtop\\.alimusic\\.common\\.mobileservice\\.startinit reject-dict"],["request if ${url} ~= /^https:\\/\\/acs\\.m\\.taobao\\.com\\/gw\\/mtop\\.alimusic\\.common\\.mobileservice\\.startinit/i then reject_dict(200)"]],[["^https?:\\/\\/acs\\.m\\.taobao\\.com\\/gw\\/mtop\\.o2o\\.ad\\.gateway\\.get reject-dict"],["request if ${url} ~= /^https:\\/\\/acs\\.m\\.taobao\\.com\\/gw\\/mtop\\.o2o\\.ad\\.gateway\\.get/i then reject_dict(200)"]],[["^https?:\\/\\/acs\\.m\\.taobao\\.com\\/gw\\/mtop\\.taobao\\.idle\\.home\\.welcome reject-dict"],["request if ${url} ~= /^https:\\/\\/acs\\.m\\.taobao\\.com\\/gw\\/mtop\\.taobao\\.idle\\.home\\.welcome/i then reject(404)","request if ${url} ~= /^https:\\/\\/acs\\.m\\.taobao\\.com\\/gw\\/mtop\\.taobao\\.idle\\.home\\.welcome/i then reject_dict(200)"]],[["^https?:\\/\\/acs\\.m\\.taobao\\.com\\/gw\\/mtop\\.trip\\.activity\\.querytmsresources reject-dict"],["request if ${url} ~= /^https:\\/\\/acs\\.m\\.taobao\\.com\\/gw\\/mtop\\.trip\\.activity\\.querytmsresources/i then reject_dict(200)"]],[["^https?:\\/\\/guide-acs\\.m\\.taobao\\.com\\/gw\\/mtop\\.taobao\\.(volvo\\.secondfloor\\.getconfig|wireless\\.home\\.newface\\.awesome\\.get) reject-dict"],["request if ${url} ~= /^https:\\/\\/guide-acs\\.m\\.taobao\\.com\\/gw\\/mtop\\.taobao\\.(volvo\\.secondfloor\\.getconfig|wireless\\.home\\.newface\\.awesome\\.get)/i then reject_dict(200)"]],[["^https?:\\/\\/client\\.tujia\\.com\\/bnbapp-node\\/app\\/portal\\/getportalconfig\\/bnb\\/v\\d response-body-replace-regex \"banners\":\\[.+\\], \"banners\":[],","request if ${url} ~= /^https?:\\/\\/client\\.tujia\\.com\\/bnbapp-node\\/app\\/(promotion\\/popup\\/getpopupups\\/bnb|portal\\/getStartPictureAdvertising)/ then reject(404)"],["^https?:\\/\\/client\\.tujia\\.com\\/bnbapp-node reject-dict"]],[["request if ${url} ~= /^https?:\\/\\/api\\.jr\\.mi\\.com\\/jr\\/api\\/playScreen/ then reject(404)"],["request if ${url} ~= /^https?:\\/\\/api\\.jr\\.mi\\.com\\/jr\\/api\\/playScreen/i then reject(200)"]],[["^https?:\\/\\/ucmp\\.sf-express\\.com\\/proxy\\/esgcempcore\\/memberGoods\\/pointMallService\\/goodsList reject-dict"],["request if ${url} ~= /^https:\\/\\/ucmp\\.sf-express\\.com\\/proxy\\/esgcempcore\\/memberGoods\\/pointMallService\\/goodsList/i then reject_dict(200)"]],[["request if ${url} ~= /^https?:\\/\\/sf3-be-pack\\.pglstatp-toutiao\\.com\\/img\\/ad\\.union\\.api/ then reject(404)"],["request if ${url} ~= /^https?:\\/\\/.+\\.pglstatp-toutiao\\.com/ then reject(404)"]],[["^https?:\\/\\/ssp\\.soulapp\\.cn\\/api\\/q reject-dict"],["request if ${url} ~= /^https:\\/\\/ssp\\.soulapp\\.cn\\/api/i then reject_dict(200)"]],[["^https?:\\/\\/api-account\\.soulapp\\.cn\\/teenager\\/config reject-dict"],["request if ${url} ~= /^https:\\/\\/api-account\\.soulapp\\.cn\\/teenager\\/config/i then reject_dict(200)"]],[["^https?:\\/\\/api\\.xiangji\\.qq\\.com\\/splash$ reject-dict"],["request if ${url} ~= /^https:\\/\\/api\\.xiangji\\.qq\\.com\\/splash$/i then reject_dict(200)"]],[["request if ${url} ~= /^https?:\\/\\/video-dsp\\.pddpic\\.com\\/market-dsp-video\\// then reject(404)"],["request if ${url} ~= /^https:\\/\\/video-dsp\\.pddpic\\.com\\/market-dsp-video\\//i then reject(404)"]],[["request if ${url} ~= /^https:\\/\\/t-dsp\\.pinduoduo\\.com\\/dspcb\\/i\\/mrk_/i then reject(404)"],["request if ${url} ~= /^https?:\\/\\/t-dsp\\.pinduoduo\\.com\\/dspcb\\/i\\/mrk_union/ then reject(404)","request if ${url} ~= /^https?:\\/\\/t-dsp\\.pinduoduo\\.com/i then reject(200)"]],[["request if ${url} ~= /^https?:\\/\\/(gw|heic)\\.alicdn\\.com\\/mt\\// then reject(404)"],["request if ${url} ~= /^https:\\/\\/gw\\.alicdn\\.com\\/mt\\//i then reject(404)"]],[["request if ${url} ~= /^https?:\\/\\/c\\.m\\.163\\.com\\/nc\\/gl\\// then reject(404)"],["^https?:\\/\\/c\\.m\\.163\\.com\\/nc\\/gl\\/ reject-200"]],[["request if ${url} ~= /^https?:\\/\\/hweb-manager\\.huazhu\\.com\\/start\\/getAppStartPage/ then reject(404)"],["^https?:\\/\\/hweb-manager\\.huazhu\\.com\\/start\\/getAppStartPage(?:\\?.*)?$ reject-dict"]],[["^https?:\\/\\/business\\.msstatic\\.com\\/advertiser reject-200"],["request if ${url} ~= /^https?:\\/\\/business\\.msstatic\\.com\\/advertiser\\/material/ then reject(404)"]],[["^https?:\\/\\/ossgw\\.alicdn\\.com\\/creatives-assets\\/ reject-200"],["request if ${url} ~= /^https?:\\/\\/ossgw\\.alicdn\\.com\\/creatives-assets\\/prod\\/feupload\\/user/ then reject(404)"]]]
 
 
+
+# Confirmed overlaps from the 2026-12-21 full generated-plugin audit.
+# Each deletion is conditional on its exact canonical covering rule being present.
+REVIEWED_REWRITE_OVERLAP_PAIRS.extend([
+    # Baidu MIME: broader advertisement path covers the narrower subpath.
+    ([r"request if ${url} ~= /^https?:\/\/mime\.baidu\.com\/v\d\/activity\/advertisement/ then reject(404)"],
+     [r"request if ${url} ~= /^https?:\/\/mime\.baidu\.com\/v\d\/activity\/advertisementnonrealtime/ then reject(404)"]),
+    # Didi: the specialized v\d allow-list supersedes the legacy v5 delete-list.
+    ([r'response if ${url} ~= /^https:\/\/common\.diditaxi\.com\.cn\/common\/v\d\/usercenter\/layout/i then response.json.jq(".data |= (.instances |= (to_entries | map(select(.key as $k | ["center_base_info_card", "center_tool_card", "center_wallet_finance_card", "center_order_related_card"] | index($k))) | from_entries)) | .data.instances.center_wallet_finance_card.data.view_info |= map(select(.title == "优惠卡券"))")'],
+     [r'response if ${url} ~= /^https:\/\/common\.diditaxi\.com\.cn\/common\/v5\/usercenter\/layout/i then response.json.jq("del(.data.instances.center_marketing_card, .data.instances.center_tool_card, .data.instances.center_widget_list, .data.instances.center_res_light_guide)")']),
+    # Goofish: request-stage rejection makes the response-only hotwords edit unreachable.
+    ([r"request if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.item\.search\.activate/i then reject_dict(200)"],
+     [r'response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.item\.search\.activate\//i then response.json.jq(".data.cardList |= map(if has(\"cardData\") and (.cardData | has(\"hotwords\")) then .cardData |= del(.hotwords) else . end)")']),
+])
 def remove_reviewed_rewrite_overlap_rules(lines):
     """Remove only confirmed shadowed/duplicate matchers; fail closed on drift."""
     output = list(lines)
@@ -2070,7 +2084,6 @@ def remove_redundant_amap_request_rewrites(lines):
             continue
         output.append(line)
     return output, removed
-
 
 AMAP_LEGACY_SCRIPT_EXPECTED_COUNT = None
 AMAP_LEGACY_SCRIPT_PATH_MARKERS = (
@@ -8356,6 +8369,8 @@ def remove_soul_ip_redundant_handlers(lines):
 # Didi activity endpoint: the native Rewrite covers HTTP/HTTPS mget and xpget,
 # while three HTTPS-only Script triggers duplicate its mget coverage.
 DIDI_ACTIVITY_MGET_REWRITE = r"^https?:\\/\\/res\\.xiaojukeji\\.com\\/resapi\\/activity\\/(?:m|xp)get reject-dict"
+# The merged matcher explicitly excludes bare /mget, so keep that dedicated exception.
+DIDI_ACTIVITY_MGET_GUARDED_REWRITE = r"^(?!(?i:https:\\/\\/res\\.xiaojukeji\\.com\\/resapi\\/activity\\/mget$))(?:https?:\\/\\/res\\.xiaojukeji\\.com\\/resapi\\/activity\\/(?:m|xp)get) reject-dict"
 DIDI_ACTIVITY_MGET_REQUEST_RULES = (
     r"request if ${url} ~= /^https:\\/\\/res\\.xiaojukeji\\.com\\/resapi\\/activity\\/mget/i then reject_dict(200)",
     r"request if ${url} ~= /^https:\\/\\/res\\.xiaojukeji\\.com\\/resapi\\/activity\\/mget\\?/i then reject_dict(200)",
@@ -8364,37 +8379,54 @@ DIDI_ACTIVITY_MGET_REQUEST_RULES = (
 
 
 def remove_didi_activity_mget_request_duplicates(lines):
-    """Drop only the reviewed HTTPS mget request-rule duplicates when native Rewrite exists."""
+    """Remove only Didi request rows proven redundant by the matching native rule."""
     def normalize(value):
         return value.strip().replace("\\", "").lower()
 
-    expected_rewrite = normalize(DIDI_ACTIVITY_MGET_REWRITE)
-    expected_requests = {normalize(item): item for item in DIDI_ACTIVITY_MGET_REQUEST_RULES}
-    rewrite_count = 0
-    request_counts = {key: 0 for key in expected_requests}
+    canonical_patterns = {
+        normalize(DIDI_ACTIVITY_MGET_REWRITE): "legacy",
+        normalize(DIDI_ACTIVITY_MGET_GUARDED_REWRITE): "guarded",
+    }
+    canonical_counts = {key: 0 for key in canonical_patterns}
+    request_counts = {normalize(item): 0 for item in DIDI_ACTIVITY_MGET_REQUEST_RULES}
     section = ""
     for line in lines:
         if line.startswith("[") and line.endswith("]"):
             section = line[1:-1]
             continue
         value = normalize(line)
-        if section == "Rewrite" and value == expected_rewrite:
-            rewrite_count += 1
-        elif section == "Rewrite" and value in request_counts:
+        if section != "Rewrite":
+            continue
+        if value in canonical_counts:
+            canonical_counts[value] += 1
+        elif value in request_counts:
             request_counts[value] += 1
 
-    if rewrite_count > 1 or any(count > 1 for count in request_counts.values()):
+    if (any(count > 1 for count in canonical_counts.values())
+            or any(count > 1 for count in request_counts.values())
+            or sum(canonical_counts.values()) > 1):
         raise ValueError("duplicate Didi activity mget inventory; refusing ambiguous cleanup")
-    if rewrite_count != 1:
+
+    active = next((kind for key, kind in canonical_patterns.items()
+                   if canonical_counts[key] == 1), None)
+    if active is None:
         return list(lines), 0
 
+    # The legacy matcher covers all three variants. The guarded matcher excludes
+    # exactly /mget$, so preserve that handler and only remove the /mget? row.
+    removable = (
+        set(request_counts)
+        if active == "legacy"
+        else {normalize(DIDI_ACTIVITY_MGET_REQUEST_RULES[1])}
+    )
     output, section, removed = [], "", 0
     for line in lines:
         if line.startswith("[") and line.endswith("]"):
             section = line[1:-1]
             output.append(line)
             continue
-        if section == "Rewrite" and normalize(line) in expected_requests:
+        normalized = normalize(line)
+        if section == "Rewrite" and normalized in removable:
             removed += 1
             continue
         output.append(line)
