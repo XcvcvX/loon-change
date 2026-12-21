@@ -426,6 +426,21 @@ hostname = *.example.com, api.example.com, unused.test
         self.assertEqual(report['rewrite_overlap_sampled_rules'], 620)
         self.assertEqual(report['rewrite_overlap_sampled_urls'], 620)
 
+    def test_rewrite_overlap_default_candidate_groups_are_not_capped_at_500(self):
+        from deep_audit import audit_rewrite_overlaps
+        rows = []
+        for index in range(510):
+            host = f'overlap{index}.example.com'
+            escaped_host = host.replace('.', r'\.')
+            rows.append((index * 2, rf'^https?:\/\/{escaped_host}\/ad reject-dict'))
+            rows.append((index * 2 + 1, rf'^https?:\/\/{escaped_host}\/ad\/banner reject-dict'))
+        report = audit_rewrite_overlaps(rows)
+        self.assertIsNone(report['rewrite_overlap_sample_cap'])
+        self.assertIsNone(report['rewrite_overlap_candidate_cap'])
+        self.assertEqual(report['rewrite_overlap_sampled_rules'], 1020)
+        self.assertEqual(report['rewrite_overlap_sampled_urls'], 1020)
+        self.assertGreaterEqual(report['rewrite_overlap_candidate_groups'], 510)
+
     def test_rewrite_overlap_legacy_phase_is_ambiguous(self):
         from deep_audit import audit_rewrite_overlaps
         rows = [
