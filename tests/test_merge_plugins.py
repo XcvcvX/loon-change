@@ -1276,15 +1276,15 @@ hostname = *.amap.com
         self.assertNotIn("hostname = 103.", mitm)
 
     def test_independent_request_reject_subtracts_only_the_overlapping_base_url_scope(self):
-        from merge_plugins import apply_independent_rewrite_priority, entry_regex, norm_regex
-
+        from rewrite_source_priority import apply_independent_rewrite_priority
         base_line = r'^https?:\\/\\/api\\.example\\.com\\/v\\d\\/ad reject-dict'
         independent_line = (
             r'request if ${url} ~= /^https:\\/\\/api\\.example\\.com\\/v3\\/ad/i '
             r'then reject(404)'
         )
-        feeds = [('base', 4, [base_line]), ('aoomee', 2, [independent_line])]
-        updated, exclusions, changed = apply_independent_rewrite_priority(feeds)
+        updated, exclusions, changed = apply_independent_rewrite_priority([
+            ('base', 4, [base_line]), ('aoomee', 2, [independent_line]),
+        ])
         residual = updated[0][2][0]
         self.assertEqual(changed, 1)
         self.assertEqual(len(exclusions), 1)
@@ -1293,8 +1293,15 @@ hostname = *.amap.com
         self.assertIn('(?!', residual)
         self.assertIn('v3', residual)
 
-        residual_regex = re.compile(norm_regex(entry_regex(residual)))
-        independent_regex = re.compile(norm_regex(entry_regex(independent_line)), re.I)
+        def matcher(line):
+            if line.startswith('request '):
+                found = re.search(r'~=\s*/(.*?)/([a-z]*)\s+then\b', line)
+                return found.group(1), ('i' in found.group(2))
+            return line.split(None, 1)[0], False
+        residual_pattern, residual_i = matcher(residual)
+        independent_pattern, independent_i = matcher(independent_line)
+        residual_regex = re.compile(residual_pattern.replace(r'\\/', '/'), re.I if residual_i else 0)
+        independent_regex = re.compile(independent_pattern.replace(r'\\/', '/'), re.I if independent_i else 0)
         self.assertFalse(residual_regex.search('https://api.example.com/v3/ad'))
         self.assertTrue(independent_regex.search('https://api.example.com/v3/ad'))
         self.assertTrue(residual_regex.search('https://api.example.com/v2/ad'))
@@ -1305,7 +1312,7 @@ hostname = *.amap.com
         self.assertEqual(repeated_changed, 0)
 
     def test_independent_equivalent_request_matcher_removes_lower_priority_base_row(self):
-        from merge_plugins import apply_independent_rewrite_priority
+        from rewrite_source_priority import apply_independent_rewrite_priority
         base_line = r'^https:\\/\\/shared\\.example\\.com\\/ad reject-dict'
         independent_line = (
             r'request if ${url} ~= /^https:\\/\\/shared\\.example\\.com\\/ad/ '
@@ -1320,7 +1327,7 @@ hostname = *.amap.com
         self.assertEqual(exclusions[0]['status'], 'excluded_fully_covered_by_independent_source')
 
     def test_priority_filter_keeps_composable_response_edits_and_conditioned_requests(self):
-        from merge_plugins import apply_independent_rewrite_priority
+        from rewrite_source_priority import apply_independent_rewrite_priority
         base_response = r'response if ${url} ~= /^https:\\/\\/api\\.example\\.com\\/home/ then response.json.delete("legacy")'
         independent_response = r'response if ${url} ~= /^https:\\/\\/api\\.example\\.com\\/home/ then response.json.delete("promotion")'
         base_request = r'^https:\\/\\/api\\.example\\.com\\/v\\d\\/ad reject-dict'
