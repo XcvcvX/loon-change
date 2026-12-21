@@ -7497,7 +7497,7 @@ class CrossLayerRuleCleanupTests(unittest.TestCase):
         )
         shadow = next(
             line for line in REVIEWED_CROSS_LAYER_REWRITE_EXCLUSIONS
-            if "amdc.m.taobao.com" in line
+            if "mobileDispatch" in line
         )
         fixture = [
             "[Rule]", AMDC_HTTP_RULE_COVER,
@@ -7595,7 +7595,7 @@ class CrossLayerRuleCleanupTests(unittest.TestCase):
             remove_reviewed_cross_layer_overlaps,
         )
         shadow = next(line for line in REVIEWED_CROSS_LAYER_REWRITE_EXCLUSIONS
-                      if "amdc.m.taobao.com" in line)
+                      if "mobileDispatch" in line)
         with self.assertRaisesRegex(ValueError, "coverage missing or ambiguous"):
             remove_reviewed_cross_layer_overlaps(["[Rewrite]", shadow, "[Rule]"])
         with self.assertRaisesRegex(ValueError, "Huya HTTPDNS Rule overlap inventory changed"):
