@@ -63,3 +63,20 @@
 本轮修改放在合并后的持久化覆盖层，防止日常上游同步重新导入已确认的遮蔽规则；`finalize_provenance.py` 将把确认的 Rule 排除和 Rewrite 覆盖记录到 provenance。测试要求清理操作幂等、覆盖项缺失时失败关闭。
 
 CI 完成后，以 PR 的生产构建预检、深度审计报告和最终生成的 `allAdRewrite.plugin` 为验收依据。静态审计不能替代 iPhone / Loon 真机回归，因此本报告不声称已实机验证。
+
+## 本轮追加清理：同阶段 Rewrite 覆盖命中（2026-12-21）
+
+### 滴滴个人中心布局：v5 旧处理被 v\\d 新处理覆盖
+
+- 旧规则来源：Romeo `plugins/didi.lpx`，仅匹配 `/common/v5/usercenter/layout`，删除 `center_marketing_card`、`center_tool_card`、`center_widget_list`、`center_res_light_guide`。
+- 新规则来源：`Plugin/DiDi_remove_ads.lpx`，匹配 `/common/v\\d/usercenter/layout`，覆盖 v5，并以 allow-list 保留指定卡片、筛选钱包卡片。
+- 两条规则处于同一响应阶段。旧规则额外删除 `center_tool_card`，而新规则明确把该卡片列入保留项，构成重复处理及行为冲突。
+- 处理：仅当新版 v\\d 规则存在且唯一时，移除旧 v5 规则；新版规则缺失时保留旧规则，出现未审阅变体时失败关闭。
+
+### 招商银行模块接口：HTTPS 子集规则
+
+- 保留：`https?://mbmodule-openapi.paas.cmbchina.com/graphic/v2/module/graphic` 的通用协议 matcher。
+- 移除：同路径的 HTTPS-only matcher。
+- 两条 matcher 的大小写标志一致，通用规则覆盖 HTTPS 子集；清理只在保留规则精确存在时执行。
+
+这两项均为静态覆盖分析和回归测试结果，尚不等同于 iPhone / Loon 真机验证。
