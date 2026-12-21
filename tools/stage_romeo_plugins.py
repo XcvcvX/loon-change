@@ -61,7 +61,7 @@ def _pin_romeo_references(text: str, romeo_repo: Path, commit: str) -> str:
     return text
 
 
-HTTPDNS_XIMALAYA_SHADOW_RULE = String.raw`request if ${url} ~= /^https:\/\/gslbali\.ximalaya\.com\/linkeye-cloud\/httpdns\//i then reject(404)`
+HTTPDNS_XIMALAYA_SHADOW_RULE = r"request if ${url} ~= /^https:\/\/gslbali\.ximalaya\.com\/linkeye-cloud\/httpdns\//i then reject(404)"
 
 
 def _remove_httpdns_ximalaya_shadow_rule(text: str) -> str:
