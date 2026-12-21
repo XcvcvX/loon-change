@@ -5279,7 +5279,7 @@ class XiaohongshuV4AndCommentMigrationTests(unittest.TestCase):
             fixture.extend(remove)
         fixture.append("[Script]")
         cleaned, removed = remove_reviewed_rewrite_overlap_rules(fixture)
-        self.assertEqual(removed, 38)
+        self.assertEqual(removed, sum(len(shadows) for _, shadows in REVIEWED_REWRITE_OVERLAP_PAIRS))
         for keep, _ in REVIEWED_REWRITE_OVERLAP_PAIRS:
             for canonical in keep:
                 self.assertIn(canonical, cleaned)
