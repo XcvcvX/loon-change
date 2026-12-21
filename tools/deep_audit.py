@@ -495,6 +495,7 @@ def audit_rewrite_overlaps(rewrite_rows, sample_cap=None, candidate_cap=None):
         'rewrite_overlap_candidate_groups': groups,
         'rewrite_overlap_manual_review_candidates': skipped[:candidate_cap],
         'rewrite_overlap_sample_cap': sample_cap,
+        'rewrite_overlap_candidate_cap': candidate_cap,
         'rewrite_overlap_sampling_mode': 'all_unique_safe_samples' if sample_cap is None else 'bounded_sample_cap',
         'rewrite_overlap_skipped_rules': len(skipped),
     }
@@ -1448,6 +1449,7 @@ def audit_deep(path):
         'rewrite_overlap_candidate_groups': overlap_report['rewrite_overlap_candidate_groups'],
         'rewrite_overlap_manual_review_candidates': overlap_report['rewrite_overlap_manual_review_candidates'],
         'rewrite_overlap_sample_cap': overlap_report['rewrite_overlap_sample_cap'],
+        'rewrite_overlap_candidate_cap': overlap_report['rewrite_overlap_candidate_cap'],
         'rewrite_overlap_sampling_mode': overlap_report['rewrite_overlap_sampling_mode'],
         'rewrite_overlap_sampled_rules': overlap_report['rewrite_overlap_sampled_rules'],
         'rewrite_overlap_sampled_urls': overlap_report['rewrite_overlap_sampled_urls'],
