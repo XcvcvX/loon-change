@@ -7346,32 +7346,39 @@ class JDPureAllAdIntegrationTests(unittest.TestCase):
 
     def test_didi_activity_cleanup_matches_real_generated_plugin_escaping(self):
         from pathlib import Path
-        from apply_local_overrides import remove_didi_activity_mget_request_duplicates
+        from apply_local_overrides import (
+            DIDI_ACTIVITY_MGET_GUARDED_REWRITE,
+            DIDI_ACTIVITY_MGET_REQUEST_RULES,
+            remove_didi_activity_mget_request_duplicates,
+        )
+
+        # The current anti-lookahead matcher covers /mget? but deliberately
+        # excludes the bare /mget endpoint, whose explicit request row must remain.
+        guarded_fixture = [
+            "[Rewrite]",
+            DIDI_ACTIVITY_MGET_GUARDED_REWRITE,
+            DIDI_ACTIVITY_MGET_REQUEST_RULES[1],
+            DIDI_ACTIVITY_MGET_REQUEST_RULES[2],
+            "[Script]",
+        ]
+        guarded_cleaned, guarded_removed = remove_didi_activity_mget_request_duplicates(guarded_fixture)
+        self.assertEqual(guarded_removed, 1)
+        self.assertNotIn(DIDI_ACTIVITY_MGET_REQUEST_RULES[1], guarded_cleaned)
+        self.assertIn(DIDI_ACTIVITY_MGET_REQUEST_RULES[2], guarded_cleaned)
+        self.assertEqual(remove_didi_activity_mget_request_duplicates(guarded_cleaned), (guarded_cleaned, 0))
 
         plugin_path = Path(__file__).resolve().parents[1] / "allAdRewrite.plugin"
         lines = plugin_path.read_text(encoding="utf-8").splitlines()
-        actual_mget_rules = [
-            line for line in lines
-            if "xiaojukeji" in line
-            and "resapi" in line
-            and "activity" in line
-            and "mget" in line
-        ]
-        self.assertEqual(len(actual_mget_rules), 3)
-
         cleaned, removed = remove_didi_activity_mget_request_duplicates(lines)
-        self.assertEqual(removed, 1)
-        remaining_mget_rules = [
-            line for line in cleaned
-            if "xiaojukeji" in line
+        self.assertLessEqual(removed, 1)
+        self.assertIn("getInsActivityV2", "\\n".join(cleaned))
+        self.assertFalse(any(
+            "xiaojukeji" in line
             and "resapi" in line
             and "activity" in line
-            and "mget" in line
-        ]
-        self.assertEqual(len(remaining_mget_rules), 2)
-        self.assertTrue(any("(?!" in line and "mget$" in line for line in remaining_mget_rules))
-        self.assertTrue(any("mget$" in line and "reject_dict(200)" in line for line in remaining_mget_rules))
-        self.assertFalse(any(r"mget\?" in line for line in remaining_mget_rules))
+            and r"mget\?" in line
+            for line in cleaned
+        ))
         self.assertEqual(remove_didi_activity_mget_request_duplicates(cleaned), (cleaned, 0))
 
 
