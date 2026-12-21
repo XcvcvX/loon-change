@@ -1992,6 +1992,12 @@ def remove_redundant_amap_request_rewrites(lines):
     if any(count > 1 for count in counts.values()):
         raise ValueError("duplicate Amap request rewrite inventory; refusing cleanup")
     for duplicate, covering in AMAP_DUPLICATE_REQUEST_REWRITES.items():
+        if counts[duplicate] and counts[covering] == 0:
+            # The source-priority merge may already have removed the lower-priority
+            # base spelling because this higher-priority Amap spelling owns the same
+            # URL scope. In that case the surviving row is itself the canonical
+            # representative; keep it rather than requiring the pruned base row.
+            continue
         if counts[duplicate] and counts[covering] != 1:
             raise ValueError("Amap covering request rewrite missing or ambiguous: " + duplicate)
 
