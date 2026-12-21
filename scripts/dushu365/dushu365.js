@@ -1,5 +1,5 @@
 // Dushu365 (FanShu) response optimizer
-// Upstream: zirawell/R-Store 1cb553d4e38ff2e64b0cedac7b9c7e13c78a86df
+// Upstream: zirawell/R-Store 3d83a242eef9e52300d6f45910db3ac3050a9fb2
 // Active plugin routes: DUSHU365-2/-4/-7/-8/-9 only.
 // https://www.npmjs.com/package/base-64
 // prettier-ignore
