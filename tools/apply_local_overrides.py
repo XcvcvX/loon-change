@@ -235,10 +235,10 @@ REVIEWED_REWRITE_OVERLAP_PAIRS.extend([
       r"^https?:\\/\\/l[0-9]{1}\\.51fanli\\.net\\/app\\/images\\/splash\\/2022\\/1[0-2]{1}\\/.*\\.jpg reject-200"]],
 ])
 
-# CMB China: the HTTP/HTTPS matcher covers the HTTPS-only duplicate at the same path.
-# Keep the broader protocol matcher; remove only the narrower HTTPS-only entry.
+CMB_CHINA_GRAPHIC_BROAD_RULE = "request if ${url} ~= /^https?:\\/\\/mbmodule-openapi\\.paas\\.cmbchina\\.com\\/graphic\\/v2\\/module\\/graphic/i then reject_dict(200)"
+CMB_CHINA_GRAPHIC_HTTPS_RULE = "request if ${url} ~= /^https:\\/\\/mbmodule-openapi\\.paas\\.cmbchina\\.com\\/graphic\\/v2\\/module\\/graphic/i then reject(404)"
 REVIEWED_REWRITE_OVERLAP_PAIRS.extend([
-    [[r"request if ${url} ~= /^https?:\\/\\/mbmodule-openapi\\.paas\\.cmbchina\\.com\\/graphic\\/v2\\/module\\/graphic/i then reject_dict(200)"], [r"request if ${url} ~= /^https:\\/\\/mbmodule-openapi\\.paas\\.cmbchina\\.com\\/graphic\\/v2\\/module\\/graphic/i then reject(404)"]],
+    [[CMB_CHINA_GRAPHIC_BROAD_RULE], [CMB_CHINA_GRAPHIC_HTTPS_RULE]],
 ])
 
 # Yyting audio app: request-stage rejection already terminates the exact ad-list endpoint;
@@ -1569,7 +1569,7 @@ def remove_shadowed_didi_usercenter_layout_native_rule(lines):
     output = list(lines)
     old = [line for line in output
            if line.strip() == DIDI_USERCENTER_LAYOUT_V5_NATIVE_LEGACY_RULE]
-    normalized = lambda value: re.sub(r"\\\\+", "", value.strip()).lower()
+    normalized = lambda value: value.replace(chr(92), "").lower()
     drifted = [
         line for line in output
         if "common/v5/usercenter/layout" in normalized(line)
