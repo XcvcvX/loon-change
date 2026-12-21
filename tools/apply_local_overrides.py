@@ -8687,11 +8687,12 @@ def remove_dead_or_duplicate_rewrite_rules(lines):
 # Exact, source-backed cleanup of generated Rewrite overlaps. Opaque or changed
 # upstream patterns are retained; users are never asked to classify candidates.
 def _normalize_reviewed_rewrite_line(value):
+    # Loon source conversion may double slash escapes; compare one canonical form.
     return re.sub(r"\\+/", r"\/", value.strip())
 
 
 def apply_reviewed_generated_rewrite_cleanup(lines):
-    """Remove proven duplicate/shadowed Rewrite rows and narrow partial overlaps."""
+    """Apply exact, verified Rewrite cleanups after all source and app optimizers."""
     output = list(lines)
     section = ""
     rows = []
@@ -8711,8 +8712,8 @@ def apply_reviewed_generated_rewrite_cleanup(lines):
         old_key = _normalize_reviewed_rewrite_line(old)
         new_key = _normalize_reviewed_rewrite_line(new)
         old_count, new_count = counts.get(old_key, 0), counts.get(new_key, 0)
-        if old_count > 1 or new_count > 1:
-            raise ValueError("reviewed Rewrite narrowing inventory duplicated: " + old_key)
+        if old_count > 1 or new_count > 1 or (old_count and new_count):
+            raise ValueError("reviewed Rewrite narrowing inventory is ambiguous: " + old_key)
         if old_count == 0:
             return
         if any(counts.get(_normalize_reviewed_rewrite_line(item), 0) != 1
@@ -8730,7 +8731,7 @@ def apply_reviewed_generated_rewrite_cleanup(lines):
         key = _normalize_reviewed_rewrite_line(target)
         count = counts.get(key, 0)
         if count > 1:
-            raise ValueError("reviewed Rewrite removal inventory duplicated: " + key)
+            raise ValueError("reviewed Rewrite removal inventory is ambiguous: " + key)
         if count == 0 or any(
             counts.get(_normalize_reviewed_rewrite_line(item), 0) != 1
             for item in required
@@ -8742,86 +8743,60 @@ def apply_reviewed_generated_rewrite_cleanup(lines):
         rows[:] = [(i, value) for i, value in rows if i != index]
         removed += 1
 
-    # Same-action broad rules: retain their useful remainder, exclude the
-    # narrower endpoint already covered by another exact ad matcher.
+    # An exact mobile-api2011 list rule already uses reject-dict. Keep it and
+    # exclude only that path from the later, wider reject-200 matcher.
     replace_exact(
-        r"^https?:\\/\\/mobile-api2011\\.elong\\.com\\/ad(?:v|gateway) reject-200",
-        r"^(?!(?i:https?:\\/\\/mobile-api2011\\.elong\\.com\\/adgateway\\/newad\\/list))(?:https?:\\/\\/mobile-api2011\\.elong\\.com\\/ad(?:v|gateway)) reject-200",
-        [r"^https?:\\/\\/mobile-api2011\\.elong\\.com\\/adgateway\\/newad\\/list reject-dict"],
-    )
-    replace_exact(
-        r"request if ${url} ~= /^https?:\\/\\/pic\\.k\\.sohu\\.com\\/img\\d\\/wb\\/tj\\// then reject(404)",
-        r"request if ${url} ~= /^(?!(?i:https?:\\/\\/pic\\.k\\.sohu\\.com\\/img8\\/wb\\/tj\\/))(?:https?:\\/\\/pic\\.k\\.sohu\\.com\\/img\\d\\/wb\\/tj\\/)/ then reject(404)",
-        [r"^https?:\\/\\/pic\\.k\\.sohu\\.com\\/img8\\/wb\\/tj\\/ reject-200"],
-    )
-    replace_exact(
-        r"request if ${url} ~= /^https?:\\/\\/issuecdn\\.baidupcs\\.com\\/issue\\/netdisk\\/guanggao/ then reject(404)",
-        r"request if ${url} ~= /^(?!(?i:https?:\\/\\/issuecdn\\.baidupcs\\.com\\/issue\\/netdisk\\/guanggao\\/))(?:https?:\\/\\/issuecdn\\.baidupcs\\.com\\/issue\\/netdisk\\/guanggao)/ then reject(404)",
-        [r"^https?:\\/\\/issuecdn\\.baidupcs\\.com\\/issue\\/netdisk\\/guanggao\\/ reject-200"],
-    )
-    replace_exact(
-        r"^https?:\\/\\/[^\\/]*chelaile\\.net\\.cn\\/adpub\\/.* reject-200",
-        r"^(?!(?i:https?:\\/\\/(?:api|cdn\\.api)\\.chelaile\\.net\\.cn\\/adpub\\/.*))(?:https?:\\/\\/[^\\/]*chelaile\\.net\\.cn\\/adpub\\/.*) reject-200",
-        [r"^https?:\\/\\/(api|cdn\\.api)\\.chelaile\\.net\\.cn\\/adpub\\/.* reject"],
-    )
-    replace_exact(
-        r"^https?:\\/\\/api\\.mcd\\.cn\\/bff\\/portal\\/(home\\/splash|richpop) reject-200",
-        r"^https?:\\/\\/api\\.mcd\\.cn\\/bff\\/portal\\/home\\/splash reject-200",
-        [r"^https?:\\/\\/api\\.mcd\\.cn\\/bff\\/portal\\/richpop reject-dict"],
-    )
-    replace_exact(
-        r"^https?:\\/\\/hwimg\\.beingfine\\.cn\\/(?:card|Channel) reject-dict",
-        r"^https?:\\/\\/hwimg\\.beingfine\\.cn\\/Channel reject-dict",
-        [r"^https?:\\/\\/(img|hwimg)\\.beingfine\\.cn\\/(?:float_button|card) reject-dict"],
+        r"^https?:\/\/mobile-api2011\.elong\.com\/ad(?:v|gateway) reject-200",
+        r"^(?!(?i:https?:\/\/mobile-api2011\.elong\.com\/adgateway\/newad\/list))(?:https?:\/\/mobile-api2011\.elong\.com\/ad(?:v|gateway)) reject-200",
+        [r"^https?:\/\/mobile-api2011\.elong\.com\/adgateway\/newad\/list reject-dict"],
     )
 
-    # Do not let request rejection make a more selective response-stage
-    # cleaner unreachable; keep the response cleaner so normal business data survives.
-    remove_exact(
-        r"request if ${url} ~= /^https?:\\/\\/ut\\.xiaojukeji\\.com\\/ut\\/kappa\\/api\\/owner\\/index\\/dialog/ then reject(404)",
-        [r"^https?:\\/\\/ut\\.xiaojukeji\\.com\\/ut\\/kappa\\/api\\/owner\\/index response-body-replace-regex banner_items random_body"],
+    # The base MCD rule had two paths, while richpop already has a more specific
+    # reject-dict. Keep home/splash in the broad reject-200 matcher only.
+    replace_exact(
+        r"^https?:\/\/api\.mcd\.cn\/bff\/portal\/(home\/splash|richpop) reject-200",
+        r"^https?:\/\/api\.mcd\.cn\/bff\/portal\/home\/splash reject-200",
+        [r"^https?:\/\/api\.mcd\.cn\/bff\/portal\/richpop reject-dict"],
     )
-    remove_exact(
-        r"request if ${url} ~= /^https?:\\/\\/mcsp\\.cloudpnr\\.com\\/api\\/miniapp\\/popular\\/T_MINIAPP$/ then reject(404)",
-        [r"response if ${url} ~= /^https?:\\/\\/mcsp\\.cloudpnr\\.com\\/api\\/miniapp\\/popular\\/T_MINIAPP$/ then response.json.delete(\"data\")"],
+
+    # The generic BeingFine rule already covers hwimg/card with the same action.
+    # Keep Channel only from the second matcher.
+    replace_exact(
+        r"^https?:\/\/hwimg\.beingfine\.cn\/(?:card|Channel) reject-dict",
+        r"^https?:\/\/hwimg\.beingfine\.cn\/Channel reject-dict",
+        [r"^https?:\/\/(img|hwimg)\.beingfine\.cn\/(?:float_button|card) reject-dict"],
     )
+
+    # The selective Goofish response cleaner preserves the tab-list data while
+    # removing hotwords. Broad request rejects made that cleaner unreachable.
     goofish_activate_response = (
-        r"response if ${url} ~= /^https:\\/\\/acs\\.m\\.goofish\\.com\\/gw\\/mtop\\.taobao\\.idlemtopsearch\\.item\\.search\\.activate\\//i "
-        r"then response.json.jq(\".data.cardList |= map(if has(\\\"cardData\\\") and (.cardData | has(\\\"hotwords\\\")) then .cardData |= del(\\\"hotwords\\\") else . end)\")"
+        r"response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.item\.search\.activate\//i "
+        r"then response.json.jq(\".data.cardList |= map(if has(\\"cardData\\") and (.cardData | has(\\"hotwords\\")) then .cardData |= del(.hotwords) else . end)\")"
     )
     remove_exact(
-        r"request if ${url} ~= /^https:\\/\\/acs\\.m\\.goofish\\.com\\/gw\\/mtop\\.taobao\\.idlemtopsearch\\.item\\.search\\.activate\\/2\\.0/i then reject_dict(200)",
+        r"request if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.item\.search\.activate\/2\.0/i then reject_dict(200)",
         [goofish_activate_response],
     )
     remove_exact(
-        r"request if ${url} ~= /^https:\\/\\/acs\\.m\\.goofish\\.com\\/gw\\/mtop\\.taobao\\.idlemtopsearch\\.item\\.search\\.activate/i then reject_dict(200)",
+        r"request if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.item\.search\.activate/i then reject_dict(200)",
         [goofish_activate_response],
     )
 
-    # Keep the 10010 response mock live: exclude only the mocked endpoint from
-    # the broad image rejection while retaining all other ad endpoints.
+    # Hupu's endpoint-specific JSON cleaner should run for getOther; preserve
+    # rejection for every other interfaceAd URL (and all HTTP getOther URLs).
+    hupu_response = (
+        r"response if ${url} ~= /^https:\/\/goblin\.hupu\.com\/\d\/\d\.\d\.\d+\/interfaceAd\/getOther/i "
+        r"then response.json.jq(\".ad_code = -41 | .ads = [] | if has(\\"interval\\") then .interval = 0 else . end\")"
+    )
     replace_exact(
-        r"^https?:\\/\\/m\\.client\\.10010\\.com\\/mobileService\\/(activity|customer)\\/(?:accountListData|get_client_adv|get_startadv) reject-img",
-        r"^https?:\\/\\/m\\.client\\.10010\\.com\\/mobileService\\/(?:activity\\/(?:accountListData|get_client_adv|get_startadv)|customer\\/(?:get_client_adv|get_startadv)) reject-img",
-        [r"response if ${url} ~= /^https?:\\/\\/m\\.client\\.10010\\.com\\/mobileService\\/customer\\/accountListData\\.htm/i then response.body.mock(\"json\", \"{\\\"imgIndex\\\":\\\"0\\\",\\\"adv\\\":{\\\"startup_adv\\\":{\\\"advCntList\\\":[],\\\"buttonList\\\":[]}},\\\"respCode\\\":\\\"0000\\\"}\")"],
+        r"request if ${url} ~= /^https?:\/\/goblin\.hupu\.com\/.+\/interfaceAd\// then reject(404)",
+        r"request if ${url} ~= /^(?!(?i:https:\/\/goblin\.hupu\.com\/\d\/\d\.\d\.\d+\/interfaceAd\/getOther))(?:https?:\/\/goblin\.hupu\.com\/.+\/interfaceAd\/)/ then reject(404)",
+        [hupu_response],
     )
 
-    # Preserve Hupu's targeted response cleaner and block other interfaceAd URLs.
-    replace_exact(
-        r"request if ${url} ~= /^https?:\\/\\/goblin\\.hupu\\.com\\/.+\\/interfaceAd\\// then reject(404)",
-        r"request if ${url} ~= /^(?!(?i:https:\\/\\/goblin\\.hupu\\.com\\/\\d\\/\\d\\.\\d\\.\\d+\\/interfaceAd\\/getOther))(?:https?:\\/\\/goblin\\.hupu\\.com\\/.+\\/interfaceAd\\/)/ then reject(404)",
-        [r"response if ${url} ~= /^https:\\/\\/goblin\\.hupu\\.com\\/\\d\\/\\d\\.\\d+\\/interfaceAd\\/getOther/i then response.json.jq(\".ad_code = -41 | .ads = [] | if has(\\\"interval\\\") then .interval = 0 else . end\")"],
-    )
+    output = [line for line in output if line is not None]
+    return output, {"removed": removed, "narrowed": narrowed}
 
-    # A strict same-action subset: the broader advertisement prefix covers it.
-    remove_exact(
-        r"request if ${url} ~= /^https?:\\/\\/mime\\.baidu\\.com\\/v\\d\\/activity\\/advertisementnonrealtime/ then reject(404)",
-        [r"request if ${url} ~= /^https?:\\/\\/mime\\.baidu\\.com\\/v\\d\\/activity\\/advertisement/ then reject(404)"],
-    )
-
-    return [line for line in output if line is not None], {
-        "removed": removed, "narrowed": narrowed
-    }
 
 
 
