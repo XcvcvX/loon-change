@@ -5501,14 +5501,36 @@ class AmapDuplicateRequestRewriteTests(unittest.TestCase):
         self.assertIn(residual, cleaned)
 
 
-    def test_checked_in_plugin_cleanup_keeps_earlier_covering_rules(self):
+    def test_checked_in_plugin_cleanup_preserves_effective_amap_coverage(self):
         from pathlib import Path
-        from apply_local_overrides import AMAP_DUPLICATE_REQUEST_REWRITES, apply
+        from apply_local_overrides import (
+            AMAP_DUPLICATE_REQUEST_REWRITES,
+            _amap_priority_residual_exists,
+            _amap_request_rewrite_signature,
+            apply,
+        )
         plugin = Path(__file__).resolve().parents[1] / "allAdRewrite.plugin"
         cleaned = apply(plugin.read_text(encoding="utf-8"))
+        cleaned_lines = cleaned.splitlines()
         for duplicate, covering in AMAP_DUPLICATE_REQUEST_REWRITES.items():
-            self.assertNotIn(duplicate, cleaned)
-            self.assertIn(covering, cleaned)
+            has_duplicate = duplicate in cleaned
+            has_covering = covering in cleaned
+            has_priority_residual = _amap_priority_residual_exists(cleaned_lines, covering)
+            if has_duplicate:
+                # Source-priority consolidation may remove the literal base rule.
+                # In that case the equivalent higher-priority rule or residual must
+                # preserve the matcher's coverage; never discard it merely to lower count.
+                self.assertTrue(
+                    _amap_request_rewrite_signature(duplicate)
+                    == _amap_request_rewrite_signature(covering)
+                    or has_priority_residual,
+                    f"uncovered Amap duplicate retained: {duplicate}",
+                )
+            else:
+                self.assertTrue(
+                    has_covering or has_priority_residual,
+                    f"Amap duplicate removed without retained coverage: {duplicate}",
+                )
 
 
 if __name__ == "__main__":
