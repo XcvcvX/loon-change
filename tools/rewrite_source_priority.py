@@ -176,7 +176,7 @@ def _is_fixed_matcher(pattern):
     """Full coverage may be asserted only for fixed literal URL scopes."""
     value = _normalize_pattern(pattern)
     value = re.sub(r'^\^', '', value)
-    value = re.sub(r'^https?://', '', value, flags=re.I)
+    value = re.sub(r'^\^https\?://', '', value, flags=re.I)
     return not (
         re.search(r'\\[dDwWsS]', value)
         or re.search(r'(?<!\\)\[[^]]+\]', value)
