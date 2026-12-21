@@ -83,6 +83,147 @@ def _make_sample(pattern):
     return value
 
 
+def _first_alternation_group(pattern):
+    stack = []
+    escaped = False
+    in_class = False
+    for index, char in enumerate(pattern):
+        if escaped:
+            escaped = False
+            continue
+        if char == '\\':
+            escaped = True
+            continue
+        if in_class:
+            if char == ']':
+                in_class = False
+            continue
+        if char == '[':
+            in_class = True
+            continue
+        if char == '(':
+            stack.append({'start': index, 'pipes': []})
+            continue
+        if char == '|':
+            if stack:
+                stack[-1]['pipes'].append(index)
+            else:
+                return 'unsupported'
+            continue
+        if char == ')' and stack:
+            group = stack.pop()
+            if not group['pipes']:
+                continue
+            start = group['start']
+            close = index
+            if pattern.startswith('(?:', start):
+                body_start = start + 3
+            elif pattern.startswith('(?', start):
+                return 'unsupported'
+            else:
+                body_start = start + 1
+            if close + 1 < len(pattern) and pattern[close + 1] in '?*+{':
+                return 'unsupported'
+            boundaries = [body_start] + group['pipes'] + [close]
+            branches = [
+                pattern[boundaries[i]:boundaries[i + 1]]
+                for i in range(len(boundaries) - 1)
+            ]
+            return start, close, branches
+    return None
+
+
+def _expand_alternations(pattern, cap=64):
+    pending = [pattern]
+    expanded = []
+    while pending:
+        current = pending.pop()
+        found = _first_alternation_group(current)
+        if found == 'unsupported':
+            return []
+        if found is None:
+            expanded.append(current)
+            continue
+        start, close, branches = found
+        if len(pending) + len(expanded) + len(branches) > cap:
+            return []
+        for branch in branches:
+            pending.append(current[:start] + branch + current[close + 1:])
+    return expanded
+
+
+def _sample_variants(pattern):
+    variants = _expand_alternations(pattern)
+    if not variants:
+        return []
+    samples = []
+    for variant in variants:
+        sample = _make_sample(variant)
+        if not sample:
+            continue
+        samples.append(sample)
+        normalized = _normalize_pattern(variant)
+        if re.match(r'^\^?https\?://', normalized, re.I):
+            samples.append(sample.replace('https://', 'http://', 1))
+    return list(dict.fromkeys(samples))
+
+
+def _is_fixed_matcher(pattern):
+    """Full coverage may be asserted only for fixed literal URL scopes."""
+    value = _normalize_pattern(pattern)
+    value = re.sub(r'^https\?://', '', value, flags=re.I)
+    return not (
+        re.search(r'\\[dDwWsS]', value)
+        or re.search(r'(?<!\\)\[[^]]+\]', value)
+        or re.search(r'(?<!\\)\.\*|(?<!\\)\.\+', value)
+        or re.search(r'(?<!\\)[*+{?]', value)
+    )
+
+
+def _matcher_record(source, priority, index, line, details):
+    regex = _compile(details)
+    samples = _sample_variants(details['pattern']) if regex else []
+    if not regex or not samples:
+        return None
+    return {
+        'source': source,
+        'priority': priority,
+        'index': index,
+        'line': line,
+        'details': details,
+        'regex': regex,
+        'samples': samples,
+        'buckets': {_host_bucket(sample) for sample in samples},
+    }
+
+
+def _matchers_intersect(lower, higher):
+    if not (lower['buckets'] & higher['buckets']):
+        return False
+    witnesses = list(dict.fromkeys(lower['samples'] + higher['samples']))
+    for url in witnesses:
+        try:
+            if lower['regex'].search(url) and higher['regex'].search(url):
+                return True
+        except (re.error, RecursionError):
+            continue
+    return False
+
+
+def _higher_sources_fully_cover(lower, higher_sources):
+    if not _is_fixed_matcher(lower['details']['pattern']):
+        return False
+    for url in lower['samples']:
+        if not any(candidate['regex'].search(url) for candidate in higher_sources):
+            return False
+    if 'i' in lower['details']['flags'] and not all(
+            'i' in candidate['details']['flags']
+            for candidate in higher_sources
+            if any(candidate['regex'].search(url) for url in lower['samples'])):
+        return False
+    return True
+
+
 def _host_bucket(url):
     host = url.split('://', 1)[1].split('/', 1)[0].split(':', 1)[0].lower()
     labels = host.split('.')
@@ -118,110 +259,137 @@ def _format_line(line, details, pattern):
 
 
 def apply_independent_rewrite_priority(feeds):
-    """Subtract higher-priority independent request REJECT scopes from the base feed.
+    """Apply README App-source precedence before handing the residual to base.
 
-    Fully identical matchers are removed from base. Partial overlaps are narrowed
-    with negative lookaheads, preserving all other base URL/protocol coverage.
-    Response edits, conditional requests, and unsupported regex shapes are untouched.
+    Standalone App sources are processed in priority order (Amap, zmjapp,
+    qxapp, Romeo AOOMEE, Thelong). A lower-priority App matcher is removed
+    when a higher-priority App source covers its complete fixed URL scope,
+    or narrowed where only part of its scope overlaps. R-Store base is then
+    narrowed against the remaining higher-priority App rules. Generic sources,
+    response edits, conditional requests and unsupported regex shapes are left
+    untouched. PDD/Qunar splash inventories stay with their dedicated optimizer.
     """
     base = next((feed for feed in feeds if feed[0] == 'base'), None)
     if base is None:
         return feeds, [], 0
 
-    higher = []
-    for source, priority, rows in feeds:
-        if source == 'base' or priority >= base[1]:
-            continue
-        for index, line in enumerate(rows):
+    app_sources = {'amap', 'zmjapp', 'qxapp', 'aoomee', 'thelong'}
+    targets = sorted(
+        [feed for feed in feeds if feed[0] in app_sources],
+        key=lambda feed: feed[1],
+    )
+    targets.append(base)
+
+    exclusions = []
+    changed = 0
+    for lower_feed in targets:
+        lower_source, lower_priority, lower_rows = lower_feed
+        higher_rows = []
+        for source, priority, rows in feeds:
+            if source not in app_sources or priority >= lower_priority:
+                continue
+            for index, line in enumerate(rows):
+                details = _parse_request_reject(line)
+                if (not details
+                        or _is_owned_by_specialized_splash_optimizer(details['pattern'])):
+                    continue
+                candidate = _matcher_record(source, priority, index, line, details)
+                if candidate:
+                    higher_rows.append(candidate)
+
+        output = []
+        for index, line in enumerate(lower_rows):
             details = _parse_request_reject(line)
             if (not details
                     or _is_owned_by_specialized_splash_optimizer(details['pattern'])):
-                continue
-            regex = _compile(details)
-            sample = _make_sample(details['pattern']) if regex else None
-            if regex and sample:
-                higher.append({
-                    'source': source, 'priority': priority, 'index': index,
-                    'line': line, 'details': details, 'regex': regex,
-                    'sample': sample, 'bucket': _host_bucket(sample),
-                })
-
-    output, exclusions, changed = [], [], 0
-    for index, line in enumerate(base[2]):
-        details = _parse_request_reject(line)
-        if (not details
-                or _is_owned_by_specialized_splash_optimizer(details['pattern'])):
-            output.append(line)
-            continue
-        regex = _compile(details)
-        sample = _make_sample(details['pattern']) if regex else None
-        if not regex or not sample:
-            output.append(line)
-            continue
-
-        bucket = _host_bucket(sample)
-        overlaps = []
-        for candidate in higher:
-            if candidate['bucket'] != bucket:
-                continue
-            if any(regex.search(url) and candidate['regex'].search(url)
-                   for url in (sample, candidate['sample'])):
-                overlaps.append(candidate)
-        if not overlaps:
-            output.append(line)
-            continue
-
-        same = [
-            candidate for candidate in overlaps
-            if _normalize_pattern(candidate['details']['pattern']).removeprefix('^')
-               == _normalize_pattern(details['pattern']).removeprefix('^')
-            and not ('i' in details['flags'] and 'i' not in candidate['details']['flags'])
-        ]
-        if same:
-            residual = None
-            status = 'excluded_fully_covered_by_independent_source'
-            coverage_kind = 'same_matcher_higher_priority_source'
-        else:
-            guards = []
-            for candidate in overlaps:
-                body = _normalize_pattern(candidate['details']['pattern']).removeprefix('^')
-                if 'i' in candidate['details']['flags']:
-                    body = '(?i:' + body + ')'
-                guards.append('(?!' + body + ')')
-            base_body = _normalize_pattern(details['pattern']).removeprefix('^')
-            if len(guards) > 8:
                 output.append(line)
                 continue
-            narrowed = '^' + ''.join(guards) + '(?:' + base_body + ')'
-            if len(narrowed) > 512:
+            lower = _matcher_record(
+                lower_source, lower_priority, index, line, details
+            )
+            if not lower:
                 output.append(line)
                 continue
-            residual = _format_line(line, details, narrowed)
-            if residual == line:
+
+            overlaps = [
+                candidate for candidate in higher_rows
+                if _matchers_intersect(lower, candidate)
+            ]
+            if not overlaps:
                 output.append(line)
                 continue
-            output.append(residual)
-            status = 'excluded_overlapping_scope_by_independent_source'
-            coverage_kind = 'base_matcher_narrowed_around_independent_paths'
 
-        exclusions.append({
-            'status': status, 'coverage_kind': coverage_kind,
-            'source': 'base', 'priority': base[1],
-            'source_entry_index': index, 'source_raw_line': line,
-            'input_line': line, 'residual_output_line': residual,
-            'covered_by': [candidate['line'] for candidate in overlaps],
-            'covered_by_sources': [
-                {'source': candidate['source'], 'priority': candidate['priority'],
-                 'source_entry_index': candidate['index'], 'input_line': candidate['line']}
-                for candidate in overlaps
-            ],
-            'reason': (
-                'Independent App source has higher priority than R-Store base; '
-                'remove only the overlapping base URL scope and retain the independent source.'
-            ),
-            'transform_stage': 'merge_independent_source_priority',
-        })
-        changed += 1
+            if _higher_sources_fully_cover(lower, overlaps):
+                residual = None
+                status = (
+                    'excluded_fully_covered_by_independent_source'
+                    if lower_source == 'base'
+                    else 'excluded_fully_covered_by_higher_priority_app_source'
+                )
+                coverage_kind = 'higher_priority_source_covers_all_fixed_url_branches'
+            else:
+                guards = []
+                for candidate in overlaps:
+                    body = _normalize_pattern(
+                        candidate['details']['pattern']
+                    ).removeprefix('^')
+                    if 'i' in candidate['details']['flags']:
+                        body = '(?i:' + body + ')'
+                    guard = '(?!' + body + ')'
+                    if guard not in guards:
+                        guards.append(guard)
+                base_body = _normalize_pattern(
+                    details['pattern']
+                ).removeprefix('^')
+                if len(guards) > 8:
+                    output.append(line)
+                    continue
+                narrowed = '^' + ''.join(guards) + '(?:' + base_body + ')'
+                if len(narrowed) > 512:
+                    output.append(line)
+                    continue
+                residual = _format_line(line, details, narrowed)
+                if residual == line:
+                    output.append(line)
+                    continue
+                output.append(residual)
+                status = (
+                    'excluded_overlapping_scope_by_independent_source'
+                    if lower_source == 'base'
+                    else 'excluded_overlapping_scope_by_higher_priority_app_source'
+                )
+                coverage_kind = 'lower_priority_matcher_narrowed_around_higher_priority_urls'
 
-    base[2][:] = output
+            exclusions.append({
+                'status': status,
+                'coverage_kind': coverage_kind,
+                'source': lower_source,
+                'priority': lower_priority,
+                'source_entry_index': index,
+                'source_raw_line': line,
+                'input_line': line,
+                'residual_output_line': residual,
+                'covered_by': [candidate['line'] for candidate in overlaps],
+                'covered_by_sources': [
+                    {
+                        'source': candidate['source'],
+                        'priority': candidate['priority'],
+                        'source_entry_index': candidate['index'],
+                        'input_line': candidate['line'],
+                    }
+                    for candidate in overlaps
+                ],
+                'reason': (
+                    'A higher-priority standalone App source owns the overlapping '
+                    'request-REJECT URL scope. The lower-priority source is removed '
+                    'for fully covered fixed scopes or narrowed so its non-overlapping '
+                    'URL and protocol coverage remains.'
+                ),
+                'transform_stage': 'merge_independent_source_priority',
+            })
+            changed += 1
+
+        lower_rows[:] = output
+
     return feeds, exclusions, changed
+
