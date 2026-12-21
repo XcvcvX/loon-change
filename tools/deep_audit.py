@@ -1610,6 +1610,7 @@ def build_automated_diagnostics(report):
         'rewrite_scope': 'rewrite_scope_review_candidates',
         'rewrite_action_semantics': 'rewrite_action_semantic_review_candidates',
         'rewrite_overlap_skipped_or_ambiguous': 'rewrite_overlap_manual_review_candidates',
+        'rewrite_literal_prefix_coverage': 'rewrite_literal_prefix_coverage_candidates',
         'rewrite_block_action_variants': 'rewrite_block_action_variant_groups',
         'rewrite_same_family_multi_operation': 'rewrite_same_family_multi_operation_groups',
         'rewrite_unclassified_multi_action': 'rewrite_unclassified_multi_action_groups'
