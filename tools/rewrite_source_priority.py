@@ -397,16 +397,22 @@ def apply_independent_rewrite_priority(feeds):
             lower = _matcher_record(lower_source, lower_priority, index, line, details)
             if not lower:
                 continue
-            overlaps = [
+            exact_covers = [
+                item for item in higher_rows
+                if _normalize_pattern(item['details']['pattern'])
+                == _normalize_pattern(details['pattern'])
+                and item['details']['flags'] == details['flags']
+                and item['details']['action'].strip().lower()
+                == details['action'].strip().lower()
+            ]
+            # An exact higher-priority duplicate already owns this precise scope.
+            # Keep it in the feed so the provenance merger can record both sources;
+            # do not let a second, broader intersecting matcher create a dead guard.
+            overlaps = [] if exact_covers else [
                 item for item in higher_rows
                 if _matchers_intersect(lower, item)
                 and item['details']['action'].strip().lower()
                 == details['action'].strip().lower()
-                and not (
-                    _normalize_pattern(item['details']['pattern'])
-                    == _normalize_pattern(details['pattern'])
-                    and item['details']['flags'] == details['flags']
-                )
             ]
             if not overlaps:
                 continue
