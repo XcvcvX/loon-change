@@ -8918,35 +8918,35 @@ def apply_reviewed_generated_rewrite_cleanup(lines):
         removed += 1
 
     replace_exact(
-        r"^https?:\\/\\/mobile-api2011\\.elong\\.com\\/ad(?:v|gateway) reject-200",
-        r"^(?!(?i:https?:\\/\\/mobile-api2011\\.elong\\.com\\/adgateway\\/newad\\/list))(?:https?:\\/\\/mobile-api2011\\.elong\\.com\\/ad(?:v|gateway)) reject-200",
-        [r"^https?:\\/\\/mobile-api2011\\.elong\\.com\\/adgateway\\/newad\\/list reject-dict"],
+        r"^https?:\/\/mobile-api2011\.elong\.com\/ad(?:v|gateway) reject-200",
+        r"^(?!(?i:https?:\/\/mobile-api2011\.elong\.com\/adgateway\/newad\/list))(?:https?:\/\/mobile-api2011\.elong\.com\/ad(?:v|gateway)) reject-200",
+        [r"^https?:\/\/mobile-api2011\.elong\.com\/adgateway\/newad\/list reject-dict"],
     )
     replace_exact(
-        r"^https?:\\/\\/api\\.mcd\\.cn\\/bff\\/portal\\/(home\\/splash|richpop) reject-200",
-        r"^https?:\\/\\/api\\.mcd\\.cn\\/bff\\/portal\\/home\\/splash reject-200",
-        [r"^https?:\\/\\/api\\.mcd\\.cn\\/bff\\/portal\\/richpop reject-dict"],
+        r"^https?:\/\/api\.mcd\.cn\/bff\/portal\/(home\/splash|richpop) reject-200",
+        r"^https?:\/\/api\.mcd\.cn\/bff\/portal\/home\/splash reject-200",
+        [r"^https?:\/\/api\.mcd\.cn\/bff\/portal\/richpop reject-dict"],
     )
     replace_exact(
-        r"^https?:\\/\\/hwimg\\.beingfine\\.cn\\/(?:card|Channel) reject-dict",
-        r"^https?:\\/\\/hwimg\\.beingfine\\.cn\\/Channel reject-dict",
-        [r"^https?:\\/\\/(img|hwimg)\\.beingfine\\.cn\\/(?:float_button|card) reject-dict"],
+        r"^https?:\/\/hwimg\.beingfine\.cn\/(?:card|Channel) reject-dict",
+        r"^https?:\/\/hwimg\.beingfine\.cn\/Channel reject-dict",
+        [r"^https?:\/\/(img|hwimg)\.beingfine\.cn\/(?:float_button|card) reject-dict"],
     )
     replace_exact(
-        r"request if ${url} ~= /^https?:\\/\\/goblin\\.hupu\\.com\\/.+\\/interfaceAd\\// then reject(404)",
-        r"request if ${url} ~= /^(?!(?i:https:\\/\\/goblin\\.hupu\\.com\\/\\d\\/\\d\\.\\d\\.\\d+\\/interfaceAd\\/getOther))(?:https?:\\/\\/goblin\\.hupu\\.com\\/.+\\/interfaceAd\\/)/ then reject(404)",
-        [r'response if ${url} ~= /^https:\\/\\/goblin\\.hupu\\.com\\/\\d\\/\\d\\.\\d\\.\\d+\\/interfaceAd\\/getOther/i then response.json.jq(".ad_code = -41 | .ads = [] | if has(\\"interval\\") then .interval = 0 else . end")'],
+        r"request if ${url} ~= /^https?:\/\/goblin\.hupu\.com\/.+\/interfaceAd\// then reject(404)",
+        r"request if ${url} ~= /^(?!(?i:https:\/\/goblin\.hupu\.com\/\d\/\d\.\d\.\d+\/interfaceAd\/getOther))(?:https?:\/\/goblin\.hupu\.com\/.+\/interfaceAd\/)/ then reject(404)",
+        [r'response if ${url} ~= /^https:\/\/goblin\.hupu\.com\/\d\/\d\.\d\.\d+\/interfaceAd\/getOther/i then response.json.jq(".ad_code = -41 | .ads = [] | if has(\"interval\") then .interval = 0 else . end")'],
     )
 
     response = (
-        r'response if ${url} ~= /^https:\\/\\/acs\\.m\\.goofish\\.com\\/gw\\/mtop\\.taobao\\.idlemtopsearch\\.item\\.search\\.activate\\//i '
-        r'then response.json.jq(".data.cardList |= map(if has(\\"cardData\\") and (.cardData | has(\\"hotwords\\")) then .cardData |= del(.hotwords) else . end)")'
+        r'response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.item\.search\.activate\//i '
+        r'then response.json.jq(".data.cardList |= map(if has(\"cardData\") and (.cardData | has(\"hotwords\")) then .cardData |= del(.hotwords) else . end)")'
     )
-    broad = r"request if ${url} ~= /^https:\\/\\/acs\\.m\\.goofish\\.com\\/gw\\/mtop\\.taobao\\.idlemtopsearch\\.item\\.search\\.activate/i then reject_dict(200)"
-    broad_narrow = r"request if ${url} ~= /^(?!(?i:https:\\/\\/acs\\.m\\.goofish\\.com\\/gw\\/mtop\\.taobao\\.idlemtopsearch\\.item\\.search\\.activate\\/))(?:https:\\/\\/acs\\.m\\.goofish\\.com\\/gw\\/mtop\\.taobao\\.idlemtopsearch\\.item\\.search\\.activate)/i then reject_dict(200)"
-    versioned = r"request if ${url} ~= /^https:\\/\\/acs\\.m\\.goofish\\.com\\/gw\\/mtop\\.taobao\\.idlemtopsearch\\.item\\.search\\.activate\\/2\\.0/i then reject_dict(200)"
-    legacy = r"^https?:\\/\\/(g-)?acs\\.m\\.goofish\\.com\\/gw\\/mtop\\.taobao\\.idlemtopsearch\\.item\\.search\\.activate\\/ reject-dict"
-    legacy_narrow = r"^(?!(?i:https:\\/\\/acs\\.m\\.goofish\\.com\\/gw\\/mtop\\.taobao\\.idlemtopsearch\\.item\\.search\\.activate\\/))(?:https?:\\/\\/(g-)?acs\\.m\\.goofish\\.com\\/gw\\/mtop\\.taobao\\.idlemtopsearch\\.item\\.search\\.activate\\/) reject-dict"
+    broad = r"request if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.item\.search\.activate/i then reject_dict(200)"
+    broad_narrow = r"request if ${url} ~= /^(?!(?i:https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.item\.search\.activate\/))(?:https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.item\.search\.activate)/i then reject_dict(200)"
+    versioned = r"request if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.item\.search\.activate\/2\.0/i then reject_dict(200)"
+    legacy = r"^https?:\/\/(g-)?acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.item\.search\.activate\/ reject-dict"
+    legacy_narrow = r"^(?!(?i:https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.item\.search\.activate\/))(?:https?:\/\/(g-)?acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.item\.search\.activate\/) reject-dict"
     if counts.get(normalize(response), 0) == 1:
         replace_exact(broad, broad_narrow, [response])
         replace_exact(legacy, legacy_narrow, [response])
