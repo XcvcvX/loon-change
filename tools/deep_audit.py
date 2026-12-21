@@ -385,7 +385,7 @@ def infer_rewrite_phase(phase, action):
     return 'legacy'
 
 
-def audit_rewrite_overlaps(rewrite_rows, sample_cap=None, candidate_cap=500):
+def audit_rewrite_overlaps(rewrite_rows, sample_cap=None, candidate_cap=None):
     """Sample every safely parsed Rewrite matcher by default.
 
     The generated URLs are concrete intersection witnesses, not a proof that two
@@ -486,7 +486,7 @@ def audit_rewrite_overlaps(rewrite_rows, sample_cap=None, candidate_cap=500):
                        'pattern': x['pattern'], 'flags': x['flags'], 'action': x['action'],
                        'action_families': x['families']} for x in matched]
         })
-        if len(groups) >= candidate_cap:
+        if candidate_cap is not None and len(groups) >= candidate_cap:
             break
 
     return {
