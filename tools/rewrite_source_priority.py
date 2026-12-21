@@ -4,9 +4,9 @@ import re
 
 
 def _normalize_pattern(pattern):
-    return re.sub(r'\\+/', '/', pattern)
-
-
+    value = re.sub(r'\\+/', '/', pattern)
+    # Normalize two-or-more serialized backslashes before a literal dot.
+    return re.sub(r'(?:\\){2,}\.', r'\.', value)
 def _is_reject_action(action):
     return bool(re.match(r'^reject(?:[-_(]|$)', action.strip(), re.I))
 
@@ -15,23 +15,21 @@ def _parse_request_reject(line):
     value = line.strip()
     modern = re.match(r'^request\s+if\s+\$\{url\}\s*~=?\s*/', value, re.I)
     if modern:
-        start, escaped, close = modern.end(), False, None
+        start, close, flags, action_match = modern.end(), None, '', None
+        # Find the delimiter by validating its suffix. Converted feeds can
+        # contain doubled backslashes before path slashes, so parity alone
+        # does not reliably identify the Loon regex closing delimiter.
         for index in range(start, len(value)):
-            char = value[index]
-            if escaped:
-                escaped = False
-            elif char == '\\':
-                escaped = True
-            elif char == '/':
-                close = index
+            if value[index] != '/':
+                continue
+            flag_match = re.match(r'([A-Za-z]*)', value[index + 1:])
+            candidate_flags = flag_match.group(1).lower() if flag_match else ''
+            suffix = value[index + 1 + len(candidate_flags):]
+            candidate_action = re.match(r'\s+then\s+(.+)$', suffix, re.I)
+            if candidate_action and _is_reject_action(candidate_action.group(1)):
+                close, flags, action_match = index, candidate_flags, candidate_action
                 break
         if close is None:
-            return None
-        flag_match = re.match(r'([A-Za-z]*)', value[close + 1:])
-        flags = flag_match.group(1).lower() if flag_match else ''
-        suffix = value[close + 1 + len(flags):]
-        action_match = re.match(r'\s+then\s+(.+)$', suffix, re.I)
-        if not action_match or not _is_reject_action(action_match.group(1)):
             return None
         return {
             'pattern': value[start:close], 'flags': flags, 'modern': True,
@@ -415,18 +413,24 @@ def apply_independent_rewrite_priority(feeds):
                 and item['details']['action'].strip().lower()
                 == details['action'].strip().lower()
             ]
-            # An exact same-action higher-priority duplicate is retained in the
-            # feed for provenance merging; it must suppress other intersecting
-            # matchers from creating an unnecessary negative-lookahead residual.
-            overlaps = [] if exact_covers else [
-                item for item in higher_rows
-                if _matchers_intersect(lower, item)
-                and (
-                    item['source'] in app_sources
-                    or item['details']['action'].strip().lower()
-                    == details['action'].strip().lower()
-                )
-            ]
+            # Exact base-vs-general duplicates are removed like other fully
+            # covered lower-priority scopes. Other exact cross-source duplicates
+            # remain in the feed so the provenance mapper can record every source.
+            base_covers_general = (
+                lower_source == 'zmjgen'
+                and any(item['source'] == 'base' for item in exact_covers)
+            )
+            overlaps = exact_covers if base_covers_general else (
+                [] if exact_covers else [
+                    item for item in higher_rows
+                    if _matchers_intersect(lower, item)
+                    and (
+                        item['source'] in app_sources
+                        or item['details']['action'].strip().lower()
+                        == details['action'].strip().lower()
+                    )
+                ]
+            )
             if not overlaps:
                 continue
             if _higher_sources_fully_cover(lower, overlaps):

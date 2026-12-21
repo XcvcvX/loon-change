@@ -3470,5 +3470,30 @@ class ByteimgRuleScopeTests(MergeIntegrationTests):
         )
         self.assertIn("not constrained", events[0]["reason"])
 
+
+    def test_double_escaped_literal_dots_are_fixed_for_full_source_coverage(self):
+        from rewrite_source_priority import (
+            _is_fixed_matcher, apply_independent_rewrite_priority,
+        )
+        base_line = r'^https?:\\/\\/apiwz\\.midukanshu\\.com\\/advert\\/getPopup$ reject(404)'
+        general_line = (
+            r'request if ${url} ~= /^https?:\\/\\/apiwz\\.midukanshu\\.com'
+            r'\\/advert\\/getPopup$/ then reject(404)'
+        )
+        self.assertTrue(_is_fixed_matcher(
+            r'^https?:\\/\\/apiwz\\.midukanshu\\.com\\/advert\\/getPopup$'
+        ))
+        feeds = [
+            ('base', 4, [base_line]),
+            ('block', 5, []),
+            ('zmjgen', 6, [general_line]),
+        ]
+        updated, exclusions, changed = apply_independent_rewrite_priority(feeds)
+        self.assertEqual(updated[2][2], [None])
+        self.assertEqual(changed, 1)
+        self.assertEqual(exclusions[0]['status'],
+                         'excluded_fully_covered_by_higher_priority_source')
+
+
 if __name__ == "__main__":
     unittest.main()
