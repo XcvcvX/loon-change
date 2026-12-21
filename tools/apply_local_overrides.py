@@ -159,6 +159,7 @@ SHADOWED_TERMINAL_BLOCK_RULE_PAIRS = (
     (r"^https?:\/\/cdn1\.mbs\.boc\.cn\/ubas-mgateway-static\/images\/theme\/ reject-200", r"^https?:\/\/cdn1\.mbs\.boc\.cn\/ubas-mgateway-static\/images\/theme\/ reject-dict"),
     (r"^https?:\/\/mbs\.boc\.cn\/ubas-mgateway-static\/images\/theme\/ reject-200", r"^https?:\/\/mbs\.boc\.cn\/ubas-mgateway-static\/images\/theme\/ reject-dict"),
     (r"^https?:\/\/support\.you\.163\.com\/xhr\/boot\/getBootMedia reject", r"^https?:\/\/support\.you\.163\.com\/xhr\/boot\/getBootMedia reject-200"),
+    (r"request if ${url} ~= /^https?:\/\/support\.you\.163\.com\/xhr\/boot\/getBootMedia/ then reject(404)", r"^https?:\/\/support\.you\.163\.com\/xhr\/boot\/getBootMedia reject-200"),
     (r"^https?:\/\/us\.l\.qq\.com\/exapp reject-200", r"^https?:\/\/us\.l\.qq\.com\/exapp reject"),
     (r"^https?:\/\/x\.seeyouyima\.com\/adx\/staticstics\? reject", r"^https?:\/\/x\.seeyouyima\.com\/adx\/staticstics\? reject-200"),
     (r"request if ${url} ~= /^https:\/\/acs\.m\.taobao\.com\/gw\/mtop\.taobao\.idle\.home\.welcome/i then reject_dict(200)", r"request if ${url} ~= /^https:\/\/acs\.m\.taobao\.com\/gw\/mtop\.taobao\.idle\.home\.welcome/i then reject(404)"),
@@ -224,6 +225,15 @@ REVIEWED_REWRITE_OVERLAP_PAIRS.extend([
     # Youdao course3: the base course\\d matcher already covers this endpoint.
     [[r"^https?:\\/\\/cdke\\.youdao\\.com\\/course\\d\\/recommend\\/dict\\/startup reject-dict"],
      [r"request if ${url} ~= /^https:\\/\\/cdke\\.youdao\\.com\\/course3\\/recommend\\/dict\\/startup/i then reject_dict(200)"]],
+])
+
+# Yyting audio app: request-stage rejection already terminates the exact ad-list endpoint;
+# the legacy image-only response rejection is unreachable and redundant.
+REVIEWED_REWRITE_OVERLAP_PAIRS.extend([
+    [[r"request if ${url} ~= /^https?:\/\/118\.178\.214\.118\/yyting\/advertclient\/ClientAdvertList\.action/ then reject(404)"],
+     [r"^https?:\/\/118\.178\.214\.118\/yyting\/advertclient\/ClientAdvertList\.action reject-img"]],
+    [[r"request if ${url} ~= /^https?:\/\/dapis\.mting\.info\/yyting\/advertclient\/ClientAdvertList\.action/ then reject(404)"],
+     [r"^https?:\/\/dapis\.mting\.info\/yyting\/advertclient\/ClientAdvertList\.action reject-img"]],
 ])
 
 def remove_reviewed_rewrite_overlap_rules(lines):
