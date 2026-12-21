@@ -259,7 +259,7 @@ def remove_reviewed_rewrite_overlap_rules(lines):
         # Source feeds and generated Loon output can represent the same escaped
         # slash with different backslash depth. Collapse each run to one slash
         # before exact inventory matching; do not alter any other regex syntax.
-        return re.sub(r"\\\\+", r"\\\\", value.strip())
+        return re.sub(r"\\+", r"\\", value.strip())
 
     for keep_lines, remove_lines in REVIEWED_REWRITE_OVERLAP_PAIRS:
         if not all(sum(normalize(line) == normalize(keep) for line in output) == 1
