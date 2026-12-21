@@ -14,6 +14,7 @@ from stage_romeo_plugins import (
     ZMJDE_GENERAL_MAP,
     ZMJDE_PLUGIN_MAP,
     stage,
+    _remove_httpdns_ximalaya_shadow_rule,
 )
 
 
@@ -107,6 +108,27 @@ class RomeoPluginMigrationTests(unittest.TestCase):
         )
         self.assertTrue(MANIFEST["external_runtime_dependencies"])
 
+    def test_httpdns_ximalaya_shadow_rule_is_removed_exactly_once(self):
+        source = (
+            "#!name=HTTPDNS\n[Rule]\nDOMAIN-KEYWORD, httpdns, REJECT\n"
+            "[Rewrite]\n"
+            + r"request if ${url} ~= /^https:\/\/gslbali\.ximalaya\.com\/linkeye-cloud\/httpdns\//i then reject(404)"
+            + "\n[MitM]\nhostname=example.com\n"
+        )
+        result = _remove_httpdns_ximalaya_shadow_rule(source)
+        self.assertNotIn("gslbali", result)
+        self.assertIn("DOMAIN-KEYWORD, httpdns, REJECT", result)
+        self.assertIn("[MitM]", result)
+
+    def test_httpdns_ximalaya_shadow_cleanup_fails_closed_on_source_drift(self):
+        from stage_romeo_plugins import HTTPDNS_XIMALAYA_SHADOW_RULE
+        cases = (
+            "#!name=HTTPDNS\n[Rewrite]\n",
+            "#!name=HTTPDNS\n[Rewrite]\n" + HTTPDNS_XIMALAYA_SHADOW_RULE + "\n" + HTTPDNS_XIMALAYA_SHADOW_RULE + "\n",
+        )
+        for source in cases:
+            with self.subTest(source=source), self.assertRaisesRegex(RuntimeError, "Expected exactly one"):
+                _remove_httpdns_ximalaya_shadow_rule(source)
     def test_pins_romeo_urls_without_consuming_rule_delimiters(self):
         from stage_romeo_plugins import _pin_romeo_references
         commit = "c" * 40
