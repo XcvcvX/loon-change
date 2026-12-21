@@ -1985,6 +1985,8 @@ hostname = creditcard.bankcomm.cn, creditcard.bankcomm.com, creditcardapp.bankco
         self.assertNotIn(DIDI_CORE_NATIVE_RULE_CURRENT, result)
         self.assertNotIn(DIDI_CORE_LEGACY_JSON_RULE, result)
         self.assertNotIn(DIDI_USERCENTER_LAYOUT_LEGACY_JSON_RULE, result)
+        self.assertNotIn(DIDI_USERCENTER_LAYOUT_V5_NATIVE_LEGACY_RULE, result)
+        self.assertTrue(any(line.startswith(DIDI_USERCENTER_LAYOUT_NATIVE_PREFIX) for line in result.splitlines()))
         self.assertNotIn(DIDI_CORE_LEGACY_SCRIPT, result)
         self.assertNotIn(DIDI_USERCENTER_LEGACY_SCRIPT, result)
         self.assertIn(DIDIADS_COMMON_V5_SCRIPT, result)
@@ -2072,6 +2074,7 @@ hostname = creditcard.bankcomm.cn, creditcard.bankcomm.com, creditcardapp.bankco
             DIDI_OTA_KEEP_SCRIPT, DIDI_PRESALE_KEEP_SCRIPT,
             DIDI_CORE_LEGACY_JSON_RULE, DIDI_CORE_NATIVE_RULE,
             DIDI_USERCENTER_LAYOUT_LEGACY_JSON_RULE,
+            DIDI_USERCENTER_LAYOUT_V5_NATIVE_LEGACY_RULE, DIDI_USERCENTER_LAYOUT_NATIVE_PREFIX,
             DIDIADS_COMMON_V5_SCRIPT, DIDIADS_NOOP_SCRIPT_RULES,
             DIDI_HOME_FAST_LEGACY_REJECT, apply,
         )
