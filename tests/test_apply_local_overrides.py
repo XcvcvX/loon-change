@@ -7425,6 +7425,19 @@ class PinduoduoHttpdnsSubnetRequestStormTests(unittest.TestCase):
         self.assertEqual(second_removed, 0)
 
 
+    def test_keeps_higher_priority_amap_matcher_when_base_cover_was_pruned(self):
+        from apply_local_overrides import (
+            AMAP_DUPLICATE_REQUEST_REWRITES,
+            remove_redundant_amap_request_rewrites,
+        )
+        duplicate = next(iter(AMAP_DUPLICATE_REQUEST_REWRITES))
+        # Source-priority reconciliation can already remove the lower-priority
+        # equivalent base row. The surviving independent-App matcher must remain.
+        cleaned, removed = remove_redundant_amap_request_rewrites(["[Rewrite]", duplicate])
+        self.assertEqual(cleaned, ["[Rewrite]", duplicate])
+        self.assertEqual(removed, 0)
+
+
     def test_removes_additional_goofish_rules_covered_by_broader_matchers(self):
         from apply_local_overrides import COVERED_REWRITE_PAIRS, remove_dead_or_duplicate_rewrite_rules
         fixture = ["[Rewrite]", *dict.fromkeys(
