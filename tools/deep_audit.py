@@ -855,6 +855,153 @@ def audit_duplicate_json_delete_paths(rewrite_rows):
     return findings
 
 
+
+
+def _url_regex_literal_prefix(pattern):
+    """Return a conservative literal prefix and remaining regex expression."""
+    value = re.sub(r'\\+/', '/', pattern)
+    if value.startswith('^'):
+        value = value[1:]
+    prefix, index = [], 0
+    metacharacters = set('.^$*+?[](){}|')
+    literal_escapes = set(r'.\/?+-*[](){}|^$!:_=')
+    while index < len(value):
+        char = value[index]
+        if char == '\\' and index + 1 < len(value):
+            escaped = value[index + 1]
+            if escaped in literal_escapes:
+                prefix.append(escaped)
+                index += 2
+                continue
+            break
+        if char in metacharacters:
+            break
+        prefix.append(char)
+        index += 1
+    return ''.join(prefix), value[index:]
+
+
+def _url_regex_http_variants(pattern):
+    """Expand only the literal optional-s HTTP scheme used by common Loon matchers."""
+    value = re.sub(r'\\+/', '/', pattern)
+    if value.startswith('^https?://'):
+        suffix = value[len('^https?://'):]
+        return ['^http://' + suffix, '^https://' + suffix]
+    return [value]
+
+
+def audit_url_regex_rule_rewrite_interactions(rule_rows, rewrite_rows):
+    """Compare standalone URL-REGEX REJECT Rules with Rewrite URL matchers.
+
+    A full-shadow finding is emitted only when the Rule is a pure literal URL
+    prefix that covers every protocol branch of the Rewrite. Partial protocol
+    intersections are reported separately and are never treated as deletions.
+    """
+    rule_matchers = []
+    for number, line in rule_rows:
+        match = re.match(
+            r'^\s*URL-REGEX\s*,\s*("(?:\\.|[^"])*"|[^,]+)\s*,\s*([A-Za-z0-9_-]+)',
+            line, re.I
+        )
+        if not match:
+            continue
+        action = match.group(2).upper()
+        if not (action.startswith('REJECT') or action == 'DROP'):
+            continue
+        raw = match.group(1).strip()
+        pattern = raw[1:-1] if raw.startswith('"') and raw.endswith('"') else raw
+        pattern = re.sub(r'\\+/', '/', pattern)
+        if not pattern.startswith(('^http://', '^https://', '^https?://')):
+            continue
+        rule_matchers.append({
+            'line': number, 'rule': line, 'pattern': pattern, 'action': action
+        })
+
+    findings = []
+    for rewrite_number, rewrite_line in rewrite_rows:
+        parsed = parse_rewrite_details(rewrite_line)
+        if not parsed:
+            continue
+        phase, matcher, flags, action = parsed
+        phase = infer_rewrite_phase(phase, action)
+        variants = _url_regex_http_variants(matcher)
+        rewrite_prefixes = [_url_regex_literal_prefix(item)[0] for item in variants]
+        if not all(rewrite_prefixes):
+            continue
+
+        for rule in rule_matchers:
+            rule_variants = _url_regex_http_variants(rule['pattern'])
+            matched_branches = []
+            fully_covers = True
+            for variant, rewrite_prefix in zip(variants, rewrite_prefixes):
+                covered = False
+                for rule_variant in rule_variants:
+                    rule_prefix, rule_remainder = _url_regex_literal_prefix(rule_variant)
+                    if not rule_prefix or not rewrite_prefix.startswith(rule_prefix):
+                        continue
+                    # A Rule with an entirely literal prefix and no end anchor
+                    # rejects every URL beginning with this prefix.
+                    if not rule_remainder:
+                        covered = True
+                        break
+                matched_branches.append(covered)
+                if not covered:
+                    fully_covers = False
+
+            any_prefix_overlap = False
+            if not fully_covers:
+                for rewrite_prefix in rewrite_prefixes:
+                    for rule_variant in rule_variants:
+                        rule_prefix, _ = _url_regex_literal_prefix(rule_variant)
+                        if rule_prefix and (
+                            rewrite_prefix.startswith(rule_prefix)
+                            or rule_prefix.startswith(rewrite_prefix)
+                        ):
+                            any_prefix_overlap = True
+                            break
+                    if any_prefix_overlap:
+                        break
+            if fully_covers or any_prefix_overlap:
+                findings.append({
+                    'rule_line': rule['line'],
+                    'rewrite_line': rewrite_number,
+                    'rule': rule['rule'],
+                    'rewrite': rewrite_line,
+                    'rule_pattern': rule['pattern'],
+                    'rewrite_pattern': matcher,
+                    'rewrite_phase': phase,
+                    'rewrite_flags': flags,
+                    'rule_action': rule['action'],
+                    'overlap_kind': (
+                        'fully_covered_by_rule_url_regex'
+                        if fully_covers else 'partial_protocol_or_prefix_overlap'
+                    ),
+                    'covered_protocol_branches': matched_branches,
+                    'note': (
+                        '完整覆盖：Rule 是无尾部正则条件的固定 URL 前缀，并覆盖 Rewrite 的所有协议分支。'
+                        if fully_covers else
+                        '部分交集：只报告潜在重叠，不代表 Rewrite 全部失效；尤其保留未被 Rule 覆盖的 HTTPS 分支。'
+                    )
+                })
+
+    return {
+        'summary': {
+            'rule_url_regex_rewrite_overlaps': len(findings),
+            'rule_url_regex_rewrite_full_covers': sum(
+                item['overlap_kind'] == 'fully_covered_by_rule_url_regex' for item in findings
+            ),
+            'rule_url_regex_rewrite_partial_overlaps': sum(
+                item['overlap_kind'] == 'partial_protocol_or_prefix_overlap' for item in findings
+            ),
+        },
+        'candidates': findings,
+        'scope_note': (
+            '只审计独立 URL-REGEX REJECT/DROP Rule。AND 复合规则、非字面复杂正则和其他 Rule 类型不在此项自动证明范围内；'
+            '只有固定字面前缀覆盖 Rewrite 全部协议分支时才标为 fully covered。'
+        )
+    }
+
+
 def audit_rule_mitm_interactions(rule_rows, mitm_rows, rewrite_rows=(), script_rows=()):
     """Correlate domain REJECT rules, MITM hosts, and Rewrite/Script triggers."""
     positive, negative = set(), set()
@@ -1160,6 +1307,7 @@ def audit_deep(path):
     coverage_report = audit_mitm_script_coverage(rewrite, script, mitm)
     necessity_report = audit_mitm_necessity(mitm, coverage_report, rewrite, script)
     rule_mitm_report = audit_rule_mitm_interactions(rule, mitm, rewrite, script)
+    url_regex_rule_report = audit_url_regex_rule_rewrite_interactions(rule, rewrite)
 
     report = {
         'plugin': str(path),
@@ -1197,6 +1345,7 @@ def audit_deep(path):
             'mitm_without_obvious_literal_guard': len(unreferenced),
             'rule_entries': len(rule),
             **rule_mitm_report['rule_mitm_interaction_summary'],
+            **url_regex_rule_report['summary'],
             'script_entries': len(script),
             'script_unique_remote_urls': len(url_counts),
             'script_urls_reused': len(repeated),
@@ -1229,6 +1378,8 @@ def audit_deep(path):
         'rewrite_overlap_skipped_rules': overlap_report['rewrite_overlap_skipped_rules'],
         'rewrite_unparsed_entries': unknown,
         'rule_mitm_interaction_candidates': rule_mitm_report['rule_mitm_interaction_candidates'],
+        'rule_url_regex_rewrite_candidates': url_regex_rule_report['candidates'],
+        'rule_url_regex_rewrite_scope_note': url_regex_rule_report['scope_note'],
         'rule_mitm_interaction_scope_note': rule_mitm_report['rule_mitm_interaction_scope_note'],
         'mitm_wildcard_overlap_candidates': overlaps,
         'mitm_wildcard_apex_not_explicit': apex_missing,
@@ -1371,6 +1522,9 @@ def render_markdown(report):
         'rewrite_overlap_manual_review_candidates':'跳过/自动诊断警告候选',
         'rule_entries':'Rule 条目',
         'domain_reject_rules_overlapping_mitm':'Rule REJECT 与 MITM 主机重叠候选',
+        'rule_url_regex_rewrite_overlaps':'URL-REGEX Rule 与 Rewrite 交叉命中',
+        'rule_url_regex_rewrite_full_covers':'被 URL-REGEX Rule 完全覆盖的 Rewrite',
+        'rule_url_regex_rewrite_partial_overlaps':'URL-REGEX Rule 与 Rewrite 部分协议/前缀交集',
         'keyword_based_candidates':'关键词型重叠候选',
         'cross_layer_rewrite_script_conflicts':'Rule + MITM + Rewrite/Script 三层交叉候选',
         'mitm_positive_unique_hosts':'MITM 正向唯一主机',
@@ -1419,6 +1573,7 @@ def render_markdown(report):
         ('rewrite_overlap_candidate_groups','Rewrite 样本交叉命中候选'),
         ('rewrite_overlap_manual_review_candidates','Rewrite 交叉审计跳过/自动诊断警告候选'),
         ('rule_mitm_interaction_candidates','Rule REJECT / MITM / Rewrite-Script 跨层交叉候选'),
+        ('rule_url_regex_rewrite_candidates','URL-REGEX Rule 与 Rewrite 逐条交叉核对'),
         ('mitm_without_obvious_literal_guard','未发现明显字面守卫的 MITM 候选'),
         ('script_repeated_remote_urls','重复使用的远程脚本 URL'),
         ('script_generic_trigger_candidates','通用/条件触发器候选'),
