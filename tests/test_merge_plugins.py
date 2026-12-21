@@ -3481,7 +3481,8 @@ class ByteimgRuleScopeTests(MergeIntegrationTests):
             r'\\/advert\\/getPopup$/ then reject(404)'
         )
         self.assertTrue(_is_fixed_matcher(
-            r'^https?:\\/\\/apiwz\\.midukanshu\\.com\\/advert\\/getPopup
+            r'^https?:\\/\\/apiwz\\.midukanshu\\.com\\/advert\\/getPopup$'
+        ))
         feeds = [
             ('base', 4, [base_line]),
             ('block', 5, []),
