@@ -1328,17 +1328,17 @@ hostname = *.amap.com
     def test_highest_priority_amap_owns_paths_shared_with_lower_app_source_and_base(self):
         from rewrite_source_priority import apply_independent_rewrite_priority
         base_line = (
-            r'^https?:\\/\\/m\\d\\.amap\\.com\\/ws\\/faas\\/amap-navigation\\/'
+            r'^https?:\/\/m\d\.amap\.com\/ws\/faas\/amap-navigation\/'
             r'(?:main-page-assets|main-page-location|ridewalk-end-fc) reject-dict'
         )
         aoomee_line = (
-            r'request if ${url} ~= /^https:\\/\\/m5\\.amap\\.com'
-            r'\\/ws\\/faas\\/amap-navigation\\/(main-page-assets|main-page-location|ridewalk-end-fc)/i '
+            r'request if ${url} ~= /^https:\/\/m5\.amap\.com'
+            r'\/ws\/faas\/amap-navigation\/(main-page-assets|main-page-location|ridewalk-end-fc)/i '
             r'then reject_dict(200)'
         )
         amap_line = (
-            r'request if ${url} ~= /^https:\\/\\/m5\\.amap\\.com'
-            r'\\/ws\\/faas\\/amap-navigation\\/(?:main-page-assets|main-page-aiqs|main-page-location|ridewalk-end-fc|usr-profile-fc\\/homeV2)/i '
+            r'request if ${url} ~= /^https:\/\/m5\.amap\.com'
+            r'\/ws\/faas\/amap-navigation\/(?:main-page-assets|main-page-aiqs|main-page-location|ridewalk-end-fc|usr-profile-fc\/homeV2)/i '
             r'then reject_dict(200)'
         )
         feeds = [
@@ -1355,8 +1355,8 @@ hostname = *.amap.com
             ['aoomee', 'base'],
         )
         residual = updated[0][2][0]
-        residual_pattern = residual.split(None, 1)[0].replace(r'\\/', '/')
-        independent_pattern = re.search(r'~=\s*/(.*?)/i\s+then', amap_line).group(1).replace(r'\\/', '/')
+        residual_pattern = residual.split(None, 1)[0].replace(r'\/', '/')
+        independent_pattern = re.search(r'~=\s*/(.*?)/i\s+then', amap_line).group(1).replace(r'\/', '/')
         residual_regex = re.compile(residual_pattern)
         independent_regex = re.compile(independent_pattern, re.I)
         https_m5 = 'https://m5.amap.com/ws/faas/amap-navigation/main-page-assets'
