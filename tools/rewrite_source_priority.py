@@ -57,9 +57,19 @@ def _is_owned_by_specialized_splash_optimizer(pattern):
         and ("pinduoduo" in value or "yangkeduo" in value)
         and "api." in value
     )
+    # The downstream cross-app trigger optimizer owns this exact three-row
+    # mrk inventory; do not consume its inputs before canonical consolidation.
+    pdd_mrk = (
+        "pinduoduo.com" in value
+        and (
+            "/mrk_" in value
+            or "/mrk/" in value
+            or "/marketing_api/" in value
+        )
+    )
     qunar_splash = "homefront.qunar.com/front/splash/ad" in value
     qqmusic_splash = "music/common/upload/t_splash_info/" in value
-    return pdd_cappuccino or qunar_splash or qqmusic_splash
+    return pdd_cappuccino or pdd_mrk or qunar_splash or qqmusic_splash
 
 
 def _make_sample(pattern):
