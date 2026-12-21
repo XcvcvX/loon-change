@@ -264,14 +264,13 @@ def _format_line(line, details, pattern):
 def apply_independent_rewrite_priority(feeds):
     """Apply README App-source precedence before handing the residual to base.
 
-    Standalone App sources are processed in priority order (Amap, zmjapp,
-    qxapp, Romeo AOOMEE, Thelong). Their URL scopes take precedence over R-Store
-    base and lower-priority general/supplement feeds (BlockAds, Romeo general,
-    MyBlockAds and AlipayAdBlock). Fully covered lower-priority matchers are
-    removed; partial overlaps are narrowed to retain their non-overlapping
-    URL/protocol coverage. Response edits, conditional requests and unsupported
-    regex shapes are left untouched. PDD/Qunar splash inventories stay with
-    their dedicated optimizer.
+    Every request-stage URL-only REJECT feed follows its numeric source priority:
+    independent App feeds first, then R-Store base, BlockAds, Romeo general,
+    MyBlockAds and AlipayAdBlock. A lower-priority matcher already covered by
+    any higher-priority feed is removed; a partial overlap is narrowed so its
+    remaining URL/protocol scope still works. Response edits, conditioned
+    requests and unsupported regex shapes are left untouched. PDD/Qunar/QQ Music
+    splash inventories stay with their dedicated optimizers.
     """
     base = next((feed for feed in feeds if feed[0] == 'base'), None)
     if base is None:
@@ -292,7 +291,10 @@ def apply_independent_rewrite_priority(feeds):
         lower_source, lower_priority, lower_rows = lower_feed
         higher_rows = []
         for source, priority, rows in feeds:
-            if source not in app_sources or priority >= lower_priority:
+            # The base feed is itself higher priority than BlockAds/Romeo-general
+            # and supplement feeds. Restricting this to standalone App sources
+            # left the base-vs-zmjgen duplicates in the final generated plugin.
+            if source not in lower_priority_targets or priority >= lower_priority:
                 continue
             for index, line in enumerate(rows):
                 if line is None:
@@ -334,7 +336,7 @@ def apply_independent_rewrite_priority(feeds):
                 status = (
                     'excluded_fully_covered_by_independent_source'
                     if lower_source == 'base'
-                    else 'excluded_fully_covered_by_higher_priority_app_source'
+                    else 'excluded_fully_covered_by_higher_priority_source'
                 )
                 coverage_kind = 'higher_priority_source_covers_all_fixed_url_branches'
             else:
@@ -363,7 +365,7 @@ def apply_independent_rewrite_priority(feeds):
                 status = (
                     'excluded_overlapping_scope_by_independent_source'
                     if lower_source == 'base'
-                    else 'excluded_overlapping_scope_by_higher_priority_app_source'
+                    else 'excluded_overlapping_scope_by_higher_priority_source'
                 )
                 coverage_kind = 'lower_priority_matcher_narrowed_around_higher_priority_urls'
 
