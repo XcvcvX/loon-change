@@ -990,21 +990,31 @@ def audit_url_regex_rule_rewrite_interactions(rule_rows, rewrite_rows):
                 if not covered:
                     fully_covers = False
 
-            # Partial overlap is path/host-specific and may cross HTTP/HTTPS,
-            # but never comes from a bare scheme-only common prefix.
+            # Partial overlap is allowed to cross HTTP/HTTPS, but requires
+            # the same literal authority and compatible literal path prefixes.
+            # Sharing only a host (for example api.weibo.cn) is not enough:
+            # /httpdns/config and /2/messageflow/notice are unrelated paths.
+            def split_host_path(url_prefix):
+                rest = re.sub(r'^https?://', '', url_prefix, flags=re.I)
+                authority, separator, path_prefix = rest.partition('/')
+                if not authority:
+                    return None, None
+                # Dynamic authorities are excluded from this simple proof.
+                if re.search(r'[\\*?+()\[\]{}|]', authority):
+                    return None, None
+                return authority.lower(), ('/' + path_prefix) if separator else ''
+
             for rewrite_branch in rewrite_branches:
-                rewrite_rest = re.sub(
-                    r'^https?://', '', rewrite_branch['prefix'], flags=re.I
-                )
+                rewrite_host, rewrite_path = split_host_path(rewrite_branch['prefix'])
+                if rewrite_host is None:
+                    continue
                 for rule_branch in rule['branches']:
-                    rule_rest = re.sub(
-                        r'^https?://', '', rule_branch['prefix'], flags=re.I
-                    )
-                    if not rewrite_rest or not rule_rest:
+                    rule_host, rule_path = split_host_path(rule_branch['prefix'])
+                    if rule_host is None or rule_host != rewrite_host:
                         continue
                     if (
-                        rewrite_rest.startswith(rule_rest)
-                        or rule_rest.startswith(rewrite_rest)
+                        rewrite_path.startswith(rule_path)
+                        or rule_path.startswith(rewrite_path)
                     ):
                         same_host_path_overlap = True
                         break
