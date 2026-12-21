@@ -114,6 +114,8 @@ HTTPDNS、QUIC 和明确域名规则继续作为常规审查项，但在没有�
 
 以 R-Store 转换产物为 base，独立 App 插件优先级更高。高德地图设为 `priority=-1`（最高），其次为 Romeo 映射的原 zmjde App 槽 `0`、QuanX 单文件 App `1`、Romeo（原 AOOMEE 来源槽）`2`；两个历史合并槽共用同一个 Romeo commit 与映射清单，优先级只为兼容既有规则行为而保留；通用源按既有顺序。zirawell AlipayAdBlock 为 `8`（最低，仅补充高优先级来源未覆盖的精确 Loon v2 Rewrite）。AlipayAdBlock 中的 HelloBike 规则、旧式通配图片 mock 行、重复 Eleme 脚本、Rule 与 MITM 不重复导入；既有 base 规则和 MITM 范围保持优先。
 
+Rewrite 的优先级也按来源而不只按“正则完全相同”处理：高优先级独立 App 来源（包括高德、滴滴等）优先拥有其请求阶段 REJECT matcher 命中的 URL 范围。若 base matcher 只与独立来源部分重叠，会从 base matcher 中排除已由独立来源处理的范围，并保留 base 的其他协议/路径覆盖；若两者 matcher 完全相同，则移除 base 重复行。该自动清理仅针对可静态确认的 URL-only 请求拒绝规则；响应 JSON/响应头操作、带额外请求条件的规则及无法安全采样的复杂表达式不自动删除。深度审计默认扫描全部可生成的唯一安全样本 URL，不再截断为前 600 个。
+
 ## 产物一览
 
 | 文件 | 作用 |
