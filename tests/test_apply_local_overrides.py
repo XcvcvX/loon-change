@@ -5471,7 +5471,8 @@ class AmapDuplicateRequestRewriteTests(unittest.TestCase):
             AMAP_DUPLICATE_REQUEST_REWRITES,
             remove_redundant_amap_request_rewrites,
         )
-        duplicate, covering = next(iter(AMAP_DUPLICATE_REQUEST_REWRITES.items()))
+        # Use a strict-subset pair: only capture/non-capture-equivalent pairs may survive alone.
+        duplicate, covering = list(AMAP_DUPLICATE_REQUEST_REWRITES.items())[2]
         with self.assertRaisesRegex(ValueError, "covering request rewrite missing"):
             remove_redundant_amap_request_rewrites(["[Rewrite]", duplicate])
 
