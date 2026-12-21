@@ -7545,7 +7545,7 @@ class CrossLayerRuleCleanupTests(unittest.TestCase):
                   if "m5.amap.com" in line or "m5-zb.amap.com" in line]
         fixture = [
             "[Rewrite]", AMAP_MAIN_PAGE_BASE_COVER, AMAP_MAIN_PAGE_WIDE_MATCHER,
-            *amap_shadows, *covers, "[MITM]", "hostname = *.amap.com",
+            *amap_shadows, *dict.fromkeys(covers), "[MITM]", "hostname = *.amap.com",
         ]
         cleaned, removed = remove_reviewed_cross_layer_overlaps(fixture)
         self.assertEqual(removed, len(amap_shadows))
@@ -7565,11 +7565,20 @@ class CrossLayerRuleCleanupTests(unittest.TestCase):
             remove_reviewed_cross_layer_overlaps,
         )
         shadows = list(REVIEWED_CROSS_LAYER_REWRITE_EXCLUSIONS)
-        covers = [cover for cover, _reason in REVIEWED_CROSS_LAYER_REWRITE_EXCLUSIONS.values()]
+        rule_covers = [
+            AMDC_HTTP_RULE_COVER,
+            HUYA_HTTPDNS_RULE_BROAD,
+            HUYA_HTTPDNS_RULE_NARROW,
+        ]
+        rewrite_covers = [
+            cover for cover, _reason in REVIEWED_CROSS_LAYER_REWRITE_EXCLUSIONS.values()
+            if not cover.startswith("URL-REGEX,")
+        ]
         fixture = [
-            "[Rule]", AMDC_HTTP_RULE_COVER,
+            "[Rule]", *rule_covers,
             "[Rewrite]", AMAP_MAIN_PAGE_BASE_COVER, AMAP_MAIN_PAGE_WIDE_MATCHER,
-            *shadows, *covers, "[MITM]", "hostname = *.amap.com",
+            *shadows, *dict.fromkeys(rewrite_covers),
+            "[MITM]", "hostname = *.amap.com",
         ]
         cleaned, _ = remove_reviewed_cross_layer_overlaps(fixture)
         again, removed = remove_reviewed_cross_layer_overlaps(cleaned)
