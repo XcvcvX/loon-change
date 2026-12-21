@@ -881,7 +881,7 @@ hostname = creditcard.bankcomm.cn, creditcard.bankcomm.com, creditcardapp.bankco
     def test_preserves_51fanli_month_rules_without_broad_cover(self):
         from apply_local_overrides import remove_reviewed_rewrite_overlap_rules
         narrow = r"^https?:\\/\\/l[0-9]{1}\\.51fanli\\.net\\/app\\/images\\/splash\\/2022\\/0[4-9]{1}\\/.*\\.jpg reject-200"
-        self.assertEqual(remove_reviewed_rewrite_rules([narrow]) if False else remove_reviewed_rewrite_overlap_rules([narrow]), ([narrow], 0))
+        self.assertEqual(remove_reviewed_rewrite_overlap_rules([narrow]), ([narrow], 0))
 
     def test_removes_legacy_image_only_rules_covered_by_request_reject(self):
         from apply_local_overrides import remove_reviewed_rewrite_overlap_rules
