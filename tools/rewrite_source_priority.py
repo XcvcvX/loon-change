@@ -290,6 +290,8 @@ def apply_independent_rewrite_priority(feeds):
             if source not in app_sources or priority >= lower_priority:
                 continue
             for index, line in enumerate(rows):
+                if line is None:
+                    continue
                 details = _parse_request_reject(line)
                 if (not details
                         or _is_owned_by_specialized_splash_optimizer(details['pattern'])):
