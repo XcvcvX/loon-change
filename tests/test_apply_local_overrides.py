@@ -5487,8 +5487,8 @@ class AmapDuplicateRequestRewriteTests(unittest.TestCase):
         pattern, flags, action = _amap_request_rewrite_parts(covering)
         body = re.sub(r"\\+/", "/", pattern).removeprefix("^")
         residual_pattern = (
-            r"^(?!https://m5\\.amap\\.com/other)(?:" + body + ")"
-        ).replace("/", r"\\/")
+            r"^(?!https://m5\.amap\.com/other)(?:" + body + ")"
+        ).replace("/", r"\/")
         residual = (
             "request if ${url} ~= /" + residual_pattern
             + "/" + flags + " then " + action
