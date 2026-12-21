@@ -1275,6 +1275,87 @@ hostname = *.amap.com
         self.assertNotIn("*.amap.com", mitm)
         self.assertNotIn("hostname = 103.", mitm)
 
+    def test_higher_priority_request_reject_subtracts_only_the_overlapping_url_scope(self):
+        from merge_plugins import apply_rewrite_source_priority, entry_regex, norm_regex
+
+        base_line = r'^https?:\\/\\/api\\.example\\.com\\/v\\d\\/ad reject-dict'
+        independent_line = (
+            r'request if ${url} ~= /^https:\\/\\/api\\.example\\.com\\/v3\\/ad/i '
+            r'then reject(404)'
+        )
+        feeds = [
+            ('base', 4, [base_line]),
+            ('aoomee', 2, [independent_line]),
+        ]
+        updated, exclusions, changed = apply_rewrite_source_priority(feeds)
+        residual = updated[0][2][0]
+        independent = updated[1][2][0]
+
+        self.assertEqual(changed, 1)
+        self.assertEqual(len(exclusions), 1)
+        self.assertEqual(exclusions[0]['source'], 'base')
+        self.assertEqual(exclusions[0]['status'],
+                         'excluded_overlapping_scope_by_higher_priority_source')
+        self.assertEqual(independent, independent_line)
+        self.assertIn('(?!https:\\/\\/api\\.example\\.com\\/v3\\/ad)', residual)
+
+        residual_regex = re.compile(norm_regex(entry_regex(residual)))
+        independent_regex = re.compile(norm_regex(entry_regex(independent)), re.I)
+        self.assertFalse(residual_regex.search('https://api.example.com/v3/ad'))
+        self.assertTrue(independent_regex.search('https://api.example.com/v3/ad'))
+        self.assertTrue(residual_regex.search('https://api.example.com/v2/ad'))
+        self.assertTrue(residual_regex.search('http://api.example.com/v3/ad'))
+        # A second pass is idempotent because the residual matcher no longer
+        # has an intersection witness with the higher-priority endpoint rule.
+        repeated, repeated_exclusions, repeated_changed = apply_rewrite_source_priority(updated)
+        self.assertEqual(repeated, updated)
+        self.assertEqual(repeated_exclusions, [])
+        self.assertEqual(repeated_changed, 0)
+
+    def test_higher_priority_equivalent_request_matcher_removes_lower_priority_row(self):
+        from merge_plugins import apply_rewrite_source_priority
+
+        base_line = r'^https:\\/\\/shared\\.example\\.com\\/ad reject-dict'
+        independent_line = (
+            r'request if ${url} ~= /^https:\\/\\/shared\\.example\\.com\\/ad/ '
+            r'then reject(404)'
+        )
+        updated, exclusions, changed = apply_rewrite_source_priority([
+            ('base', 4, [base_line]),
+            ('zmjapp', 0, [independent_line]),
+        ])
+        self.assertIsNone(updated[0][2][0])
+        self.assertEqual(updated[1][2][0], independent_line)
+        self.assertEqual(changed, 1)
+        self.assertEqual(
+            exclusions[0]['status'],
+            'excluded_fully_covered_by_higher_priority_source',
+        )
+
+    def test_priority_filter_keeps_composable_response_rewrites_and_conditioned_requests(self):
+        from merge_plugins import apply_rewrite_source_priority
+
+        base_response = (
+            r'response if ${url} ~= /^https:\\/\\/api\\.example\\.com\\/home/ '
+            r'then response.json.delete("legacy")'
+        )
+        independent_response = (
+            r'response if ${url} ~= /^https:\\/\\/api\\.example\\.com\\/home/ '
+            r'then response.json.delete("promotion")'
+        )
+        base_request = r'^https:\\/\\/api\\.example\\.com\\/v\\d\\/ad reject-dict'
+        conditioned_request = (
+            r'request if ${url} ~= /^https:\\/\\/api\\.example\\.com\\/v3\\/ad/i '
+            r'&& ${request.method} == "POST" then reject(404)'
+        )
+        updated, exclusions, changed = apply_rewrite_source_priority([
+            ('base', 4, [base_response, base_request]),
+            ('aoomee', 2, [independent_response, conditioned_request]),
+        ])
+        self.assertEqual(updated[0][2], [base_response, base_request])
+        self.assertEqual(updated[1][2], [independent_response, conditioned_request])
+        self.assertEqual(exclusions, [])
+        self.assertEqual(changed, 0)
     def test_repeated_sections_are_accumulated(self):
         output = self.run_merge(
             "[Rewrite]\n^https://one.example.com/a reject\n"
