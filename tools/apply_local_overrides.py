@@ -227,6 +227,14 @@ REVIEWED_REWRITE_OVERLAP_PAIRS.extend([
      [r"request if ${url} ~= /^https:\\/\\/cdke\\.youdao\\.com\\/course3\\/recommend\\/dict\\/startup/i then reject_dict(200)"]],
 ])
 
+# 51fanli splash assets: the year/month wildcard already covers the two 2022 month-specific rows.
+# All three rules have identical host/path scope and reject-200 action; retain only the broad matcher.
+REVIEWED_REWRITE_OVERLAP_PAIRS.extend([
+    [[r"^https?:\\/\\/l[0-9]{1}\\.51fanli\\.net\\/app\\/images\\/splash\\/202\\d{1}\\/\\d{2}\\/.*.jpg reject-200"],
+     [r"^https?:\\/\\/l[0-9]{1}\\.51fanli\\.net\\/app\\/images\\/splash\\/2022\\/0[4-9]{1}\\/.*\\.jpg reject-200",
+      r"^https?:\\/\\/l[0-9]{1}\\.51fanli\\.net\\/app\\/images\\/splash\\/2022\\/1[0-2]{1}\\/.*\\.jpg reject-200"]],
+])
+
 # Yyting audio app: request-stage rejection already terminates the exact ad-list endpoint;
 # the legacy image-only response rejection is unreachable and redundant.
 REVIEWED_REWRITE_OVERLAP_PAIRS.extend([
