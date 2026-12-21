@@ -943,5 +943,18 @@ request if ${url} ~= /^https:\\/\\/api\\.example\\.com\\/ad$/ then future-action
         self.assertEqual(report["candidates"], [])
 
 
+    def test_dynamic_ipv4_url_rule_does_not_overlap_unrelated_https_host(self):
+        from deep_audit import audit_url_regex_rule_rewrite_interactions
+        rules = [
+            (271, r'URL-REGEX, "^http:\/\/((25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)/v\d/resolv\?", REJECT')
+        ]
+        rewrites = [
+            (536, r'request if ${url} ~= /^https?:\/\/img\.meituan\.net\/bizad\/bizad_brandCpt_\d+\.jpg/i then reject(404)')
+        ]
+        report = audit_url_regex_rule_rewrite_interactions(rules, rewrites)
+        self.assertEqual(report["summary"]["rule_url_regex_rewrite_overlaps"], 0)
+        self.assertEqual(report["candidates"], [])
+
+
 if __name__ == '__main__':
     unittest.main()
