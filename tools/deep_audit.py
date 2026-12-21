@@ -891,16 +891,43 @@ def _url_regex_http_variants(pattern):
 
 
 def audit_url_regex_rule_rewrite_interactions(rule_rows, rewrite_rows):
-    """Compare standalone URL-REGEX REJECT Rules with Rewrite URL matchers.
+    """Compare simple URL-REGEX REJECT Rules with Rewrite URL matchers conservatively.
 
-    A full-shadow finding is emitted only when the Rule is a pure literal URL
-    prefix that covers every protocol branch of the Rewrite. Partial protocol
-    intersections are reported separately and are never treated as deletions.
+    Only fixed literal host/path prefixes are compared. Generic scheme prefixes,
+    dynamic host expressions, and non-literal IP/hostname patterns are skipped.
+    A full-shadow finding requires the Rule to cover every scheme branch and to
+    have no trailing regex condition after its literal prefix. HTTP-only matches
+    against an https? Rewrite are reported as partial only for the same host/path.
     """
+    def url_branches(pattern):
+        value = re.sub(r'\\+/', '/', pattern)
+        if value.startswith('^https?://'):
+            suffix = value[len('^https?://'):]
+            return [('http', '^http://' + suffix), ('https', '^https://' + suffix)]
+        if value.startswith('^http://'):
+            return [('http', value)]
+        if value.startswith('^https://'):
+            return [('https', value)]
+        return []
+
+    def fixed_url_prefix(pattern):
+        prefix, remainder = _url_regex_literal_prefix(pattern)
+        normalized = re.sub(r'\\+/', '/', prefix)
+        normalized = normalized.removeprefix('^')
+        if not normalized.lower().startswith(('http://', 'https://')):
+            return '', remainder
+        rest = re.sub(r'^https?://', '', normalized, flags=re.I)
+        authority = rest.split('/', 1)[0]
+        # A usable overlap requires a literal host anchor. This excludes
+        # prefixes such as ^http://, ^http://(IPv4-regex...), and ^https://m\\d.
+        if not authority or '.' not in authority:
+            return '', remainder
+        return normalized, remainder
+
     rule_matchers = []
     for number, line in rule_rows:
         match = re.match(
-            r'^\s*URL-REGEX\s*,\s*("(?:\\.|[^"])*"|[^,]+)\s*,\s*([A-Za-z0-9_-]+)',
+            r'^\\s*URL-REGEX\\s*,\\s*("(?:\\\\.|[^"])*"|[^,]+)\\s*,\\s*([A-Za-z0-9_-]+)',
             line, re.I
         )
         if not match:
@@ -910,12 +937,19 @@ def audit_url_regex_rule_rewrite_interactions(rule_rows, rewrite_rows):
             continue
         raw = match.group(1).strip()
         pattern = raw[1:-1] if raw.startswith('"') and raw.endswith('"') else raw
-        pattern = re.sub(r'\\+/', '/', pattern)
-        if not pattern.startswith(('^http://', '^https://', '^https?://')):
-            continue
-        rule_matchers.append({
-            'line': number, 'rule': line, 'pattern': pattern, 'action': action
-        })
+        branches = []
+        for scheme, variant in url_branches(pattern):
+            prefix, remainder = fixed_url_prefix(variant)
+            if prefix:
+                branches.append({
+                    'scheme': scheme, 'prefix': prefix,
+                    'remainder': remainder
+                })
+        if branches:
+            rule_matchers.append({
+                'line': number, 'rule': line, 'pattern': pattern,
+                'action': action, 'branches': branches
+            })
 
     findings = []
     for rewrite_number, rewrite_line in rewrite_rows:
@@ -924,55 +958,60 @@ def audit_url_regex_rule_rewrite_interactions(rule_rows, rewrite_rows):
             continue
         phase, matcher, flags, action = parsed
         phase = infer_rewrite_phase(phase, action)
-        variants = _url_regex_http_variants(matcher)
-        rewrite_prefixes = [_url_regex_literal_prefix(item)[0] for item in variants]
-        if not all(rewrite_prefixes):
+        rewrite_branches = []
+        for scheme, variant in url_branches(matcher):
+            prefix, remainder = fixed_url_prefix(variant)
+            if prefix:
+                rewrite_branches.append({
+                    'scheme': scheme, 'prefix': prefix,
+                    'remainder': remainder
+                })
+        if not rewrite_branches:
             continue
 
         for rule in rule_matchers:
-            rule_variants = _url_regex_http_variants(rule['pattern'])
             matched_branches = []
             fully_covers = True
-            for variant, rewrite_prefix in zip(variants, rewrite_prefixes):
+            same_host_path_overlap = False
+            for rewrite_branch in rewrite_branches:
                 covered = False
-                for rule_variant in rule_variants:
-                    rule_prefix, rule_remainder = _url_regex_literal_prefix(rule_variant)
-                    if not rule_prefix or not rewrite_prefix.startswith(rule_prefix):
-                        continue
-                    # A Rule with an entirely literal prefix and no end anchor
-                    # rejects every URL beginning with this prefix.
-                    if not rule_remainder:
+                for rule_branch in rule['branches']:
+                    # A Rule can cover a protocol branch only when schemes
+                    # agree, its literal prefix contains the Rewrite prefix,
+                    # and no regex condition remains after that prefix.
+                    if (
+                        rule_branch['scheme'] == rewrite_branch['scheme']
+                        and rewrite_branch['prefix'].startswith(rule_branch['prefix'])
+                        and not rule_branch['remainder']
+                    ):
                         covered = True
                         break
                 matched_branches.append(covered)
                 if not covered:
                     fully_covers = False
 
-            any_prefix_overlap = False
-            if not fully_covers:
-                def strip_scheme(prefix):
-                    return re.sub(r'^https?://', '', prefix, flags=re.I)
-                for rewrite_prefix in rewrite_prefixes:
-                    for rule_variant in rule_variants:
-                        rule_prefix, _ = _url_regex_literal_prefix(rule_variant)
-                        if not rule_prefix:
-                            continue
-                        # A HTTP Rule and an HTTPS-capable Rewrite can still
-                        # share the same host/path language even though their
-                        # complete URL prefixes differ at the scheme boundary.
-                        rewrite_rest = strip_scheme(rewrite_prefix)
-                        rule_rest = strip_scheme(rule_prefix)
-                        if (
-                            rewrite_prefix.startswith(rule_prefix)
-                            or rule_prefix.startswith(rewrite_prefix)
-                            or rewrite_rest.startswith(rule_rest)
-                            or rule_rest.startswith(rewrite_rest)
-                        ):
-                            any_prefix_overlap = True
-                            break
-                    if any_prefix_overlap:
+            # Partial overlap is path/host-specific and may cross HTTP/HTTPS,
+            # but never comes from a bare scheme-only common prefix.
+            for rewrite_branch in rewrite_branches:
+                rewrite_rest = re.sub(
+                    r'^https?://', '', rewrite_branch['prefix'], flags=re.I
+                )
+                for rule_branch in rule['branches']:
+                    rule_rest = re.sub(
+                        r'^https?://', '', rule_branch['prefix'], flags=re.I
+                    )
+                    if not rewrite_rest or not rule_rest:
+                        continue
+                    if (
+                        rewrite_rest.startswith(rule_rest)
+                        or rule_rest.startswith(rewrite_rest)
+                    ):
+                        same_host_path_overlap = True
                         break
-            if fully_covers or any_prefix_overlap:
+                if same_host_path_overlap:
+                    break
+
+            if fully_covers or (same_host_path_overlap and not all(matched_branches)):
                 findings.append({
                     'rule_line': rule['line'],
                     'rewrite_line': rewrite_number,
@@ -983,15 +1022,15 @@ def audit_url_regex_rule_rewrite_interactions(rule_rows, rewrite_rows):
                     'rewrite_phase': phase,
                     'rewrite_flags': flags,
                     'rule_action': rule['action'],
-                    'overlap_kind': (
+                    'overlap_type': (
                         'fully_covered_by_rule_url_regex'
                         if fully_covers else 'partial_protocol_or_prefix_overlap'
                     ),
                     'covered_protocol_branches': matched_branches,
                     'note': (
-                        '完整覆盖：Rule 是无尾部正则条件的固定 URL 前缀，并覆盖 Rewrite 的所有协议分支。'
+                        '完整覆盖：固定主机/路径前缀 Rule 覆盖 Rewrite 的所有协议分支。'
                         if fully_covers else
-                        '部分交集：只报告潜在重叠，不代表 Rewrite 全部失效；尤其保留未被 Rule 覆盖的 HTTPS 分支。'
+                        '部分交集：相同主机/路径前缀仅在部分协议分支重叠，不代表 Rewrite 全部失效。'
                     )
                 })
 
@@ -999,19 +1038,18 @@ def audit_url_regex_rule_rewrite_interactions(rule_rows, rewrite_rows):
         'summary': {
             'rule_url_regex_rewrite_overlaps': len(findings),
             'rule_url_regex_rewrite_full_covers': sum(
-                item['overlap_kind'] == 'fully_covered_by_rule_url_regex' for item in findings
+                item['overlap_type'] == 'fully_covered_by_rule_url_regex' for item in findings
             ),
             'rule_url_regex_rewrite_partial_overlaps': sum(
-                item['overlap_kind'] == 'partial_protocol_or_prefix_overlap' for item in findings
+                item['overlap_type'] == 'partial_protocol_or_prefix_overlap' for item in findings
             ),
         },
         'candidates': findings,
         'scope_note': (
-            '只审计独立 URL-REGEX REJECT/DROP Rule。AND 复合规则、非字面复杂正则和其他 Rule 类型不在此项自动证明范围内；'
-            '只有固定字面前缀覆盖 Rewrite 全部协议分支时才标为 fully covered。'
+            '只审计独立 URL-REGEX REJECT/DROP Rule。AND 复合规则、动态主机与无法提取固定主机/路径前缀的复杂表达式不在此项自动证明范围内；'
+            '只有固定主机/路径前缀覆盖 Rewrite 全部协议分支时才标为 fully covered。'
         )
     }
-
 
 def audit_rule_mitm_interactions(rule_rows, mitm_rows, rewrite_rows=(), script_rows=()):
     """Correlate domain REJECT rules, MITM hosts, and Rewrite/Script triggers."""
