@@ -49,15 +49,17 @@ def _parse_request_reject(line):
 
 
 def _is_owned_by_specialized_splash_optimizer(pattern):
-    """Leave PDD/Qunar splash inventories intact for their dedicated canonicalizer."""
-    value = _normalize_pattern(pattern).lower().replace(r"\.", ".")
+    """Leave dedicated PDD/Qunar/QQ Music inventories to their canonicalizers."""
+    value = _normalize_pattern(pattern).lower().replace(r"\\.", ".")
     pdd_cappuccino = (
         "cappuccino/splash" in value
         and ("pinduoduo" in value or "yangkeduo" in value)
         and "api." in value
     )
     qunar_splash = "homefront.qunar.com/front/splash/ad" in value
-    return pdd_cappuccino or qunar_splash
+    qqmusic_splash = "music/common/upload/t_splash_info/" in value
+    return pdd_cappuccino or qunar_splash or qqmusic_splash
+
 
 def _make_sample(pattern):
     value = _normalize_pattern(pattern).removeprefix('^').removesuffix('$')
