@@ -168,8 +168,8 @@ class FinalizeProvenanceTests(unittest.TestCase):
             before, after, final, provenance = [root / name for name in (
                 "before.plugin", "after.plugin", "final.plugin", "provenance.json"
             )]
-            source = "[Rewrite]\\n" + AMAP_MAIN_PAGE_BASE_COVER + "\\n" + AMAP_MAIN_PAGE_WIDE_MATCHER + "\\n"
-            final_text = "[Rewrite]\\n" + AMAP_MAIN_PAGE_WIDE_MATCHER + "\\n" + AMAP_MAIN_PAGE_BASE_RESIDUAL + "\\n"
+            source = "[Rewrite]\n" + AMAP_MAIN_PAGE_BASE_COVER + "\n" + AMAP_MAIN_PAGE_WIDE_MATCHER + "\n"
+            final_text = "[Rewrite]\n" + AMAP_MAIN_PAGE_WIDE_MATCHER + "\n" + AMAP_MAIN_PAGE_BASE_RESIDUAL + "\n"
             before.write_text(source, encoding="utf-8")
             after.write_text(source, encoding="utf-8")
             final.write_text(final_text, encoding="utf-8")
@@ -187,7 +187,7 @@ class FinalizeProvenanceTests(unittest.TestCase):
             before, after, final, provenance = [root / name for name in (
                 "before.plugin", "after.plugin", "final.plugin", "provenance.json"
             )]
-            legacy = "[Rewrite]\\n" + AMAP_MAIN_PAGE_BASE_COVER + "\\n" + AMAP_MAIN_PAGE_NARROW_MATCHER + "\\n"
+            legacy = "[Rewrite]\n" + AMAP_MAIN_PAGE_BASE_COVER + "\n" + AMAP_MAIN_PAGE_NARROW_MATCHER + "\n"
             before.write_text(legacy, encoding="utf-8")
             after.write_text(legacy, encoding="utf-8")
             final.write_text(legacy, encoding="utf-8")
