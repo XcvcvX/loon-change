@@ -1529,7 +1529,7 @@ hostname = *.amap.com
 
     def test_base_priority_removes_fully_covered_romeo_general_rows(self):
         from rewrite_source_priority import apply_independent_rewrite_priority
-        base_line = r'^https?:\/\/apiwz\.midukanshu\.com\/advert\/getPopup$ reject(404)'
+        base_line = r'^https?:\/\/apiwz\.midukanshu\.com\/advert\/ reject(404)'
         general_line = (
             r'request if ${url} ~= /^https?:\/\/apiwz\.midukanshu\.com'
             r'\/advert\/getPopup$/ then reject(404)'
