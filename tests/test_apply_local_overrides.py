@@ -1946,20 +1946,20 @@ hostname = creditcard.bankcomm.cn, creditcard.bankcomm.com, creditcardapp.bankco
             remove_shadowed_didi_usercenter_layout_native_rule(["[Rewrite]", drifted])
 
     def test_removes_cmbchina_https_only_rewrite_covered_by_http_https_rule(self):
-        from apply_local_overrides import remove_reviewed_rewrite_overlap_rules
-        keep = "request if ${url} ~= /^https?:\\\\/\\\\/mbmodule-openapi\\\\.paas\\\\.cmbchina\\\\.com\\\\/graphic\\\\/v2\\\\/module\\\\/graphic/i then reject_dict(200)"
-        remove = "request if ${url} ~= /^https:\\\\/\\\\/mbmodule-openapi\\\\.paas\\\\.cmbchina\\\\.com\\\\/graphic\\\\/v2\\\\/module\\\\/graphic/i then reject(404)"
-        fixture = ["[Rewrite]", remove, keep]
+        from apply_local_overrides import (
+            CMB_CHINA_GRAPHIC_BROAD_RULE, CMB_CHINA_GRAPHIC_HTTPS_RULE,
+            remove_reviewed_rewrite_overlap_rules,
+        )
+        fixture = ["[Rewrite]", CMB_CHINA_GRAPHIC_HTTPS_RULE, CMB_CHINA_GRAPHIC_BROAD_RULE]
         cleaned, removed = remove_reviewed_rewrite_overlap_rules(fixture)
         self.assertEqual(removed, 1)
-        self.assertNotIn(remove, cleaned)
-        self.assertIn(keep, cleaned)
+        self.assertNotIn(CMB_CHINA_GRAPHIC_HTTPS_RULE, cleaned)
+        self.assertIn(CMB_CHINA_GRAPHIC_BROAD_RULE, cleaned)
         self.assertEqual(remove_reviewed_rewrite_overlap_rules(cleaned), (cleaned, 0))
 
     def test_preserves_cmbchina_https_only_rule_without_broad_cover(self):
-        from apply_local_overrides import remove_reviewed_rewrite_overlap_rules
-        remove = "request if ${url} ~= /^https:\\\\/\\\\/mbmodule-openapi\\\\.paas\\\\.cmbchina\\\\.com\\\\/graphic\\\\/v2\\\\/module\\\\/graphic/i then reject(404)"
-        fixture = ["[Rewrite]", remove]
+        from apply_local_overrides import CMB_CHINA_GRAPHIC_HTTPS_RULE, remove_reviewed_rewrite_overlap_rules
+        fixture = ["[Rewrite]", CMB_CHINA_GRAPHIC_HTTPS_RULE]
         self.assertEqual(remove_reviewed_rewrite_overlap_rules(fixture), (fixture, 0))
 
     def test_consolidates_didi_core_and_usercenter_rules_and_removes_noop_scripts(self):
