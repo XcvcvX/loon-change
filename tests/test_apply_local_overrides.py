@@ -7641,15 +7641,15 @@ class CrossLayerRuleCleanupTests(unittest.TestCase):
 
     def test_reviewed_generated_rewrite_cleanup_narrows_real_overlaps(self):
         from apply_local_overrides import apply_reviewed_generated_rewrite_cleanup
-        mobile_wide = r"^https?:\\/\\/mobile-api2011\\.elong\\.com\\/ad(?:v|gateway) reject-200"
-        mobile_specific = r"^https?:\\/\\/mobile-api2011\\.elong\\.com\\/adgateway\\/newad\\/list reject-dict"
-        mcd_wide = r"^https?:\\/\\/api\\.mcd\\.cn\\/bff\\/portal\\/(home\\/splash|richpop) reject-200"
-        mcd_specific = r"^https?:\\/\\/api\\.mcd\\.cn\\/bff\\/portal\\/richpop reject-dict"
-        beingfine_wide = r"^https?:\\/\\/(img|hwimg)\\.beingfine\\.cn\\/(?:float_button|card) reject-dict"
-        beingfine_duplicate = r"^https?:\\/\\/hwimg\\.beingfine\\.cn\\/(?:card|Channel) reject-dict"
-        hupu_request = r"request if ${url} ~= /^https?:\\/\\/goblin\\.hupu\\.com\\/.+\\/interfaceAd\\// then reject(404)"
+        mobile_wide = r"^https?:\/\/mobile-api2011\.elong\.com\/ad(?:v|gateway) reject-200"
+        mobile_specific = r"^https?:\/\/mobile-api2011\.elong\.com\/adgateway\/newad\/list reject-dict"
+        mcd_wide = r"^https?:\/\/api\.mcd\.cn\/bff\/portal\/(home\/splash|richpop) reject-200"
+        mcd_specific = r"^https?:\/\/api\.mcd\.cn\/bff\/portal\/richpop reject-dict"
+        beingfine_wide = r"^https?:\/\/(img|hwimg)\.beingfine\.cn\/(?:float_button|card) reject-dict"
+        beingfine_duplicate = r"^https?:\/\/hwimg\.beingfine\.cn\/(?:card|Channel) reject-dict"
+        hupu_request = r"request if ${url} ~= /^https?:\/\/goblin\.hupu\.com\/.+\/interfaceAd\// then reject(404)"
         hupu_response = (
-            r'response if ${url} ~= /^https:\\/\\/goblin\\.hupu\\.com\\/\\d\\/\\d\\.\\d\\.\\d+\\/interfaceAd\\/getOther/i '
+            r'response if ${url} ~= /^https:\/\/goblin\.hupu\.com\/\d\/\d\.\d\.\d+\/interfaceAd\/getOther/i '
             r'then response.json.jq(".ad_code = -41 | .ads = [] | if has(\\"interval\\") then .interval = 0 else . end")'
         )
         fixture = ["[Rewrite]", mobile_wide, mobile_specific, mcd_wide, mcd_specific,
@@ -7672,12 +7672,12 @@ class CrossLayerRuleCleanupTests(unittest.TestCase):
     def test_goofish_selective_response_cleaner_is_not_shadowed_by_request_rejects(self):
         from apply_local_overrides import apply_reviewed_generated_rewrite_cleanup
         response = (
-            r'response if ${url} ~= /^https:\\/\\/acs\\.m\\.goofish\\.com\\/gw\\/mtop\\.taobao\\.idlemtopsearch\\.item\\.search\\.activate\\//i '
+            r'response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.item\.search\.activate\//i '
             r'then response.json.jq(".data.cardList |= map(if has(\\"cardData\\") and (.cardData | has(\\"hotwords\\")) then .cardData |= del(.hotwords) else . end)")'
         )
-        broad = r"request if ${url} ~= /^https:\\/\\/acs\\.m\\.goofish\\.com\\/gw\\/mtop\\.taobao\\.idlemtopsearch\\.item\\.search\\.activate/i then reject_dict(200)"
-        versioned = r"request if ${url} ~= /^https:\\/\\/acs\\.m\\.goofish\\.com\\/gw\\/mtop\\.taobao\\.idlemtopsearch\\.item\\.search\\.activate\\/2\\.0/i then reject_dict(200)"
-        legacy = r"^https?:\\/\\/(g-)?acs\\.m\\.goofish\\.com\\/gw\\/mtop\\.taobao\\.idlemtopsearch\\.item\\.search\\.activate\\/ reject-dict"
+        broad = r"request if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.item\.search\.activate/i then reject_dict(200)"
+        versioned = r"request if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.item\.search\.activate\/2\.0/i then reject_dict(200)"
+        legacy = r"^https?:\/\/(g-)?acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.item\.search\.activate\/ reject-dict"
         fixture = ["[Rewrite]", broad, versioned, legacy, response, "[Script]", "[MITM]"]
         cleaned, counts = apply_reviewed_generated_rewrite_cleanup(fixture)
         self.assertEqual(counts, {"removed": 1, "narrowed": 2})
