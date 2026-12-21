@@ -186,10 +186,10 @@ class RomeoPluginMigrationTests(unittest.TestCase):
                 if source_path.endswith((".lpx", ".plugin")):
                     plugin_name = Path(source_path).name
                     assets = asset_by_plugin.get(plugin_name, [])
-                    urls = "\\n".join(item["upstream_url"] for item in assets)
+                    urls = "\n".join(item["upstream_url"] for item in assets)
                     if source_path.endswith("Block_HTTPDNS.lpx"):
-                        from stage_romeo_plugins import HTTPDNS_XIMALAYA_SHADOW_RULE
-                        urls = HTTPDNS_XIMALAYA_SHADOW_RULE + "\\n" + urls
+                        urls = HTTPDNS_XIMALAYA_SHADOW_RULE + "\n" + urls
+                    return ("#!name=fixture\n[Rewrite]\n" + urls + "\n").encode()
                     return ("#!name=fixture\\n[Rewrite]\\n" + urls + "\\n").encode()
                 for dependency in MANIFEST["external_runtime_dependencies"]:
                     if source_path == dependency["referenced_by"]:
