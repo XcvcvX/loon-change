@@ -61,6 +61,29 @@ def _pin_romeo_references(text: str, romeo_repo: Path, commit: str) -> str:
     return text
 
 
+HTTPDNS_XIMALAYA_SHADOW_RULE = String.raw`request if ${url} ~= /^https:\/\/gslbali\.ximalaya\.com\/linkeye-cloud\/httpdns\//i then reject(404)`
+
+
+def _remove_httpdns_ximalaya_shadow_rule(text: str) -> str:
+    """Remove the Romeo HTTPDNS matcher already covered by R-Store's broader rule."""
+    output = []
+    section = ""
+    removed = 0
+    for line in text.splitlines():
+        stripped = line.strip()
+        if stripped.startswith("[") and stripped.endswith("]"):
+            section = stripped[1:-1]
+        if section == "Rewrite" and stripped == HTTPDNS_XIMALAYA_SHADOW_RULE:
+            removed += 1
+            continue
+        output.append(line)
+    if removed != 1:
+        raise RuntimeError(
+            "Expected exactly one reviewed Ximalaya HTTPDNS shadow rule in "
+            f"Block_HTTPDNS.lpx, found {removed}; refusing source cleanup"
+        )
+    return "\n".join(output) + ("\n" if text.endswith("\n") else "")
+
 def _stage_plugin_map(
     romeo_repo: Path, commit: str, output: Path, mapping: dict[str, str],
     assets_by_plugin: dict[str, list[dict]],
@@ -74,6 +97,8 @@ def _stage_plugin_map(
     for filename, source_path in mapping.items():
         data = _read_romeo_file(romeo_repo, commit, source_path)
         text = data.decode("utf-8-sig", "strict")
+        if filename == "Block_HTTPDNS.lpx":
+            text = _remove_httpdns_ximalaya_shadow_rule(text)
         if not text.lstrip().startswith("#!"):
             raise RuntimeError(f"Romeo plugin has no Loon metadata header: {source_path}")
         for asset in assets_by_plugin.get(filename, []):
