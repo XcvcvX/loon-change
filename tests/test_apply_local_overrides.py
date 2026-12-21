@@ -7530,9 +7530,10 @@ class CrossLayerRuleCleanupTests(unittest.TestCase):
         for line in covers:
             self.assertIn(line, cleaned)
 
-    def test_narrows_amap_matcher_and_removes_only_fully_covered_old_paths(self):
+    def test_preserves_independent_amap_matcher_and_removes_only_cross_layer_shadows(self):
         from apply_local_overrides import (
             AMAP_MAIN_PAGE_BASE_COVER,
+            AMAP_MAIN_PAGE_BASE_RESIDUAL,
             AMAP_MAIN_PAGE_NARROW_MATCHER,
             AMAP_MAIN_PAGE_WIDE_MATCHER,
             REVIEWED_CROSS_LAYER_REWRITE_EXCLUSIONS,
@@ -7550,8 +7551,10 @@ class CrossLayerRuleCleanupTests(unittest.TestCase):
         ]
         cleaned, removed = remove_reviewed_cross_layer_overlaps(fixture)
         self.assertEqual(removed, len(amap_shadows))
-        self.assertNotIn(AMAP_MAIN_PAGE_WIDE_MATCHER, cleaned)
-        self.assertIn(AMAP_MAIN_PAGE_NARROW_MATCHER, cleaned)
+        self.assertIn(AMAP_MAIN_PAGE_WIDE_MATCHER, cleaned)
+        self.assertNotIn(AMAP_MAIN_PAGE_NARROW_MATCHER, cleaned)
+        self.assertIn(AMAP_MAIN_PAGE_BASE_RESIDUAL, cleaned)
+        self.assertNotIn(AMAP_MAIN_PAGE_BASE_COVER, cleaned)
         for line in amap_shadows:
             self.assertNotIn(line, cleaned)
         for line in covers:
@@ -7561,6 +7564,7 @@ class CrossLayerRuleCleanupTests(unittest.TestCase):
         from apply_local_overrides import (
             AMDC_HTTP_RULE_COVER,
             AMAP_MAIN_PAGE_BASE_COVER,
+            AMAP_MAIN_PAGE_BASE_RESIDUAL,
             AMAP_MAIN_PAGE_WIDE_MATCHER,
             HUYA_HTTPDNS_RULE_BROAD,
             HUYA_HTTPDNS_RULE_NARROW,
@@ -7568,11 +7572,7 @@ class CrossLayerRuleCleanupTests(unittest.TestCase):
             remove_reviewed_cross_layer_overlaps,
         )
         shadows = list(REVIEWED_CROSS_LAYER_REWRITE_EXCLUSIONS)
-        rule_covers = [
-            AMDC_HTTP_RULE_COVER,
-            HUYA_HTTPDNS_RULE_BROAD,
-            HUYA_HTTPDNS_RULE_NARROW,
-        ]
+        rule_covers = [AMDC_HTTP_RULE_COVER, HUYA_HTTPDNS_RULE_BROAD, HUYA_HTTPDNS_RULE_NARROW]
         rewrite_covers = [
             cover for cover, _reason in REVIEWED_CROSS_LAYER_REWRITE_EXCLUSIONS.values()
             if not cover.startswith("URL-REGEX,") and cover != AMAP_MAIN_PAGE_BASE_COVER
@@ -7584,6 +7584,8 @@ class CrossLayerRuleCleanupTests(unittest.TestCase):
             "[MITM]", "hostname = *.amap.com",
         ]
         cleaned, _ = remove_reviewed_cross_layer_overlaps(fixture)
+        self.assertIn(AMAP_MAIN_PAGE_WIDE_MATCHER, cleaned)
+        self.assertIn(AMAP_MAIN_PAGE_BASE_RESIDUAL, cleaned)
         again, removed = remove_reviewed_cross_layer_overlaps(cleaned)
         self.assertEqual(removed, 0)
         self.assertEqual(again, cleaned)
@@ -7604,6 +7606,7 @@ class CrossLayerRuleCleanupTests(unittest.TestCase):
     def test_generated_plugin_contains_no_confirmed_cross_layer_shadows(self):
         from pathlib import Path
         from apply_local_overrides import (
+            AMAP_MAIN_PAGE_BASE_RESIDUAL,
             AMAP_MAIN_PAGE_NARROW_MATCHER,
             AMAP_MAIN_PAGE_WIDE_MATCHER,
             REVIEWED_CROSS_LAYER_REWRITE_EXCLUSIONS,
@@ -7613,6 +7616,7 @@ class CrossLayerRuleCleanupTests(unittest.TestCase):
         cleaned = apply(plugin.read_text(encoding="utf-8"))
         for line in REVIEWED_CROSS_LAYER_REWRITE_EXCLUSIONS:
             self.assertNotIn(line, cleaned)
-        self.assertNotIn(AMAP_MAIN_PAGE_WIDE_MATCHER, cleaned)
-        self.assertIn(AMAP_MAIN_PAGE_NARROW_MATCHER, cleaned)
+        self.assertIn(AMAP_MAIN_PAGE_WIDE_MATCHER, cleaned)
+        self.assertNotIn(AMAP_MAIN_PAGE_NARROW_MATCHER, cleaned)
+        self.assertIn(AMAP_MAIN_PAGE_BASE_RESIDUAL, cleaned)
         self.assertEqual(apply(cleaned), cleaned)
