@@ -927,7 +927,7 @@ def audit_url_regex_rule_rewrite_interactions(rule_rows, rewrite_rows):
     rule_matchers = []
     for number, line in rule_rows:
         match = re.match(
-            r'^\\s*URL-REGEX\\s*,\\s*("(?:\\\\.|[^"])*"|[^,]+)\\s*,\\s*([A-Za-z0-9_-]+)',
+            r'^\s*URL-REGEX\s*,\s*("(?:\\.|[^"])*"|[^,]+)\s*,\s*([A-Za-z0-9_-]+)',
             line, re.I
         )
         if not match:
