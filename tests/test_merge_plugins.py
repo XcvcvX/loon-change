@@ -1536,7 +1536,7 @@ hostname = *.amap.com
         )
         unrelated_line = (
             r'request if ${url} ~= /^https?:\/\/apiwz\.midukanshu\.com'
-            r'\/advert\/other$/ then reject(404)'
+            r'\/profile\/other$/ then reject(404)'
         )
         feeds = [('base', 4, [base_line]), ('block', 5, []),
                  ('zmjgen', 6, [general_line, unrelated_line])]
