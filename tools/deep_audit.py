@@ -947,7 +947,7 @@ def audit_rewrite_normalized_matcher_duplicates(rewrite_rows):
         if not parsed:
             continue
         phase, matcher, flags, action = parsed
-        canonical = re.sub(r'\\\\+/', '/', matcher)
+        canonical = re.sub(r'\\+/', '/', matcher)
         groups[(phase, canonical, flags)].append({
             'line': line_no,
             'original_pattern': matcher,
