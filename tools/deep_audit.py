@@ -323,49 +323,318 @@ def action_review_reasons(families):
 
 
 def overlap_pattern_is_safe(pattern):
-    """Conservative guard: only run Python regexes with bounded, simple structure."""
-    if len(pattern) > 240:
+    """Gate overlap sampling to a bounded regex subset.
+
+    Negative lookaheads and scoped case-insensitive groups are supported by the
+    witness generator. Positive lookarounds, backreferences, nested/quantified
+    alternations and unknown group extensions remain excluded.
+    """
+    if len(pattern) > 512:
         return False, 'pattern_too_long'
-    if re.search(r'\\[1-9]|\\k<|\(\?[=!<]', pattern):
-        return False, 'backreference_or_lookaround'
+    if re.search(r'\\[1-9]|\\k<|\\g<|\(\?P=', pattern):
+        return False, 'backreference'
+    if re.search(r'\(\?=(?:.|\n)*?\)|\(\?<=[^)]*\)|\(\?<![^)]*\)', pattern):
+        return False, 'unsupported_positive_lookaround'
     if re.search(r'\([^)]*[+*][^)]*\)[+*{]', pattern):
         return False, 'nested_quantifier'
     if re.search(r'\([^)]*\|[^)]*\)[+*{]', pattern):
         return False, 'quantified_alternation'
-    if len(re.findall(r'(?<!\\)[*+{]', pattern)) > 8:
+    if len(re.findall(r'(?<!\\)[*+{]', pattern)) > 24:
         return False, 'too_many_quantifiers'
-    if pattern.count('|') > 8:
+    if pattern.count('|') > 64:
         return False, 'too_many_alternatives'
+    # The bounded parser supports only non-capturing groups, ordinary captures,
+    # scoped (?i:...) and negative lookaheads among (?...) extensions.
+    extensions = re.findall(r'\(\?([A-Za-z]*:|[=!<])', pattern)
+    if any(value not in {':', 'i:', '!'} for value in extensions):
+        return False, 'unsupported_group_extension'
     return True, 'safe_subset'
 
 
-def build_overlap_sample(pattern):
-    """Build one bounded representative URL from a deliberately small regex subset."""
-    value = re.sub(r'\\+/', '/', pattern)
-    value = value.removeprefix('^').removesuffix('$')
-    value = re.sub(r'https\??://', 'https://', value, flags=re.I)
-    for _ in range(4):
-        updated = re.sub(r'\((?:\?:)?([^()|]+)(?:\|[^()]*)+\)',
-                         lambda m: m.group(1), value)
-        if updated == value:
+class _RegexWitnessError(ValueError):
+    pass
+
+
+class _RegexWitnessParser:
+    """Generate a bounded set of strings from a deliberately small regex subset.
+
+    Negative lookaheads are skipped only while proposing candidate strings;
+    every proposal is subsequently tested against the complete original regex.
+    This makes the output concrete positive witnesses, never an approximation
+    of the matcher's full language.
+    """
+
+    def __init__(self, pattern, flags=0, limit=128):
+        self.pattern = pattern
+        self.index = 0
+        self.flags = flags
+        self.limit = limit
+
+    def _unique(self, values):
+        result = []
+        seen = set()
+        for value in values:
+            if value in seen:
+                continue
+            seen.add(value)
+            result.append(value)
+            if len(result) >= self.limit:
+                break
+        return result
+
+    def _combine(self, left, right):
+        values = []
+        for prefix in left:
+            for suffix in right:
+                values.append(prefix + suffix)
+                if len(values) >= self.limit:
+                    return self._unique(values)
+        return self._unique(values)
+
+    def _group_end(self, start):
+        depth, escaped, in_class = 0, False, False
+        for position in range(start, len(self.pattern)):
+            char = self.pattern[position]
+            if escaped:
+                escaped = False
+                continue
+            if char == '\\':
+                escaped = True
+                continue
+            if in_class:
+                if char == ']':
+                    in_class = False
+                continue
+            if char == '[':
+                in_class = True
+            elif char == '(':
+                depth += 1
+            elif char == ')':
+                depth -= 1
+                if depth == 0:
+                    return position
+        return -1
+
+    def _class_end(self, start):
+        escaped = False
+        for position in range(start + 1, len(self.pattern)):
+            char = self.pattern[position]
+            if escaped:
+                escaped = False
+                continue
+            if char == '\\':
+                escaped = True
+                continue
+            if char == ']':
+                return position
+        return -1
+
+    def _class_options(self, raw):
+        try:
+            matcher = re.compile(raw, self.flags)
+        except re.error as error:
+            raise _RegexWitnessError('invalid_character_class') from error
+        probes = ['a', 'b', 'c', 'x', 'g', 'm', 'u', '1', '2', '5', '9',
+                  '0', '-', '_', '!', 'A', 'Z', 'f']
+        matches = [value for value in probes if matcher.fullmatch(value)]
+        if not matches:
+            raise _RegexWitnessError('character_class_has_no_safe_probe')
+        return self._unique(matches[:6])
+
+    def _atom(self):
+        if self.index >= len(self.pattern):
+            return ['']
+        char = self.pattern[self.index]
+
+        if char == '(':
+            if self.pattern.startswith('(?!', self.index):
+                end = self._group_end(self.index)
+                if end < 0:
+                    raise _RegexWitnessError('unclosed_negative_lookahead')
+                # Candidate generation ignores the negative assertion body;
+                # validation against the original compiled regex applies it.
+                self.index = end + 1
+                return ['']
+            if (self.pattern.startswith('(?=', self.index)
+                    or self.pattern.startswith('(?<=', self.index)
+                    or self.pattern.startswith('(?<!', self.index)):
+                raise _RegexWitnessError('unsupported_positive_lookaround')
+            if self.pattern.startswith('(?:', self.index):
+                self.index += 3
+            elif self.pattern.startswith('(?i:', self.index):
+                self.index += 4
+            elif self.pattern.startswith('(?', self.index):
+                raise _RegexWitnessError('unsupported_group_extension')
+            else:
+                self.index += 1
+            values = self._expression(stop_at_group=True)
+            if self.index >= len(self.pattern) or self.pattern[self.index] != ')':
+                raise _RegexWitnessError('unclosed_group')
+            self.index += 1
+            return values
+
+        if char == '[':
+            end = self._class_end(self.index)
+            if end < 0:
+                raise _RegexWitnessError('unclosed_character_class')
+            raw = self.pattern[self.index:end + 1]
+            self.index = end + 1
+            return self._class_options(raw)
+
+        if char == '\\':
+            if self.index + 1 >= len(self.pattern):
+                raise _RegexWitnessError('dangling_escape')
+            escaped = self.pattern[self.index + 1]
+            self.index += 2
+            if escaped == 'd':
+                return list('0123456789')
+            if escaped == 'D':
+                return ['a', '-', 'x', '!']
+            if escaped == 'w':
+                return ['a', 'b', '0', '_', '-']
+            if escaped == 'W':
+                return ['-', '!', '@']
+            if escaped == 's':
+                return [' ']
+            if escaped == 'S':
+                return ['a', '-', '!']
+            if escaped in 'bBAZz':
+                return ['']
+            if escaped.isdigit() or escaped in {'k', 'g'}:
+                raise _RegexWitnessError('backreference')
+            if escaped in {'x', 'u', 'U', 'N', 'p', 'P'}:
+                raise _RegexWitnessError('unsupported_encoded_escape')
+            # Escaped punctuation is literal. Unknown alphabetic escapes are
+            # rejected rather than silently treated as their escaped letter.
+            if escaped.isalpha():
+                raise _RegexWitnessError('unsupported_escape')
+            return [escaped]
+
+        self.index += 1
+        if char in '^$':
+            return ['']
+        if char == '.':
+            return ['x', '1', '-']
+        if char in ')*+?{}':
+            raise _RegexWitnessError('unexpected_regex_metacharacter')
+        return [char]
+
+    def _quantify(self, atom):
+        if self.index >= len(self.pattern):
+            return atom
+        char = self.pattern[self.index]
+        if char in '?*+':
+            self.index += 1
+            counts = {'?': [0, 1], '*': [0, 1], '+': [1, 2]}[char]
+        elif char == '{':
+            match = re.match(r'\{(\d+)(?:,(\d*))?\}', self.pattern[self.index:])
+            if not match:
+                return atom
+            token = match.group(0)
+            self.index += len(token)
+            minimum = int(match.group(1))
+            upper = match.group(2)
+            maximum = int(upper) if upper else (minimum + 1 if ',' in token else minimum)
+            if minimum > 64 or maximum > 64:
+                raise _RegexWitnessError('repeat_bound_too_large')
+            counts = [minimum]
+            if maximum > minimum:
+                counts.append(min(maximum, minimum + 1))
+                if maximum > minimum + 1:
+                    counts.append(maximum)
+        else:
+            return atom
+        if self.index < len(self.pattern) and self.pattern[self.index] == '?':
+            self.index += 1
+        return self._unique([
+            value * count
+            for count in counts
+            for value in atom
+        ])
+
+    def _expression(self, stop_at_group=False):
+        branches, current = [], ['']
+        while self.index < len(self.pattern):
+            char = self.pattern[self.index]
+            if char == ')' and stop_at_group:
+                break
+            if char == '|':
+                branches.extend(current)
+                current = ['']
+                self.index += 1
+                continue
+            current = self._combine(current, self._quantify(self._atom()))
+        branches.extend(current)
+        return self._unique(branches)
+
+    def generate(self):
+        values = self._expression()
+        if self.index != len(self.pattern):
+            raise _RegexWitnessError('unconsumed_regex_suffix')
+        return values
+
+
+def build_overlap_samples(pattern, flags='', result_limit=12):
+    """Return bounded, full-regex-verified HTTP(S) witness URLs.
+
+    The parser can propose strings while ignoring negative lookahead bodies,
+    but a witness is emitted only if the complete matcher (including every
+    assertion and flag) accepts it. A lack of witnesses is not an emptiness proof.
+    """
+    normalized = re.sub(r'\\+/', '/', pattern)
+    python_flags = re.I if 'i' in flags else 0
+    try:
+        compiled = re.compile(normalized, python_flags)
+        proposals = _RegexWitnessParser(
+            normalized, python_flags, limit=512
+        ).generate()
+    except (_RegexWitnessError, re.error, RecursionError):
+        return []
+    accepted = []
+    for candidate in proposals:
+        if (not candidate.startswith(('http://', 'https://'))
+                or len(candidate) > 320
+                or any(char in candidate for char in '\r\n\t ')):
+            continue
+        try:
+            if compiled.search(candidate):
+                accepted.append(candidate)
+        except (re.error, RecursionError):
+            continue
+    # Prefer HTTPS where https? admits both protocol variants; this maintains
+    # continuity with the former single-sample generator while retaining other
+    # independent path/host alternatives.
+    accepted = sorted(set(accepted), key=lambda item: (not item.startswith('https://'), len(item), item))
+    # Prefer one witness per distinct host before filling remaining slots. This
+    # avoids an early alternative's numeric variants hiding later host branches.
+    selected, seen_hosts = [], set()
+    for candidate in accepted:
+        host = candidate.split('://', 1)[1].split('/', 1)[0].split(':', 1)[0].lower()
+        if host not in seen_hosts:
+            selected.append(candidate)
+            seen_hosts.add(host)
+        if len(selected) >= result_limit:
             break
-        value = updated
-    value = re.sub(r'\\[dD]', '1', value)
-    value = re.sub(r'\\[wW]', 'a', value)
-    value = re.sub(r'\\[sS]', '-', value)
-    value = re.sub(r'\[\^?[^]]+\][*+?]?', 'x', value)
-    value = re.sub(r'\\[.^$*+?{}[\]|()]', lambda m: m.group(0)[1:], value)
-    value = re.sub(r'\.\*|\.\+', 'sample', value)
-    value = re.sub(r'\{[0-9]+(?:,[0-9]*)?\}', '', value)
-    value = re.sub(r'[*+?]+', '', value)
-    value = value.replace('(?:', '(').replace('(?i:', '(')
-    value = value.replace('(', '').replace(')', '').replace('|', '')
-    value = value.strip()
-    if not value.startswith(('http://', 'https://')):
-        return None
-    if len(value) > 320 or any(ch in value for ch in '\r\n\t '):
-        return None
-    return value
+    # Preserve one representative for ordinary literal-prefix rules. Generate
+    # multiple witnesses only when the matcher contains meaningful choices or
+    # constraints whose branches may intersect different rules.
+    featureful = bool(
+        re.search(r'\(\?!|\||\[|\\[dDwWsS]|\.\*|\.\+|[+{]', normalized)
+    )
+    if not featureful:
+        return selected[:1] if selected else accepted[:1]
+    if len(selected) < result_limit:
+        for candidate in accepted:
+            if candidate not in selected:
+                selected.append(candidate)
+            if len(selected) >= result_limit:
+                break
+    return selected[:result_limit]
+
+def build_overlap_sample(pattern):
+    """Backward-compatible single-witness helper for other audit subsystems."""
+    samples = build_overlap_samples(pattern)
+    return samples[0] if samples else None
 
 
 def infer_rewrite_phase(phase, action):
@@ -386,13 +655,14 @@ def infer_rewrite_phase(phase, action):
 
 
 def audit_rewrite_overlaps(rewrite_rows, sample_cap=None, candidate_cap=None):
-    """Sample every safely parsed Rewrite matcher by default.
+    """Find concrete Rewrite cross-hit witnesses using all safe rule samples.
 
-    The generated URLs are concrete intersection witnesses, not a proof that two
-    arbitrary regular-expression languages are equivalent or disjoint. A caller
-    may still pass sample_cap explicitly for a bounded diagnostic run.
+    Anchored URL matchers contribute one or more full-regex-verified URL
+    witnesses. Safe unanchored URL-substring matchers are treated as global
+    candidates and checked against every witness URL. The output proves only
+    that each listed URL matches each listed rule; it does not prove language
+    containment or equivalence.
     """
-
     rules, skipped = [], []
     for line_no, line in rewrite_rows:
         parsed = parse_rewrite_details(line)
@@ -418,30 +688,47 @@ def audit_rewrite_overlaps(rewrite_rows, sample_cap=None, candidate_cap=None):
             skipped.append({'line': line_no, 'phase': phase, 'pattern': matcher,
                             'flags': flags, 'reason': 'python_regex_compile_error'})
             continue
-        sample = build_overlap_sample(matcher)
-        if not sample:
+
+        witness_urls = build_overlap_samples(matcher, flags)
+        is_unanchored_substring = not matcher.startswith('^') and '://' not in matcher
+        if not witness_urls and not is_unanchored_substring:
             skipped.append({'line': line_no, 'phase': phase, 'pattern': matcher,
-                            'flags': flags, 'reason': 'no_safe_url_sample'})
+                            'flags': flags, 'reason': 'no_verified_url_witness'})
             continue
-        host = sample.split('://', 1)[1].split('/', 1)[0].split(':', 1)[0].lower()
+
         info = classify_rewrite_action(action)
-        rules.append({'line': line_no, 'phase': phase, 'pattern': matcher, 'flags': flags,
-                      'action': action, 'families': info['families'],
-                      'compiled': compiled, 'sample': sample, 'host': host})
+        witness_hosts = set()
+        for sample in witness_urls:
+            host = sample.split('://', 1)[1].split('/', 1)[0].split(':', 1)[0].lower()
+            witness_hosts.add(host)
+        rules.append({
+            'line': line_no, 'phase': phase, 'pattern': matcher, 'flags': flags,
+            'action': action, 'families': info['families'], 'compiled': compiled,
+            'samples': witness_urls, 'hosts': sorted(witness_hosts),
+            'global_substring_matcher': is_unanchored_substring,
+        })
 
     host_index = defaultdict(list)
+    global_rule_indices = []
+    all_samples = []
     for index, rule in enumerate(rules):
-        labels = rule['host'].split('.')
-        for offset in range(len(labels)):
-            host_index['.'.join(labels[offset:])].append(index)
+        if rule['global_substring_matcher']:
+            global_rule_indices.append(index)
+        for sample in rule['samples']:
+            all_samples.append(sample)
+            host = sample.split('://', 1)[1].split('/', 1)[0].split(':', 1)[0].lower()
+            labels = host.split('.')
+            for offset in range(len(labels)):
+                host_index['.'.join(labels[offset:])].append(index)
 
-    samples = list(dict.fromkeys(rule['sample'] for rule in rules))
+    samples = list(dict.fromkeys(all_samples))
     if sample_cap is not None:
         samples = samples[:max(0, sample_cap)]
+
     groups, seen = [], set()
     for url in samples:
         host = url.split('://', 1)[1].split('/', 1)[0].split(':', 1)[0].lower()
-        indices = set()
+        indices = set(global_rule_indices)
         labels = host.split('.')
         for offset in range(len(labels)):
             indices.update(host_index.get('.'.join(labels[offset:]), []))
@@ -455,10 +742,13 @@ def audit_rewrite_overlaps(rewrite_rows, sample_cap=None, candidate_cap=None):
                 continue
         if len(matched) < 2:
             continue
-        signature = tuple(sorted((x['line'], x['phase'], x['pattern'], x['flags']) for x in matched))
+        signature = tuple(sorted(
+            (x['line'], x['phase'], x['pattern'], x['flags']) for x in matched
+        ))
         if signature in seen:
             continue
         seen.add(signature)
+
         same_phase_pairs = []
         for i, left in enumerate(matched):
             for right in matched[i + 1:]:
@@ -468,7 +758,8 @@ def audit_rewrite_overlaps(rewrite_rows, sample_cap=None, candidate_cap=None):
             family for left, right in same_phase_pairs
             for family in left['families'] + right['families']
         }
-        if len({x['pattern'] for x in matched}) == 1 and len({x['flags'] for x in matched}) > 1:
+        if (len({x['pattern'] for x in matched}) == 1
+                and len({x['flags'] for x in matched}) > 1):
             kind = 'case_sensitivity_scope_overlap'
         elif not same_phase_pairs and 'legacy' in {x['phase'] for x in matched}:
             kind = 'phase_ambiguous_overlap'
@@ -479,12 +770,16 @@ def audit_rewrite_overlaps(rewrite_rows, sample_cap=None, candidate_cap=None):
         else:
             kind = 'likely_duplicate_overlap'
         groups.append({
-            'sample_url': url, 'overlap_type': kind,
+            'sample_url': url,
+            'overlap_type': kind,
             'phases': sorted({x['phase'] for x in matched}),
             'lines': [x['line'] for x in matched],
-            'rules': [{'line': x['line'], 'phase': x['phase'],
-                       'pattern': x['pattern'], 'flags': x['flags'], 'action': x['action'],
-                       'action_families': x['families']} for x in matched]
+            'rules': [{
+                'line': x['line'], 'phase': x['phase'],
+                'pattern': x['pattern'], 'flags': x['flags'],
+                'action': x['action'], 'action_families': x['families'],
+                'global_substring_matcher': x['global_substring_matcher'],
+            } for x in matched],
         })
         if candidate_cap is not None and len(groups) >= candidate_cap:
             break
@@ -492,6 +787,9 @@ def audit_rewrite_overlaps(rewrite_rows, sample_cap=None, candidate_cap=None):
     return {
         'rewrite_overlap_sampled_rules': len(rules),
         'rewrite_overlap_sampled_urls': len(samples),
+        'rewrite_overlap_generated_witnesses': sum(len(rule['samples']) for rule in rules),
+        'rewrite_overlap_multi_witness_rules': sum(len(rule['samples']) > 1 for rule in rules),
+        'rewrite_overlap_global_substring_rules': len(global_rule_indices),
         'rewrite_overlap_candidate_groups': groups,
         'rewrite_overlap_manual_review_candidates': skipped[:candidate_cap],
         'rewrite_overlap_sample_cap': sample_cap,
@@ -499,7 +797,6 @@ def audit_rewrite_overlaps(rewrite_rows, sample_cap=None, candidate_cap=None):
         'rewrite_overlap_sampling_mode': 'all_unique_safe_samples' if sample_cap is None else 'bounded_sample_cap',
         'rewrite_overlap_skipped_rules': len(skipped),
     }
-
 
 def extract_literal_matcher_host(matcher):
     """Return a literal hostname or a conservative stable suffix from a URL matcher."""
@@ -1662,6 +1959,9 @@ def audit_deep(path):
             'rewrite_unknown_action_candidates': len(unknown_action_candidates),
             'rewrite_overlap_sampled_rules': overlap_report['rewrite_overlap_sampled_rules'],
             'rewrite_overlap_sampled_urls': overlap_report['rewrite_overlap_sampled_urls'],
+            'rewrite_overlap_generated_witnesses': overlap_report.get('rewrite_overlap_generated_witnesses', 0),
+            'rewrite_overlap_multi_witness_rules': overlap_report.get('rewrite_overlap_multi_witness_rules', 0),
+            'rewrite_overlap_global_substring_rules': overlap_report.get('rewrite_overlap_global_substring_rules', 0),
             'rewrite_overlap_sampling_mode': overlap_report['rewrite_overlap_sampling_mode'],
             'rewrite_overlap_candidate_groups': len(overlap_report['rewrite_overlap_candidate_groups']),
             'rewrite_case_sensitivity_overlap_groups': sum(
@@ -1697,11 +1997,14 @@ def audit_deep(path):
             'parser_unparsed': len(unknown),
             'overlap_sampled_rules': overlap_report['rewrite_overlap_sampled_rules'],
             'overlap_sampled_urls': overlap_report['rewrite_overlap_sampled_urls'],
+            'overlap_generated_witnesses': overlap_report.get('rewrite_overlap_generated_witnesses', 0),
+            'overlap_multi_witness_rules': overlap_report.get('rewrite_overlap_multi_witness_rules', 0),
+            'overlap_global_substring_rules': overlap_report.get('rewrite_overlap_global_substring_rules', 0),
             'overlap_skipped_rules': overlap_report['rewrite_overlap_skipped_rules'],
             'overlap_skip_reasons': overlap_skip_reasons,
             'sample_cap': overlap_report['rewrite_overlap_sample_cap'],
             'sampling_mode': overlap_report['rewrite_overlap_sampling_mode'],
-            'note': '所有 Rewrite 条目均被枚举并执行解析/重复匹配器扫描；交叉命中采用每条安全可解析规则生成的代表性 URL 样本，不等同对任意正则交集的数学证明。'
+            'note': '所有 Rewrite 条目均被枚举并执行解析/重复匹配器扫描；交叉审计使用受限正则生成器生成多个候选 URL，并以完整原始正则验证每个见证。无锚点 URL 子串规则会对全部 URL 见证执行全局匹配；这些见证只证明具体交集，不证明完整语言包含或规则等价。嵌套量词、正向前瞻、反向引用及没有验证通过见证的规则继续跳过。'
         },
         'rewrite_normalized_matcher_duplicate_groups': normalized_matcher_duplicates,
         'rewrite_broad_candidates': broad,
@@ -1724,6 +2027,9 @@ def audit_deep(path):
         'rewrite_overlap_sampling_mode': overlap_report['rewrite_overlap_sampling_mode'],
         'rewrite_overlap_sampled_rules': overlap_report['rewrite_overlap_sampled_rules'],
         'rewrite_overlap_sampled_urls': overlap_report['rewrite_overlap_sampled_urls'],
+        'rewrite_overlap_generated_witnesses': overlap_report.get('rewrite_overlap_generated_witnesses', 0),
+        'rewrite_overlap_multi_witness_rules': overlap_report.get('rewrite_overlap_multi_witness_rules', 0),
+        'rewrite_overlap_global_substring_rules': overlap_report.get('rewrite_overlap_global_substring_rules', 0),
         'rewrite_overlap_skipped_rules': overlap_report['rewrite_overlap_skipped_rules'],
         'rewrite_literal_prefix_coverage_candidates': prefix_coverage_report['candidates'],
         'rewrite_literal_prefix_coverage_scope_note': prefix_coverage_report['scope_note'],
@@ -1870,6 +2176,11 @@ def render_markdown(report):
         'rewrite_action_semantic_review_candidates':'动作语义自动诊断候选',
         'rewrite_unknown_action_candidates':'未分类动作候选',
         'rewrite_overlap_candidate_groups':'交叉命中候选组',
+        'rewrite_overlap_sampled_rules':'参与交叉审计的 Rewrite 条目',
+        'rewrite_overlap_sampled_urls':'用于交叉审计的唯一样本 URL',
+        'rewrite_overlap_generated_witnesses':'原始匹配器验证通过的样本总数',
+        'rewrite_overlap_multi_witness_rules':'生成多个有效样本的规则数',
+        'rewrite_overlap_global_substring_rules':'参与全局 URL 样本匹配的无锚点规则',
         'rewrite_case_sensitivity_overlap_groups':'大小写匹配范围不同的交叉命中组',
         'rewrite_overlap_manual_review_candidates':'跳过/自动诊断警告候选',
         'rewrite_literal_prefix_coverage_candidates':'同阶段同动作字面前缀覆盖候选',
@@ -1907,7 +2218,7 @@ def render_markdown(report):
         'unreferenced_positive_entries':'未关联到字面触发器的 MITM 正向项候选'
     }
     lines = ['# Loon 插件深度只读审计报告', '',
-             '本报告提供自动诊断线索与兼容性警告；不会要求用户人工处理，也不会自动修改任何规则。']
+             '本报告提供自动诊断线索与兼容性警告；不要求用户人工处理，也不会自动修改任何规则。']
     lines += render_automated_diagnostics_handling()
     lines += ['', '| 检查项 | 数量 |', '|---|---:|']
     for key, label in labels.items():
@@ -1945,10 +2256,13 @@ def render_markdown(report):
         if len(values) > 100:
             lines.append('其余 %d 项见 JSON 报告。' % (len(values) - 100))
     lines += ['', '## Rewrite 交叉命中审计说明', '',
-              '本节基于有限代表性 URL 样本；不是正则交集的数学证明。仅对受限安全子集执行匹配，复杂表达式跳过并记录为自动诊断警告，不要求用户人工处理。请求与响应阶段分开标记；同 URL 命中不代表 Loon 执行顺序或真实冲突。', '',
+              '本节使用受限正则生成器提出多个候选 URL，并用完整原始正则（含负向前瞻、大小写标志）验证每个样本；安全的无锚点 URL 子串规则会对所有 URL 见证进行全局匹配。样本交集仍不是任意正则交集的数学证明，不能据此直接删除规则；嵌套量词、正向前瞻、反向引用和没有验证通过样本的规则继续跳过。请求与响应阶段分开标记。', '',
               '| 指标 | 数量 |', '|---|---:|',
               '| 可采样规则 | %s |' % report['rewrite_overlap_sampled_rules'],
               '| 唯一样本 URL | %s |' % report['rewrite_overlap_sampled_urls'],
+              '| 原始匹配器验证通过的样本 | %s |' % report.get('rewrite_overlap_generated_witnesses', 0),
+              '| 产生多个样本的规则 | %s |' % report.get('rewrite_overlap_multi_witness_rules', 0),
+              '| 全局 URL 子串规则 | %s |' % report.get('rewrite_overlap_global_substring_rules', 0),
               '| 命中候选组 | %s |' % report['summary']['rewrite_overlap_candidate_groups'],
               '| 跳过/自动诊断警告规则 | %s |' % report['rewrite_overlap_skipped_rules']]
     lines += ['', '## Rewrite 动作语义分类', '',
