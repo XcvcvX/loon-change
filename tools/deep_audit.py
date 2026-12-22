@@ -10,6 +10,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 from mitm_policy import mitm_skip_match
+from rewrite_matcher_proofs import prove_matcher_relation, prove_negative_lookahead_empty
 
 
 def parse_sections(text):
@@ -663,7 +664,7 @@ def audit_rewrite_overlaps(rewrite_rows, sample_cap=None, candidate_cap=None):
     that each listed URL matches each listed rule; it does not prove language
     containment or equivalence.
     """
-    rules, skipped = [], []
+    rules, skipped, proven_empty_rules = [], [], []
     for line_no, line in rewrite_rows:
         parsed = parse_rewrite_details(line)
         if not parsed:
@@ -692,8 +693,20 @@ def audit_rewrite_overlaps(rewrite_rows, sample_cap=None, candidate_cap=None):
         witness_urls = build_overlap_samples(matcher, flags)
         is_unanchored_substring = not matcher.startswith('^') and '://' not in matcher
         if not witness_urls and not is_unanchored_substring:
-            skipped.append({'line': line_no, 'phase': phase, 'pattern': matcher,
-                            'flags': flags, 'reason': 'no_verified_url_witness'})
+            proof = prove_negative_lookahead_empty(matcher, flags)
+            if proof['status'] == 'proven_empty':
+                proven_empty_rules.append({
+                    'line': line_no, 'phase': phase, 'pattern': matcher,
+                    'flags': flags, 'action': action, **proof,
+                })
+                continue
+            skipped.append({
+                'line': line_no, 'phase': phase, 'pattern': matcher,
+                'flags': flags,
+                'reason': 'no_verified_url_witness',
+                'proof_status': proof['status'],
+                'proof_reason': proof.get('reason'),
+            })
             continue
 
         info = classify_rewrite_action(action)
@@ -784,6 +797,89 @@ def audit_rewrite_overlaps(rewrite_rows, sample_cap=None, candidate_cap=None):
         if candidate_cap is not None and len(groups) >= candidate_cap:
             break
 
+    pair_analyses = []
+    relation_counts, same_phase_count = Counter(), 0
+    action_equivalent_count, safe_count = 0, 0
+    for group_index, group in enumerate(groups, 1):
+        group_rules = group['rules']
+        pair_index = 0
+        for left_index, left in enumerate(group_rules):
+            for right in group_rules[left_index + 1:]:
+                pair_index += 1
+                matcher = prove_matcher_relation(
+                    left['pattern'], left['flags'], right['pattern'], right['flags']
+                )
+                left_action = canonicalize_rewrite_action_for_equivalence(left['action'])
+                right_action = canonicalize_rewrite_action_for_equivalence(right['action'])
+                action_known = (
+                    'unknown' not in left['action_families']
+                    and 'unknown' not in right['action_families']
+                )
+                action_equivalent = action_known and left_action == right_action
+                same_phase = left['phase'] == right['phase']
+                relation = matcher['relation']
+                contains = relation in {
+                    'left_subset_right', 'right_subset_left', 'equivalent'
+                }
+                safe_to_dedupe = bool(contains and same_phase and action_equivalent)
+                removable_line, covering_line = None, None
+                if safe_to_dedupe:
+                    if relation == 'left_subset_right':
+                        removable_line, covering_line = left['line'], right['line']
+                    elif relation == 'right_subset_left':
+                        removable_line, covering_line = right['line'], left['line']
+                    else:
+                        removable_line, covering_line = max(left['line'], right['line']), min(left['line'], right['line'])
+                    safe_count += 1
+                if same_phase:
+                    same_phase_count += 1
+                if action_equivalent:
+                    action_equivalent_count += 1
+                relation_counts[relation] += 1
+                if safe_to_dedupe:
+                    decision_reason = 'same_phase_complete_matcher_containment_and_equivalent_action'
+                elif relation == 'unknown':
+                    decision_reason = 'matcher_inclusion_not_proven'
+                elif not same_phase:
+                    decision_reason = 'rewrite_phase_differs'
+                elif not action_equivalent:
+                    decision_reason = 'action_semantics_differ_or_unclassified'
+                else:
+                    decision_reason = 'overlap_without_full_containment'
+                pair_analyses.append({
+                    'pair_id': 'g%d-p%d' % (group_index, pair_index),
+                    'group_index': group_index,
+                    'sample_url': group['sample_url'],
+                    'left_line': left['line'],
+                    'right_line': right['line'],
+                    'left_pattern': left['pattern'],
+                    'right_pattern': right['pattern'],
+                    'left_flags': left['flags'],
+                    'right_flags': right['flags'],
+                    'left_phase': left['phase'],
+                    'right_phase': right['phase'],
+                    'same_phase': same_phase,
+                    **matcher,
+                    'left_action': left['action'],
+                    'right_action': right['action'],
+                    'left_canonical_action': left_action,
+                    'right_canonical_action': right_action,
+                    'action_equivalent': action_equivalent,
+                    'safe_to_dedupe': safe_to_dedupe,
+                    'removable_line': removable_line,
+                    'covering_line': covering_line,
+                    'decision_reason': decision_reason,
+                })
+    pair_summary = {
+        'pair_count': len(pair_analyses),
+        'relation_counts': dict(sorted(relation_counts.items())),
+        'same_phase_pairs': same_phase_count,
+        'different_phase_pairs': len(pair_analyses) - same_phase_count,
+        'action_equivalent_pairs': action_equivalent_count,
+        'action_different_or_unknown_pairs': len(pair_analyses) - action_equivalent_count,
+        'safe_to_dedupe_pairs': safe_count,
+    }
+
     return {
         'rewrite_overlap_sampled_rules': len(rules),
         'rewrite_overlap_sampled_urls': len(samples),
@@ -791,6 +887,9 @@ def audit_rewrite_overlaps(rewrite_rows, sample_cap=None, candidate_cap=None):
         'rewrite_overlap_multi_witness_rules': sum(len(rule['samples']) > 1 for rule in rules),
         'rewrite_overlap_global_substring_rules': len(global_rule_indices),
         'rewrite_overlap_candidate_groups': groups,
+        'rewrite_overlap_pair_analyses': pair_analyses,
+        'rewrite_overlap_pair_analysis_summary': pair_summary,
+        'rewrite_overlap_proven_empty_rules': proven_empty_rules,
         'rewrite_overlap_manual_review_candidates': skipped[:candidate_cap],
         'rewrite_overlap_sample_cap': sample_cap,
         'rewrite_overlap_candidate_cap': candidate_cap,
