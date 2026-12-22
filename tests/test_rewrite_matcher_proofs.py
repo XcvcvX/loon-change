@@ -69,7 +69,8 @@ class MatcherProofTests(unittest.TestCase):
             r"^https:\/\/api\.example\.com\/excluded\/item", "", broad, ""
         )
         self.assertEqual(excluded["relation"], "neither_subset")
-        self.assertTrue(excluded["left_subset_right"])
+        self.assertFalse(excluded["left_subset_right"])
+        self.assertFalse(excluded["right_subset_left"])
 
     def test_real_unknown_pairs_now_have_full_negative_lookahead_proofs(self):
         amap_narrow = r"^https?:\/\/m\d\.amap\.com\/ws\/shield\/search\/new_hotword\?"
