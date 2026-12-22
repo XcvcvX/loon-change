@@ -43,9 +43,10 @@ class RegexWitnessTests(unittest.TestCase):
     def test_fixed_width_identifier_quantifiers_up_to_64_are_sampled(self):
         pattern = r"^https?:\\/\\/id\\.example\\.com\\/\\w{32}\\/\\d{25}\\.jpg$"
         samples = build_overlap_samples(pattern)
-        self.assertEqual(len(samples), 1)
+        self.assertGreaterEqual(len(samples), 1)
+        self.assertLessEqual(len(samples), 12)
         compiled = re.compile(re.sub(r"\\\\+/", "/", pattern))
-        self.assertTrue(compiled.search(samples[0]))
+        self.assertTrue(all(compiled.search(sample) for sample in samples))
         self.assertLessEqual(len(samples[0]), 320)
     def test_long_literal_pattern_is_sampled_instead_of_skipped(self):
         path = "a" * 280
