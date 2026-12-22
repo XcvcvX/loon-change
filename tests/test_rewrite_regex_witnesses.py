@@ -66,6 +66,11 @@ class RegexWitnessTests(unittest.TestCase):
         self.assertEqual(report["rewrite_overlap_skipped_rules"], 1)
         self.assertEqual(report["rewrite_overlap_manual_review_candidates"][0]["reason"], "no_verified_url_witness")
 
+    def test_backreference_is_rejected_cleanly(self):
+        pattern = r"^https?:\\/\\/api\\.example\\.com\\/(ad)\\1$"
+        report = audit_rewrite_overlaps([(39, self._request_rule(pattern))])
+        self.assertEqual(report["rewrite_overlap_skipped_rules"], 1)
+        self.assertEqual(report["rewrite_overlap_manual_review_candidates"][0]["reason"], "backreference")
     def test_nested_quantifier_remains_excluded(self):
         nested = r"^https?:\/\/api\.example\.com\/(a+)+$"
         report = audit_rewrite_overlaps([(40, self._request_rule(nested))])
