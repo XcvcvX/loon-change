@@ -535,7 +535,7 @@ class _RegexWitnessParser:
             minimum = int(match.group(1))
             upper = match.group(2)
             maximum = int(upper) if upper else (minimum + 1 if ',' in token else minimum)
-            if minimum > 12 or maximum > 16:
+            if minimum > 64 or maximum > 64:
                 raise _RegexWitnessError('repeat_bound_too_large')
             counts = [minimum]
             if maximum > minimum:
