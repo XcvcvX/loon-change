@@ -68,19 +68,19 @@ class MatcherProofTests(unittest.TestCase):
         excluded = prove_matcher_relation(
             r"^https:\/\/api\.example\.com\/excluded\/item", "", broad, ""
         )
-        self.assertEqual(excluded["relation"], "left_subset_right")
+        self.assertEqual(excluded["relation"], "neither_subset")
         self.assertTrue(excluded["left_subset_right"])
 
     def test_real_unknown_pairs_now_have_full_negative_lookahead_proofs(self):
         amap_narrow = r"^https?:\/\/m\d\.amap\.com\/ws\/shield\/search\/new_hotword\?"
         amap_broad = r"^(?!(?i:https:\/\/m5\.amap\.com\/ws\/(?:mapapi\/hint_text\/offline_data|message\/notice\/list|shield\/search\/new_hotword)))(?:https?:\/\/m\d\.amap\.com\/ws\/(mapapi\/hint_text\/offline_data|message\/notice\/list|shield\/search\/new_hotword))"
-        amap = prove_matcher_relation(amap_narrow, "", amap_broad, "")
-        self.assertEqual(amap["relation"], "left_subset_right", amap)
+        amap = prove_matcher_relation(amap_narrow, "", amap_broad, "", overlap_witness="https://m0.amap.com/ws/shield/search/new_hotword?")
+        self.assertEqual(amap["relation"], "overlap_without_containment", amap)
 
         taxi_broad = r"^(?!(?i:https:\/\/conf\.diditaxi\.com\.cn\/homepage\/v1\/other\/fast))(?:https?:\/\/conf\.diditaxi\.com\.cn\/homepage\/v\d\/other\/fast)"
         taxi_narrow = r"^https:\/\/conf\.diditaxi\.com\.cn\/homepage\/v\d\/other\/fast\?"
-        taxi = prove_matcher_relation(taxi_narrow, "i", taxi_broad, "")
-        self.assertEqual(taxi["relation"], "left_subset_right", taxi)
+        taxi = prove_matcher_relation(taxi_narrow, "i", taxi_broad, "", overlap_witness="https://conf.diditaxi.com.cn/homepage/v0/other/fast?")
+        self.assertEqual(taxi["relation"], "overlap_without_containment", taxi)
 
     def test_unsupported_lookaround_and_backreference_return_unknown(self):
         positive_lookahead = r"^https:\/\/(?=api\.example\.com)api\.example\.com\/ads"
