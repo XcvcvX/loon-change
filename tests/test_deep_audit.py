@@ -1019,6 +1019,47 @@ request if ${url} ~= /^https://api\.example\.com/ADS/image/i then reject(404)
         self.assertEqual(report['summary']['rewrite_literal_prefix_coverage_candidates'], 1)
 
 
+    def test_rewrite_literal_prefix_coverage_handles_scheme_sets_and_wildcard_tails(self):
+        fixture = r'''[Rewrite]
+request if \${url} ~= /^https?:\/\/ads\.example\.com\/api\/.*/ then reject(404)
+request if \${url} ~= /^https:\/\/ads\.example\.com\/api\/banner/ then reject(404)
+request if \${url} ~= /^http:\/\/ads\.example\.com\/api\/image/ then reject(404)
+request if \${url} ~= /^https:\/\/ads\.example\.com\/api\/video/i then reject(404)
+response if \${url} ~= /^https:\/\/ads\.example\.com\/api\/response/ then reject(404)
+request if \${url} ~= /^https:\/\/ads\.example\.com\/secure\/.*/ then reject(404)
+request if \${url} ~= /^https?:\/\/ads\.example\.com\/secure\/admin/ then reject(404)
+request if \${url} ~= /^https:\/\/ads\.example\.com\/api\/other/ then reject(200)
+'''
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'scheme-wildcard-coverage.plugin'
+            path.write_text(fixture, encoding='utf-8')
+            report = audit_deep(path)
+        candidates = report['rewrite_literal_prefix_coverage_candidates']
+        self.assertEqual(
+            [(item['broad_line'], item['narrow_line']) for item in candidates],
+            [(2, 3), (2, 4)],
+        )
+        self.assertEqual(candidates[0]['broad_schemes'], ['http', 'https'])
+        self.assertEqual(candidates[0]['narrow_schemes'], ['https'])
+        self.assertTrue(all(not item['deletion_candidate'] for item in candidates))
+        self.assertEqual(report['summary']['rewrite_literal_prefix_coverage_candidates'], 2)
+
+    def test_rewrite_literal_prefix_coverage_supports_legacy_rules(self):
+        fixture = r'''[Rewrite]
+^https?:\/\/legacy\.example\.com\/ads\/.* reject-200
+^https:\/\/legacy\.example\.com\/ads\/banner reject-200
+'''
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'legacy-scheme-wildcard-coverage.plugin'
+            path.write_text(fixture, encoding='utf-8')
+            report = audit_deep(path)
+        candidates = report['rewrite_literal_prefix_coverage_candidates']
+        self.assertEqual(len(candidates), 1)
+        self.assertEqual(candidates[0]['broad_line'], 2)
+        self.assertEqual(candidates[0]['narrow_line'], 3)
+        self.assertEqual(candidates[0]['phase'], 'request')
+
+
 if __name__ == '__main__':
     unittest.main()
 
