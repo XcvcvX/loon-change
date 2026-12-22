@@ -1,4 +1,4 @@
-// loon-change: R-Store Weibo in-place response compaction v1; upstream zirawell/R-Store@3d83a242eef9e52300d6f45910db3ac3050a9fb2
+// loon-change: R-Store Weibo in-place response compaction v1; upstream zirawell/R-Store@6e73cf7267a0823f5378080ba99626bcdb910312
 // loon-change: Weibo flowlist/asyn nested reference cache v1
 // loon-change: Weibo feed and comment lazy serialization v1
 // loon-change: Weibo hot-loop scalar membership v1

@@ -1,4 +1,4 @@
-// loon-change: Soul core-card single-pass cleanup v3; upstream zirawell/R-Store@3d83a242eef9e52300d6f45910db3ac3050a9fb2
+// loon-change: Soul core-card single-pass cleanup v3; upstream zirawell/R-Store@6e73cf7267a0823f5378080ba99626bcdb910312
 (function () {
   const request = typeof $request !== "undefined" && $request ? $request : {};
   const response = typeof $response !== "undefined" && $response ? $response : {};
