@@ -8,6 +8,7 @@ Unsupported syntax or state explosion returns unknown, never a guess.
 from collections import defaultdict, deque
 from functools import lru_cache
 from urllib.parse import urlsplit
+import ipaddress
 import re
 from re import _constants as C
 from re import _parser as P
@@ -263,12 +264,52 @@ def cached_matcher(pattern, flags):
 
 
 def valid_uri_counterexample(value):
+    if (not value
+            or any(char not in URI_CHARS for char in value)
+            or any(char.isspace() or ord(char) < 0x20 for char in value)
+            or re.search(r"%(?![0-9A-Fa-f]{2})", value)):
+        return False
+    try:
+        parsed = urlsplit(value)
+        if parsed.scheme not in ("http", "https") or not parsed.netloc or not parsed.hostname:
+            return False
+        # Accessing .port performs urllib's numeric/range validation.
+        _port = parsed.port
+        host = parsed.hostname
+        bracketed = "[" in parsed.netloc or "]" in parsed.netloc
+        if bracketed:
+            if not (parsed.netloc.count("[") == 1 and parsed.netloc.count("]") == 1):
+                return False
+            if parsed.netloc.find("[") > parsed.netloc.find("]"):
+                return False
+            # RFC 3986 also permits IPvFuture literals in square brackets.
+            if not re.fullmatch(r"v[0-9A-Fa-f]+\\.[A-Za-z0-9._~!def valid_uri_counterexample(value):
     if not value or re.search(r"%(?![0-9A-Fa-f]{2})", value):
         return False
     try:
         parsed = urlsplit(value)
         return parsed.scheme in ("http", "https") and bool(parsed.netloc)
     except ValueError:
+        return False'()*+,;=:-]+", host):
+                ipaddress.IPv6Address(host)
+        else:
+            # A reg-name consists only of unreserved/sub-delimiter bytes and
+            # valid percent-encoded octets. A colon here would be an invalid
+            # unbracketed IP-literal/port separator.
+            if ":" in host or not re.fullmatch(
+                r"(?:[A-Za-z0-9._~!def valid_uri_counterexample(value):
+    if not value or re.search(r"%(?![0-9A-Fa-f]{2})", value):
+        return False
+    try:
+        parsed = urlsplit(value)
+        return parsed.scheme in ("http", "https") and bool(parsed.netloc)
+    except ValueError:
+        return False'()*+,;=-]|%[0-9A-Fa-f]{2})+",
+                host,
+            ):
+                return False
+        return True
+    except (ValueError, ipaddress.AddressValueError):
         return False
 
 
