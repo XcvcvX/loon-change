@@ -1024,7 +1024,7 @@ def canonicalize_rewrite_action_for_equivalence(action):
         return alias
 
     simple = re.fullmatch(
-        r'(reject|reject_img|reject_dict|reject_array|reject_video)\s*\(\s*([1-5]?[0-9]{2})\s*\)',
+        r'(reject|reject_img|reject_dict|reject_array|reject_video)\s*\(\s*([1-5][0-9]{2})\s*\)',
         value,
         re.I,
     )
