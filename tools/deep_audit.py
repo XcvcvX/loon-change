@@ -323,50 +323,290 @@ def action_review_reasons(families):
 
 
 def overlap_pattern_is_safe(pattern):
-    """Conservative guard: only run Python regexes with bounded, simple structure."""
-    if len(pattern) > 240:
+    """Gate overlap sampling to a bounded regex subset.
+
+    Negative lookaheads and scoped case-insensitive groups are supported by the
+    witness generator. Positive lookarounds, backreferences, nested/quantified
+    alternations and unknown group extensions remain excluded.
+    """
+    if len(pattern) > 512:
         return False, 'pattern_too_long'
-    if re.search(r'\\[1-9]|\\k<|\(\?[=!<]', pattern):
-        return False, 'backreference_or_lookaround'
+    if re.search(r'\\[1-9]|\\k<|\\g<|(?P=', pattern):
+        return False, 'backreference'
+    if re.search(r'\(\?=(?:.|\n)*?\)|\(\?<=[^)]*\)|\(\?<![^)]*\)', pattern):
+        return False, 'unsupported_positive_lookaround'
     if re.search(r'\([^)]*[+*][^)]*\)[+*{]', pattern):
         return False, 'nested_quantifier'
     if re.search(r'\([^)]*\|[^)]*\)[+*{]', pattern):
         return False, 'quantified_alternation'
-    if len(re.findall(r'(?<!\\)[*+{]', pattern)) > 8:
+    if len(re.findall(r'(?<!\\)[*+{]', pattern)) > 24:
         return False, 'too_many_quantifiers'
-    if pattern.count('|') > 8:
+    if pattern.count('|') > 64:
         return False, 'too_many_alternatives'
+    # The bounded parser supports only non-capturing groups, ordinary captures,
+    # scoped (?i:...) and negative lookaheads among (?...) extensions.
+    extensions = re.findall(r'\(\?([A-Za-z<!=#-]+)', pattern)
+    if any(not (x.startswith(':') or x.startswith('i:') or x.startswith('!'))
+           for x in extensions):
+        return False, 'unsupported_group_extension'
     return True, 'safe_subset'
 
 
-def build_overlap_sample(pattern):
-    """Build one bounded representative URL from a deliberately small regex subset."""
-    value = re.sub(r'\\+/', '/', pattern)
-    value = value.removeprefix('^').removesuffix('$')
-    value = re.sub(r'https\??://', 'https://', value, flags=re.I)
-    for _ in range(4):
-        updated = re.sub(r'\((?:\?:)?([^()|]+)(?:\|[^()]*)+\)',
-                         lambda m: m.group(1), value)
-        if updated == value:
-            break
-        value = updated
-    value = re.sub(r'\\[dD]', '1', value)
-    value = re.sub(r'\\[wW]', 'a', value)
-    value = re.sub(r'\\[sS]', '-', value)
-    value = re.sub(r'\[\^?[^]]+\][*+?]?', 'x', value)
-    value = re.sub(r'\\[.^$*+?{}[\]|()]', lambda m: m.group(0)[1:], value)
-    value = re.sub(r'\.\*|\.\+', 'sample', value)
-    value = re.sub(r'\{[0-9]+(?:,[0-9]*)?\}', '', value)
-    value = re.sub(r'[*+?]+', '', value)
-    value = value.replace('(?:', '(').replace('(?i:', '(')
-    value = value.replace('(', '').replace(')', '').replace('|', '')
-    value = value.strip()
-    if not value.startswith(('http://', 'https://')):
-        return None
-    if len(value) > 320 or any(ch in value for ch in '\r\n\t '):
-        return None
-    return value
+class _RegexWitnessError(ValueError):
+    pass
 
+
+class _RegexWitnessParser:
+    """Generate a bounded set of strings from a deliberately small regex subset.
+
+    Negative lookaheads are skipped only while proposing candidate strings;
+    every proposal is subsequently tested against the complete original regex.
+    This makes the output concrete positive witnesses, never an approximation
+    of the matcher's full language.
+    """
+
+    def __init__(self, pattern, flags=0, limit=128):
+        self.pattern = pattern
+        self.index = 0
+        self.flags = flags
+        self.limit = limit
+
+    def _unique(self, values):
+        result = []
+        seen = set()
+        for value in values:
+            if value in seen:
+                continue
+            seen.add(value)
+            result.append(value)
+            if len(result) >= self.limit:
+                break
+        return result
+
+    def _combine(self, left, right):
+        values = []
+        for prefix in left:
+            for suffix in right:
+                values.append(prefix + suffix)
+                if len(values) >= self.limit:
+                    return self._unique(values)
+        return self._unique(values)
+
+    def _group_end(self, start):
+        depth, escaped, in_class = 0, False, False
+        for position in range(start, len(self.pattern)):
+            char = self.pattern[position]
+            if escaped:
+                escaped = False
+                continue
+            if char == '\\':
+                escaped = True
+                continue
+            if in_class:
+                if char == ']':
+                    in_class = False
+                continue
+            if char == '[':
+                in_class = True
+            elif char == '(':
+                depth += 1
+            elif char == ')':
+                depth -= 1
+                if depth == 0:
+                    return position
+        return -1
+
+    def _class_end(self, start):
+        escaped = False
+        for position in range(start + 1, len(self.pattern)):
+            char = self.pattern[position]
+            if escaped:
+                escaped = False
+                continue
+            if char == '\\':
+                escaped = True
+                continue
+            if char == ']':
+                return position
+        return -1
+
+    def _class_options(self, raw):
+        try:
+            matcher = re.compile(raw, self.flags)
+        except re.error as error:
+            raise _RegexWitnessError('invalid_character_class') from error
+        probes = ['a', 'b', 'c', 'x', 'g', 'm', 'u', '1', '2', '5', '9',
+                  '0', '-', '_', '!', 'A', 'Z', 'f']
+        matches = [value for value in probes if matcher.fullmatch(value)]
+        if not matches:
+            raise _RegexWitnessError('character_class_has_no_safe_probe')
+        return self._unique(matches[:6])
+
+    def _atom(self):
+        if self.index >= len(self.pattern):
+            return ['']
+        char = self.pattern[self.index]
+
+        if char == '(':
+            if self.pattern.startswith('(?!', self.index):
+                end = self._group_end(self.index)
+                if end < 0:
+                    raise _RegexWitnessError('unclosed_negative_lookahead')
+                # Candidate generation ignores the negative assertion body;
+                # validation against the original compiled regex applies it.
+                self.index = end + 1
+                return ['']
+            if (self.pattern.startswith('(?=', self.index)
+                    or self.pattern.startswith('(?<=', self.index)
+                    or self.pattern.startswith('(?<!', self.index)):
+                raise _RegexWitnessError('unsupported_positive_lookaround')
+            if self.pattern.startswith('(?:', self.index):
+                self.index += 3
+            elif self.pattern.startswith('(?i:', self.index):
+                self.index += 4
+            elif self.pattern.startswith('(?', self.index):
+                raise _RegexWitnessError('unsupported_group_extension')
+            else:
+                self.index += 1
+            values = self._expression(stop_at_group=True)
+            if self.index >= len(self.pattern) or self.pattern[self.index] != ')':
+                raise _RegexWitnessError('unclosed_group')
+            self.index += 1
+            return values
+
+        if char == '[':
+            end = self._class_end(self.index)
+            if end < 0:
+                raise _RegexWitnessError('unclosed_character_class')
+            raw = self.pattern[self.index:end + 1]
+            self.index = end + 1
+            return self._class_options(raw)
+
+        if char == '\\':
+            if self.index + 1 >= len(self.pattern):
+                raise _RegexWitnessError('dangling_escape')
+            escaped = self.pattern[self.index + 1]
+            self.index += 2
+            if escaped == 'd':
+                return list('0123456789')
+            if escaped == 'D':
+                return ['a', '-', 'x', '!']
+            if escaped == 'w':
+                return ['a', 'b', '0', '_', '-']
+            if escaped == 'W':
+                return ['-', '!', '@']
+            if escaped == 's':
+                return [' ']
+            if escaped == 'S':
+                return ['a', '-', '!']
+            if escaped in 'bBAZz':
+                return ['']
+            if escaped.isdigit() or escaped in {'k', 'g'}:
+                raise _RegexWitnessError('backreference')
+            if escaped in {'x', 'u', 'U', 'N', 'p', 'P'}:
+                raise _RegexWitnessError('unsupported_encoded_escape')
+            # Escaped punctuation is literal. Unknown alphabetic escapes are
+            # rejected rather than silently treated as their escaped letter.
+            if escaped.isalpha():
+                raise _RegexWitnessError('unsupported_escape')
+            return [escaped]
+
+        self.index += 1
+        if char in '^$':
+            return ['']
+        if char == '.':
+            return ['x', '1', '-']
+        if char in ')*+?{}':
+            raise _RegexWitnessError('unexpected_regex_metacharacter')
+        return [char]
+
+    def _quantify(self, atom):
+        if self.index >= len(self.pattern):
+            return atom
+        char = self.pattern[self.index]
+        if char in '?*+':
+            self.index += 1
+            counts = {'?': [0, 1], '*': [0, 1], '+': [1, 2]}[char]
+        elif char == '{':
+            match = re.match(r'\{(\d+)(?:,(\d*))?\}', self.pattern[self.index:])
+            if not match:
+                return atom
+            token = match.group(0)
+            self.index += len(token)
+            minimum = int(match.group(1))
+            upper = match.group(2)
+            maximum = int(upper) if upper else (minimum + 1 if ',' in token else minimum)
+            if minimum > 12 or maximum > 16:
+                raise _RegexWitnessError('repeat_bound_too_large')
+            counts = [minimum]
+            if maximum > minimum:
+                counts.append(min(maximum, minimum + 1))
+                if maximum > minimum + 1:
+                    counts.append(maximum)
+        else:
+            return atom
+        if self.index < len(self.pattern) and self.pattern[self.index] == '?':
+            self.index += 1
+        return self._unique([
+            value * count
+            for count in counts
+            for value in atom
+        ])
+
+    def _expression(self, stop_at_group=False):
+        branches, current = [], ['']
+        while self.index < len(self.pattern):
+            char = self.pattern[self.index]
+            if char == ')' and stop_at_group:
+                break
+            if char == '|':
+                branches.extend(current)
+                current = ['']
+                self.index += 1
+                continue
+            current = self._combine(current, self._quantify(self._atom()))
+        branches.extend(current)
+        return self._unique(branches)
+
+    def generate(self):
+        values = self._expression()
+        if self.index != len(self.pattern):
+            raise _RegexWitnessError('unconsumed_regex_suffix')
+        return values
+
+
+def build_overlap_samples(pattern, flags='', result_limit=12):
+    """Return bounded, full-regex-verified HTTP(S) witness URLs.
+
+    The parser can propose strings while ignoring negative lookahead bodies,
+    but a witness is emitted only if the complete matcher (including every
+    assertion and flag) accepts it. A lack of witnesses is not an emptiness proof.
+    """
+    normalized = re.sub(r'\\+/', '/', pattern)
+    python_flags = re.I if 'i' in flags else 0
+    try:
+        compiled = re.compile(normalized, python_flags)
+        proposals = _RegexWitnessParser(
+            normalized, python_flags, limit=128
+        ).generate()
+    except (_RegexWitnessError, re.error, RecursionError):
+        return []
+    accepted = []
+    for candidate in proposals:
+        if (not candidate.startswith(('http://', 'https://'))
+                or len(candidate) > 320
+                or any(char in candidate for char in '\r\n\t ')):
+            continue
+        try:
+            if compiled.search(candidate):
+                accepted.append(candidate)
+        except (re.error, RecursionError):
+            continue
+    # Prefer HTTPS where https? admits both protocol variants; this maintains
+    # continuity with the former single-sample generator while retaining other
+    # independent path/host alternatives.
+    accepted = sorted(set(accepted), key=lambda item: (not item.startswith('https://'), len(item), item))
+    return accepted[:result_limit]
 
 def infer_rewrite_phase(phase, action):
     """Infer legacy request/response phase only when the action semantics are explicit."""
