@@ -1076,6 +1076,14 @@ request if ${url} ~= /^https:\/\/ads\.example\.com\/api\/other/ then reject(200)
             canonicalize_rewrite_action_for_equivalence('reject(200)'),
             canonicalize_rewrite_action_for_equivalence('reject_dict(200)'),
         )
+        self.assertEqual(
+            canonicalize_rewrite_action_for_equivalence('reject(099)'),
+            'reject(099)',
+        )
+        self.assertEqual(
+            canonicalize_rewrite_action_for_equivalence('reject(600)'),
+            'reject(600)',
+        )
 
     def test_rewrite_same_matcher_detects_equivalent_legacy_and_new_action_syntax(self):
         from deep_audit import audit_rewrite_normalized_matcher_duplicates
