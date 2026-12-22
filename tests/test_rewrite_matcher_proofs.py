@@ -83,6 +83,28 @@ class MatcherProofTests(unittest.TestCase):
         taxi = prove_matcher_relation(taxi_narrow, "i", taxi_broad, "", overlap_witness="https://conf.diditaxi.com.cn/homepage/v0/other/fast?")
         self.assertEqual(taxi["relation"], "overlap_without_containment", taxi)
 
+    def test_mid_pattern_negative_lookahead_and_anchored_exclusion(self):
+        mid = r"^https:\/\/api\.example\.com\/gateway(?!\?api=blocked\.center)"
+        narrow = r"^https:\/\/api\.example\.com\/gateway\?api=allowed\.service"
+        relation = prove_matcher_relation(narrow, "", mid, "")
+        self.assertEqual(relation["relation"], "left_subset_right", relation)
+
+        anchored = r"^(?!https:\/\/api\.example\.com\/exact\?x=1$)(?:https?:\/\/api\.example\.com\/.*)"
+        exact = r"^https:\/\/api\.example\.com\/exact\?x=1$"
+        excluded = prove_matcher_relation(exact, "", anchored, "")
+        self.assertEqual(excluded["relation"], "neither_subset", excluded)
+
+    def test_last_two_unknown_pairs_are_classified_with_complete_matchers(self):
+        fcbox = r"^(?!(?i:https:\/\/webchatapp\.fcbox\.com\/fcboxactivityweb\/api\/v2\/clientPage\/getHomeLiveInfo$))(?:https?:\/\/webchatapp\.fcbox\.com\/fcboxactivityweb\/api\/v\d\/clientPage)"
+        fcbox_narrow = r"^https:\/\/webchatapp\.fcbox\.com\/fcboxactivityweb\/api\/v2\/clientPage\/modulesAggregated\?"
+        relation = prove_matcher_relation(fcbox_narrow, "i", fcbox, "")
+        self.assertEqual(relation["relation"], "left_subset_right", relation)
+
+        freight = r"^https?:\/\/freight\.xiaojukeji\.com\/gateway(?!\?api=freight\.p\.personal\.center)"
+        freight_narrow = r"^https:\/\/freight\.xiaojukeji\.com\/gateway\?api=freight\.d\.core\.multiDisplayV\d"
+        relation = prove_matcher_relation(freight_narrow, "i", freight, "")
+        self.assertEqual(relation["relation"], "left_subset_right", relation)
+
     def test_unsupported_lookaround_and_backreference_return_unknown(self):
         positive_lookahead = r"^https:\/\/(?=api\.example\.com)api\.example\.com\/ads"
         backreference = r"^https:\/\/api\.example\.com\/(ads)\/\1"
