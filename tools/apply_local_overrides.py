@@ -9150,6 +9150,10 @@ def apply(text: str) -> str:
     lines, _ = remove_soul_ip_redundant_handlers(lines)
     lines, _ = remove_global_httpdns_keyword_reject_rules(lines)
     lines, _ = remove_non_ad_telemetry_rewrite_rules(lines)
+    # Remove proven-dead/covered Rewrite matchers before cross-layer MITM
+    # orphan checks, so the corresponding host list converges in one pass.
+    lines, _ = remove_reviewed_rewrite_overlap_rules(lines)
+    lines, _ = remove_proven_empty_negative_lookahead_rules(lines)
     lines, _ = remove_shared_host_domain_rejects(lines)
     # Remove the Pangolin response trigger first so the generic cross-layer
     # cleanup can see that its MITM host has no surviving business handler.
