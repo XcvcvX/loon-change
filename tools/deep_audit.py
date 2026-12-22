@@ -934,6 +934,46 @@ def _literal_url_prefix_with_scheme(matcher):
     }
 
 
+
+def audit_rewrite_normalized_matcher_duplicates(rewrite_rows):
+    """Find exact matcher duplicates after normalizing URL slash escaping only.
+
+    This intentionally does not unescape dots, groups, quantifiers, or any other
+    regex syntax. It is a narrow equivalence check, not general regex equivalence.
+    """
+    groups = defaultdict(list)
+    for line_no, line in rewrite_rows:
+        parsed = parse_rewrite_details(line)
+        if not parsed:
+            continue
+        phase, matcher, flags, action = parsed
+        canonical = re.sub(r'\\\\+/', '/', matcher)
+        groups[(phase, canonical, flags)].append({
+            'line': line_no,
+            'original_pattern': matcher,
+            'action': action,
+        })
+
+    findings = []
+    for (phase, canonical, flags), entries in sorted(groups.items()):
+        if len(entries) < 2:
+            continue
+        findings.append({
+            'phase': phase,
+            'normalized_pattern': canonical,
+            'flags': flags,
+            'lines': [entry['line'] for entry in entries],
+            'entries': entries,
+            'exact_duplicate_actions': sorted(
+                action for action, count in Counter(x['action'] for x in entries).items()
+                if count > 1
+            ),
+            'classification': 'same_matcher_after_url_slash_escape_normalization',
+            'deletion_candidate': False,
+        })
+    return findings
+
+
 def audit_rewrite_literal_prefix_coverage(rewrite_rows):
     """Find conservative same-phase Rewrite prefix coverage without deleting rules.
 
@@ -1383,6 +1423,10 @@ def audit_deep(path):
                           'flags': flags, 'action': action, 'reasons': reasons, 'scope': scope})
     overlap_report = audit_rewrite_overlaps(rewrite)
     prefix_coverage_report = audit_rewrite_literal_prefix_coverage(rewrite)
+    normalized_matcher_duplicates = audit_rewrite_normalized_matcher_duplicates(rewrite)
+    overlap_skip_reasons = dict(sorted(Counter(
+        item['reason'] for item in overlap_report['rewrite_overlap_manual_review_candidates']
+    ).items()))
     duplicate_json_delete_paths = audit_duplicate_json_delete_paths(rewrite)
 
     duplicates, conflicts, exact_action_duplicates = [], [], []
@@ -1516,7 +1560,11 @@ def audit_deep(path):
         'plugin': str(path),
         'summary': {
             'rewrite_entries': len(rewrite),
+            'rewrite_lines_scanned': len(rewrite),
+            'rewrite_parsed_rules': len(rewrite) - len(unknown),
             'rewrite_unparsed': len(unknown),
+            'rewrite_overlap_skip_reasons': overlap_skip_reasons,
+            'rewrite_normalized_matcher_duplicate_groups': len(normalized_matcher_duplicates),
             'rewrite_broad_candidates': len(broad),
             'rewrite_scope_counts': dict(sorted(scope_counts.items())),
             'rewrite_scope_review_candidates': len(scope_candidates),
@@ -1562,6 +1610,20 @@ def audit_deep(path):
             **coverage_report['mitm_script_coverage_summary'],
             **necessity_report['mitm_necessity_summary']
         },
+        'rewrite_scan_completeness': {
+            'all_rewrite_entries_enumerated': True,
+            'total_entries': len(rewrite),
+            'parser_success': len(rewrite) - len(unknown),
+            'parser_unparsed': len(unknown),
+            'overlap_sampled_rules': overlap_report['rewrite_overlap_sampled_rules'],
+            'overlap_sampled_urls': overlap_report['rewrite_overlap_sampled_urls'],
+            'overlap_skipped_rules': overlap_report['rewrite_overlap_skipped_rules'],
+            'overlap_skip_reasons': overlap_skip_reasons,
+            'sample_cap': overlap_report['rewrite_overlap_sample_cap'],
+            'sampling_mode': overlap_report['rewrite_overlap_sampling_mode'],
+            'note': '所有 Rewrite 条目均被枚举并执行解析/重复匹配器扫描；交叉命中采用每条安全可解析规则生成的代表性 URL 样本，不等同对任意正则交集的数学证明。'
+        },
+        'rewrite_normalized_matcher_duplicate_groups': normalized_matcher_duplicates,
         'rewrite_broad_candidates': broad,
         'rewrite_scope_review_candidates': scope_candidates,
         'rewrite_duplicate_matcher_groups': duplicates,
