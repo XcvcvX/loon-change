@@ -956,10 +956,9 @@ def audit_rewrite_literal_prefix_coverage(rewrite_rows):
         literal = _literal_url_prefix_with_scheme(matcher)
         if not literal:
             continue
+        # The narrow matcher may have any regex suffix: its fixed literal
+        # prefix is enough to prove it starts inside a covering prefix.
         tail = literal['remainder']
-        if tail not in {'', '.*', '.+', '.*$', '.+$',
-                        '(?:.*)', '(?:.+)', '(?:.*)$', '(?:.+)$'}:
-            continue
 
         parsed_rules.append({
             'line': line_no,
