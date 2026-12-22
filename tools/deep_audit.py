@@ -2130,7 +2130,7 @@ def audit_deep(path):
             'overlap_multi_witness_rules': overlap_report.get('rewrite_overlap_multi_witness_rules', 0),
             'overlap_global_substring_rules': overlap_report.get('rewrite_overlap_global_substring_rules', 0),
             'overlap_skipped_rules': overlap_report['rewrite_overlap_skipped_rules'],
-            'overlap_proven_empty_rules': len(overlap_report['rewrite_overlap_proven_empty_rules']),
+            'overlap_proven_empty_rules': len(proven_empty_inventory),
             'overlap_pair_analyses': len(overlap_report['rewrite_overlap_pair_analyses']),
             'overlap_safe_dedupe_pairs': overlap_report['rewrite_overlap_pair_analysis_summary']['safe_to_dedupe_pairs'],
             'overlap_skip_reasons': overlap_skip_reasons,
