@@ -901,13 +901,47 @@ def _url_regex_http_variants(pattern):
 
 
 
+def _literal_url_prefix_with_scheme(matcher):
+    """Return literal URL prefix plus supported scheme set for anchored matchers.
+
+    Only literal http/https schemes and literal hosts are accepted. Regex syntax
+    in the host is rejected so wildcard host expressions cannot prove coverage.
+    """
+    value = re.sub(r'\\+/', '/', matcher)
+    if not value.startswith('^'):
+        return None
+    value = value[1:]
+
+    if re.match(r'^https\?://', value, re.I):
+        schemes = frozenset({'http', 'https'})
+        value = value[len('https?://'):]
+    else:
+        scheme = re.match(r'^(https?)://', value, re.I)
+        if not scheme:
+            return None
+        schemes = frozenset({scheme.group(1).lower()})
+        value = value[scheme.end():]
+
+    prefix, remainder = _url_regex_literal_prefix(value)
+    authority = prefix.split('/', 1)[0]
+    if (not authority or '.' not in authority
+            or not re.fullmatch(r'[A-Za-z0-9._~-]+(?::[0-9]{1,5})?', authority)):
+        return None
+    return {
+        'schemes': schemes,
+        'prefix': prefix,
+        'remainder': remainder,
+    }
+
+
 def audit_rewrite_literal_prefix_coverage(rewrite_rows):
     """Find conservative same-phase Rewrite prefix coverage without deleting rules.
 
-    A covering matcher must be start-anchored and consist solely of a fixed
-    literal URL prefix. The covered matcher may add a regex suffix. Phase,
-    regex flags, and the complete action expression must be identical.
-    This is a proof only for this deliberately narrow matcher subset.
+    A covering matcher may be a literal URL prefix or that prefix followed by
+    a single unbounded wildcard tail. The narrower matcher must use a subset
+    of the covering rule's HTTP/HTTPS schemes. Phase, flags, and the complete
+    action expression must be identical. This is a proof only for this
+    deliberately narrow matcher subset.
     """
     parsed_rules = []
     for line_no, line in rewrite_rows:
@@ -916,64 +950,77 @@ def audit_rewrite_literal_prefix_coverage(rewrite_rows):
             continue
         phase, matcher, flags, action = parsed
         phase = infer_rewrite_phase(phase, action)
-        if not matcher.startswith('^') or set(flags) - {'i'}:
+        if set(flags) - {'i'}:
             continue
-        normalized = re.sub(r'\\+/', '/', matcher)
-        prefix, remainder = _url_regex_literal_prefix(normalized)
-        prefix = prefix.removeprefix('^')
-        if not prefix.lower().startswith(('http://', 'https://')):
+
+        literal = _literal_url_prefix_with_scheme(matcher)
+        if not literal:
             continue
-        authority = prefix.split('://', 1)[1].split('/', 1)[0]
-        if not authority or '.' not in authority or any(char in authority for char in '[]()*+?{}|\\\\'):
-            continue
+        # The narrow matcher may have any regex suffix: its fixed literal
+        # prefix is enough to prove it starts inside a covering prefix.
+        tail = literal['remainder']
+
         parsed_rules.append({
-            'line': line_no, 'phase': phase, 'matcher': matcher,
-            'flags': flags, 'action': action, 'prefix': prefix,
-            'remainder': remainder
+            'line': line_no,
+            'phase': phase,
+            'matcher': matcher,
+            'flags': flags,
+            'action': action,
+            'schemes': literal['schemes'],
+            'prefix': literal['prefix'],
+            'tail': tail,
         })
 
+    grouped_rules = defaultdict(list)
+    for rule in parsed_rules:
+        grouped_rules[(rule['phase'], rule['flags'], rule['action'])].append(rule)
+
     findings = []
-    for i, left in enumerate(parsed_rules):
-        for right in parsed_rules[i + 1:]:
-            if (left['phase'], left['flags'], left['action']) != (
-                right['phase'], right['flags'], right['action']
-            ):
-                continue
-            if left['matcher'] == right['matcher']:
-                continue
-            if left['remainder'] and not right['remainder']:
-                broad, narrow = right, left
-            elif right['remainder'] and not left['remainder']:
-                broad, narrow = left, right
-            elif not left['remainder'] and not right['remainder']:
-                broad, narrow = (left, right) if len(left['prefix']) < len(right['prefix']) else (right, left)
-            else:
-                continue
-            if not broad['remainder'] and len(broad['prefix']) < len(narrow['prefix']):
-                comparable_broad = broad['prefix'].casefold() if 'i' in broad['flags'] else broad['prefix']
-                comparable_narrow = narrow['prefix'].casefold() if 'i' in narrow['flags'] else narrow['prefix']
-                if comparable_narrow.startswith(comparable_broad):
-                    findings.append({
-                        'broad_line': broad['line'],
-                        'narrow_line': narrow['line'],
-                        'phase': broad['phase'],
-                        'flags': broad['flags'],
-                        'action': broad['action'],
-                        'broad_pattern': broad['matcher'],
-                        'narrow_pattern': narrow['matcher'],
-                        'broad_literal_prefix': broad['prefix'],
-                        'narrow_literal_prefix': narrow['prefix'],
-                        'classification': 'same_phase_same_action_literal_prefix_coverage',
-                        'deletion_candidate': False,
-                        'note': '保守子集证明：宽规则为起始锚定的固定 URL 字面前缀，窄规则以该前缀开头；动作、阶段和 flags 完全一致。仅作覆盖诊断，不自动删除。'
-                    })
+    for group in grouped_rules.values():
+        covering_rules = [rule for rule in group if rule['tail'] in {
+            '', '.*', '.*$', '(?:.*)', '(?:.*)$', '.+', '.+$', '(?:.+)', '(?:.+)$'
+        }]
+        for broad in covering_rules:
+            broad_any_suffix = broad['tail'] in {
+                '', '.*', '.*$', '(?:.*)', '(?:.*)$'
+            }
+            for narrow in group:
+                if broad['line'] == narrow['line'] or broad['matcher'] == narrow['matcher']:
+                    continue
+                if not narrow['schemes'].issubset(broad['schemes']):
+                    continue
+
+                broad_prefix = broad['prefix'].casefold() if 'i' in broad['flags'] else broad['prefix']
+                narrow_prefix = narrow['prefix'].casefold() if 'i' in narrow['flags'] else narrow['prefix']
+                if not narrow_prefix.startswith(broad_prefix):
+                    continue
+                # A .+ tail requires at least one literal character beyond the
+                # broad prefix; equal prefixes alone do not prove non-emptiness.
+                if not broad_any_suffix and len(narrow_prefix) <= len(broad_prefix):
+                    continue
+
+                findings.append({
+                    'broad_line': broad['line'],
+                    'narrow_line': narrow['line'],
+                    'phase': broad['phase'],
+                    'flags': broad['flags'],
+                    'action': broad['action'],
+                    'broad_pattern': broad['matcher'],
+                    'narrow_pattern': narrow['matcher'],
+                    'broad_literal_prefix': broad['prefix'],
+                    'narrow_literal_prefix': narrow['prefix'],
+                    'broad_schemes': sorted(broad['schemes']),
+                    'narrow_schemes': sorted(narrow['schemes']),
+                    'classification': 'same_phase_same_action_literal_prefix_coverage',
+                    'deletion_candidate': False,
+                    'note': '保守子集证明：宽规则为起始锚定的固定 URL 字面前缀，后缀仅为空或单一通配尾部；窄规则的协议集合和字面前缀均被覆盖。仅作覆盖诊断，不自动删除。'
+                })
 
     return {
         'summary': {'rewrite_literal_prefix_coverage_candidates': len(findings)},
         'candidates': findings,
-        'scope_note': '仅覆盖起始锚定、固定主机字面前缀、无尾部正则的宽规则；必须同阶段、同 flags、动作全文完全一致。其他情况均跳过，不代表不存在覆盖。'
+        'scope_note': '仅覆盖起始锚定、固定主机和路径字面前缀，宽规则后缀为空或单一 .* / .+ 通配；协议集合、阶段、flags 和完整动作必须相容。其他情况均跳过，不代表不存在覆盖。'
     }
-
 
 def audit_url_regex_rule_rewrite_interactions(rule_rows, rewrite_rows):
     """Compare simple URL-REGEX REJECT Rules with Rewrite URL matchers conservatively.
