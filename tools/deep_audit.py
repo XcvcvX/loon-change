@@ -2069,6 +2069,13 @@ def audit_deep(path):
             ),
             'rewrite_overlap_manual_review_candidates': len(overlap_report['rewrite_overlap_manual_review_candidates']),
             'rewrite_overlap_skipped_rules': overlap_report['rewrite_overlap_skipped_rules'],
+            'rewrite_overlap_proven_empty_rules': len(overlap_report['rewrite_overlap_proven_empty_rules']),
+            'rewrite_overlap_pair_analyses': len(overlap_report['rewrite_overlap_pair_analyses']),
+            'rewrite_overlap_containment_proven_pairs': sum(
+                item['relation'] in {'left_subset_right', 'right_subset_left', 'equivalent'}
+                for item in overlap_report['rewrite_overlap_pair_analyses']
+            ),
+            'rewrite_overlap_safe_dedupe_pairs': overlap_report['rewrite_overlap_pair_analysis_summary']['safe_to_dedupe_pairs'],
             'rewrite_literal_prefix_coverage_candidates': prefix_coverage_report['summary']['rewrite_literal_prefix_coverage_candidates'],
             'mitm_positive_unique_hosts': len(positive),
             'mitm_wildcards': len(wild),
@@ -2100,10 +2107,13 @@ def audit_deep(path):
             'overlap_multi_witness_rules': overlap_report.get('rewrite_overlap_multi_witness_rules', 0),
             'overlap_global_substring_rules': overlap_report.get('rewrite_overlap_global_substring_rules', 0),
             'overlap_skipped_rules': overlap_report['rewrite_overlap_skipped_rules'],
+            'overlap_proven_empty_rules': len(overlap_report['rewrite_overlap_proven_empty_rules']),
+            'overlap_pair_analyses': len(overlap_report['rewrite_overlap_pair_analyses']),
+            'overlap_safe_dedupe_pairs': overlap_report['rewrite_overlap_pair_analysis_summary']['safe_to_dedupe_pairs'],
             'overlap_skip_reasons': overlap_skip_reasons,
             'sample_cap': overlap_report['rewrite_overlap_sample_cap'],
             'sampling_mode': overlap_report['rewrite_overlap_sampling_mode'],
-            'note': '所有 Rewrite 条目均被枚举并执行解析/重复匹配器扫描；交叉审计使用受限正则生成器生成多个候选 URL，并以完整原始正则验证每个见证。无锚点 URL 子串规则会对全部 URL 见证执行全局匹配；这些见证只证明具体交集，不证明完整语言包含或规则等价。嵌套量词、正向前瞻、反向引用及没有验证通过见证的规则继续跳过。'
+            'note': '所有 Rewrite 条目均被枚举并解析。交叉样本只证明具体交集；对每组交叉样本中的每一对 matcher 另用有限自动机双向检查完整包含关系，证明域为 RFC 3986 ASCII URI 超集。只有获得有效 HTTP(S) URI 反例时才报告不包含；不支持的断言、百分号编码异常反例或状态爆炸均标记 unknown。动作只归一化文档明确等价的拒绝别名；删除候选必须同时满足同阶段、完整 matcher 包含/等价及动作等价。通过正向语言包含关系证明为空的负向前瞻规则单独记录；嵌套量词等未证明规则继续保留。'
         },
         'rewrite_normalized_matcher_duplicate_groups': normalized_matcher_duplicates,
         'rewrite_broad_candidates': broad,
@@ -2120,6 +2130,9 @@ def audit_deep(path):
         'rewrite_action_semantic_review_candidates': action_review_candidates,
         'rewrite_unknown_action_candidates': unknown_action_candidates,
         'rewrite_overlap_candidate_groups': overlap_report['rewrite_overlap_candidate_groups'],
+        'rewrite_overlap_pair_analyses': overlap_report['rewrite_overlap_pair_analyses'],
+        'rewrite_overlap_pair_analysis_summary': overlap_report['rewrite_overlap_pair_analysis_summary'],
+        'rewrite_overlap_proven_empty_rules': overlap_report['rewrite_overlap_proven_empty_rules'],
         'rewrite_overlap_manual_review_candidates': overlap_report['rewrite_overlap_manual_review_candidates'],
         'rewrite_overlap_sample_cap': overlap_report['rewrite_overlap_sample_cap'],
         'rewrite_overlap_candidate_cap': overlap_report['rewrite_overlap_candidate_cap'],
