@@ -93,6 +93,10 @@ class MatcherProofTests(unittest.TestCase):
         self.assertFalse(valid_uri_counterexample('https://api.example.com:bogus/path'))
         self.assertFalse(valid_uri_counterexample('https://api.example.com:99999/path'))
         self.assertFalse(valid_uri_counterexample('https://api.example.com/%ZZ'))
+        self.assertFalse(valid_uri_counterexample('https://api.example.com:99999/path'))
+        self.assertFalse(valid_uri_counterexample('https://user@name@api.example.com/path'))
+        self.assertFalse(valid_uri_counterexample('https://api.example.com/path[bad]'))
+        self.assertTrue(valid_uri_counterexample('https://api.example.com/path?next=/banner?x=1#frag?'))
     def test_non_containment_counterexamples_are_valid_urls(self):
         relation = prove_matcher_relation(
             r"^https:\/\/api\.example\.com\/ads\/banner",
