@@ -1094,6 +1094,20 @@ request if ${url} ~= /^https:\/\/flags\.example\.com\/other\/.*/ then reject(404
         self.assertEqual(findings[0]['exact_duplicate_actions'], ['reject(404)'])
         self.assertFalse(findings[0]['deletion_candidate'])
 
+    def test_normalized_matcher_audit_groups_flag_order_and_surfaces_action_variants(self):
+        from deep_audit import audit_rewrite_normalized_matcher_duplicates
+        rows = [
+            (11, r'request if ${url} ~= /^https:\/\/flags\.example\.com\/ads/im then reject(404)'),
+            (21, r'request if ${url} ~= /^https:\/\/flags\.example\.com\/ads/mi then reject(200)'),
+        ]
+        findings = audit_rewrite_normalized_matcher_duplicates(rows)
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0]['lines'], [11, 21])
+        self.assertEqual(findings[0]['flags'], 'im')
+        self.assertEqual(findings[0]['classification'], 'same_matcher_with_action_variants')
+        self.assertEqual(findings[0]['action_variants'], ['reject(200)', 'reject(404)'])
+        self.assertFalse(findings[0]['deletion_candidate'])
+
     def test_deep_audit_reports_full_rewrite_enumeration_and_overlap_sampling_separately(self):
         fixture = r'''[Rewrite]
 request if ${url} ~= /^https:\/\/scan\.example\.com\/ads\/.*/ then reject(404)
