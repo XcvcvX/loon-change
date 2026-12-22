@@ -316,8 +316,8 @@ def inclusion_state(result):
     return False if valid_uri_counterexample(result.get("counterexample", "")) else None
 
 
-def prove_matcher_relation(left_pattern, left_flags, right_pattern, right_flags):
-    """Return exact directionality where provable; otherwise return unknown."""
+def prove_matcher_relation(left_pattern, left_flags, right_pattern, right_flags, overlap_witness=None):
+    """Prove both inclusion directions; call an overlap only with a verified URL witness."""
     try:
         left = cached_matcher(left_pattern, left_flags)
         right = cached_matcher(right_pattern, right_flags)
@@ -336,19 +336,25 @@ def prove_matcher_relation(left_pattern, left_flags, right_pattern, right_flags)
     elif rsl:
         relation = "right_subset_left"
     else:
-        relation = "overlap_without_containment"
+        relation = "neither_subset"
+        if overlap_witness and valid_uri_counterexample(overlap_witness):
+            left_re = re.compile(left_pattern, re.IGNORECASE if "i" in left_flags else 0)
+            right_re = re.compile(right_pattern, re.IGNORECASE if "i" in right_flags else 0)
+            if left_re.search(overlap_witness) and right_re.search(overlap_witness):
+                relation = "overlap_without_containment"
     return {
         "relation": relation,
         "left_subset_right": lsr,
         "right_subset_left": rsl,
         "proof_domain": PROOF_DOMAIN,
+        "overlap_witness": overlap_witness if relation == "overlap_without_containment" else None,
         "left_not_subset_counterexample": forward.get("counterexample") if lsr is False else None,
         "right_not_subset_counterexample": reverse.get("counterexample") if rsl is False else None,
-        "reason": None if relation != "unknown" else (
-            forward.get("reason") or reverse.get("reason") or "non_uri_counterexample"
+        "reason": None if relation not in {"unknown", "neither_subset"} else (
+            forward.get("reason") or reverse.get("reason") or
+            ("no_verified_overlap_witness" if relation == "neither_subset" else "non_uri_counterexample")
         ),
     }
-
 
 def prove_negative_lookahead_empty(pattern, flags=""):
     """Prove ^(?!excluded)positive impossible when positive is included in excluded."""
