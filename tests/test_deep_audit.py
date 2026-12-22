@@ -1060,6 +1060,60 @@ request if ${url} ~= /^https:\/\/ads\.example\.com\/api\/other/ then reject(200)
         self.assertEqual(candidates[0]['phase'], 'request')
 
 
+    def test_rewrite_prefix_coverage_models_case_insensitive_flags_directionally(self):
+        fixture = r'''[Rewrite]
+request if ${url} ~= /^https:\/\/flags\.example\.com\/ads\/.*/i then reject(404)
+request if ${url} ~= /^https:\/\/flags\.example\.com\/ads\/banner$/ then reject(404)
+request if ${url} ~= /^https:\/\/flags\.example\.com\/ADS\/image$/i then reject(404)
+request if ${url} ~= /^https:\/\/flags\.example\.com\/Ads\/video$/ then reject(404)
+request if ${url} ~= /^https:\/\/flags\.example\.com\/other\/.*/ then reject(404)
+'''
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'directional-case-coverage.plugin'
+            path.write_text(fixture, encoding='utf-8')
+            report = audit_deep(path)
+        candidates = report['rewrite_literal_prefix_coverage_candidates']
+        pairs = {(x['broad_line'], x['narrow_line']) for x in candidates}
+        self.assertIn((2, 3), pairs)
+        self.assertIn((2, 4), pairs)
+        self.assertNotIn((4, 2), pairs)
+        self.assertNotIn((6, 2), pairs)
+        self.assertTrue(all(x['deletion_candidate'] is False for x in candidates))
+
+
+    def test_rewrite_normalized_matcher_duplicates_only_normalize_slash_escapes(self):
+        from deep_audit import audit_rewrite_normalized_matcher_duplicates
+        rows = [
+            (10, r'request if ${url} ~= /^https:\/\/dup\.example\.com\/ads/ then reject(404)'),
+            (20, r'request if ${url} ~= /^https:\\/\\/dup\.example\.com\\/ads/ then reject(404)'),
+            (30, r'request if ${url} ~= /^https:\/\/dup\.example\.com\/other/ then reject(404)'),
+        ]
+        findings = audit_rewrite_normalized_matcher_duplicates(rows)
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0]['lines'], [10, 20])
+        self.assertEqual(findings[0]['exact_duplicate_actions'], ['reject(404)'])
+        self.assertFalse(findings[0]['deletion_candidate'])
+
+    def test_deep_audit_reports_full_rewrite_enumeration_and_overlap_sampling_separately(self):
+        fixture = r'''[Rewrite]
+request if ${url} ~= /^https:\/\/scan\.example\.com\/ads\/.*/ then reject(404)
+request if ${url} ~= /^https:\\/\\/scan\.example\.com\\/ads\\/banner$/ then reject(404)
+request if ${url} ~= /^https:\/\/other\.example\.com\/ads\/.*/ then reject(404)
+'''
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'full-rewrite-scan.plugin'
+            path.write_text(fixture, encoding='utf-8')
+            report = audit_deep(path)
+        coverage = report['rewrite_scan_completeness']
+        self.assertTrue(coverage['all_rewrite_entries_enumerated'])
+        self.assertEqual(coverage['total_entries'], 3)
+        self.assertEqual(coverage['parser_success'], 3)
+        self.assertEqual(coverage['parser_unparsed'], 0)
+        self.assertIsNone(coverage['sample_cap'])
+        self.assertEqual(coverage['sampling_mode'], 'all_unique_safe_samples')
+        self.assertEqual(report['summary']['rewrite_lines_scanned'], 3)
+
+
 if __name__ == '__main__':
     unittest.main()
 
