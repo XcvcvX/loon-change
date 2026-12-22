@@ -345,9 +345,8 @@ def overlap_pattern_is_safe(pattern):
         return False, 'too_many_alternatives'
     # The bounded parser supports only non-capturing groups, ordinary captures,
     # scoped (?i:...) and negative lookaheads among (?...) extensions.
-    extensions = re.findall(r'\(\?([A-Za-z<!=#-]+)', pattern)
-    if any(not (x.startswith(':') or x.startswith('i:') or x.startswith('!'))
-           for x in extensions):
+    extensions = re.findall(r'\(\?([A-Za-z]*:|[=!<])', pattern)
+    if any(value not in {':', 'i:', '!'} for value in extensions):
         return False, 'unsupported_group_extension'
     return True, 'safe_subset'
 
@@ -606,7 +605,13 @@ def build_overlap_samples(pattern, flags='', result_limit=12):
     # continuity with the former single-sample generator while retaining other
     # independent path/host alternatives.
     accepted = sorted(set(accepted), key=lambda item: (not item.startswith('https://'), len(item), item))
-    return accepted[:result_limit]
+    # Preserve one representative for ordinary literal-prefix rules. Generate
+    # multiple witnesses only when the matcher contains meaningful choices or
+    # constraints whose branches may intersect different rules.
+    featureful = bool(
+        re.search(r'\(\?!|\||\[|\\[dDwWsS]|\\.|\\w|\\.\\*|\\.\\+|[+{]', normalized)
+    )
+    return accepted[:result_limit] if featureful else accepted[:1]
 
 def infer_rewrite_phase(phase, action):
     """Infer legacy request/response phase only when the action semantics are explicit."""
