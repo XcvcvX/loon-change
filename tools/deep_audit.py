@@ -609,7 +609,7 @@ def build_overlap_samples(pattern, flags='', result_limit=12):
     # multiple witnesses only when the matcher contains meaningful choices or
     # constraints whose branches may intersect different rules.
     featureful = bool(
-        re.search(r'\(\?!|\||\[|\\[dDwWsS]|\\.\\*|\\.\\+|[+{]', normalized)
+        re.search(r'\(\?!|\||\[|\\[dDwWsS]|\.\*|\.\+|[+{]', normalized)
     )
     return accepted[:result_limit] if featureful else accepted[:1]
 
