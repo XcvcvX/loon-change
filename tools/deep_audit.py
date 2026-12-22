@@ -964,7 +964,14 @@ def audit_rewrite_normalized_matcher_duplicates(rewrite_rows):
         if len(entries) < 2:
             continue
         action_counts = Counter(x['action'] for x in entries)
-        action_conflict = len(action_counts) > 1
+        canonical_action_counts = Counter(
+            canonicalize_rewrite_action_for_equivalence(x['action'])
+            for x in entries
+        )
+        actions_semantically_equivalent = (
+            len(action_counts) > 1 and len(canonical_action_counts) == 1
+        )
+        action_conflict = len(canonical_action_counts) > 1
         findings.append({
             'phase': phase,
             'normalized_pattern': canonical,
@@ -975,19 +982,58 @@ def audit_rewrite_normalized_matcher_duplicates(rewrite_rows):
                 action for action, count in action_counts.items() if count > 1
             ),
             'action_variants': sorted(action_counts),
+            'canonical_action_variants': sorted(canonical_action_counts),
+            'actions_semantically_equivalent': actions_semantically_equivalent,
             'classification': (
+                'same_matcher_with_semantically_equivalent_action_syntax'
+                if actions_semantically_equivalent else
                 'same_matcher_with_action_variants'
-                if action_conflict
-                else 'same_matcher_after_url_slash_and_flag_normalization'
+                if action_conflict else
+                'same_matcher_after_url_slash_and_flag_normalization'
             ),
             'deletion_candidate': False,
             'note': (
-                '匹配器等价但动作不同；属于潜在动作冲突，不可按重复规则直接删除。'
+                '匹配器相同，动作仅存在 Loon 文档明确映射的旧/新拒绝语法差异；可视为同一响应语义，但仍需考虑顺序执行，不自动删除。'
+                if actions_semantically_equivalent else
+                '匹配器等价但动作语义不同；属于潜在动作冲突，不可按重复规则直接删除。'
                 if action_conflict else
                 '仅规范化 URL 斜杠转义层数和无序正则标志；不改写其他正则语法。'
             ),
         })
     return findings
+
+
+def canonicalize_rewrite_action_for_equivalence(action):
+    """Canonicalize only documented legacy reject aliases with exact new-syntax equivalents.
+
+    Loon documents reject-200/reject-img/reject-dict/reject-array/reject-video
+    as equivalent to reject(200)/reject_img(200)/reject_dict(200)/
+    reject_array(200)/reject_video(200). Custom bodies, different status
+    codes, connection-close reject, and multi-action pipelines remain distinct.
+    """
+    value = action.strip()
+    legacy_aliases = {
+        'reject-200': 'reject(200)',
+        'reject-img': 'reject_img(200)',
+        'reject-dict': 'reject_dict(200)',
+        'reject-array': 'reject_array(200)',
+        'reject-video': 'reject_video(200)',
+    }
+    alias = legacy_aliases.get(value.lower())
+    if alias:
+        return alias
+
+    simple = re.fullmatch(
+        r'(reject|reject_img|reject_dict|reject_array|reject_video)\s*\(\s*([1-5][0-9]{2})\s*\)',
+        value,
+        re.I,
+    )
+    if simple:
+        return f"{simple.group(1).lower()}({simple.group(2)})"
+
+    # Returning the original text prevents accidental equivalence for unknown
+    # actions, custom bodies, extra arguments, or action pipelines.
+    return value
 
 
 def audit_rewrite_literal_prefix_coverage(rewrite_rows):
@@ -1028,6 +1074,7 @@ def audit_rewrite_literal_prefix_coverage(rewrite_rows):
             'matcher': matcher,
             'flags': flags,
             'action': action,
+            'canonical_action': canonicalize_rewrite_action_for_equivalence(action),
             'schemes': literal['schemes'],
             'prefix': prefix,
             'tail': tail,
@@ -1036,8 +1083,9 @@ def audit_rewrite_literal_prefix_coverage(rewrite_rows):
     grouped_rules = defaultdict(list)
     for rule in parsed_rules:
         # Flags are directional: an /i broad matcher can cover a case-sensitive
-        # narrow matcher, but the reverse is not true.
-        grouped_rules[(rule['phase'], rule['action'])].append(rule)
+        # narrow matcher, but the reverse is not true. Documented legacy reject
+        # aliases are grouped with their exact new-syntax equivalents only.
+        grouped_rules[(rule['phase'], rule['canonical_action'])].append(rule)
 
     findings = []
     for group in grouped_rules.values():
@@ -1076,6 +1124,9 @@ def audit_rewrite_literal_prefix_coverage(rewrite_rows):
                     'flags': broad['flags'],
                     'narrow_flags': narrow['flags'],
                     'action': broad['action'],
+                    'broad_action': broad['action'],
+                    'narrow_action': narrow['action'],
+                    'canonical_action': broad['canonical_action'],
                     'broad_pattern': broad['matcher'],
                     'narrow_pattern': narrow['matcher'],
                     'broad_literal_prefix': broad['prefix'],
@@ -1084,13 +1135,16 @@ def audit_rewrite_literal_prefix_coverage(rewrite_rows):
                     'narrow_schemes': sorted(narrow['schemes']),
                     'classification': 'same_phase_same_action_literal_prefix_coverage',
                     'deletion_candidate': False,
-                    'note': '保守子集证明：宽规则为起始锚定的固定 URL 字面前缀，后缀仅为空、可选斜杠或单一通配尾部；窄规则的协议集合和字面前缀均被覆盖。仅作覆盖诊断，不自动删除。'
+                    'note': (
+                        '保守子集证明：宽规则为起始锚定的固定 URL 字面前缀，后缀仅为空、可选斜杠或单一通配尾部；窄规则的协议集合和字面前缀均被覆盖。'
+                        '动作按 Loon 文档中的旧/新拒绝语法等价映射比较；仅作覆盖诊断，不自动删除。'
+                    )
                 })
 
     return {
         'summary': {'rewrite_literal_prefix_coverage_candidates': len(findings)},
         'candidates': findings,
-        'scope_note': '仅覆盖起始锚定、固定主机和路径字面前缀，宽规则后缀为空、可选斜杠 (?:/)? 或单一 .* / .+ 通配；协议集合、阶段和完整动作必须相容。/i 仅按方向性超集处理：不区分大小写的宽规则可覆盖区分大小写的窄规则，反向不成立。其他情况均跳过，不代表不存在覆盖。'
+        'scope_note': '仅覆盖起始锚定、固定主机和路径字面前缀，宽规则后缀为空、可选斜杠 (?:/)? 或单一 .* / .+ 通配；协议集合、阶段和动作语义必须相容。动作只归一化 Loon 文档明确映射的旧/新拒绝语法，其他 Action、状态码、Body 和多动作链保持区分。/i 仅按方向性超集处理：不区分大小写的宽规则可覆盖区分大小写的窄规则，反向不成立。其他情况均跳过，不代表不存在覆盖。'
     }
 
 def audit_url_regex_rule_rewrite_interactions(rule_rows, rewrite_rows):
