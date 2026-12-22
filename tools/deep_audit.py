@@ -631,6 +631,12 @@ def build_overlap_samples(pattern, flags='', result_limit=12):
                 break
     return selected[:result_limit]
 
+def build_overlap_sample(pattern):
+    """Backward-compatible single-witness helper for other audit subsystems."""
+    samples = build_overlap_samples(pattern)
+    return samples[0] if samples else None
+
+
 def infer_rewrite_phase(phase, action):
     """Infer legacy request/response phase only when the action semantics are explicit."""
     if phase in {'request', 'response'}:
