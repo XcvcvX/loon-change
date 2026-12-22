@@ -1083,7 +1083,7 @@ request if ${url} ~= /^https:\/\/ads\.example\.com\/api\/other/ then reject(200)
             (10, r'^https?:\/\/alias\.example\.com\/ads reject-dict'),
             (20, r'request if __URL__ ~= /^https?:\/\/alias\.example\.com\/ads/ then reject_dict(200)'),
         ]
-        rows = [(line, value.replace("__URL__", ${url})) for line, value in rows]
+        rows = [(line, value.replace("__URL__", "$" + "{url}")) for line, value in rows]
         findings = audit_rewrite_normalized_matcher_duplicates(rows)
         self.assertEqual(len(findings), 1)
         self.assertEqual(
@@ -1098,7 +1098,7 @@ request if ${url} ~= /^https:\/\/ads\.example\.com\/api\/other/ then reject(200)
         fixture = r'''[Rewrite]
 ^https?:\/\/alias\.example\.com\/ads\/.* reject-200
 request if __URL__ ~= /^https:\/\/alias\.example\.com\/ads\/banner$/ then reject(200)
-'''.replace("__URL__", ${url})
+'''.replace("__URL__", "$" + "{url}")
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / 'action-alias-prefix-coverage.plugin'
             path.write_text(fixture, encoding='utf-8')
@@ -1116,7 +1116,7 @@ request if __URL__ ~= /^https:\/\/alias\.example\.com\/ads\/banner$/ then reject
         fixture = r'''[Rewrite]
 ^https?:\/\/alias\.example\.com\/ads\/.* reject-200
 request if __URL__ ~= /^https:\/\/alias\.example\.com\/ads\/banner$/ then reject_dict(200)
-'''.replace("__URL__", ${url})
+'''.replace("__URL__", "$" + "{url}")
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / 'action-alias-negative-coverage.plugin'
             path.write_text(fixture, encoding='utf-8')
