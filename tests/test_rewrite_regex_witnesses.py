@@ -40,6 +40,13 @@ class RegexWitnessTests(unittest.TestCase):
         self.assertTrue(all(compiled.search(url) for url in samples))
         self.assertGreaterEqual(len({url.split("://", 1)[1].split("/", 1)[0] for url in samples}), 2)
 
+    def test_fixed_width_identifier_quantifiers_up_to_64_are_sampled(self):
+        pattern = r"^https?:\\/\\/id\\.example\\.com\\/\\w{32}\\/\\d{25}\\.jpg$"
+        samples = build_overlap_samples(pattern)
+        self.assertEqual(len(samples), 1)
+        compiled = re.compile(re.sub(r"\\\\+/", "/", pattern))
+        self.assertTrue(compiled.search(samples[0]))
+        self.assertLessEqual(len(samples[0]), 320)
     def test_long_literal_pattern_is_sampled_instead_of_skipped(self):
         path = "a" * 280
         pattern = r"^https?:\/\/long\.example\.com\/" + path + r"\/banner"
