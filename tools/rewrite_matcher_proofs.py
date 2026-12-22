@@ -283,7 +283,7 @@ def valid_uri_counterexample(value):
             if not re.fullmatch(r"(?:[A-Za-z0-9._~!$&'()*+,;=:-]|%[0-9A-Fa-f]{2})*", userinfo):
                 return False
         if authority.startswith('[') or '[' in authority or ']' in authority:
-            match = re.fullmatch(r'\\[([^\\]]+)\\](?::[0-9]*)?', authority)
+            match = re.fullmatch(r'\[([^\]]+)\](?::[0-9]*)?', authority)
             if not match:
                 return False
             host = match.group(1)
@@ -300,9 +300,9 @@ def valid_uri_counterexample(value):
         pchar = r"(?:[A-Za-z0-9._~!$&'()*+,;=:@-]|%[0-9A-Fa-f]{2})"
         if not re.fullmatch(r'(?:' + pchar + r'|/)*', parsed.path):
             return False
-        if not re.fullmatch(r'(?:' + pchar + r'|/|\\?)*', parsed.query):
+        if not re.fullmatch(r'(?:' + pchar + r'|/|\?)*', parsed.query):
             return False
-        if not re.fullmatch(r'(?:' + pchar + r'|/|\\?)*', parsed.fragment):
+        if not re.fullmatch(r'(?:' + pchar + r'|/|\?)*', parsed.fragment):
             return False
         return True
     except ValueError:
