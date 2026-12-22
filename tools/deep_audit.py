@@ -2288,6 +2288,9 @@ def render_markdown(report):
         'rewrite_action_semantic_review_candidates':'动作语义自动诊断候选',
         'rewrite_unknown_action_candidates':'未分类动作候选',
         'rewrite_overlap_candidate_groups':'交叉命中候选组',
+        'rewrite_overlap_pair_analyses':'逐对完整包含与动作等价判定',
+        'rewrite_overlap_proven_empty_rules':'已证明匹配语言为空的负向前瞻规则',
+        'rewrite_overlap_pair_analysis_summary':'逐对判定汇总',
         'rewrite_overlap_sampled_rules':'参与交叉审计的 Rewrite 条目',
         'rewrite_overlap_sampled_urls':'用于交叉审计的唯一样本 URL',
         'rewrite_overlap_generated_witnesses':'原始匹配器验证通过的样本总数',
@@ -2347,6 +2350,8 @@ def render_markdown(report):
         ('rewrite_action_semantic_review_candidates','Rewrite 动作语义自动诊断候选'),
         ('rewrite_unknown_action_candidates','未分类 Rewrite 动作候选'),
         ('rewrite_overlap_candidate_groups','Rewrite 样本交叉命中候选'),
+        ('rewrite_overlap_proven_empty_rules','已证明为空的负向前瞻规则'),
+        ('rewrite_overlap_pair_analyses','Rewrite 候选组逐对完整包含/动作等价判定'),
         ('rewrite_overlap_manual_review_candidates','Rewrite 交叉审计跳过/自动诊断警告候选'),
         ('rewrite_literal_prefix_coverage_candidates','Rewrite 同阶段同动作字面前缀覆盖候选'),
         ('rule_mitm_interaction_candidates','Rule REJECT / MITM / Rewrite-Script 跨层交叉候选'),
@@ -2367,8 +2372,8 @@ def render_markdown(report):
         lines += ['- ' + json.dumps(markdown_diagnostic_item(x), ensure_ascii=False) for x in values[:100]] if values else ['未发现。']
         if len(values) > 100:
             lines.append('其余 %d 项见 JSON 报告。' % (len(values) - 100))
-    lines += ['', '## Rewrite 交叉命中审计说明', '',
-              '本节使用受限正则生成器提出多个候选 URL，并用完整原始正则（含负向前瞻、大小写标志）验证每个样本；安全的无锚点 URL 子串规则会对所有 URL 见证进行全局匹配。样本交集仍不是任意正则交集的数学证明，不能据此直接删除规则；嵌套量词、正向前瞻、反向引用和没有验证通过样本的规则继续跳过。请求与响应阶段分开标记。', '',
+    lines += ['', '## Rewrite 交叉命中与完整包含证明', '',
+              '样本 URL 只用于发现交叉命中，不被当作包含关系证明。现在对每组内所有规则对分别运行有限自动机双向包含检查：匹配器只支持起始锚定、普通/非捕获分组、分支、字符类和有界/无界重复；反向引用、lookaround（负向前瞻死规则专项证明除外）、嵌入锚点等不支持语法一律返回 unknown。包含关系在 RFC 3986 ASCII URI 字符超集上证明；为确认“不包含”，还要求自动机反例是有效 HTTP(S) URI。百分号编码异常或产品状态上限都会降级为 unknown。动作只归一化 Loon 已明确等价的旧/新拒绝别名。安全去重必须同时满足：完整包含/等价、Rewrite 阶段相同、动作等价。', '',
               '| 指标 | 数量 |', '|---|---:|',
               '| 可采样规则 | %s |' % report['rewrite_overlap_sampled_rules'],
               '| 唯一样本 URL | %s |' % report['rewrite_overlap_sampled_urls'],
@@ -2376,7 +2381,33 @@ def render_markdown(report):
               '| 产生多个样本的规则 | %s |' % report.get('rewrite_overlap_multi_witness_rules', 0),
               '| 全局 URL 子串规则 | %s |' % report.get('rewrite_overlap_global_substring_rules', 0),
               '| 命中候选组 | %s |' % report['summary']['rewrite_overlap_candidate_groups'],
-              '| 跳过/自动诊断警告规则 | %s |' % report['rewrite_overlap_skipped_rules']]
+              '| 实际逐对判定 | %s |' % len(report['rewrite_overlap_pair_analyses']),
+              '| 完整包含/等价证明对 | %s |' % report['summary']['rewrite_overlap_containment_proven_pairs'],
+              '| 同阶段且动作等价的安全去重对 | %s |' % report['summary']['rewrite_overlap_safe_dedupe_pairs'],
+              '| 已证明为空的负向前瞻规则 | %s |' % len(report['rewrite_overlap_proven_empty_rules']),
+              '| 尚需保留/无法证明的跳过规则 | %s |' % report['rewrite_overlap_skipped_rules']]
+        pair_summary = report['rewrite_overlap_pair_analysis_summary']
+    lines += ['', '### 逐对判定汇总', '',
+              '| matcher 关系 | 数量 |', '|---|---:|']
+    for relation, count in pair_summary['relation_counts'].items():
+        lines.append('| %s | %s |' % (relation, count))
+    lines += ['', '| 同阶段 | %s |' % pair_summary['same_phase_pairs'],
+              '| 跨阶段 | %s |' % pair_summary['different_phase_pairs'],
+              '| 动作等价 | %s |' % pair_summary['action_equivalent_pairs'],
+              '| 动作不等价/未分类 | %s |' % pair_summary['action_different_or_unknown_pairs'],
+              '| 可安全去重 | %s |' % pair_summary['safe_to_dedupe_pairs'],
+              '', '### 76 对逐项判定', '',
+              '| 组/对 | 行号 | 阶段一致 | 完整匹配关系 | 动作等价 | 处理结论 |',
+              '|---|---:|---|---|---|---|']
+    for item in report['rewrite_overlap_pair_analyses']:
+        lines.append('| %s | %s / %s | %s | %s | %s | %s |' % (
+            item['pair_id'], item['left_line'], item['right_line'],
+            '是' if item['same_phase'] else '否',
+            item['relation'],
+            '是' if item['action_equivalent'] else '否',
+            ('可去重：保留 %s，移除 %s' % (item['covering_line'], item['removable_line']))
+            if item['safe_to_dedupe'] else item['decision_reason']
+        ))
     lines += ['', '## Rewrite 动作语义分类', '',
               '| 动作类别 | 条目数 |', '|---|---:|']
     for family, count in report['summary']['rewrite_action_family_counts'].items():
