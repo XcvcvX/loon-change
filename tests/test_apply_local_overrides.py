@@ -37,6 +37,43 @@ class LocalOverrideTests(unittest.TestCase):
         self.assertEqual(remove_reviewed_rewrite_overlap_rules(cleaned), (cleaned, 0))
 
 
+    def test_last_two_containment_and_action_equivalent_pairs_are_cleaned_idempotently(self):
+        from apply_local_overrides import remove_reviewed_rewrite_overlap_rules
+
+        dangling_narrow = r"request if ${url} ~= /^https?:\/\/e\.dangdang\.com\/media\/api.+\?action=getDeviceStartPage/ then reject(404)"
+        dangling_cover = r"request if ${url} ~= /^https?:\/\/e\.dangdang\.com\/.+?getDeviceStartPage/ then reject(404)"
+        didi_narrow = r"request if ${url} ~= /^https:\/\/daijia\.kuaidadi\.com\/gateway\?api=prado\.cms\.delivery\.batch&apiVe/i then reject_dict(200)"
+        didi_cover = r"request if ${url} ~= /^https:\/\/daijia\.kuaidadi\.com(:443)?\/gateway\?api=prado\.cms\.delivery\.batch/i then reject_dict(200)"
+        fixture = ["[Rewrite]", dangling_narrow, dangling_cover, didi_narrow, didi_cover]
+        cleaned, removed = remove_reviewed_rewrite_overlap_rules(fixture)
+        self.assertEqual(removed, 2)
+        self.assertNotIn(dangling_narrow, cleaned)
+        self.assertNotIn(didi_narrow, cleaned)
+        self.assertIn(dangling_cover, cleaned)
+        self.assertIn(didi_cover, cleaned)
+        self.assertEqual(remove_reviewed_rewrite_overlap_rules(cleaned), (cleaned, 0))
+
+    def test_proven_empty_negative_lookaheads_are_removed_exactly_and_fail_closed(self):
+        from apply_local_overrides import (
+            PROVEN_EMPTY_NEGATIVE_LOOKAHEAD_RULES,
+            remove_proven_empty_negative_lookahead_rules,
+        )
+        self.assertEqual(len(PROVEN_EMPTY_NEGATIVE_LOOKAHEAD_RULES), 11)
+        near_miss = PROVEN_EMPTY_NEGATIVE_LOOKAHEAD_RULES[1].replace("reject(404)", "reject(200)")
+        pdd_ip = "IP-CIDR,203.0.113.10/32,REJECT,no-resolve"
+        fixture = ["[Rewrite]", *PROVEN_EMPTY_NEGATIVE_LOOKAHEAD_RULES, near_miss, pdd_ip]
+        cleaned, removed = remove_proven_empty_negative_lookahead_rules(fixture)
+        self.assertEqual(removed, 11)
+        self.assertTrue(all(rule not in cleaned for rule in PROVEN_EMPTY_NEGATIVE_LOOKAHEAD_RULES))
+        self.assertIn(near_miss, cleaned)
+        self.assertIn(pdd_ip, cleaned)
+        self.assertEqual(remove_proven_empty_negative_lookahead_rules(cleaned), (cleaned, 0))
+        with self.assertRaisesRegex(ValueError, "duplicate proven-empty"):
+            remove_proven_empty_negative_lookahead_rules([
+                PROVEN_EMPTY_NEGATIVE_LOOKAHEAD_RULES[0],
+                PROVEN_EMPTY_NEGATIVE_LOOKAHEAD_RULES[0],
+            ])
+
     def test_pdd_request_storm_rules_removed_and_hotquery_overlap_removed(self):
         from apply_local_overrides import (
             PDD_SEARCH_HOTQUERY_STANDALONE_RULE, PDD_FILTER_IP_REJECT_RULES,
