@@ -964,7 +964,14 @@ def audit_rewrite_normalized_matcher_duplicates(rewrite_rows):
         if len(entries) < 2:
             continue
         action_counts = Counter(x['action'] for x in entries)
-        action_conflict = len(action_counts) > 1
+        canonical_action_counts = Counter(
+            canonicalize_rewrite_action_for_equivalence(x['action'])
+            for x in entries
+        )
+        actions_semantically_equivalent = (
+            len(action_counts) > 1 and len(canonical_action_counts) == 1
+        )
+        action_conflict = len(canonical_action_counts) > 1
         findings.append({
             'phase': phase,
             'normalized_pattern': canonical,
@@ -975,14 +982,20 @@ def audit_rewrite_normalized_matcher_duplicates(rewrite_rows):
                 action for action, count in action_counts.items() if count > 1
             ),
             'action_variants': sorted(action_counts),
+            'canonical_action_variants': sorted(canonical_action_counts),
+            'actions_semantically_equivalent': actions_semantically_equivalent,
             'classification': (
+                'same_matcher_with_semantically_equivalent_action_syntax'
+                if actions_semantically_equivalent else
                 'same_matcher_with_action_variants'
-                if action_conflict
-                else 'same_matcher_after_url_slash_and_flag_normalization'
+                if action_conflict else
+                'same_matcher_after_url_slash_and_flag_normalization'
             ),
             'deletion_candidate': False,
             'note': (
-                '匹配器等价但动作不同；属于潜在动作冲突，不可按重复规则直接删除。'
+                '匹配器相同，动作仅存在 Loon 文档明确映射的旧/新拒绝语法差异；可视为同一响应语义，但仍需考虑顺序执行，不自动删除。'
+                if actions_semantically_equivalent else
+                '匹配器等价但动作语义不同；属于潜在动作冲突，不可按重复规则直接删除。'
                 if action_conflict else
                 '仅规范化 URL 斜杠转义层数和无序正则标志；不改写其他正则语法。'
             ),
@@ -1011,7 +1024,7 @@ def canonicalize_rewrite_action_for_equivalence(action):
         return alias
 
     simple = re.fullmatch(
-        r'(reject|reject_img|reject_dict|reject_array|reject_video)\\s*\\(\\s*([1-5]?[0-9]{2})\\s*\\)',
+        r'(reject|reject_img|reject_dict|reject_array|reject_video)\s*\(\s*([1-5]?[0-9]{2})\s*\)',
         value,
         re.I,
     )
