@@ -16,6 +16,10 @@
 - [optimization history part2](optimization-history-part2.md)
 - [optimization history part3](optimization-history-part3.md)
 
+## 当前审计（2026-12-22）
+
+- [Rewrite 候选逐对完整包含与动作等价判定（2026-12-22）](rewrite-overlap-pair-analysis-2026-12-22.md)：对上轮 74 组/76 对交叉候选逐对记录完整匹配语言包含关系、Rewrite 阶段和动作等价；明确只有 2 对可安全去重，其余部分交集、跨阶段、动作差异及 unknown 均保留。行号对应清理前快照。
+
 ## 当前审计（2026-12-21）
 
 - [Rewrite / Rule / MITM 跨段重叠审计（2026-12-21）](rewrite-rule-mitm-overlap-audit-2026-12-21.md)：以生成插件为基线，追溯 Rule 完全覆盖的 Rewrite、闲鱼旧版整接口规则、高德重复路径及 MITM 覆盖策略；新增 URL-REGEX Rule 与 Rewrite 交叉审计。
