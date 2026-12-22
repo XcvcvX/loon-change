@@ -58,27 +58,27 @@ class MatcherProofTests(unittest.TestCase):
         self.assertFalse(relation["left_subset_right"])
 
     def test_leading_negative_lookahead_is_modeled_as_language_difference(self):
-        broad = r"^(?!https:\\/\\/api\\.example\\.com\\/excluded)(?:https?:\\/\\/api\\.example\\.com\\/.*)"
-        narrow = r"^https:\\/\\/api\\.example\\.com\\/ads\\/"
+        broad = r"^(?!https:\/\/api\.example\.com\/excluded)(?:https?:\/\/api\.example\.com\/.*)"
+        narrow = r"^https:\/\/api\.example\.com\/ads\/"
         relation = prove_matcher_relation(narrow, "", broad, "")
         self.assertEqual(relation["relation"], "left_subset_right")
         self.assertTrue(relation["left_subset_right"])
         self.assertFalse(relation["right_subset_left"])
 
         excluded = prove_matcher_relation(
-            r"^https:\\/\\/api\\.example\\.com\\/excluded\\/item", "", broad, ""
+            r"^https:\/\/api\.example\.com\/excluded\/item", "", broad, ""
         )
         self.assertEqual(excluded["relation"], "left_subset_right")
         self.assertTrue(excluded["left_subset_right"])
 
     def test_real_unknown_pairs_now_have_full_negative_lookahead_proofs(self):
-        amap_narrow = r"^https?:\\/\\/m\\d\\.amap\\.com\\/ws\\/shield\\/search\\/new_hotword\\?"
-        amap_broad = r"^(?!(?i:https:\\/\\/m5\\.amap\\.com\\/ws\\/(?:mapapi\\/hint_text\\/offline_data|message\\/notice\\/list|shield\\/search\\/new_hotword)))(?:https?:\\/\\/m\\d\\.amap\\.com\\/ws\\/(mapapi\\/hint_text\\/offline_data|message\\/notice\\/list|shield\\/search\\/new_hotword))"
+        amap_narrow = r"^https?:\/\/m\d\.amap\.com\/ws\/shield\/search\/new_hotword\?"
+        amap_broad = r"^(?!(?i:https:\/\/m5\.amap\.com\/ws\/(?:mapapi\/hint_text\/offline_data|message\/notice\/list|shield\/search\/new_hotword)))(?:https?:\/\/m\d\.amap\.com\/ws\/(mapapi\/hint_text\/offline_data|message\/notice\/list|shield\/search\/new_hotword))"
         amap = prove_matcher_relation(amap_narrow, "", amap_broad, "")
         self.assertEqual(amap["relation"], "left_subset_right", amap)
 
-        taxi_broad = r"^(?!(?i:https:\\/\\/conf\\.diditaxi\\.com\\.cn\\/homepage\\/v1\\/other\\/fast))(?:https?:\\/\\/conf\\.diditaxi\\.com\\.cn\\/homepage\\/v\\d\\/other\\/fast)"
-        taxi_narrow = r"^https:\\/\\/conf\\.diditaxi\\.com\\.cn\\/homepage\\/v\\d\\/other\\/fast\\?"
+        taxi_broad = r"^(?!(?i:https:\/\/conf\.diditaxi\.com\.cn\/homepage\/v1\/other\/fast))(?:https?:\/\/conf\.diditaxi\.com\.cn\/homepage\/v\d\/other\/fast)"
+        taxi_narrow = r"^https:\/\/conf\.diditaxi\.com\.cn\/homepage\/v\d\/other\/fast\?"
         taxi = prove_matcher_relation(taxi_narrow, "i", taxi_broad, "")
         self.assertEqual(taxi["relation"], "left_subset_right", taxi)
 
