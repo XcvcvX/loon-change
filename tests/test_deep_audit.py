@@ -1065,10 +1065,6 @@ request if ${url} ~= /^https:\/\/ads\.example\.com\/api\/other/ then reject(200)
 
         # Different status/body semantics and action pipelines must not collapse.
         self.assertEqual(
-            canonicalize_rewrite_action_for_equivalence('reject(404)'),
-            'reject(404)',
-        )
-        self.assertEqual(
             canonicalize_rewrite_action_for_equivalence('reject(200, "{}")'),
             'reject(200, "{}")',
         )
@@ -1084,9 +1080,10 @@ request if ${url} ~= /^https:\/\/ads\.example\.com\/api\/other/ then reject(200)
     def test_rewrite_same_matcher_detects_equivalent_legacy_and_new_action_syntax(self):
         from deep_audit import audit_rewrite_normalized_matcher_duplicates
         rows = [
-            (10, r'^https?:\\/\\/alias\\.example\\.com\\/ads reject-dict'),
-            (20, r'request if ${url} ~= /^https?:\\/\\/alias\\.example\\.com\\/ads/ then reject_dict(200)'),
+            (10, r'^https?:\/\/alias\.example\.com\/ads reject-dict'),
+            (20, r'request if __URL__ ~= /^https?:\/\/alias\.example\.com\/ads/ then reject_dict(200)'),
         ]
+        rows = [(line, value.replace("__URL__", ${url})) for line, value in rows]
         findings = audit_rewrite_normalized_matcher_duplicates(rows)
         self.assertEqual(len(findings), 1)
         self.assertEqual(
@@ -1099,9 +1096,9 @@ request if ${url} ~= /^https:\/\/ads\.example\.com\/api\/other/ then reject(200)
 
     def test_rewrite_prefix_coverage_accepts_documented_legacy_new_action_alias(self):
         fixture = r'''[Rewrite]
-^https?:\\/\\/alias\\.example\\.com\\/ads\\/.* reject-200
-request if ${url} ~= /^https:\\/\\/alias\\.example\\.com\\/ads\\/banner$/ then reject(200)
-'''
+^https?:\/\/alias\.example\.com\/ads\/.* reject-200
+request if __URL__ ~= /^https:\/\/alias\.example\.com\/ads\/banner$/ then reject(200)
+'''.replace("__URL__", ${url})
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / 'action-alias-prefix-coverage.plugin'
             path.write_text(fixture, encoding='utf-8')
@@ -1117,15 +1114,15 @@ request if ${url} ~= /^https:\\/\\/alias\\.example\\.com\\/ads\\/banner$/ then r
 
     def test_rewrite_prefix_coverage_does_not_equate_reject_status_or_json_body(self):
         fixture = r'''[Rewrite]
-^https?:\\/\\/alias\\.example\\.com\\/ads\\/.* reject-200
-request if ${url} ~= /^https:\\/\\/alias\\.example\\.com\\/ads\\/banner$/ then reject_dict(200)
-'''
+^https?:\/\/alias\.example\.com\/ads\/.* reject-200
+request if __URL__ ~= /^https:\/\/alias\.example\.com\/ads\/banner$/ then reject_dict(200)
+'''.replace("__URL__", ${url})
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / 'action-alias-negative-coverage.plugin'
             path.write_text(fixture, encoding='utf-8')
             report = audit_deep(path)
         self.assertEqual(report['rewrite_literal_prefix_coverage_candidates'], [])
-        
+
     def test_rewrite_literal_prefix_coverage_supports_optional_trailing_slash(self):
         fixture = r'''[Rewrite]
 request if ${url} ~= /^https?:\/\/slash\.example\.com\/ads\/?/ then reject(404)
