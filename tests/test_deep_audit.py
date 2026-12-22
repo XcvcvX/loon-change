@@ -1022,8 +1022,8 @@ request if ${url} ~= /^https://api\.example\.com/ADS/image/i then reject(404)
     def test_rewrite_literal_prefix_coverage_handles_scheme_sets_and_wildcard_tails(self):
         fixture = r'''[Rewrite]
 request if ${url} ~= /^https?:\/\/ads\.example\.com\/api\/.*/ then reject(404)
-request if ${url} ~= /^https:\/\/ads\.example\.com\/api\/banner/ then reject(404)
-request if ${url} ~= /^http:\/\/ads\.example\.com\/api\/image/ then reject(404)
+request if ${url} ~= /^https:\/\/ads\.example\.com\/api\/banner$/ then reject(404)
+request if ${url} ~= /^http:\/\/ads\.example\.com\/api\/image$/ then reject(404)
 request if ${url} ~= /^https:\/\/ads\.example\.com\/api\/video/i then reject(404)
 response if ${url} ~= /^https:\/\/ads\.example\.com\/api\/response/ then reject(404)
 request if ${url} ~= /^https:\/\/ads\.example\.com\/secure\/.*/ then reject(404)
