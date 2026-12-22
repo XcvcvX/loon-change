@@ -9276,6 +9276,7 @@ def apply(text: str) -> str:
         rewrite_lines, _ = remove_shadowed_peopleapp_rules(rewrite_lines)
         rewrite_lines, _ = remove_shadowed_terminal_block_rules(rewrite_lines)
         rewrite_lines, _ = remove_reviewed_rewrite_overlap_rules(rewrite_lines)
+        rewrite_lines, _ = remove_proven_empty_negative_lookahead_rules(rewrite_lines)
         rewrite_lines, _ = remove_leisu_shared_meituan_cdn_host_rule(rewrite_lines)
         rewrite_lines, _ = remove_meituan_cell_broad_reject_rule(rewrite_lines)
         rewrite_lines, _ = remove_redundant_taobao_rewrite_rules(rewrite_lines)
