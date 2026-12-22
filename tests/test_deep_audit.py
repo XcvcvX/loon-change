@@ -1060,6 +1060,27 @@ request if ${url} ~= /^https:\/\/ads\.example\.com\/api\/other/ then reject(200)
         self.assertEqual(candidates[0]['phase'], 'request')
 
 
+    def test_rewrite_prefix_coverage_models_case_insensitive_flags_directionally(self):
+        fixture = r'''[Rewrite]
+request if \${url} ~= /^https:\/\/flags\.example\.com\/ads\/.*/i then reject(404)
+request if \${url} ~= /^https:\/\/flags\.example\.com\/ads\/banner$/ then reject(404)
+request if \${url} ~= /^https:\/\/flags\.example\.com\/ADS\/image$/i then reject(404)
+request if \${url} ~= /^https:\/\/flags\.example\.com\/Ads\/video$/ then reject(404)
+request if \${url} ~= /^https:\/\/flags\.example\.com\/other\/.*/ then reject(404)
+'''
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'directional-case-coverage.plugin'
+            path.write_text(fixture, encoding='utf-8')
+            report = audit_deep(path)
+        candidates = report['rewrite_literal_prefix_coverage_candidates']
+        pairs = {(x['broad_line'], x['narrow_line']) for x in candidates}
+        self.assertIn((2, 3), pairs)
+        self.assertIn((2, 4), pairs)
+        self.assertNotIn((4, 2), pairs)
+        self.assertNotIn((6, 2), pairs)
+        self.assertTrue(all(x['deletion_candidate'] is False for x in candidates))
+
+
 if __name__ == '__main__':
     unittest.main()
 
