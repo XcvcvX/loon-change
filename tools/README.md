@@ -50,7 +50,8 @@
 | 文件 | 职责 |
 |---|---|
 | `audit_plugin.py` | 基础插件风险审计 |
-| `deep_audit.py` | Rewrite、MITM 与 Script 深度只读审计 |
+| `deep_audit.py` | Rewrite、MITM 与 Script 深度只读审计，逐对输出 matcher 包含关系和动作等价判定 |
+| `rewrite_matcher_proofs.py` | 有限自动机证明 Rewrite matcher 的完整包含关系；对安全子集的负向前瞻证明空匹配语言，失败关闭为 unknown |
 | `runtime_performance_audit.py` | 运行时脚本性能热点与结构审计 |
 | `compare_rule_provenance.py` | 比较两次生成的规则来源差异 |
 | `finalize_provenance.py` | 汇总并校验最终插件的来源追溯 |
