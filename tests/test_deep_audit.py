@@ -1062,11 +1062,11 @@ request if ${url} ~= /^https:\/\/ads\.example\.com\/api\/other/ then reject(200)
 
     def test_rewrite_prefix_coverage_models_case_insensitive_flags_directionally(self):
         fixture = r'''[Rewrite]
-request if \${url} ~= /^https:\/\/flags\.example\.com\/ads\/.*/i then reject(404)
-request if \${url} ~= /^https:\/\/flags\.example\.com\/ads\/banner$/ then reject(404)
-request if \${url} ~= /^https:\/\/flags\.example\.com\/ADS\/image$/i then reject(404)
-request if \${url} ~= /^https:\/\/flags\.example\.com\/Ads\/video$/ then reject(404)
-request if \${url} ~= /^https:\/\/flags\.example\.com\/other\/.*/ then reject(404)
+request if ${url} ~= /^https:\/\/flags\.example\.com\/ads\/.*/i then reject(404)
+request if ${url} ~= /^https:\/\/flags\.example\.com\/ads\/banner$/ then reject(404)
+request if ${url} ~= /^https:\/\/flags\.example\.com\/ADS\/image$/i then reject(404)
+request if ${url} ~= /^https:\/\/flags\.example\.com\/Ads\/video$/ then reject(404)
+request if ${url} ~= /^https:\/\/flags\.example\.com\/other\/.*/ then reject(404)
 '''
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / 'directional-case-coverage.plugin'
@@ -1084,9 +1084,9 @@ request if \${url} ~= /^https:\/\/flags\.example\.com\/other\/.*/ then reject(40
     def test_rewrite_normalized_matcher_duplicates_only_normalize_slash_escapes(self):
         from deep_audit import audit_rewrite_normalized_matcher_duplicates
         rows = [
-            (10, r'request if \${url} ~= /^https:\/\/dup\.example\.com\/ads/ then reject(404)'),
-            (20, r'request if \${url} ~= /^https:\\/\\/dup\.example\.com\\/ads/ then reject(404)'),
-            (30, r'request if \${url} ~= /^https:\/\/dup\.example\.com\/other/ then reject(404)'),
+            (10, r'request if ${url} ~= /^https:\/\/dup\.example\.com\/ads/ then reject(404)'),
+            (20, r'request if ${url} ~= /^https:\\/\\/dup\.example\.com\\/ads/ then reject(404)'),
+            (30, r'request if ${url} ~= /^https:\/\/dup\.example\.com\/other/ then reject(404)'),
         ]
         findings = audit_rewrite_normalized_matcher_duplicates(rows)
         self.assertEqual(len(findings), 1)
@@ -1096,9 +1096,9 @@ request if \${url} ~= /^https:\/\/flags\.example\.com\/other\/.*/ then reject(40
 
     def test_deep_audit_reports_full_rewrite_enumeration_and_overlap_sampling_separately(self):
         fixture = r'''[Rewrite]
-request if \${url} ~= /^https:\/\/scan\.example\.com\/ads\/.*/ then reject(404)
-request if \${url} ~= /^https:\\/\\/scan\.example\.com\\/ads\\/banner$/ then reject(404)
-request if \${url} ~= /^https:\/\/other\.example\.com\/ads\/.*/ then reject(404)
+request if ${url} ~= /^https:\/\/scan\.example\.com\/ads\/.*/ then reject(404)
+request if ${url} ~= /^https:\\/\\/scan\.example\.com\\/ads\\/banner$/ then reject(404)
+request if ${url} ~= /^https:\/\/other\.example\.com\/ads\/.*/ then reject(404)
 '''
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / 'full-rewrite-scan.plugin'
