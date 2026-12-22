@@ -2312,8 +2312,9 @@ def render_markdown(report):
         'rewrite_unknown_action_candidates':'未分类动作候选',
         'rewrite_overlap_candidate_groups':'交叉命中候选组',
         'rewrite_overlap_pair_analyses':'逐对完整包含与动作等价判定',
+        'rewrite_overlap_containment_proven_pairs':'完整包含/等价证明对',
+        'rewrite_overlap_safe_dedupe_pairs':'同阶段同动作的安全去重对',
         'rewrite_overlap_proven_empty_rules':'已证明匹配语言为空的负向前瞻规则',
-        'rewrite_overlap_pair_analysis_summary':'逐对判定汇总',
         'rewrite_overlap_sampled_rules':'参与交叉审计的 Rewrite 条目',
         'rewrite_overlap_sampled_urls':'用于交叉审计的唯一样本 URL',
         'rewrite_overlap_generated_witnesses':'原始匹配器验证通过的样本总数',
@@ -2419,7 +2420,7 @@ def render_markdown(report):
               '| 动作等价 | %s |' % pair_summary['action_equivalent_pairs'],
               '| 动作不等价/未分类 | %s |' % pair_summary['action_different_or_unknown_pairs'],
               '| 可安全去重 | %s |' % pair_summary['safe_to_dedupe_pairs'],
-              '', '### 76 对逐项判定', '',
+              '', '### 逐对判定明细', '',
               '| 组/对 | 行号 | 阶段一致 | 完整匹配关系 | 动作等价 | 处理结论 |',
               '|---|---:|---|---|---|---|']
     for item in report['rewrite_overlap_pair_analyses']:
