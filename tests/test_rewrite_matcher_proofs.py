@@ -98,8 +98,8 @@ class MatcherProofTests(unittest.TestCase):
         self.assertFalse(valid_uri_counterexample('https://api.example.com/path[bad]'))
         self.assertTrue(valid_uri_counterexample('https://api.example.com/path?next=/banner?x=1#frag?'))
     def test_noncontainment_requires_a_verified_shared_url_witness(self):
-        left = r"^https:\\/\\/api\\.example\\.com\\/ads\\/[ab]"
-        right = r"^https:\\/\\/api\\.example\\.com\\/ads\\/[bc]"
+        left = r"^https:\/\/api\.example\.com\/ads\/[ab]"
+        right = r"^https:\/\/api\.example\.com\/ads\/[bc]"
         no_witness = prove_matcher_relation(left, "", right, "")
         self.assertEqual(no_witness["relation"], "neither_subset")
 
