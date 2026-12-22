@@ -97,13 +97,13 @@ class MatcherProofTests(unittest.TestCase):
     def test_last_two_unknown_pairs_are_classified_with_complete_matchers(self):
         fcbox = r"^(?!(?i:https:\/\/webchatapp\.fcbox\.com\/fcboxactivityweb\/api\/v2\/clientPage\/getHomeLiveInfo$))(?:https?:\/\/webchatapp\.fcbox\.com\/fcboxactivityweb\/api\/v\d\/clientPage)"
         fcbox_narrow = r"^https:\/\/webchatapp\.fcbox\.com\/fcboxactivityweb\/api\/v2\/clientPage\/modulesAggregated\?"
-        relation = prove_matcher_relation(fcbox_narrow, "i", fcbox, "")
-        self.assertEqual(relation["relation"], "left_subset_right", relation)
+        relation = prove_matcher_relation(fcbox_narrow, "i", fcbox, "", overlap_witness="https://webchatapp.fcbox.com/fcboxactivityweb/api/v2/clientPage/modulesAggregated?")
+        self.assertEqual(relation["relation"], "overlap_without_containment", relation)
 
         freight = r"^https?:\/\/freight\.xiaojukeji\.com\/gateway(?!\?api=freight\.p\.personal\.center)"
         freight_narrow = r"^https:\/\/freight\.xiaojukeji\.com\/gateway\?api=freight\.d\.core\.multiDisplayV\d"
-        relation = prove_matcher_relation(freight_narrow, "i", freight, "")
-        self.assertEqual(relation["relation"], "left_subset_right", relation)
+        relation = prove_matcher_relation(freight_narrow, "i", freight, "", overlap_witness="https://freight.xiaojukeji.com/gateway?api=freight.d.core.multiDisplayV0")
+        self.assertEqual(relation["relation"], "overlap_without_containment", relation)
 
     def test_unsupported_lookaround_and_backreference_return_unknown(self):
         positive_lookahead = r"^https:\/\/(?=api\.example\.com)api\.example\.com\/ads"
