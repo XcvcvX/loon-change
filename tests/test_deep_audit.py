@@ -992,7 +992,7 @@ request if ${url} ~= /^https:\\/\\/api\\.example\\.com\\/ad$/ then future-action
             (269, r'URL-REGEX, "^http:\/\/api\.weibo\.cn\/\d+\/httpdns\/config", REJECT')
         ]
         rewrites = [
-            (2700, r'request if \${url} ~= /^https:\/\/api\.weibo\.cn\/2\/messageflow\/notice/i then reject(200)')
+            (2700, r'request if ${url} ~= /^https:\/\/api\.weibo\.cn\/2\/messageflow\/notice/i then reject(200)')
         ]
         report = audit_url_regex_rule_rewrite_interactions(rules, rewrites)
         self.assertEqual(report["summary"]["rule_url_regex_rewrite_overlaps"], 0)
@@ -1021,14 +1021,14 @@ request if ${url} ~= /^https://api\.example\.com/ADS/image/i then reject(404)
 
     def test_rewrite_literal_prefix_coverage_handles_scheme_sets_and_wildcard_tails(self):
         fixture = r'''[Rewrite]
-request if \${url} ~= /^https?:\/\/ads\.example\.com\/api\/.*/ then reject(404)
-request if \${url} ~= /^https:\/\/ads\.example\.com\/api\/banner/ then reject(404)
-request if \${url} ~= /^http:\/\/ads\.example\.com\/api\/image/ then reject(404)
-request if \${url} ~= /^https:\/\/ads\.example\.com\/api\/video/i then reject(404)
-response if \${url} ~= /^https:\/\/ads\.example\.com\/api\/response/ then reject(404)
-request if \${url} ~= /^https:\/\/ads\.example\.com\/secure\/.*/ then reject(404)
-request if \${url} ~= /^https?:\/\/ads\.example\.com\/secure\/admin/ then reject(404)
-request if \${url} ~= /^https:\/\/ads\.example\.com\/api\/other/ then reject(200)
+request if ${url} ~= /^https?:\/\/ads\.example\.com\/api\/.*/ then reject(404)
+request if ${url} ~= /^https:\/\/ads\.example\.com\/api\/banner/ then reject(404)
+request if ${url} ~= /^http:\/\/ads\.example\.com\/api\/image/ then reject(404)
+request if ${url} ~= /^https:\/\/ads\.example\.com\/api\/video/i then reject(404)
+response if ${url} ~= /^https:\/\/ads\.example\.com\/api\/response/ then reject(404)
+request if ${url} ~= /^https:\/\/ads\.example\.com\/secure\/.*/ then reject(404)
+request if ${url} ~= /^https?:\/\/ads\.example\.com\/secure\/admin/ then reject(404)
+request if ${url} ~= /^https:\/\/ads\.example\.com\/api\/other/ then reject(200)
 '''
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / 'scheme-wildcard-coverage.plugin'
