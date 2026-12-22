@@ -63,7 +63,8 @@
         "tests.test_splash_rule_optimization",
         "tests.test_upstream_source_watch",
         "tests.test_default_branch_provenance",
-        "tests.test_documentation_links"
+        "tests.test_documentation_links",
+        "tests.test_rewrite_regex_witnesses"
       ]
     },
     "sync-unit": {
@@ -126,7 +127,8 @@
         "tests.test_splash_rule_optimization",
         "tests.test_upstream_source_watch",
         "tests.test_default_branch_provenance",
-        "tests.test_documentation_links"
+        "tests.test_documentation_links",
+        "tests.test_rewrite_regex_witnesses"
       ]
     },
     "amap-upstream-smoke": {
