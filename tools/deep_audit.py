@@ -2409,7 +2409,7 @@ def render_markdown(report):
               '| 同阶段且动作等价的安全去重对 | %s |' % report['summary']['rewrite_overlap_safe_dedupe_pairs'],
               '| 已证明为空的负向前瞻规则 | %s |' % len(report['rewrite_overlap_proven_empty_rules']),
               '| 尚需保留/无法证明的跳过规则 | %s |' % report['rewrite_overlap_skipped_rules']]
-        pair_summary = report['rewrite_overlap_pair_analysis_summary']
+    pair_summary = report['rewrite_overlap_pair_analysis_summary']
     lines += ['', '### 逐对判定汇总', '',
               '| matcher 关系 | 数量 |', '|---|---:|']
     for relation, count in pair_summary['relation_counts'].items():
