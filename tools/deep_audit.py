@@ -1980,7 +1980,7 @@ def audit_deep(path):
             'overlap_skip_reasons': overlap_skip_reasons,
             'sample_cap': overlap_report['rewrite_overlap_sample_cap'],
             'sampling_mode': overlap_report['rewrite_overlap_sampling_mode'],
-            'note': '所有 Rewrite 条目均被枚举并执行解析/重复匹配器扫描；交叉命中采用每条安全可解析规则生成的代表性 URL 样本，不等同对任意正则交集的数学证明。'
+            'note': '所有 Rewrite 条目均被枚举并执行解析/重复匹配器扫描；交叉审计使用受限正则生成器生成多个候选 URL，并以完整原始正则验证每个见证。无锚点 URL 子串规则会对全部 URL 见证执行全局匹配；这些见证只证明具体交集，不证明完整语言包含或规则等价。嵌套量词、正向前瞻、反向引用及没有验证通过见证的规则继续跳过。'
         },
         'rewrite_normalized_matcher_duplicate_groups': normalized_matcher_duplicates,
         'rewrite_broad_candidates': broad,
