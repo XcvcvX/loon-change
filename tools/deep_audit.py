@@ -331,7 +331,7 @@ def overlap_pattern_is_safe(pattern):
     """
     if len(pattern) > 512:
         return False, 'pattern_too_long'
-    if re.search(r'\\[1-9]|\\k<|\\g<|(?P=', pattern):
+    if re.search(r'\\[1-9]|\\k<|\\g<|\(\?P=', pattern):
         return False, 'backreference'
     if re.search(r'\(\?=(?:.|\n)*?\)|\(\?<=[^)]*\)|\(\?<![^)]*\)', pattern):
         return False, 'unsupported_positive_lookaround'
@@ -586,7 +586,7 @@ def build_overlap_samples(pattern, flags='', result_limit=12):
     try:
         compiled = re.compile(normalized, python_flags)
         proposals = _RegexWitnessParser(
-            normalized, python_flags, limit=128
+            normalized, python_flags, limit=512
         ).generate()
     except (_RegexWitnessError, re.error, RecursionError):
         return []
@@ -605,13 +605,31 @@ def build_overlap_samples(pattern, flags='', result_limit=12):
     # continuity with the former single-sample generator while retaining other
     # independent path/host alternatives.
     accepted = sorted(set(accepted), key=lambda item: (not item.startswith('https://'), len(item), item))
+    # Prefer one witness per distinct host before filling remaining slots. This
+    # avoids an early alternative's numeric variants hiding later host branches.
+    selected, seen_hosts = [], set()
+    for candidate in accepted:
+        host = candidate.split('://', 1)[1].split('/', 1)[0].split(':', 1)[0].lower()
+        if host not in seen_hosts:
+            selected.append(candidate)
+            seen_hosts.add(host)
+        if len(selected) >= result_limit:
+            break
     # Preserve one representative for ordinary literal-prefix rules. Generate
     # multiple witnesses only when the matcher contains meaningful choices or
     # constraints whose branches may intersect different rules.
     featureful = bool(
         re.search(r'\(\?!|\||\[|\\[dDwWsS]|\.\*|\.\+|[+{]', normalized)
     )
-    return accepted[:result_limit] if featureful else accepted[:1]
+    if not featureful:
+        return selected[:1] if selected else accepted[:1]
+    if len(selected) < result_limit:
+        for candidate in accepted:
+            if candidate not in selected:
+                selected.append(candidate)
+            if len(selected) >= result_limit:
+                break
+    return selected[:result_limit]
 
 def infer_rewrite_phase(phase, action):
     """Infer legacy request/response phase only when the action semantics are explicit."""
@@ -2194,7 +2212,7 @@ def render_markdown(report):
         'unreferenced_positive_entries':'未关联到字面触发器的 MITM 正向项候选'
     }
     lines = ['# Loon 插件深度只读审计报告', '',
-             '本报告提供自动诊断线索与兼容性警告；不会要求用户人工处理，也不会自动修改任何规则。']
+             '本报告提供自动诊断线索与兼容性警告；不要求用户人工处理，也不会自动修改任何规则。']
     lines += render_automated_diagnostics_handling()
     lines += ['', '| 检查项 | 数量 |', '|---|---:|']
     for key, label in labels.items():
