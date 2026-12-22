@@ -1015,6 +1015,12 @@ def audit_rewrite_literal_prefix_coverage(rewrite_rows):
         # The narrow matcher may have any regex suffix: its fixed literal
         # prefix is enough to prove it starts inside a covering prefix.
         tail = literal['remainder']
+        prefix = literal['prefix']
+        # The literal-prefix scanner consumes a terminal slash before its
+        # optional quantifier. Reclassify only this exact shape as /?.
+        if tail == '?' and prefix.endswith('/'):
+            prefix = prefix[:-1]
+            tail = '/?'
 
         parsed_rules.append({
             'line': line_no,
@@ -1023,7 +1029,7 @@ def audit_rewrite_literal_prefix_coverage(rewrite_rows):
             'flags': flags,
             'action': action,
             'schemes': literal['schemes'],
-            'prefix': literal['prefix'],
+            'prefix': prefix,
             'tail': tail,
         })
 
@@ -1035,12 +1041,16 @@ def audit_rewrite_literal_prefix_coverage(rewrite_rows):
 
     findings = []
     for group in grouped_rules.values():
+        # Optional-slash suffixes are also prefix-covering: the matcher is
+        # start-anchored and has no end anchor, so every URL beginning with
+        # the same fixed prefix still matches (the slash may be consumed or omitted).
         covering_rules = [rule for rule in group if rule['tail'] in {
-            '', '.*', '.*$', '(?:.*)', '(?:.*)$', '.+', '.+$', '(?:.+)', '(?:.+)$'
+            '', '.*', '.*$', '(?:.*)', '(?:.*)$', '.+', '.+$', '(?:.+)', '(?:.+)$',
+            '/?', '(?:/)?'
         }]
         for broad in covering_rules:
             broad_any_suffix = broad['tail'] in {
-                '', '.*', '.*$', '(?:.*)', '(?:.*)$'
+                '', '.*', '.*$', '(?:.*)', '(?:.*)$', '/?', '(?:/)?'
             }
             for narrow in group:
                 if broad['line'] == narrow['line'] or broad['matcher'] == narrow['matcher']:
@@ -1074,13 +1084,13 @@ def audit_rewrite_literal_prefix_coverage(rewrite_rows):
                     'narrow_schemes': sorted(narrow['schemes']),
                     'classification': 'same_phase_same_action_literal_prefix_coverage',
                     'deletion_candidate': False,
-                    'note': '保守子集证明：宽规则为起始锚定的固定 URL 字面前缀，后缀仅为空或单一通配尾部；窄规则的协议集合和字面前缀均被覆盖。仅作覆盖诊断，不自动删除。'
+                    'note': '保守子集证明：宽规则为起始锚定的固定 URL 字面前缀，后缀仅为空、可选斜杠或单一通配尾部；窄规则的协议集合和字面前缀均被覆盖。仅作覆盖诊断，不自动删除。'
                 })
 
     return {
         'summary': {'rewrite_literal_prefix_coverage_candidates': len(findings)},
         'candidates': findings,
-        'scope_note': '仅覆盖起始锚定、固定主机和路径字面前缀，宽规则后缀为空或单一 .* / .+ 通配；协议集合、阶段和完整动作必须相容。/i 仅按方向性超集处理：不区分大小写的宽规则可覆盖区分大小写的窄规则，反向不成立。其他情况均跳过，不代表不存在覆盖。'
+        'scope_note': '仅覆盖起始锚定、固定主机和路径字面前缀，宽规则后缀为空、可选斜杠 (?:/)? 或单一 .* / .+ 通配；协议集合、阶段和完整动作必须相容。/i 仅按方向性超集处理：不区分大小写的宽规则可覆盖区分大小写的窄规则，反向不成立。其他情况均跳过，不代表不存在覆盖。'
     }
 
 def audit_url_regex_rule_rewrite_interactions(rule_rows, rewrite_rows):
