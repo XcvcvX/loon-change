@@ -67,13 +67,20 @@ class RegexWitnessTests(unittest.TestCase):
         self.assertEqual(report["rewrite_overlap_sampled_rules"], 2)
         self.assertTrue(any(item["lines"] == [10, 20] for item in report["rewrite_overlap_candidate_groups"]))
 
-    def test_no_verified_witness_is_not_misreported_as_proven_empty(self):
-        pattern = r"^(?!https?:\/\/api\.example\.com\/ads)(?:https?:\/\/api\.example\.com\/ads)"
+    def test_unsupported_lookaround_is_not_misreported_as_proven_empty(self):
+        pattern = (
+            r"^(?!https?:\\/\\/api\\.example\\.com\\/blocked)"
+            r"(?=https?:\\/\\/api\\.example\\.com\\/ads)"
+            r"(?:https?:\\/\\/api\\.example\\.com\\/ads)"
+        )
         self.assertEqual(build_overlap_samples(pattern), [])
         report = audit_rewrite_overlaps([(30, self._request_rule(pattern))])
-        self.assertEqual(report["rewrite_overlap_skipped_rules"], 1)
-        self.assertEqual(report["rewrite_overlap_manual_review_candidates"][0]["reason"], "no_verified_url_witness")
-
+        self.assertEqual(report['rewrite_overlap_skipped_rules'], 1)
+        self.assertEqual(
+            report['rewrite_overlap_manual_review_candidates'][0]['reason'],
+            'unsupported_positive_lookaround',
+        )
+        self.assertEqual(report['rewrite_overlap_proven_empty_rules'], [])
     def test_backreference_is_rejected_cleanly(self):
         pattern = r"^https?:\\/\\/api\\.example\\.com\\/(ad)\\1$"
         report = audit_rewrite_overlaps([(39, self._request_rule(pattern))])

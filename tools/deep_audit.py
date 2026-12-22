@@ -10,6 +10,8 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 from mitm_policy import mitm_skip_match
+from apply_local_overrides import PROVEN_EMPTY_NEGATIVE_LOOKAHEAD_RULES
+from rewrite_matcher_proofs import prove_matcher_relation, prove_negative_lookahead_empty
 
 
 def parse_sections(text):
@@ -663,7 +665,7 @@ def audit_rewrite_overlaps(rewrite_rows, sample_cap=None, candidate_cap=None):
     that each listed URL matches each listed rule; it does not prove language
     containment or equivalence.
     """
-    rules, skipped = [], []
+    rules, skipped, proven_empty_rules = [], [], []
     for line_no, line in rewrite_rows:
         parsed = parse_rewrite_details(line)
         if not parsed:
@@ -692,8 +694,20 @@ def audit_rewrite_overlaps(rewrite_rows, sample_cap=None, candidate_cap=None):
         witness_urls = build_overlap_samples(matcher, flags)
         is_unanchored_substring = not matcher.startswith('^') and '://' not in matcher
         if not witness_urls and not is_unanchored_substring:
-            skipped.append({'line': line_no, 'phase': phase, 'pattern': matcher,
-                            'flags': flags, 'reason': 'no_verified_url_witness'})
+            proof = prove_negative_lookahead_empty(matcher, flags)
+            if proof['status'] == 'proven_empty':
+                proven_empty_rules.append({
+                    'line': line_no, 'phase': phase, 'pattern': matcher,
+                    'flags': flags, 'action': action, **proof,
+                })
+                continue
+            skipped.append({
+                'line': line_no, 'phase': phase, 'pattern': matcher,
+                'flags': flags,
+                'reason': 'no_verified_url_witness',
+                'proof_status': proof['status'],
+                'proof_reason': proof.get('reason'),
+            })
             continue
 
         info = classify_rewrite_action(action)
@@ -784,6 +798,90 @@ def audit_rewrite_overlaps(rewrite_rows, sample_cap=None, candidate_cap=None):
         if candidate_cap is not None and len(groups) >= candidate_cap:
             break
 
+    pair_analyses = []
+    relation_counts, same_phase_count = Counter(), 0
+    action_equivalent_count, safe_count = 0, 0
+    for group_index, group in enumerate(groups, 1):
+        group_rules = group['rules']
+        pair_index = 0
+        for left_index, left in enumerate(group_rules):
+            for right in group_rules[left_index + 1:]:
+                pair_index += 1
+                matcher = prove_matcher_relation(
+                    left['pattern'], left['flags'], right['pattern'], right['flags'],
+                    overlap_witness=group['sample_url'],
+                )
+                left_action = canonicalize_rewrite_action_for_equivalence(left['action'])
+                right_action = canonicalize_rewrite_action_for_equivalence(right['action'])
+                action_known = (
+                    'unknown' not in left['action_families']
+                    and 'unknown' not in right['action_families']
+                )
+                action_equivalent = action_known and left_action == right_action
+                same_phase = left['phase'] == right['phase']
+                relation = matcher['relation']
+                contains = relation in {
+                    'left_subset_right', 'right_subset_left', 'equivalent'
+                }
+                safe_to_dedupe = bool(contains and same_phase and action_equivalent)
+                removable_line, covering_line = None, None
+                if safe_to_dedupe:
+                    if relation == 'left_subset_right':
+                        removable_line, covering_line = left['line'], right['line']
+                    elif relation == 'right_subset_left':
+                        removable_line, covering_line = right['line'], left['line']
+                    else:
+                        removable_line, covering_line = max(left['line'], right['line']), min(left['line'], right['line'])
+                    safe_count += 1
+                if same_phase:
+                    same_phase_count += 1
+                if action_equivalent:
+                    action_equivalent_count += 1
+                relation_counts[relation] += 1
+                if safe_to_dedupe:
+                    decision_reason = 'same_phase_complete_matcher_containment_and_equivalent_action'
+                elif relation == 'unknown':
+                    decision_reason = 'matcher_inclusion_not_proven'
+                elif not same_phase:
+                    decision_reason = 'rewrite_phase_differs'
+                elif not action_equivalent:
+                    decision_reason = 'action_semantics_differ_or_unclassified'
+                else:
+                    decision_reason = 'overlap_without_full_containment'
+                pair_analyses.append({
+                    'pair_id': 'g%d-p%d' % (group_index, pair_index),
+                    'group_index': group_index,
+                    'sample_url': group['sample_url'],
+                    'left_line': left['line'],
+                    'right_line': right['line'],
+                    'left_pattern': left['pattern'],
+                    'right_pattern': right['pattern'],
+                    'left_flags': left['flags'],
+                    'right_flags': right['flags'],
+                    'left_phase': left['phase'],
+                    'right_phase': right['phase'],
+                    'same_phase': same_phase,
+                    **matcher,
+                    'left_action': left['action'],
+                    'right_action': right['action'],
+                    'left_canonical_action': left_action,
+                    'right_canonical_action': right_action,
+                    'action_equivalent': action_equivalent,
+                    'safe_to_dedupe': safe_to_dedupe,
+                    'removable_line': removable_line,
+                    'covering_line': covering_line,
+                    'decision_reason': decision_reason,
+                })
+    pair_summary = {
+        'pair_count': len(pair_analyses),
+        'relation_counts': dict(sorted(relation_counts.items())),
+        'same_phase_pairs': same_phase_count,
+        'different_phase_pairs': len(pair_analyses) - same_phase_count,
+        'action_equivalent_pairs': action_equivalent_count,
+        'action_different_or_unknown_pairs': len(pair_analyses) - action_equivalent_count,
+        'safe_to_dedupe_pairs': safe_count,
+    }
+
     return {
         'rewrite_overlap_sampled_rules': len(rules),
         'rewrite_overlap_sampled_urls': len(samples),
@@ -791,6 +889,9 @@ def audit_rewrite_overlaps(rewrite_rows, sample_cap=None, candidate_cap=None):
         'rewrite_overlap_multi_witness_rules': sum(len(rule['samples']) > 1 for rule in rules),
         'rewrite_overlap_global_substring_rules': len(global_rule_indices),
         'rewrite_overlap_candidate_groups': groups,
+        'rewrite_overlap_pair_analyses': pair_analyses,
+        'rewrite_overlap_pair_analysis_summary': pair_summary,
+        'rewrite_overlap_proven_empty_rules': proven_empty_rules,
         'rewrite_overlap_manual_review_candidates': skipped[:candidate_cap],
         'rewrite_overlap_sample_cap': sample_cap,
         'rewrite_overlap_candidate_cap': candidate_cap,
@@ -1799,6 +1900,28 @@ def audit_deep(path):
             broad.append({'line': n, 'phase': phase, 'pattern': matcher,
                           'flags': flags, 'action': action, 'reasons': reasons, 'scope': scope})
     overlap_report = audit_rewrite_overlaps(rewrite)
+    active_rewrite_normalized = {
+        re.sub(r"\\+", r"\\", line.strip()) for _line, line in rewrite
+    }
+    proven_empty_inventory = []
+    for dead_rule in PROVEN_EMPTY_NEGATIVE_LOOKAHEAD_RULES:
+        parsed_dead = parse_rewrite_details(dead_rule)
+        if not parsed_dead:
+            raise ValueError("proven-empty Rewrite inventory no longer parses")
+        dead_phase, dead_pattern, dead_flags, dead_action = parsed_dead
+        proof = prove_negative_lookahead_empty(dead_pattern, dead_flags)
+        if proof['status'] != 'proven_empty':
+            raise ValueError("proven-empty Rewrite inventory proof regressed: %s" % dead_pattern)
+        normalized_dead = re.sub(r"\\+", r"\\", dead_rule.strip())
+        proven_empty_inventory.append({
+            'source_rule': dead_rule,
+            'phase': dead_phase,
+            'pattern': dead_pattern,
+            'flags': dead_flags,
+            'action': dead_action,
+            'present_in_active_rewrite': normalized_dead in active_rewrite_normalized,
+            **proof,
+        })
     prefix_coverage_report = audit_rewrite_literal_prefix_coverage(rewrite)
     normalized_matcher_duplicates = audit_rewrite_normalized_matcher_duplicates(rewrite)
     overlap_skip_reasons = dict(sorted(Counter(
@@ -1970,6 +2093,13 @@ def audit_deep(path):
             ),
             'rewrite_overlap_manual_review_candidates': len(overlap_report['rewrite_overlap_manual_review_candidates']),
             'rewrite_overlap_skipped_rules': overlap_report['rewrite_overlap_skipped_rules'],
+            'rewrite_overlap_proven_empty_rules': len(proven_empty_inventory),
+            'rewrite_overlap_pair_analyses': len(overlap_report['rewrite_overlap_pair_analyses']),
+            'rewrite_overlap_containment_proven_pairs': sum(
+                item['relation'] in {'left_subset_right', 'right_subset_left', 'equivalent'}
+                for item in overlap_report['rewrite_overlap_pair_analyses']
+            ),
+            'rewrite_overlap_safe_dedupe_pairs': overlap_report['rewrite_overlap_pair_analysis_summary']['safe_to_dedupe_pairs'],
             'rewrite_literal_prefix_coverage_candidates': prefix_coverage_report['summary']['rewrite_literal_prefix_coverage_candidates'],
             'mitm_positive_unique_hosts': len(positive),
             'mitm_wildcards': len(wild),
@@ -2001,10 +2131,13 @@ def audit_deep(path):
             'overlap_multi_witness_rules': overlap_report.get('rewrite_overlap_multi_witness_rules', 0),
             'overlap_global_substring_rules': overlap_report.get('rewrite_overlap_global_substring_rules', 0),
             'overlap_skipped_rules': overlap_report['rewrite_overlap_skipped_rules'],
+            'overlap_proven_empty_rules': len(proven_empty_inventory),
+            'overlap_pair_analyses': len(overlap_report['rewrite_overlap_pair_analyses']),
+            'overlap_safe_dedupe_pairs': overlap_report['rewrite_overlap_pair_analysis_summary']['safe_to_dedupe_pairs'],
             'overlap_skip_reasons': overlap_skip_reasons,
             'sample_cap': overlap_report['rewrite_overlap_sample_cap'],
             'sampling_mode': overlap_report['rewrite_overlap_sampling_mode'],
-            'note': '所有 Rewrite 条目均被枚举并执行解析/重复匹配器扫描；交叉审计使用受限正则生成器生成多个候选 URL，并以完整原始正则验证每个见证。无锚点 URL 子串规则会对全部 URL 见证执行全局匹配；这些见证只证明具体交集，不证明完整语言包含或规则等价。嵌套量词、正向前瞻、反向引用及没有验证通过见证的规则继续跳过。'
+            'note': '所有 Rewrite 条目均被枚举并解析。交叉样本只证明具体交集；对每组交叉样本中的每一对 matcher 另用有限自动机双向检查完整包含关系，证明域为 RFC 3986 ASCII URI 超集。只有获得有效 HTTP(S) URI 反例时才报告不包含；不支持的断言、百分号编码异常反例或状态爆炸均标记 unknown。动作只归一化文档明确等价的拒绝别名；删除候选必须同时满足同阶段、完整 matcher 包含/等价及动作等价。通过正向语言包含关系证明为空的负向前瞻规则单独记录；嵌套量词等未证明规则继续保留。'
         },
         'rewrite_normalized_matcher_duplicate_groups': normalized_matcher_duplicates,
         'rewrite_broad_candidates': broad,
@@ -2021,6 +2154,9 @@ def audit_deep(path):
         'rewrite_action_semantic_review_candidates': action_review_candidates,
         'rewrite_unknown_action_candidates': unknown_action_candidates,
         'rewrite_overlap_candidate_groups': overlap_report['rewrite_overlap_candidate_groups'],
+        'rewrite_overlap_pair_analyses': overlap_report['rewrite_overlap_pair_analyses'],
+        'rewrite_overlap_pair_analysis_summary': overlap_report['rewrite_overlap_pair_analysis_summary'],
+        'rewrite_overlap_proven_empty_rules': proven_empty_inventory,
         'rewrite_overlap_manual_review_candidates': overlap_report['rewrite_overlap_manual_review_candidates'],
         'rewrite_overlap_sample_cap': overlap_report['rewrite_overlap_sample_cap'],
         'rewrite_overlap_candidate_cap': overlap_report['rewrite_overlap_candidate_cap'],
@@ -2176,6 +2312,10 @@ def render_markdown(report):
         'rewrite_action_semantic_review_candidates':'动作语义自动诊断候选',
         'rewrite_unknown_action_candidates':'未分类动作候选',
         'rewrite_overlap_candidate_groups':'交叉命中候选组',
+        'rewrite_overlap_pair_analyses':'逐对完整包含与动作等价判定',
+        'rewrite_overlap_containment_proven_pairs':'完整包含/等价证明对',
+        'rewrite_overlap_safe_dedupe_pairs':'同阶段同动作的安全去重对',
+        'rewrite_overlap_proven_empty_rules':'已证明匹配语言为空的负向前瞻规则',
         'rewrite_overlap_sampled_rules':'参与交叉审计的 Rewrite 条目',
         'rewrite_overlap_sampled_urls':'用于交叉审计的唯一样本 URL',
         'rewrite_overlap_generated_witnesses':'原始匹配器验证通过的样本总数',
@@ -2235,6 +2375,8 @@ def render_markdown(report):
         ('rewrite_action_semantic_review_candidates','Rewrite 动作语义自动诊断候选'),
         ('rewrite_unknown_action_candidates','未分类 Rewrite 动作候选'),
         ('rewrite_overlap_candidate_groups','Rewrite 样本交叉命中候选'),
+        ('rewrite_overlap_proven_empty_rules','已证明为空的负向前瞻规则'),
+        ('rewrite_overlap_pair_analyses','Rewrite 候选组逐对完整包含/动作等价判定'),
         ('rewrite_overlap_manual_review_candidates','Rewrite 交叉审计跳过/自动诊断警告候选'),
         ('rewrite_literal_prefix_coverage_candidates','Rewrite 同阶段同动作字面前缀覆盖候选'),
         ('rule_mitm_interaction_candidates','Rule REJECT / MITM / Rewrite-Script 跨层交叉候选'),
@@ -2255,8 +2397,8 @@ def render_markdown(report):
         lines += ['- ' + json.dumps(markdown_diagnostic_item(x), ensure_ascii=False) for x in values[:100]] if values else ['未发现。']
         if len(values) > 100:
             lines.append('其余 %d 项见 JSON 报告。' % (len(values) - 100))
-    lines += ['', '## Rewrite 交叉命中审计说明', '',
-              '本节使用受限正则生成器提出多个候选 URL，并用完整原始正则（含负向前瞻、大小写标志）验证每个样本；安全的无锚点 URL 子串规则会对所有 URL 见证进行全局匹配。样本交集仍不是任意正则交集的数学证明，不能据此直接删除规则；嵌套量词、正向前瞻、反向引用和没有验证通过样本的规则继续跳过。请求与响应阶段分开标记。', '',
+    lines += ['', '## Rewrite 交叉命中与完整包含证明', '',
+              '样本 URL 只用于发现交叉命中，不被当作包含关系证明。现在对每组内所有规则对分别运行有限自动机双向包含检查：匹配器只支持起始锚定、普通/非捕获分组、分支、字符类和有界/无界重复；反向引用、lookaround（负向前瞻死规则专项证明除外）、嵌入锚点等不支持语法一律返回 unknown。包含关系在 RFC 3986 ASCII URI 字符超集上证明；为确认“不包含”，还要求自动机反例是有效 HTTP(S) URI。百分号编码异常或产品状态上限都会降级为 unknown。动作只归一化 Loon 已明确等价的旧/新拒绝别名。安全去重必须同时满足：完整包含/等价、Rewrite 阶段相同、动作等价。', '',
               '| 指标 | 数量 |', '|---|---:|',
               '| 可采样规则 | %s |' % report['rewrite_overlap_sampled_rules'],
               '| 唯一样本 URL | %s |' % report['rewrite_overlap_sampled_urls'],
@@ -2264,7 +2406,37 @@ def render_markdown(report):
               '| 产生多个样本的规则 | %s |' % report.get('rewrite_overlap_multi_witness_rules', 0),
               '| 全局 URL 子串规则 | %s |' % report.get('rewrite_overlap_global_substring_rules', 0),
               '| 命中候选组 | %s |' % report['summary']['rewrite_overlap_candidate_groups'],
-              '| 跳过/自动诊断警告规则 | %s |' % report['rewrite_overlap_skipped_rules']]
+              '| 实际逐对判定 | %s |' % len(report.get('rewrite_overlap_pair_analyses', [])),
+              '| 完整包含/等价证明对 | %s |' % report['summary'].get('rewrite_overlap_containment_proven_pairs', 0),
+              '| 同阶段且动作等价的安全去重对 | %s |' % report['summary'].get('rewrite_overlap_safe_dedupe_pairs', 0),
+              '| 已证明为空的负向前瞻规则 | %s |' % len(report.get('rewrite_overlap_proven_empty_rules', [])),
+              '| 尚需保留/无法证明的跳过规则 | %s |' % report['rewrite_overlap_skipped_rules']]
+    pair_summary = report.get('rewrite_overlap_pair_analysis_summary') or {
+        'relation_counts': {}, 'same_phase_pairs': 0, 'different_phase_pairs': 0,
+        'action_equivalent_pairs': 0, 'action_different_or_unknown_pairs': 0,
+        'safe_to_dedupe_pairs': 0,
+    }
+    lines += ['', '### 逐对判定汇总', '',
+              '| matcher 关系 | 数量 |', '|---|---:|']
+    for relation, count in pair_summary['relation_counts'].items():
+        lines.append('| %s | %s |' % (relation, count))
+    lines += ['', '| 同阶段 | %s |' % pair_summary['same_phase_pairs'],
+              '| 跨阶段 | %s |' % pair_summary['different_phase_pairs'],
+              '| 动作等价 | %s |' % pair_summary['action_equivalent_pairs'],
+              '| 动作不等价/未分类 | %s |' % pair_summary['action_different_or_unknown_pairs'],
+              '| 可安全去重 | %s |' % pair_summary['safe_to_dedupe_pairs'],
+              '', '### 逐对判定明细', '',
+              '| 组/对 | 行号 | 阶段一致 | 完整匹配关系 | 动作等价 | 处理结论 |',
+              '|---|---:|---|---|---|---|']
+    for item in report.get('rewrite_overlap_pair_analyses', []):
+        lines.append('| %s | %s / %s | %s | %s | %s | %s |' % (
+            item['pair_id'], item['left_line'], item['right_line'],
+            '是' if item['same_phase'] else '否',
+            item['relation'],
+            '是' if item['action_equivalent'] else '否',
+            ('可去重：保留 %s，移除 %s' % (item['covering_line'], item['removable_line']))
+            if item['safe_to_dedupe'] else item['decision_reason']
+        ))
     lines += ['', '## Rewrite 动作语义分类', '',
               '| 动作类别 | 条目数 |', '|---|---:|']
     for family, count in report['summary']['rewrite_action_family_counts'].items():

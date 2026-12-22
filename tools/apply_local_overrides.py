@@ -248,7 +248,49 @@ REVIEWED_REWRITE_OVERLAP_PAIRS.extend([
      [r"^https?:\/\/118\.178\.214\.118\/yyting\/advertclient\/ClientAdvertList\.action reject-img"]],
     [[r"request if ${url} ~= /^https?:\/\/dapis\.mting\.info\/yyting\/advertclient\/ClientAdvertList\.action/ then reject(404)"],
      [r"^https?:\/\/dapis\.mting\.info\/yyting\/advertclient\/ClientAdvertList\.action reject-img"]],
+    # Dangdang: /media/api... is a strict subset of the common getDeviceStartPage matcher.
+    [[r"request if ${url} ~= /^https?:\/\/e\.dangdang\.com\/.+?getDeviceStartPage/ then reject(404)"],
+     [r"request if ${url} ~= /^https?:\/\/e\.dangdang\.com\/media\/api.+\?action=getDeviceStartPage/ then reject(404)"]],
+    # Didi driver gateway: the specific apiVe prefix is covered by the optional-port broad matcher.
+    [[r"request if ${url} ~= /^https:\/\/daijia\.kuaidadi\.com(:443)?\/gateway\?api=prado\.cms\.delivery\.batch/i then reject_dict(200)"],
+     [r"request if ${url} ~= /^https:\/\/daijia\.kuaidadi\.com\/gateway\?api=prado\.cms\.delivery\.batch&apiVe/i then reject_dict(200)"]],
 ])
+
+# The complete positive languages below are formally included in their negative-lookahead
+# exclusion languages. These matchers therefore accept no valid URL. Exact-line matching
+# and duplicate detection keep this cleanup fail-closed if upstream changes the source.
+PROVEN_EMPTY_NEGATIVE_LOOKAHEAD_RULES = (
+    r"^(?!(?i:https?:\/\/webappcfg\.paas\.cmbchina\.com\/v\d\/func\/getmarketconfig))(?:https?:\/\/webappcfg\.paas\.cmbchina\.com\/v\d\/func\/getmarketconfig) reject-200",
+    r"request if ${url} ~= /^(?!https?:\/\/video-dsp\.pddpic\.com\/market-dsp-video\/)(?:https:\/\/video-dsp\.pddpic\.com\/market-dsp-video\/)/i then reject(404)",
+    r"request if ${url} ~= /^(?!https?:\/\/api-access\.pangolin-sdk-toutiao\.com\/api\/ad\/.+)(?:https?:\/\/api-access\.pangolin-sdk-toutiao\.com\/api\/ad\/union\/sdk)/i then reject(404)",
+    r"request if ${url} ~= /^(?!https?:\/\/cdn\.web\.chelaile\.net\.cn\/info-flow\/)(?:https:\/\/cdn\.web\.chelaile\.net\.cn\/info-flow\/index\.html)/i then reject(404)",
+    r"request if ${url} ~= /^(?!https?:\/\/home\.mi\.com\/cgi-op\/api\/v\d\/recommendation)(?:https?:\/\/home\.mi\.com\/cgi-op\/api\/v\d\/recommendation\/banner)/i then reject(404)",
+    r"request if ${url} ~= /^(?!https?:\/\/apiwz\.midukanshu\.com\/advert\/getPopup$)(?:https:\/\/apiwz\.midukanshu\.com\/advert\/getPopup$)/i then reject(404)",
+    r"request if ${url} ~= /^(?!https?:\/\/apiwz\.midukanshu\.com\/advert\/treasureInfo$)(?:https:\/\/apiwz\.midukanshu\.com\/advert\/treasureInfo$)/i then reject(404)",
+    r"request if ${url} ~= /^(?!https?:\/\/apiwz\.midukanshu\.com\/config\/getAds$)(?:https:\/\/apiwz\.midukanshu\.com\/config\/getAds$)/i then reject(404)",
+    r"request if ${url} ~= /^(?!https?:\/\/(gw|heic)\.alicdn\.com\/mt\/)(?:https:\/\/gw\.alicdn\.com\/mt\/)/i then reject(404)",
+    r"request if ${url} ~= /^(?!https?:\/\/(client\.)?app(\.coc)?\.10086\.cn\/biz-orange\/DN\/init\/startInit)(?:https:\/\/client\.app\.coc\.10086\.cn\/biz-orange\/DN\/init\/startInit$)/i then reject(404)",
+    r"request if ${url} ~= /^(?!https?:\/\/tower\.ubixioe\.com\/mob\/mediation)(?:https?:\/\/tower\.ubixioe\.com\/mob\/mediation)/i then reject(404)",
+)
+
+
+def remove_proven_empty_negative_lookahead_rules(lines):
+    """Remove only exact matchers whose positive language is proven empty."""
+    output = list(lines)
+    removed = 0
+
+    def normalize(value):
+        return re.sub(r"\\+", r"\\", value.strip())
+
+    for dead_rule in PROVEN_EMPTY_NEGATIVE_LOOKAHEAD_RULES:
+        count = sum(normalize(line) == normalize(dead_rule) for line in output)
+        if count > 1:
+            raise ValueError("duplicate proven-empty negative-lookahead rule; refusing ambiguous cleanup")
+        if count == 1:
+            output = [line for line in output if normalize(line) != normalize(dead_rule)]
+            removed += 1
+    return output, removed
+
 
 def remove_reviewed_rewrite_overlap_rules(lines):
     """Remove confirmed overlaps after normalizing regex escape depth; fail closed on drift."""
@@ -9108,6 +9150,10 @@ def apply(text: str) -> str:
     lines, _ = remove_soul_ip_redundant_handlers(lines)
     lines, _ = remove_global_httpdns_keyword_reject_rules(lines)
     lines, _ = remove_non_ad_telemetry_rewrite_rules(lines)
+    # Remove proven-dead/covered Rewrite matchers before cross-layer MITM
+    # orphan checks, so the corresponding host list converges in one pass.
+    lines, _ = remove_reviewed_rewrite_overlap_rules(lines)
+    lines, _ = remove_proven_empty_negative_lookahead_rules(lines)
     lines, _ = remove_shared_host_domain_rejects(lines)
     # Remove the Pangolin response trigger first so the generic cross-layer
     # cleanup can see that its MITM host has no surviving business handler.
@@ -9234,6 +9280,7 @@ def apply(text: str) -> str:
         rewrite_lines, _ = remove_shadowed_peopleapp_rules(rewrite_lines)
         rewrite_lines, _ = remove_shadowed_terminal_block_rules(rewrite_lines)
         rewrite_lines, _ = remove_reviewed_rewrite_overlap_rules(rewrite_lines)
+        rewrite_lines, _ = remove_proven_empty_negative_lookahead_rules(rewrite_lines)
         rewrite_lines, _ = remove_leisu_shared_meituan_cdn_host_rule(rewrite_lines)
         rewrite_lines, _ = remove_meituan_cell_broad_reject_rule(rewrite_lines)
         rewrite_lines, _ = remove_redundant_taobao_rewrite_rules(rewrite_lines)
