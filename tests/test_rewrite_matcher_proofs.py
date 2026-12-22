@@ -57,6 +57,54 @@ class MatcherProofTests(unittest.TestCase):
         self.assertTrue(relation["right_subset_left"])
         self.assertFalse(relation["left_subset_right"])
 
+    def test_leading_negative_lookahead_is_modeled_as_language_difference(self):
+        broad = r"^(?!https:\/\/api\.example\.com\/excluded)(?:https?:\/\/api\.example\.com\/.*)"
+        narrow = r"^https:\/\/api\.example\.com\/ads\/"
+        relation = prove_matcher_relation(narrow, "", broad, "")
+        self.assertEqual(relation["relation"], "left_subset_right")
+        self.assertTrue(relation["left_subset_right"])
+        self.assertFalse(relation["right_subset_left"])
+
+        excluded = prove_matcher_relation(
+            r"^https:\/\/api\.example\.com\/excluded\/item", "", broad, ""
+        )
+        self.assertEqual(excluded["relation"], "neither_subset")
+        self.assertFalse(excluded["left_subset_right"])
+        self.assertFalse(excluded["right_subset_left"])
+
+    def test_real_unknown_pairs_now_have_full_negative_lookahead_proofs(self):
+        amap_narrow = r"^https?:\/\/m\d\.amap\.com\/ws\/shield\/search\/new_hotword\?"
+        amap_broad = r"^(?!(?i:https:\/\/m5\.amap\.com\/ws\/(?:mapapi\/hint_text\/offline_data|message\/notice\/list|shield\/search\/new_hotword)))(?:https?:\/\/m\d\.amap\.com\/ws\/(mapapi\/hint_text\/offline_data|message\/notice\/list|shield\/search\/new_hotword))"
+        amap = prove_matcher_relation(amap_narrow, "", amap_broad, "", overlap_witness="https://m0.amap.com/ws/shield/search/new_hotword?")
+        self.assertEqual(amap["relation"], "overlap_without_containment", amap)
+
+        taxi_broad = r"^(?!(?i:https:\/\/conf\.diditaxi\.com\.cn\/homepage\/v1\/other\/fast))(?:https?:\/\/conf\.diditaxi\.com\.cn\/homepage\/v\d\/other\/fast)"
+        taxi_narrow = r"^https:\/\/conf\.diditaxi\.com\.cn\/homepage\/v\d\/other\/fast\?"
+        taxi = prove_matcher_relation(taxi_narrow, "i", taxi_broad, "", overlap_witness="https://conf.diditaxi.com.cn/homepage/v0/other/fast?")
+        self.assertEqual(taxi["relation"], "overlap_without_containment", taxi)
+
+    def test_mid_pattern_negative_lookahead_and_anchored_exclusion(self):
+        mid = r"^https:\/\/api\.example\.com\/gateway(?!\?api=blocked\.center)"
+        narrow = r"^https:\/\/api\.example\.com\/gateway\?api=allowed\.service"
+        relation = prove_matcher_relation(narrow, "", mid, "")
+        self.assertEqual(relation["relation"], "left_subset_right", relation)
+
+        anchored = r"^(?!https:\/\/api\.example\.com\/exact\?x=1$)(?:https?:\/\/api\.example\.com\/.*)"
+        exact = r"^https:\/\/api\.example\.com\/exact\?x=1$"
+        excluded = prove_matcher_relation(exact, "", anchored, "")
+        self.assertEqual(excluded["relation"], "neither_subset", excluded)
+
+    def test_last_two_unknown_pairs_are_classified_with_complete_matchers(self):
+        fcbox = r"^(?!(?i:https:\/\/webchatapp\.fcbox\.com\/fcboxactivityweb\/api\/v2\/clientPage\/getHomeLiveInfo$))(?:https?:\/\/webchatapp\.fcbox\.com\/fcboxactivityweb\/api\/v\d\/clientPage)"
+        fcbox_narrow = r"^https:\/\/webchatapp\.fcbox\.com\/fcboxactivityweb\/api\/v2\/clientPage\/modulesAggregated\?"
+        relation = prove_matcher_relation(fcbox_narrow, "i", fcbox, "", overlap_witness="https://webchatapp.fcbox.com/fcboxactivityweb/api/v2/clientPage/modulesAggregated?")
+        self.assertEqual(relation["relation"], "overlap_without_containment", relation)
+
+        freight = r"^https?:\/\/freight\.xiaojukeji\.com\/gateway(?!\?api=freight\.p\.personal\.center)"
+        freight_narrow = r"^https:\/\/freight\.xiaojukeji\.com\/gateway\?api=freight\.d\.core\.multiDisplayV\d"
+        relation = prove_matcher_relation(freight_narrow, "i", freight, "", overlap_witness="https://freight.xiaojukeji.com/gateway?api=freight.d.core.multiDisplayV0")
+        self.assertEqual(relation["relation"], "overlap_without_containment", relation)
+
     def test_unsupported_lookaround_and_backreference_return_unknown(self):
         positive_lookahead = r"^https:\/\/(?=api\.example\.com)api\.example\.com\/ads"
         backreference = r"^https:\/\/api\.example\.com\/(ads)\/\1"
