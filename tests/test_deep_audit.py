@@ -1044,6 +1044,25 @@ request if ${url} ~= /^https:\/\/ads\.example\.com\/api\/other/ then reject(200)
         self.assertTrue(all(not item['deletion_candidate'] for item in candidates))
         self.assertEqual(report['summary']['rewrite_literal_prefix_coverage_candidates'], 2)
 
+    def test_rewrite_literal_prefix_coverage_supports_optional_trailing_slash(self):
+        fixture = r'''[Rewrite]
+request if ${url} ~= /^https?:\\/\\/slash\\.example\\.com\\/ads\\/? then reject(404)
+request if ${url} ~= /^https:\\/\\/slash\\.example\\.com\\/ads\\/banner$ then reject(404)
+request if ${url} ~= /^https:\\/\\/slash\\.example\\.com\\/other$ then reject(404)
+'''
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'optional-slash-coverage.plugin'
+            path.write_text(fixture, encoding='utf-8')
+            report = audit_deep(path)
+        candidates = report['rewrite_literal_prefix_coverage_candidates']
+        self.assertEqual(
+            [(item['broad_line'], item['narrow_line']) for item in candidates],
+            [(2, 3)],
+        )
+        self.assertEqual(candidates[0]['broad_literal_prefix'], 'https://slash.example.com/ads')
+        self.assertFalse(candidates[0]['deletion_candidate'])
+
+
     def test_rewrite_literal_prefix_coverage_supports_legacy_rules(self):
         fixture = r'''[Rewrite]
 ^https?:\/\/legacy\.example\.com\/ads\/.* reject-200
