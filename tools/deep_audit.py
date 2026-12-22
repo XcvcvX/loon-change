@@ -2405,12 +2405,16 @@ def render_markdown(report):
               '| 产生多个样本的规则 | %s |' % report.get('rewrite_overlap_multi_witness_rules', 0),
               '| 全局 URL 子串规则 | %s |' % report.get('rewrite_overlap_global_substring_rules', 0),
               '| 命中候选组 | %s |' % report['summary']['rewrite_overlap_candidate_groups'],
-              '| 实际逐对判定 | %s |' % len(report['rewrite_overlap_pair_analyses']),
-              '| 完整包含/等价证明对 | %s |' % report['summary']['rewrite_overlap_containment_proven_pairs'],
-              '| 同阶段且动作等价的安全去重对 | %s |' % report['summary']['rewrite_overlap_safe_dedupe_pairs'],
-              '| 已证明为空的负向前瞻规则 | %s |' % len(report['rewrite_overlap_proven_empty_rules']),
+              '| 实际逐对判定 | %s |' % len(report.get('rewrite_overlap_pair_analyses', [])),
+              '| 完整包含/等价证明对 | %s |' % report['summary'].get('rewrite_overlap_containment_proven_pairs', 0),
+              '| 同阶段且动作等价的安全去重对 | %s |' % report['summary'].get('rewrite_overlap_safe_dedupe_pairs', 0),
+              '| 已证明为空的负向前瞻规则 | %s |' % len(report.get('rewrite_overlap_proven_empty_rules', [])),
               '| 尚需保留/无法证明的跳过规则 | %s |' % report['rewrite_overlap_skipped_rules']]
-    pair_summary = report['rewrite_overlap_pair_analysis_summary']
+    pair_summary = report.get('rewrite_overlap_pair_analysis_summary') or {
+        'relation_counts': {}, 'same_phase_pairs': 0, 'different_phase_pairs': 0,
+        'action_equivalent_pairs': 0, 'action_different_or_unknown_pairs': 0,
+        'safe_to_dedupe_pairs': 0,
+    }
     lines += ['', '### 逐对判定汇总', '',
               '| matcher 关系 | 数量 |', '|---|---:|']
     for relation, count in pair_summary['relation_counts'].items():
@@ -2423,7 +2427,7 @@ def render_markdown(report):
               '', '### 逐对判定明细', '',
               '| 组/对 | 行号 | 阶段一致 | 完整匹配关系 | 动作等价 | 处理结论 |',
               '|---|---:|---|---|---|---|']
-    for item in report['rewrite_overlap_pair_analyses']:
+    for item in report.get('rewrite_overlap_pair_analyses', []):
         lines.append('| %s | %s / %s | %s | %s | %s | %s |' % (
             item['pair_id'], item['left_line'], item['right_line'],
             '是' if item['same_phase'] else '否',
