@@ -85,6 +85,14 @@ class MatcherProofTests(unittest.TestCase):
         self.assertEqual(safe[0]["removable_line"], 10)
         self.assertEqual(safe[0]["covering_line"], 20)
 
+    def test_invalid_uri_strings_cannot_be_noncontainment_counterexamples(self):
+        from rewrite_matcher_proofs import valid_uri_counterexample
+        self.assertTrue(valid_uri_counterexample('https://api.example.com/path'))
+        self.assertTrue(valid_uri_counterexample('https://[2001:db8::1]:443/path'))
+        self.assertFalse(valid_uri_counterexample('https://'))
+        self.assertFalse(valid_uri_counterexample('https://api.example.com:bogus/path'))
+        self.assertFalse(valid_uri_counterexample('https://api.example.com:99999/path'))
+        self.assertFalse(valid_uri_counterexample('https://api.example.com/%ZZ'))
     def test_non_containment_counterexamples_are_valid_urls(self):
         relation = prove_matcher_relation(
             r"^https:\/\/api\.example\.com\/ads\/banner",
