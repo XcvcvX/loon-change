@@ -947,10 +947,15 @@ def audit_rewrite_normalized_matcher_duplicates(rewrite_rows):
         if not parsed:
             continue
         phase, matcher, flags, action = parsed
+        # Infer legacy phase only when action semantics are explicit.
+        phase = infer_rewrite_phase(phase, action)
         canonical = re.sub(r'\\+/', '/', matcher)
-        groups[(phase, canonical, flags)].append({
+        # Regex flags are a set, not an ordered string: /im and /mi are equivalent.
+        canonical_flags = ''.join(sorted(set(flags)))
+        groups[(phase, canonical, canonical_flags)].append({
             'line': line_no,
             'original_pattern': matcher,
+            'original_flags': flags,
             'action': action,
         })
 
@@ -958,6 +963,8 @@ def audit_rewrite_normalized_matcher_duplicates(rewrite_rows):
     for (phase, canonical, flags), entries in sorted(groups.items()):
         if len(entries) < 2:
             continue
+        action_counts = Counter(x['action'] for x in entries)
+        action_conflict = len(action_counts) > 1
         findings.append({
             'phase': phase,
             'normalized_pattern': canonical,
@@ -965,11 +972,20 @@ def audit_rewrite_normalized_matcher_duplicates(rewrite_rows):
             'lines': [entry['line'] for entry in entries],
             'entries': entries,
             'exact_duplicate_actions': sorted(
-                action for action, count in Counter(x['action'] for x in entries).items()
-                if count > 1
+                action for action, count in action_counts.items() if count > 1
             ),
-            'classification': 'same_matcher_after_url_slash_escape_normalization',
+            'action_variants': sorted(action_counts),
+            'classification': (
+                'same_matcher_with_action_variants'
+                if action_conflict
+                else 'same_matcher_after_url_slash_and_flag_normalization'
+            ),
             'deletion_candidate': False,
+            'note': (
+                '匹配器等价但动作不同；属于潜在动作冲突，不可按重复规则直接删除。'
+                if action_conflict else
+                '仅规范化 URL 斜杠转义层数和无序正则标志；不改写其他正则语法。'
+            ),
         })
     return findings
 
