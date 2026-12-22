@@ -275,22 +275,35 @@ def valid_uri_counterexample(value):
             return False
         # Accessing .port performs numeric/range validation in urllib.
         _port = parsed.port
-        host = parsed.hostname
-        bracketed = '[' in parsed.netloc or ']' in parsed.netloc
-        if bracketed:
-            if parsed.netloc.count('[') != 1 or parsed.netloc.count(']') != 1:
+        authority = parsed.netloc
+        if authority.count('@') > 1:
+            return False
+        if '@' in authority:
+            userinfo, authority = authority.rsplit('@', 1)
+            if not re.fullmatch(r"(?:[A-Za-z0-9._~!$&'()*+,;=:-]|%[0-9A-Fa-f]{2})*", userinfo):
                 return False
-            if parsed.netloc.find('[') > parsed.netloc.find(']'):
+        if authority.startswith('[') or '[' in authority or ']' in authority:
+            match = re.fullmatch(r'\\[([^\\]]+)\\](?::[0-9]*)?', authority)
+            if not match:
                 return False
+            host = match.group(1)
             # RFC 3986 permits both IPv6 literals and IPvFuture in brackets.
             if not re.fullmatch(r'v[0-9A-Fa-f]+[.]([A-Za-z0-9._~!$&()*+,;=:-])+', host):
                 ipaddress.IPv6Address(host)
         else:
-            # Reg-name syntax: unreserved/sub-delimiter bytes and valid pct-encoding.
-            if ':' in host or not re.fullmatch(
-                r'(?:[A-Za-z0-9._~!$&()*+,;=-]|%[0-9A-Fa-f]{2})+', host
-            ):
+            match = re.fullmatch(
+                r"((?:[A-Za-z0-9._~!$&'()*+,;=-]|%[0-9A-Fa-f]{2})+)(?::[0-9]*)?",
+                authority,
+            )
+            if not match:
                 return False
+        pchar = r"(?:[A-Za-z0-9._~!$&'()*+,;=:@-]|%[0-9A-Fa-f]{2})"
+        if not re.fullmatch(r'(?:' + pchar + r'|/)*', parsed.path):
+            return False
+        if not re.fullmatch(r'(?:' + pchar + r'|/|\\?)*', parsed.query):
+            return False
+        if not re.fullmatch(r'(?:' + pchar + r'|/|\\?)*', parsed.fragment):
+            return False
         return True
     except ValueError:
         return False
