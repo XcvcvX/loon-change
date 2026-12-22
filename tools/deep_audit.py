@@ -1015,6 +1015,12 @@ def audit_rewrite_literal_prefix_coverage(rewrite_rows):
         # The narrow matcher may have any regex suffix: its fixed literal
         # prefix is enough to prove it starts inside a covering prefix.
         tail = literal['remainder']
+        prefix = literal['prefix']
+        # The literal-prefix scanner consumes a terminal slash before its
+        # optional quantifier. Reclassify only this exact shape as /?.
+        if tail == '?' and prefix.endswith('/'):
+            prefix = prefix[:-1]
+            tail = '/?'
 
         parsed_rules.append({
             'line': line_no,
@@ -1023,7 +1029,7 @@ def audit_rewrite_literal_prefix_coverage(rewrite_rows):
             'flags': flags,
             'action': action,
             'schemes': literal['schemes'],
-            'prefix': literal['prefix'],
+            'prefix': prefix,
             'tail': tail,
         })
 
