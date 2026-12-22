@@ -245,22 +245,73 @@ def difference_language(left, right, limit=STATE_LIMIT):
     return result, state_ids[initial]
 
 
+def concat_language(left, right):
+    """Concatenate two NFA languages without changing either matcher."""
+    lnfa, lstart = left
+    rnfa, rstart = right
+    result = NFA()
+    loffset = 0
+    roffset = lnfa.count
+    for _ in range(lnfa.count + rnfa.count):
+        result.state()
+    for state, destinations in lnfa.epsilon.items():
+        for dest in destinations:
+            result.eps(state + loffset, dest + loffset)
+    for state, edges in lnfa.edges.items():
+        for chars, dest in edges:
+            result.edge(state + loffset, chars, dest + loffset)
+    for state, destinations in rnfa.epsilon.items():
+        for dest in destinations:
+            result.eps(state + roffset, dest + roffset)
+    for state, edges in rnfa.edges.items():
+        for chars, dest in edges:
+            result.edge(state + roffset, chars, dest + roffset)
+    result.eps(lnfa.accept + loffset, rstart + roffset)
+    result.accept = rnfa.accept + roffset
+    return result, lstart + loffset
+
+
+def compile_excluded_lookahead(group, flags):
+    excluded = list(group)
+    end_anchored = bool(
+        excluded and excluded[-1][0] is C.AT
+        and excluded[-1][1] in (C.AT_END, C.AT_END_STRING)
+    )
+    if end_anchored:
+        excluded.pop()
+    if any(op is C.AT for op, _ in excluded):
+        raise UnsupportedRegex("embedded_anchor_in_lookahead")
+    return compile_language(excluded, flags, end_anchored)
+
+
+def compile_sequence(items, flags, end_anchored):
+    assertion_index = next(
+        (index for index, (op, _value) in enumerate(items) if op is C.ASSERT_NOT),
+        None,
+    )
+    if assertion_index is None:
+        if any(op is C.AT for op, _ in items):
+            raise UnsupportedRegex("embedded_anchor")
+        return compile_language(items, flags, end_anchored)
+
+    direction, excluded_group = items[assertion_index][1]
+    if direction != 1:
+        raise UnsupportedRegex("negative_lookbehind")
+    prefix = items[:assertion_index]
+    suffix = items[assertion_index + 1:]
+    suffix_language = compile_sequence(suffix, flags, end_anchored)
+    excluded_language = compile_excluded_lookahead(excluded_group, flags)
+    remaining = difference_language(suffix_language, excluded_language)
+    if not prefix:
+        return remaining
+    prefix_language = compile_language(prefix, flags, True)
+    return concat_language(prefix_language, remaining)
+
+
 def compile_matcher(pattern, flags=""):
     parsed_flags = re.IGNORECASE if "i" in flags else 0
-    items, pflags, end, parsed = parse_anchored(pattern, parsed_flags)
-    exclusions = []
-    while items and items[0][0] is C.ASSERT_NOT:
-        direction, excluded_group = items.pop(0)[1]
-        if direction != 1:
-            raise UnsupportedRegex("negative_lookbehind")
-        exclusions.append(list(excluded_group))
-    language = compile_language(items, pflags, end)
-    for excluded in exclusions:
-        # A lookahead succeeds when its regex matches a prefix at the current
-        # position; therefore the excluded language accepts any trailing URI.
-        excluded_language = compile_language(excluded, parsed.state.flags, False)
-        language = difference_language(language, excluded_language)
-    return language
+    items, pflags, end, _ = parse_anchored(pattern, parsed_flags)
+    return compile_sequence(items, pflags, end)
 
 
 def closure(nfa, states):
