@@ -10,6 +10,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 from mitm_policy import mitm_skip_match
+from apply_local_overrides import PROVEN_EMPTY_NEGATIVE_LOOKAHEAD_RULES
 from rewrite_matcher_proofs import prove_matcher_relation, prove_negative_lookahead_empty
 
 
@@ -1898,6 +1899,28 @@ def audit_deep(path):
             broad.append({'line': n, 'phase': phase, 'pattern': matcher,
                           'flags': flags, 'action': action, 'reasons': reasons, 'scope': scope})
     overlap_report = audit_rewrite_overlaps(rewrite)
+    active_rewrite_normalized = {
+        re.sub(r"\\+", r"\\", line.strip()) for _line, line in rewrite
+    }
+    proven_empty_inventory = []
+    for dead_rule in PROVEN_EMPTY_NEGATIVE_LOOKAHEAD_RULES:
+        parsed_dead = parse_rewrite_details(dead_rule)
+        if not parsed_dead:
+            raise ValueError("proven-empty Rewrite inventory no longer parses")
+        dead_phase, dead_pattern, dead_flags, dead_action = parsed_dead
+        proof = prove_negative_lookahead_empty(dead_pattern, dead_flags)
+        if proof['status'] != 'proven_empty':
+            raise ValueError("proven-empty Rewrite inventory proof regressed: %s" % dead_pattern)
+        normalized_dead = re.sub(r"\\+", r"\\", dead_rule.strip())
+        proven_empty_inventory.append({
+            'source_rule': dead_rule,
+            'phase': dead_phase,
+            'pattern': dead_pattern,
+            'flags': dead_flags,
+            'action': dead_action,
+            'present_in_active_rewrite': normalized_dead in active_rewrite_normalized,
+            **proof,
+        })
     prefix_coverage_report = audit_rewrite_literal_prefix_coverage(rewrite)
     normalized_matcher_duplicates = audit_rewrite_normalized_matcher_duplicates(rewrite)
     overlap_skip_reasons = dict(sorted(Counter(
@@ -2069,7 +2092,7 @@ def audit_deep(path):
             ),
             'rewrite_overlap_manual_review_candidates': len(overlap_report['rewrite_overlap_manual_review_candidates']),
             'rewrite_overlap_skipped_rules': overlap_report['rewrite_overlap_skipped_rules'],
-            'rewrite_overlap_proven_empty_rules': len(overlap_report['rewrite_overlap_proven_empty_rules']),
+            'rewrite_overlap_proven_empty_rules': len(proven_empty_inventory),
             'rewrite_overlap_pair_analyses': len(overlap_report['rewrite_overlap_pair_analyses']),
             'rewrite_overlap_containment_proven_pairs': sum(
                 item['relation'] in {'left_subset_right', 'right_subset_left', 'equivalent'}
@@ -2132,7 +2155,7 @@ def audit_deep(path):
         'rewrite_overlap_candidate_groups': overlap_report['rewrite_overlap_candidate_groups'],
         'rewrite_overlap_pair_analyses': overlap_report['rewrite_overlap_pair_analyses'],
         'rewrite_overlap_pair_analysis_summary': overlap_report['rewrite_overlap_pair_analysis_summary'],
-        'rewrite_overlap_proven_empty_rules': overlap_report['rewrite_overlap_proven_empty_rules'],
+        'rewrite_overlap_proven_empty_rules': proven_empty_inventory,
         'rewrite_overlap_manual_review_candidates': overlap_report['rewrite_overlap_manual_review_candidates'],
         'rewrite_overlap_sample_cap': overlap_report['rewrite_overlap_sample_cap'],
         'rewrite_overlap_candidate_cap': overlap_report['rewrite_overlap_candidate_cap'],
