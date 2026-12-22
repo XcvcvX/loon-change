@@ -271,14 +271,23 @@ def concat_language(left, right):
     return result, lstart + loffset
 
 
+def strip_terminal_end_anchor(items):
+    """Strip a terminal end anchor, including one nested in a scoped flag group."""
+    items = list(items)
+    if items and items[-1][0] is C.AT and items[-1][1] in (C.AT_END, C.AT_END_STRING):
+        items.pop()
+        return items, True
+    if items and items[-1][0] is C.SUBPATTERN:
+        group_id, add_flags, del_flags, child = items[-1][1]
+        stripped, found = strip_terminal_end_anchor(child)
+        if found:
+            items[-1] = (C.SUBPATTERN, (group_id, add_flags, del_flags, stripped))
+            return items, True
+    return items, False
+
+
 def compile_excluded_lookahead(group, flags):
-    excluded = list(group)
-    end_anchored = bool(
-        excluded and excluded[-1][0] is C.AT
-        and excluded[-1][1] in (C.AT_END, C.AT_END_STRING)
-    )
-    if end_anchored:
-        excluded.pop()
+    excluded, end_anchored = strip_terminal_end_anchor(group)
     if any(op is C.AT for op, _ in excluded):
         raise UnsupportedRegex("embedded_anchor_in_lookahead")
     return compile_language(excluded, flags, end_anchored)
