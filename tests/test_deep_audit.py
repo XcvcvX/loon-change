@@ -1059,7 +1059,7 @@ request if ${url} ~= /^https:\/\/slash\.example\.com\/other$/ then reject(404)
             [(item['broad_line'], item['narrow_line']) for item in candidates],
             [(2, 3)],
         )
-        self.assertEqual(candidates[0]['broad_literal_prefix'], 'https://slash.example.com/ads')
+        self.assertEqual(candidates[0]['broad_literal_prefix'], 'slash.example.com/ads')
         self.assertFalse(candidates[0]['deletion_candidate'])
 
     def test_rewrite_literal_prefix_coverage_supports_legacy_rules(self):
