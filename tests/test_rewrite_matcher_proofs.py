@@ -97,17 +97,19 @@ class MatcherProofTests(unittest.TestCase):
         self.assertFalse(valid_uri_counterexample('https://user@name@api.example.com/path'))
         self.assertFalse(valid_uri_counterexample('https://api.example.com/path[bad]'))
         self.assertTrue(valid_uri_counterexample('https://api.example.com/path?next=/banner?x=1#frag?'))
-    def test_non_containment_counterexamples_are_valid_urls(self):
+    def test_noncontainment_requires_a_verified_shared_url_witness(self):
+        left = r"^https:\\/\\/api\\.example\\.com\\/ads\\/[ab]"
+        right = r"^https:\\/\\/api\\.example\\.com\\/ads\\/[bc]"
+        no_witness = prove_matcher_relation(left, "", right, "")
+        self.assertEqual(no_witness["relation"], "neither_subset")
+
         relation = prove_matcher_relation(
-            r"^https:\/\/api\.example\.com\/ads\/banner",
-            "",
-            r"^https:\/\/api\.example\.com\/promo",
-            "",
+            left, "", right, "", overlap_witness="https://api.example.com/ads/b"
         )
         self.assertEqual(relation["relation"], "overlap_without_containment")
+        self.assertEqual(relation["overlap_witness"], "https://api.example.com/ads/b")
         self.assertTrue(relation["left_not_subset_counterexample"].startswith(("http://", "https://")))
         self.assertTrue(relation["right_not_subset_counterexample"].startswith(("http://", "https://")))
-
 
 if __name__ == "__main__":
     unittest.main()
