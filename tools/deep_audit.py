@@ -973,7 +973,9 @@ def audit_rewrite_literal_prefix_coverage(rewrite_rows):
 
     grouped_rules = defaultdict(list)
     for rule in parsed_rules:
-        grouped_rules[(rule['phase'], rule['flags'], rule['action'])].append(rule)
+        # Flags are directional: an /i broad matcher can cover a case-sensitive
+        # narrow matcher, but the reverse is not true.
+        grouped_rules[(rule['phase'], rule['action'])].append(rule)
 
     findings = []
     for group in grouped_rules.values():
@@ -989,9 +991,11 @@ def audit_rewrite_literal_prefix_coverage(rewrite_rows):
                     continue
                 if not narrow['schemes'].issubset(broad['schemes']):
                     continue
+                if 'i' in narrow['flags'] and 'i' not in broad['flags']:
+                    continue
 
                 broad_prefix = broad['prefix'].casefold() if 'i' in broad['flags'] else broad['prefix']
-                narrow_prefix = narrow['prefix'].casefold() if 'i' in narrow['flags'] else narrow['prefix']
+                narrow_prefix = narrow['prefix'].casefold() if 'i' in broad['flags'] else narrow['prefix']
                 if not narrow_prefix.startswith(broad_prefix):
                     continue
                 # A .+ tail requires at least one literal character beyond the
@@ -1004,6 +1008,7 @@ def audit_rewrite_literal_prefix_coverage(rewrite_rows):
                     'narrow_line': narrow['line'],
                     'phase': broad['phase'],
                     'flags': broad['flags'],
+                    'narrow_flags': narrow['flags'],
                     'action': broad['action'],
                     'broad_pattern': broad['matcher'],
                     'narrow_pattern': narrow['matcher'],
@@ -1019,7 +1024,7 @@ def audit_rewrite_literal_prefix_coverage(rewrite_rows):
     return {
         'summary': {'rewrite_literal_prefix_coverage_candidates': len(findings)},
         'candidates': findings,
-        'scope_note': '仅覆盖起始锚定、固定主机和路径字面前缀，宽规则后缀为空或单一 .* / .+ 通配；协议集合、阶段、flags 和完整动作必须相容。其他情况均跳过，不代表不存在覆盖。'
+        'scope_note': '仅覆盖起始锚定、固定主机和路径字面前缀，宽规则后缀为空或单一 .* / .+ 通配；协议集合、阶段和完整动作必须相容。/i 仅按方向性超集处理：不区分大小写的宽规则可覆盖区分大小写的窄规则，反向不成立。其他情况均跳过，不代表不存在覆盖。'
     }
 
 def audit_url_regex_rule_rewrite_interactions(rule_rows, rewrite_rows):
