@@ -79,7 +79,7 @@ No broad matcher was narrowed in this pass. Subtracting a narrower endpoint from
 
 The latest scan enumerated and parsed all 2,198 Rewrite entries (2,198 parsed, zero unparsed). The overlap pass sampled 2,195 eligible rules and 10,640 unique safe URLs, with 10,700 generated witnesses. Three nested-quantifier rules remain excluded from automaton comparison; they are not treated as empty or redundant.
 
-The candidate pool is not the same as a whole-repository cross-plugin proof. Provenance mapping of the current 73 pair decisions identifies **24 pairs whose two sides originate from different source feeds** (base, Romeo App, Romeo general, Amap, local overrides, or Romeo Didi). Those 24 are listed in the provenance-backed audit analysis; representative cross-plugin findings are:
+The candidate pool is not the same as a whole-repository cross-plugin proof. Provenance mapping of the current 73 pair decisions identifies **24 pairs whose two sides originate from different source feeds** (base, Romeo App, Romeo general, Amap, local overrides, or Romeo Didi). Representative provenance-backed cross-source findings from those 24 pairs are:
 
 - Amap: base `mN.amap.com/ws/valueadded/` intersects the Amap `m5.amap.com/ws/valueadded/weather/v2?` request rule (g59-p1). The broad rule's `reject(404)` and the specific rule's `reject_dict(200)` are different.
 - Didi: Romeo App and Romeo general sources both touch `conf.diditaxi.com.cn/homepage/v1/core?` (g65-p1). The narrower v1 rule filters a smaller nav-id set; the wider vN rule filters a larger set and additional navigation fields. Removing either changes the final JSON.
