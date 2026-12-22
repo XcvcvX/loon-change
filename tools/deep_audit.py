@@ -808,7 +808,8 @@ def audit_rewrite_overlaps(rewrite_rows, sample_cap=None, candidate_cap=None):
             for right in group_rules[left_index + 1:]:
                 pair_index += 1
                 matcher = prove_matcher_relation(
-                    left['pattern'], left['flags'], right['pattern'], right['flags']
+                    left['pattern'], left['flags'], right['pattern'], right['flags'],
+                    overlap_witness=group['sample_url'],
                 )
                 left_action = canonicalize_rewrite_action_for_equivalence(left['action'])
                 right_action = canonicalize_rewrite_action_for_equivalence(right['action'])
