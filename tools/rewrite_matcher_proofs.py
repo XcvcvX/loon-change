@@ -208,10 +208,59 @@ def compile_language(items, flags, end_anchored):
     return nfa, start
 
 
+def difference_language(left, right, limit=STATE_LIMIT):
+    """Build a DFA-backed NFA for L(left) minus L(right)."""
+    lnfa, lstart = left
+    rnfa, rstart = right
+    initial = (closure(lnfa, {lstart}), closure(rnfa, {rstart}))
+    result = NFA()
+    state_ids = {initial: result.state()}
+    queue = deque([initial])
+    accepting = []
+    while queue:
+        pair = queue.popleft()
+        ls, rs = pair
+        current = state_ids[pair]
+        if lnfa.accept in ls and rnfa.accept not in rs:
+            accepting.append(current)
+        by_dest = defaultdict(set)
+        for char in ALPHABET:
+            nxt_l = move(lnfa, ls, char)
+            if not nxt_l:
+                continue
+            nxt_r = move(rnfa, rs, char)
+            dest = (nxt_l, nxt_r)
+            if dest not in state_ids:
+                if len(state_ids) >= limit:
+                    raise UnsupportedRegex("lookahead_product_state_limit")
+                state_ids[dest] = result.state()
+                queue.append(dest)
+            by_dest[state_ids[dest]].add(char)
+        for dest, chars in by_dest.items():
+            result.edge(current, chars, dest)
+    final = result.state()
+    for state in accepting:
+        result.eps(state, final)
+    result.accept = final
+    return result, state_ids[initial]
+
+
 def compile_matcher(pattern, flags=""):
     parsed_flags = re.IGNORECASE if "i" in flags else 0
-    items, pflags, end, _ = parse_anchored(pattern, parsed_flags)
-    return compile_language(items, pflags, end)
+    items, pflags, end, parsed = parse_anchored(pattern, parsed_flags)
+    exclusions = []
+    while items and items[0][0] is C.ASSERT_NOT:
+        direction, excluded_group = items.pop(0)[1]
+        if direction != 1:
+            raise UnsupportedRegex("negative_lookbehind")
+        exclusions.append(list(excluded_group))
+    language = compile_language(items, pflags, end)
+    for excluded in exclusions:
+        # A lookahead succeeds when its regex matches a prefix at the current
+        # position; therefore the excluded language accepts any trailing URI.
+        excluded_language = compile_language(excluded, parsed.state.flags, False)
+        language = difference_language(language, excluded_language)
+    return language
 
 
 def closure(nfa, states):
