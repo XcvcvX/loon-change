@@ -626,13 +626,14 @@ def infer_rewrite_phase(phase, action):
 
 
 def audit_rewrite_overlaps(rewrite_rows, sample_cap=None, candidate_cap=None):
-    """Sample every safely parsed Rewrite matcher by default.
+    """Find concrete Rewrite cross-hit witnesses using all safe rule samples.
 
-    The generated URLs are concrete intersection witnesses, not a proof that two
-    arbitrary regular-expression languages are equivalent or disjoint. A caller
-    may still pass sample_cap explicitly for a bounded diagnostic run.
+    Anchored URL matchers contribute one or more full-regex-verified URL
+    witnesses. Safe unanchored URL-substring matchers are treated as global
+    candidates and checked against every witness URL. The output proves only
+    that each listed URL matches each listed rule; it does not prove language
+    containment or equivalence.
     """
-
     rules, skipped = [], []
     for line_no, line in rewrite_rows:
         parsed = parse_rewrite_details(line)
@@ -658,30 +659,47 @@ def audit_rewrite_overlaps(rewrite_rows, sample_cap=None, candidate_cap=None):
             skipped.append({'line': line_no, 'phase': phase, 'pattern': matcher,
                             'flags': flags, 'reason': 'python_regex_compile_error'})
             continue
-        sample = build_overlap_sample(matcher)
-        if not sample:
+
+        witness_urls = build_overlap_samples(matcher, flags)
+        is_unanchored_substring = not matcher.startswith('^') and '://' not in matcher
+        if not witness_urls and not is_unanchored_substring:
             skipped.append({'line': line_no, 'phase': phase, 'pattern': matcher,
-                            'flags': flags, 'reason': 'no_safe_url_sample'})
+                            'flags': flags, 'reason': 'no_verified_url_witness'})
             continue
-        host = sample.split('://', 1)[1].split('/', 1)[0].split(':', 1)[0].lower()
+
         info = classify_rewrite_action(action)
-        rules.append({'line': line_no, 'phase': phase, 'pattern': matcher, 'flags': flags,
-                      'action': action, 'families': info['families'],
-                      'compiled': compiled, 'sample': sample, 'host': host})
+        witness_hosts = set()
+        for sample in witness_urls:
+            host = sample.split('://', 1)[1].split('/', 1)[0].split(':', 1)[0].lower()
+            witness_hosts.add(host)
+        rules.append({
+            'line': line_no, 'phase': phase, 'pattern': matcher, 'flags': flags,
+            'action': action, 'families': info['families'], 'compiled': compiled,
+            'samples': witness_urls, 'hosts': sorted(witness_hosts),
+            'global_substring_matcher': is_unanchored_substring,
+        })
 
     host_index = defaultdict(list)
+    global_rule_indices = []
+    all_samples = []
     for index, rule in enumerate(rules):
-        labels = rule['host'].split('.')
-        for offset in range(len(labels)):
-            host_index['.'.join(labels[offset:])].append(index)
+        if rule['global_substring_matcher']:
+            global_rule_indices.append(index)
+        for sample in rule['samples']:
+            all_samples.append(sample)
+            host = sample.split('://', 1)[1].split('/', 1)[0].split(':', 1)[0].lower()
+            labels = host.split('.')
+            for offset in range(len(labels)):
+                host_index['.'.join(labels[offset:])].append(index)
 
-    samples = list(dict.fromkeys(rule['sample'] for rule in rules))
+    samples = list(dict.fromkeys(all_samples))
     if sample_cap is not None:
         samples = samples[:max(0, sample_cap)]
+
     groups, seen = [], set()
     for url in samples:
         host = url.split('://', 1)[1].split('/', 1)[0].split(':', 1)[0].lower()
-        indices = set()
+        indices = set(global_rule_indices)
         labels = host.split('.')
         for offset in range(len(labels)):
             indices.update(host_index.get('.'.join(labels[offset:]), []))
@@ -695,10 +713,13 @@ def audit_rewrite_overlaps(rewrite_rows, sample_cap=None, candidate_cap=None):
                 continue
         if len(matched) < 2:
             continue
-        signature = tuple(sorted((x['line'], x['phase'], x['pattern'], x['flags']) for x in matched))
+        signature = tuple(sorted(
+            (x['line'], x['phase'], x['pattern'], x['flags']) for x in matched
+        ))
         if signature in seen:
             continue
         seen.add(signature)
+
         same_phase_pairs = []
         for i, left in enumerate(matched):
             for right in matched[i + 1:]:
@@ -708,7 +729,8 @@ def audit_rewrite_overlaps(rewrite_rows, sample_cap=None, candidate_cap=None):
             family for left, right in same_phase_pairs
             for family in left['families'] + right['families']
         }
-        if len({x['pattern'] for x in matched}) == 1 and len({x['flags'] for x in matched}) > 1:
+        if (len({x['pattern'] for x in matched}) == 1
+                and len({x['flags'] for x in matched}) > 1):
             kind = 'case_sensitivity_scope_overlap'
         elif not same_phase_pairs and 'legacy' in {x['phase'] for x in matched}:
             kind = 'phase_ambiguous_overlap'
@@ -719,12 +741,16 @@ def audit_rewrite_overlaps(rewrite_rows, sample_cap=None, candidate_cap=None):
         else:
             kind = 'likely_duplicate_overlap'
         groups.append({
-            'sample_url': url, 'overlap_type': kind,
+            'sample_url': url,
+            'overlap_type': kind,
             'phases': sorted({x['phase'] for x in matched}),
             'lines': [x['line'] for x in matched],
-            'rules': [{'line': x['line'], 'phase': x['phase'],
-                       'pattern': x['pattern'], 'flags': x['flags'], 'action': x['action'],
-                       'action_families': x['families']} for x in matched]
+            'rules': [{
+                'line': x['line'], 'phase': x['phase'],
+                'pattern': x['pattern'], 'flags': x['flags'],
+                'action': x['action'], 'action_families': x['families'],
+                'global_substring_matcher': x['global_substring_matcher'],
+            } for x in matched],
         })
         if candidate_cap is not None and len(groups) >= candidate_cap:
             break
@@ -732,14 +758,16 @@ def audit_rewrite_overlaps(rewrite_rows, sample_cap=None, candidate_cap=None):
     return {
         'rewrite_overlap_sampled_rules': len(rules),
         'rewrite_overlap_sampled_urls': len(samples),
+        'rewrite_overlap_generated_witnesses': sum(len(rule['samples']) for rule in rules),
+        'rewrite_overlap_multi_witness_rules': sum(len(rule['samples']) > 1 for rule in rules),
+        'rewrite_overlap_global_substring_rules': len(global_rule_indices),
         'rewrite_overlap_candidate_groups': groups,
         'rewrite_overlap_manual_review_candidates': skipped[:candidate_cap],
         'rewrite_overlap_sample_cap': sample_cap,
         'rewrite_overlap_candidate_cap': candidate_cap,
-        'rewrite_overlap_sampling_mode': 'all_unique_safe_samples' if sample_cap is None else 'bounded_sample_cap',
+        'rewrite_overlap_sampling_mode': 'all_unique_verified_witnesses' if sample_cap is None else 'bounded_sample_cap',
         'rewrite_overlap_skipped_rules': len(skipped),
     }
-
 
 def extract_literal_matcher_host(matcher):
     """Return a literal hostname or a conservative stable suffix from a URL matcher."""
