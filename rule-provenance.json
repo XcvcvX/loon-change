@@ -38552,6 +38552,72 @@
           "transform_stage": "local_overrides"
         }
       ]
+    },
+    {
+      "output_line": "request if ${url} ~= /^https:\\/\\/(?:sjapi-app|sjapi-h5)\\.aihuishou\\.com\\/opt-content\\/ad-content\\/new/i then reject_dict(200)",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "request if ${url} ~= /^https:\\/\\/(?:sjapi-app|sjapi-h5)\\.aihuishou\\.com\\/opt-content\\/notice\\/content/i then reject_dict(200)",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "request if ${url} ~= /^https:\\/\\/sjapi-app\\.aihuishou\\.com\\/sj-api\\/task-activity\\/detail/i then reject_dict(200)",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "response if ${url} ~= /^https:\\/\\/sjapi-app\\.aihuishou\\.com\\/sj-api\\/task-activity\\/home/i then response.json.delete([\\\"data.seller\\\", \\\"data.buyer\\\"])",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "request if ${url} ~= /^https:\\/\\/sjapi-app\\.aihuishou\\.com\\/sj-api\\/task-activity\\/reward-show-detail/i then reject_dict(200)",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "request if ${url} ~= /^https:\\/\\/sjapi-app\\.aihuishou\\.com\\/opt-content\\/case\\/by-appid/i then reject_dict(200)",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
     }
   ],
   "rewrite_exclusions": [
@@ -52920,6 +52986,27 @@
       "transform_stage": "local_overrides"
     },
     {
+      "output_line": "DOMAIN-SUFFIX,dh-adtech.net,REJECT",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "status": "included",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "output_line": "DOMAIN,at-display-as.deliveryhero.io,REJECT",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "status": "included",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "output_line": "DOMAIN-SUFFIX,bi-log.aihuishou.com,REJECT",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "status": "included",
+      "transform_stage": "local_overrides"
+    },
+    {
       "excluded_after_merge_line": "DOMAIN,amap-aos-info-nogw.amap.com,REJECT",
       "exclusion_source_file": "tools/apply_local_overrides.py",
       "normalized_line": "DOMAIN,amap-aos-info-nogw.amap.com,REJECT",
@@ -59529,6 +59616,160 @@
       ]
     },
     {
+      "output_line": "http-response ^https:\\/\\/[a-z]+\\.fd-api\\.com\\/graphql(?:\\?.*)?$ script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/ten-app-response.js, requires-body=true, timeout=10, tag=Foodpanda GraphQL净化",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "http-response ^https?:\\/\\/app\\.dewu\\.com\\/(?:identify-discovery\\/v1\\/discovery\\/index|api\\/v1\\/app\\/index\\/ice\\/purchase-tab\\/list|sns-rec\\/v1\\/(?:search\\/(?:word-skip\\/new-list|content-tabs|hotword-list)|du-tab)|api\\/v1\\/app\\/biz-aggregate\\/(?:me\\/user-index|order\\/buyerOrderList\\/agg)|api\\/v1\\/app\\/search\\/lexicon\\/(?:v3\\/background_words|v1\\/)|sns-dp\\/v1\\/order\\/info-agg) script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/ten-app-response.js, requires-body=true, timeout=10, tag=得物页面净化",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "http-response ^https:\\/\\/superapp(?:-public)?\\.kiwa-tech\\.com\\/(?:app\\/(?:screenAds\\/v2\\/queryValidAds|ads\\/selectList)|activity\\/wxapp\\/(?:card\\/activity\\/dialog\\/benefit\\/v3show|member\\/task\\/first\\/list|offline\\/activity\\/list)) script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/ten-app-response.js, requires-body=true, timeout=10, tag=海底捞广告净化",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "http-response ^https:\\/\\/capps\\.three\\.com\\.hk\\/My3App\\/banner(?:\\?.*)?$ script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/ten-app-response.js, requires-body=true, timeout=10, tag=3HK活动弹窗净化",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "http-response ^https:\\/\\/capps\\.three\\.com\\.hk\\/My3App\\/appConfig(?:\\?.*)?$ script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/ten-app-response.js, requires-body=true, timeout=10, tag=3HK Travel AI净化",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "http-response ^https:\\/\\/bff\\.starbucks\\.com\\.cn\\/app-bff-api\\/(?:auth|default)\\/app-config\\/full(?:\\?.*)?$ script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/ten-app-response.js, requires-body=true, timeout=10, tag=星巴克开屏净化",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "http-response ^https:\\/\\/bff\\.starbucks\\.com\\.cn\\/app-bff-api\\/(?:auth|default)\\/event\\/promotion\\/distribution(?:\\/refresh)?(?:\\?.*)?$ script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/ten-app-response.js, requires-body=true, timeout=10, tag=星巴克弹窗推广净化",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "http-response ^https:\\/\\/bff\\.starbucks\\.com\\.cn\\/(?:bff2\\/(?:api\\/)?home\\/v2|app-bff-api\\/(?:auth|default)\\/getRecommendStarNews|bff2\\/marketing\\/banners)(?:\\?.*)?$ script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/ten-app-response.js, requires-body=true, timeout=10, tag=星巴克首页净化",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "http-response ^https:\\/\\/bff\\.starbucks\\.com\\.cn\\/(?:bff2\\/user\\/account\\/profile|app-bff-api\\/(?:auth|default)\\/mine\\/info)(?:\\?.*)?$ script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/ten-app-response.js, requires-body=true, timeout=10, tag=星巴克我的页净化",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "http-response ^https:\\/\\/bff\\.starbucks\\.com\\.cn\\/bff2\\/merge\\/(?:mop|mod)\\/store-menu(?:\\?.*)?$ script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/ten-app-response.js, requires-body=true, timeout=10, tag=星巴克点单页净化",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "http-response ^https:\\/\\/(?:api2\\.yaduo\\.com\\/atourlife\\/(?:activity\\/appLaunch|material\\/listMaterials|home\\/homeUserDataV2|member\\/queryMarketingDataV2)|user-gateway\\.yaduo\\.com\\/api\\/hotel\\/(?:home\\/(?:resource|recommend)|search\\/searchPageContent))(?:\\?.*)?$ script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/ten-app-response.js, requires-body=true, timeout=10, argument={newUserGift,memberTask,memberRights,memberPointHotel,memberPointMall,homeQuickEntry,homeBrand,homeRecommend,homeBottom,searchHotArea}, tag=亚朵页面净化",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "http-response ^https:\\/\\/(?:hwy-gapi\\.bestwehotel\\.com\\/(?:message\\/adLabel\\/v2\\/getAdList|message\\/alert|cli\\/app\\/frame\\/v1\\/(?:flist|fdetail))|sensors-ma\\.bestwehotel\\.com\\/api\\/v2\\/sfo\\/user_popup_configs|agents\\.bestwehotel\\.com\\/booking-agent\\/booking\\/question\\/list)(?:\\?.*)?$ script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/ten-app-response.js, requires-body=true, timeout=10, argument={jjHomeTopBanner,jjAiAssistant,jjHomeMemberDay,jjHomeMemberCards,jjHomeHighlights,jjMinePlusCard}, tag=锦江荟页面净化",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "http-request ^https:\\/\\/booking\\.bestwehotel\\.com\\/proxy\\/trip-search\\/search\\/findHotel(?:\\?.*)?$ script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/ten-app-response.js, requires-body=true, timeout=10, argument={jjDetailNearby}, tag=锦江荟附近酒店请求净化",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "http-response ^https:\\/\\/(?:digital\\.hilton\\.com\\.cn\\/app-middleware\\/graphql|sdk\\.iad-05\\.braze\\.com\\/api\\/v3\\/(?:data|template|content_cards\\/sync))(?:\\?.*)?$ script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/ten-app-response.js, requires-body=true, timeout=10, argument={hiltonHomeTopBanner,hiltonHomeSelected,hiltonHomePopularDest,hiltonHomeNewHotels,hiltonSearchHotCities,hiltonAccountBenefits,hiltonAccountPoints}, tag=希尔顿新版接口净化",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
       "output_line": "response if ${url} ~= /^https?:\\/\\/creditcard\\.bankcomm\\.(?:cn|com)\\/tofimg\\/bucket-pj-btss-tfcn-dmz\\/OSS-F\\/.+/i then script(\"https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/maidanba.js\") with tag=\"买单吧开屏广告\", requires_body=true, binary_body_mode=true",
       "provenance_kind": "post_merge_transform",
       "sources": [
@@ -59633,16 +59874,16 @@
     },
     "post_transform_reconciled": true,
     "restored_local_rule_entries": 0,
-    "rewrite_output_entries": 2199,
+    "rewrite_output_entries": 2205,
     "rewrite_priority_overlap_exclusions": 168,
     "rewrite_priority_overlap_source_rows_changed": 168,
     "rule_covered_or_duplicate_events": 121,
     "rule_included_events": 622,
-    "rule_output_entries": 496,
+    "rule_output_entries": 499,
     "rule_safety_excluded_events": 5,
     "rule_scope_adjustments": 0,
     "rule_source_events": 847,
-    "script_output_entries": 320,
+    "script_output_entries": 334,
     "transformed_local_override_rule_entries": 0,
     "unclassified_removed_rule_entries": 3
   },
