@@ -7937,4 +7937,8 @@ class XingjiuLocalResponseIntegrationTests(unittest.TestCase):
         self.assertIn(r"mtop\.damai\.", joined)
         self.assertIn(r"api-sams\.walmartmobile\.cn", joined)
         self.assertIn(r"api-hyper\.walmartmobile\.cn", joined)
+        self.assertIn(r"res\.kfc\.com\.cn", joined)
+        self.assertIn(r"huazhu\.com", joined)
+        self.assertIn(r"api\.maoyan\.com", joined)
+        self.assertNotIn("dynamicad.kfc.com.cn", joined)
         self.assertNotIn("walmartmobile.cn/", joined.replace("api-sams.walmartmobile.cn/", "").replace("api-hyper.walmartmobile.cn/", ""))
