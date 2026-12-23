@@ -37,15 +37,6 @@ REQUIRED_XINGJIU_LOCAL_MITM_HOSTS = {
     "umehome.umetrip.com",
     "sns.umetrip.com",
     "appmsg.umetrip.com",
-    "opactivity.umetrip.com",
-    "activity.umetrip.com",
-    "flightstatus.umetrip.com",
-    "umeflightstatus.umetrip.com",
-    "startup.umetrip.com",
-    "umestartup.umetrip.com",
-    "user.umetrip.com",
-    "umeuser.umetrip.com",
-    "event.umetrip.com",
 }
 
 XINGJIU_LOCAL_ARGUMENTS = (
