@@ -1,7 +1,8 @@
 import re
 import unittest
 from apply_local_overrides import (apply, RULE, HELLOBIKE_ADDED_MITM_HOSTS,
-                                   REQUIRED_MANHUAREN_SPLASH_MITM_HOSTS)
+                                   REQUIRED_MANHUAREN_SPLASH_MITM_HOSTS,
+                                   MCD_SPLASH_RULE, REQUIRED_MCD_SPLASH_MITM_HOSTS)
 
 BASE = """#!name=test
 #!sources=existing+ZenmoFeiShi-Qx-HelloBike(ScriptHub-Loon)
@@ -7897,3 +7898,12 @@ class CrossLayerRuleCleanupTests(unittest.TestCase):
         self.assertNotIn(AMAP_MAIN_PAGE_NARROW_MATCHER, cleaned)
         self.assertIn(AMAP_MAIN_PAGE_BASE_RESIDUAL, cleaned)
         self.assertEqual(apply(cleaned), cleaned)
+
+    def test_mcdonalds_splash_override_is_durable_and_idempotent(self):
+        result = apply(BASE)
+        self.assertEqual(result.count(MCD_SPLASH_RULE), 1)
+        self.assertLess(result.index(MCD_SPLASH_RULE), result.index("[Script]"))
+        self.assertIn("api.mcd.cn", REQUIRED_MCD_SPLASH_MITM_HOSTS)
+        mitm = result.split("[MITM]", 1)[1]
+        self.assertIn("api.mcd.cn", mitm)
+        self.assertEqual(apply(result), result)
