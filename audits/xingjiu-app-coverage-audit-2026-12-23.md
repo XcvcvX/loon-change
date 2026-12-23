@@ -56,11 +56,10 @@ The current aggregate was rechecked against the upstream plugin endpoint signatu
 ### Result
 
 - **0/10** have a confirmed app-specific Rewrite or Script implementation in the aggregate.
-- **5/10** have some hostname-level overlap in the MITM allowlist or a related host: 得物、拍机堂、麦当劳、星巴克中国、锦江荟、希尔顿? (see note below).
+- **5/10** have an exact or related hostname in the MITM allowlist: 得物、拍机堂、麦当劳、星巴克中国、锦江荟.
 - These overlaps are not evidence that the upstream ad-removal functions are already implemented.
+- 希尔顿的 `wcprd.hilton.com.cn` 与上游 `digital.hilton.com.cn` / Braze 接口不同，不计入匹配。
 - The remaining gaps are real functional gaps, but adding the upstream rules/scripts wholesale is not appropriate for this public repository without redistribution permission.
-
-Correction to the overlap count: the MITM/related-host overlaps are **6 apps** — 得物、拍机堂、麦当劳、星巴克中国、锦江荟、希尔顿荣誉客会. Only the first five have an exact or related hostname present; Hilton's `wcprd.hilton.com.cn` is a different host and is not an upstream endpoint match. Therefore, the count of exact/related host overlaps is **5 apps** (得物、拍机堂、麦当劳、星巴克中国、锦江荟); Hilton is a different-host coincidence, not coverage.
 
 ## Recommended safe next step
 
