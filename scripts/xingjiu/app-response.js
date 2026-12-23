@@ -18,12 +18,63 @@
     return text !== "false" && text !== "0" && text !== "off" && text !== "no";
   }
 
+  function decodeLuckinBase64(text) {
+    var alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+    var out = [], buffer = 0, bits = 0;
+    text = String(text || "").replace(/\s/g, "").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    if (!text || text.length > 700000) return null;
+    for (var i = 0; i < text.length; i++) {
+      var value = alphabet.indexOf(text.charAt(i));
+      if (value < 0) return null;
+      buffer = (buffer << 6) | value;
+      bits += 6;
+      if (bits >= 8) {
+        bits -= 8;
+        out.push((buffer >> bits) & 255);
+      }
+    }
+    return new Uint8Array(out);
+  }
+
+  function decodeLuckinEncryptedBody(text) {
+    if (!/^https?:\/\/(?:capi|capisk|ecapi)\.lkcoffee\.com\/resource\//i.test(url) ||
+        typeof $crypto === "undefined" || !$crypto.aes || text.length > 700000) return null;
+    var cipher = decodeLuckinBase64(text);
+    if (!cipher || !cipher.length || cipher.length % 16 !== 0) return null;
+    try {
+      var keyText = "dUFBKi7Hcs6JAetP";
+      var key = new Uint8Array(keyText.length);
+      for (var k = 0; k < keyText.length; k++) key[k] = keyText.charCodeAt(k);
+      var plain = $crypto.aes.decrypt(cipher, { mode: "ecb", key: key, padding: "none" });
+      if (!plain || !plain.length || (plain[0] !== 0x7b && plain[0] !== 0x5b)) return null;
+      var padding = plain[plain.length - 1];
+      if (padding < 1 || padding > 16 || padding > plain.length) return null;
+      for (var p = plain.length - padding; p < plain.length; p++) {
+        if (plain[p] !== padding) return null;
+      }
+      return new TextDecoder("utf-8").decode(plain.subarray(0, plain.length - padding));
+    } catch (e) {
+      return null;
+    }
+  }
+
+  var bodyText = res.body;
   var root;
   try {
-    root = JSON.parse(res.body);
+    root = JSON.parse(bodyText);
   } catch (e) {
-    $done({});
-    return;
+    var decodedLuckin = decodeLuckinEncryptedBody(bodyText);
+    if (!decodedLuckin) {
+      $done({});
+      return;
+    }
+    try {
+      bodyText = decodedLuckin;
+      root = JSON.parse(bodyText);
+    } catch (decodeError) {
+      $done({});
+      return;
+    }
   }
   if (!root || typeof root !== "object") {
     $done({});
@@ -708,9 +759,12 @@
       replaceLuckinData(blankPromo("F101"));
     } else if (/\/sys\/common\/modules(?:\?|$)/i.test(url) && enabled("homePromoCards", true)) {
       var queryParam = (/[?&]q=([^&]+)/i.exec(url) || [])[1] || "";
-      if (queryParam.length >= 130 || queryParam.indexOf("wdXgj38wzzEmOJSLOFbGqthAD-__y1yVoSCRVJ_Yb6cFKWDo") === 0) {
-        replaceLuckinData(blankPromo("F104"));
-      }
+      var clientType = /(?:cid=280101|AliApp|AlipayClient|alipay-eco\.com)/i.test(url + " " + JSON.stringify(req.headers || {})) ? "alipay" :
+        /(?:cid=230101|MicroMessenger|servicewechat\.com)/i.test(url + " " + JSON.stringify(req.headers || {})) ? "wechat" : "app";
+      var shouldBlankF104 = queryParam.length >= (clientType === "wechat" ? 260 : 130) ||
+        queryParam.indexOf("wdXgj38wzzEmOJSLOFbGqthAD-__y1yVoSCRVJ_Yb6cFKWDo") === 0 ||
+        (clientType === "app" && (String(req.method || "").toUpperCase() === "POST" || !/[?&]q=/.test(url)));
+      if (shouldBlankF104) replaceLuckinData(blankPromo("F104"));
     } else if (/\/aigc\/showAIButton(?:\?|$)/i.test(url) && enabled("aiLuckyFloat", true)) {
       replaceLuckinData({
         bubbleData: null, bubbleScheme: null, bubbleType: 0,
