@@ -18,6 +18,12 @@ REQUIRED_XINGJIU_LOCAL_MITM_HOSTS = {
     "api-sams.walmartmobile.cn",
     "api-hyper.walmartmobile.cn",
     "res-pub.huazhu.com",
+    "res.kfc.com.cn",
+    "dynamicad.kfc.com.cn",
+    "delivery.4008823823.com.cn",
+    "rnorder.kfc.com.cn",
+    "map.kfc.com.cn",
+    "aiagent.kfc.com.cn",
 }
 
 XINGJIU_LOCAL_ARGUMENTS = (
@@ -43,6 +49,12 @@ XINGJIU_LOCAL_ARGUMENTS = (
     "removeHomeAbout = switch,true,false,tag=华住会-移除华住介绍模块",
     "removeMeTools = switch,true,false,tag=华住会-移除我的页工具",
     "removeDetailRecommend = switch,true,false,tag=华住会-移除酒店详情推荐",
+    "homePromoZone = switch,true,false,tag=肯德基-移除首页促销专区",
+    "homeRetailFeeds = switch,true,false,tag=肯德基-移除首页零售推荐流",
+    "orderRecommend = switch,true,false,tag=肯德基-移除点餐推荐",
+    "aiOrderBubble = switch,true,false,tag=肯德基-移除AI点餐气泡",
+    "memberCampus = switch,true,false,tag=肯德基-移除会员校园入口",
+    "memberCalendar = switch,true,false,tag=肯德基-移除会员日历入口",
     "walmart_hide_card_row = switch,true,false,tag=沃尔玛-移除营销图标行",
 )
 
@@ -54,6 +66,7 @@ XINGJIU_LOCAL_SCRIPT_TRIGGERS = (
     r"http-response ^https?:\/\/api-sams\.walmartmobile\.cn\/api\/v\d+\/sams\/ script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/app-response.js, requires-body=true, timeout=10, tag=山姆响应净化",
     r"http-response ^https?:\/\/api-hyper\.walmartmobile\.cn\/ script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/app-response.js, requires-body=true, timeout=10, argument={walmart_hide_newcomer,walmart_hide_card_row}, tag=沃尔玛响应净化",
     r"http-response ^https:\/\/(?:hweb-manager\.huazhu\.com\/(?:start\/getAppStartPage|notice\/getAppPopupNotifyAlert|hotels\/ad\/getHotelListNotice(?:Merge)?)|hweb-personalcenter\.huazhu\.com\/(?:notice\/getMemberCenterAlert|v2\/personalCenter\/rightAndInterest\/(?:getTabbarPop|getLoinBanner)|login\/secNumVerify\/guidePopup)|hweb-hotel\.huazhu\.com\/(?:home\/(?:getHomeLoinBanner|queryNewNotice|v2\/queryMemberRight|querySelectHotel|queryHotelBrand)|hotels\/hotel\/search\/defaultword|v2\/hotels\/hotelDetail\/getMergeDetail)|callback\.huazhu\.com\/api\/ma\/v1\/callback\/client\/popUp\/list|res-pub\.huazhu\.com\/frontconf\/(?:tabbarconfig_45|homeconfig_45|personalconfig|membercentermarketingconfig)\/) script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/app-response.js, requires-body=true, timeout=10, argument={removeTabMall,removeTabService,removeTabMember,removeSearchWord,removeHomeNewGuest,removeHomeQuickEntry,removeHomeMember,removeHomeActivity,removeHomeBrand,removeHomeAbout,removeMeTools,removeDetailRecommend}, tag=华住会响应净化",
+    r"http-response ^https?:\/\/(?:dynamicad\.kfc\.com\.cn\/api\/(?:app\/newad(?:\/(?:newFeeds|multiBrand|aiOrderConfig))?|ordering\/ad)|res\.kfc\.com\.cn\/CRM\/kfcad\/(?:newFeeds|apphome6|bootStrap\/rn|configuration\/index|custom_v2\/rn\/kfc(?:Delivery|Preorder)Config|components\/app\/calendar)|(?:delivery\.4008823823\.com\.cn\/delivery-portal|rnorder\.kfc\.com\.cn\/preorder-portal)\/api\/v2\/activity\/magicCube|map\.kfc\.com\.cn\/map_coupon\/crowdChannel\/memberCenter\/query|aiagent\.kfc\.com\.cn\/agent-service\/aiagent\/(?:menu\/)?getUserWelcome) script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/app-response.js, requires-body=true, timeout=10, argument={homePromoZone,homeRetailFeeds,orderRecommend,aiOrderBubble,memberCampus,memberCalendar}, tag=肯德基响应净化",
 )
 
 
