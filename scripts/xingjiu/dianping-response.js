@@ -178,7 +178,7 @@
           newfollow:enabled("hide_tab_follow",true)
         };
         for(var t=0;t<tabs.length;t++) { var bt=fieldString(tabs[t],0x44c3,source); if(!hidden[bt])kept.push(tabs[t]); }
-        if(kept.length!==tabs.length){if(!kept.length&&tabs.length)kept=[tabs[0]];hf.value.children=kept;changed=true;}
+        if(kept.length!==tabs.length){if(!kept.length&&tabs.length){var homeTab=tabs[0];for(var fallbackIndex=0;fallbackIndex<tabs.length;fallbackIndex++){if(fieldString(tabs[fallbackIndex],0x44c3,source)==="home"){homeTab=tabs[fallbackIndex];break;}}kept=[homeTab];}hf.value.children=kept;changed=true;}
       }
     } else if(path.indexOf("indexmodules.bin")>=0) {
       if(root.fields) for(var a=0;a<root.fields.length;a++){
