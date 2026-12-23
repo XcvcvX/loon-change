@@ -53000,13 +53000,6 @@
       "transform_stage": "local_overrides"
     },
     {
-      "output_line": "DOMAIN-SUFFIX,bi-log.aihuishou.com,REJECT",
-      "source": "local_overrides",
-      "source_file": "apply_local_overrides.py",
-      "status": "included",
-      "transform_stage": "local_overrides"
-    },
-    {
       "excluded_after_merge_line": "DOMAIN,amap-aos-info-nogw.amap.com,REJECT",
       "exclusion_source_file": "tools/apply_local_overrides.py",
       "normalized_line": "DOMAIN,amap-aos-info-nogw.amap.com,REJECT",
@@ -59879,7 +59872,7 @@
     "rewrite_priority_overlap_source_rows_changed": 168,
     "rule_covered_or_duplicate_events": 121,
     "rule_included_events": 622,
-    "rule_output_entries": 499,
+    "rule_output_entries": 498,
     "rule_safety_excluded_events": 5,
     "rule_scope_adjustments": 0,
     "rule_source_events": 847,
