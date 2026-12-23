@@ -103,7 +103,6 @@
   /* Damai: remove only ad/promotion nodes; preserve ticket and order data. */
   if (/\/gw\/mtop\.(?:damai\.|alibaba\.emas\.publish\.update\.get|film\.)/i.test(url) && data && typeof data === "object") {
     if (/mtop\.damai\.wireless\.home\.welcome/i.test(url)) remove(data, "adList");
-    if (/mtop\.damai\.mec\.popup\.get/i.test(url)) remove(data, "show");
     if (/mtop\.alibaba\.emas\.publish\.update\.get/i.test(url) && Array.isArray(data.updateInfo)) {
       var isDamaiUpdate = data.updateInfo.some(function (item) {
         item = item || {};
@@ -410,6 +409,10 @@
       data = root.data;
     }
     if (/\/CRM\/kfcad\/configuration\/index\.json(?:\?|$)/i.test(url)) remove(root, "splash_screen");
+    if (/\/CRM\/kfcad\/promotionZone\/[^?]+\.json(?:\?|$)/i.test(url) && enabled("homePromoZone", true)) {
+      if (root.data === undefined || root.data === null || typeof root.data !== "object") { root.data = {}; changed = true; }
+      else { Object.keys(root.data).forEach(function (key) { remove(root.data, key); }); }
+    }
     if (/\/api\/app\/newad\/multiBrand(?:\?|$)/i.test(url) && root.body && typeof root.body === "object") {
       if (Array.isArray(root.body.promotionalEvent) && root.body.promotionalEvent.length) clearArray(root.body, "promotionalEvent");
     }
@@ -601,10 +604,6 @@
     }
     if (/\/cms-web\/frontapi\/shadedWords\/list/i.test(url)) {
       if (!Array.isArray(root.data) || root.data.length) { root.data = []; changed = true; }
-    }
-    if (/\/search\/ad\/all/i.test(url) && data && typeof data === "object") {
-      clearArray(data, "adInfos");
-      if (data.onboardingTutorialList !== null) { data.onboardingTutorialList = null; changed = true; }
     }
     if (/\/search\/frontapi\/discovery-words\/list/i.test(url)) clearArray(data, "discoveryWordList");
     if (/\/search\/frontapi\/cart\/recommend\/list/i.test(url)) clearArray(data, "productList");
