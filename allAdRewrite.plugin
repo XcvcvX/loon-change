@@ -531,6 +531,8 @@ DOMAIN,afdconf.baidu.com,REJECT
 DOMAIN,httpdns.baidubce.com,REJECT
 DOMAIN,lc.map.baidu.com,REJECT
 [Rewrite]
+# McDonald's: clear splash ad list while preserving the original response envelope.
+response if ${url} ~= /^https?:\/\/api\.mcd\.cn\/bff\/portal\/home\/splash(?:\?.*)?$/ then response.json.jq("if (.data.list | type) == \"array\" then .data.list = [] else . end")
 # Meituan Waimai: path-scoped splash filters; source fmz200/wool_scripts @ 0cf9c3c5167584d3a4103acc715d7d17963e7abb
 # Deliberately omit goodsawardpic to avoid overlapping Dianping's image response handler.
 request if ${url} ~= /^https?:\/\/img\.meituan\.net\/bizad\/bizad_brandCpt_\d+\.jpg/i then reject(404)
