@@ -31,6 +31,8 @@
 
 - [Rewrite 部分交集、动作差异与跨来源覆盖复核（2026-12-22）](rewrite-overlap-followup-cross-source-2026-12-22.md)：复核 48 对部分交集、25 对完整包含/等价但动作不同的规则，并追溯跨来源重复覆盖及 Rule/MITM/Rewrite 冲突；不将动作差异误删为重复项。\n\n- [Rewrite 全量重复命中与覆盖扫描（2026-12-22）](rewrite-full-scan-duplicate-coverage-2026-12-22.md)：基于最新主分支同步产物，扫描 2,198 条 Rewrite；确认 73 组交集均无安全删除项，识别百度开屏同匹配器不同动作冲突，并复核精确重复、JSON 路径重复和字面前缀覆盖。\n\n## 当前审计（2026-12-21）
 
+- [Rewrite / Rule / MITM 重复命中与跨层覆盖复核（2026-12-23）](rewrite-rule-mitm-overlap-audit-2026-12-23.md)：基于 2,205 条 Rewrite 的最新生产产物复核 74 组交集、百度动作冲突、Rule/MITM/URL-REGEX 跨层候选及共享 Script/MITM 引用；本轮没有满足安全删除条件的规则。
+
 - [Rewrite / Rule / MITM 跨段重叠审计（2026-12-21）](rewrite-rule-mitm-overlap-audit-2026-12-21.md)：以生成插件为基线，追溯 Rule 完全覆盖的 Rewrite、闲鱼旧版整接口规则、高德重复路径及 MITM 覆盖策略；新增 URL-REGEX Rule 与 Rewrite 交叉审计。
 
 ## 当前审计（2026-12-18）
