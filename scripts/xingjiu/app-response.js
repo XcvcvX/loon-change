@@ -18,12 +18,63 @@
     return text !== "false" && text !== "0" && text !== "off" && text !== "no";
   }
 
+  function decodeLuckinBase64(text) {
+    var alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+    var out = [], buffer = 0, bits = 0;
+    text = String(text || "").replace(/\s/g, "").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    if (!text || text.length > 700000) return null;
+    for (var i = 0; i < text.length; i++) {
+      var value = alphabet.indexOf(text.charAt(i));
+      if (value < 0) return null;
+      buffer = (buffer << 6) | value;
+      bits += 6;
+      if (bits >= 8) {
+        bits -= 8;
+        out.push((buffer >> bits) & 255);
+      }
+    }
+    return new Uint8Array(out);
+  }
+
+  function decodeLuckinEncryptedBody(text) {
+    if (!/^https?:\/\/(?:capi|capisk|ecapi)\.lkcoffee\.com\/resource\//i.test(url) ||
+        typeof $crypto === "undefined" || !$crypto.aes || text.length > 700000) return null;
+    var cipher = decodeLuckinBase64(text);
+    if (!cipher || !cipher.length || cipher.length % 16 !== 0) return null;
+    try {
+      var keyText = "dUFBKi7Hcs6JAetP";
+      var key = new Uint8Array(keyText.length);
+      for (var k = 0; k < keyText.length; k++) key[k] = keyText.charCodeAt(k);
+      var plain = $crypto.aes.decrypt(cipher, { mode: "ecb", key: key, padding: "none" });
+      if (!plain || !plain.length || (plain[0] !== 0x7b && plain[0] !== 0x5b)) return null;
+      var padding = plain[plain.length - 1];
+      if (padding < 1 || padding > 16 || padding > plain.length) return null;
+      for (var p = plain.length - padding; p < plain.length; p++) {
+        if (plain[p] !== padding) return null;
+      }
+      return new TextDecoder("utf-8").decode(plain.subarray(0, plain.length - padding));
+    } catch (e) {
+      return null;
+    }
+  }
+
+  var bodyText = res.body;
   var root;
   try {
-    root = JSON.parse(res.body);
+    root = JSON.parse(bodyText);
   } catch (e) {
-    $done({});
-    return;
+    var decodedLuckin = decodeLuckinEncryptedBody(bodyText);
+    if (!decodedLuckin) {
+      $done({});
+      return;
+    }
+    try {
+      bodyText = decodedLuckin;
+      root = JSON.parse(bodyText);
+    } catch (decodeError) {
+      $done({});
+      return;
+    }
   }
   if (!root || typeof root !== "object") {
     $done({});
@@ -601,6 +652,286 @@
         clearArray(data, "productList");
         setValue(data, "hasMore", false);
       }
+    }
+  }
+
+
+  /* Hema: keep endpoint dispatch narrow and prune only confirmed promotional modules. */
+  var HEMA_TITLE_MARKERS = ["新人商品2023", "新人三单立减2023", "搜索底纹", "文字搜索发现", "搜索热榜", "互动专区1", "三排圈", "一拖四", "广告", "推广"];
+  var HEMA_PROMO_MARKERS = ["双12", "今日疯抢", "轻松下厨房"];
+  var HEMA_SPLASH_CODES = ["poweron_ad", "powerOnAd", "startup", "explosion_screen"];
+
+  function hasAnyMarker(text, markers) {
+    text = String(text || "");
+    for (var i = 0; i < markers.length; i++) if (text.indexOf(markers[i]) >= 0) return true;
+    return false;
+  }
+
+  function hemaMemberCard(item) {
+    if (!enabled("mine_hide_member_card", true) || !item || !Array.isArray(item.content)) return false;
+    for (var i = 0; i < item.content.length; i++) {
+      var child = item.content[i];
+      if (!child || typeof child !== "object") continue;
+      var moduleCode = String(child.moduleCode || "");
+      var schema = String(child.resourceSchemaCode || "");
+      if (moduleCode.indexOf("xinhuiyuan") >= 0 || moduleCode.indexOf("vipcontent") >= 0 ||
+          schema === "vipCenterInTemplate" || schema === "newMemberCenterContentTemplate") return true;
+    }
+    return false;
+  }
+
+  function hemaSavingCard(item) {
+    if (!enabled("mine_hide_saving_card", true) || !item || typeof item !== "object") return false;
+    if (item.bizCode === "money_saving_card_entrance") return true;
+    if (!Array.isArray(item.content)) return false;
+    for (var i = 0; i < item.content.length; i++) {
+      var child = item.content[i];
+      if (!child || typeof child !== "object") continue;
+      var moduleCode = String(child.moduleCode || "");
+      var schema = String(child.resourceSchemaCode || "");
+      if (moduleCode.indexOf("money_saving_card_entrance") >= 0 || schema === "moneySavingCardEntranceSPI") return true;
+    }
+    return false;
+  }
+
+  function hemaHasSmallPromoPayload(item) {
+    try {
+      var encoded = JSON.stringify(item);
+      return encoded.length <= 60000 && hasAnyMarker(encoded, HEMA_PROMO_MARKERS);
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function hemaShouldRemoveArrayItem(item) {
+    if (!item || typeof item !== "object") return false;
+    var title = String(item.title || "");
+    if (hasAnyMarker(title, HEMA_TITLE_MARKERS) || hasAnyMarker(title, HEMA_PROMO_MARKERS)) return true;
+    if (hemaMemberCard(item) || hemaSavingCard(item)) return true;
+    if (item.bizCode === "bottom_feed_stream" && Array.isArray(item.content)) {
+      for (var i = 0; i < item.content.length; i++) {
+        if (String(item.content[i] && item.content[i].feedStreamType || "") === "3") return true;
+      }
+    }
+    return false;
+  }
+
+  function hemaPrune(value, depth) {
+    if (!value || typeof value !== "object" || depth > 10) return false;
+    var modified = false;
+    if (Array.isArray(value)) {
+      for (var i = value.length - 1; i >= 0; i--) {
+        var item = value[i];
+        if (hemaShouldRemoveArrayItem(item)) {
+          value.splice(i, 1);
+          modified = true;
+          continue;
+        }
+        if (item && typeof item === "object" && Array.isArray(item.subScenes)) {
+          for (var j = item.subScenes.length - 1; j >= 0; j--) {
+            var sub = item.subScenes[j];
+            if (hemaHasSmallPromoPayload(sub) || hemaShouldRemoveArrayItem(sub)) {
+              item.subScenes.splice(j, 1);
+              modified = true;
+            }
+          }
+        }
+        if (item && typeof item === "object" && hemaPrune(item, depth + 1)) modified = true;
+      }
+    } else {
+      Object.keys(value).forEach(function (key) {
+        if (value[key] && typeof value[key] === "object" && hemaPrune(value[key], depth + 1)) modified = true;
+      });
+    }
+    return modified;
+  }
+
+  if (/^https?:\/\/acs-m\.freshippo\.com\/gw\/mtop\.wdk\./i.test(url)) {
+    var hemaPath = url.toLowerCase();
+    if (/querysinglepage/i.test(hemaPath) && data && Array.isArray(data.scenes)) {
+      var beforeScenes = data.scenes.length;
+      data.scenes = data.scenes.filter(function (scene) {
+        return !scene || HEMA_SPLASH_CODES.indexOf(String(scene.bizCode || "")) < 0;
+      });
+      if (beforeScenes !== data.scenes.length) changed = true;
+    } else if (/querytabfeedstream/i.test(hemaPath)) {
+      var pageName = String(data && data.pageName || "");
+      if ((pageName.indexOf("购物车") >= 0 || pageName.indexOf("我的") >= 0) &&
+          data && Array.isArray(data.scenes) && data.scenes.length) clearArray(data, "scenes");
+      else if (data && hemaPrune(root, 0)) changed = true;
+    } else if (/querynoshopbanner/i.test(hemaPath)) {
+      if (data && data.model && Array.isArray(data.model.banners)) {
+        clearArray(data.model, "banners");
+        setValue(data, "empty", "true");
+        setValue(data, "successAndHasData", "false");
+      }
+    } else if (/querychannelfeedstream/i.test(hemaPath)) {
+      if (data && Array.isArray(data.scenes)) clearArray(data, "scenes");
+    } else if (hemaPrune(root, 0)) {
+      changed = true;
+    }
+  }
+
+  /* Luckin: transform only its known response endpoints; no broad body scan. */
+  if (/^https?:\/\/(?:capi|capisk|ecapi)\.lkcoffee\.com\/resource\//i.test(url)) {
+    var luckinData = root.content && typeof root.content === "object" ? root.content :
+      (data && data.content && typeof data.content === "object" ? data.content :
+      (data && typeof data === "object" ? data : root));
+    function replaceLuckinData(value) {
+      if (Object.prototype.hasOwnProperty.call(root, "content")) {
+        if (root.content !== value) { root.content = value; changed = true; }
+      } else if (data && Object.prototype.hasOwnProperty.call(data, "content")) {
+        if (data.content !== value) { data.content = value; changed = true; }
+      } else if (Object.prototype.hasOwnProperty.call(root, "data")) {
+        if (root.data !== value) { root.data = value; changed = true; }
+      } else if (root !== value) {
+        Object.keys(root).forEach(function (key) { delete root[key]; });
+        if (value && typeof value === "object") Object.keys(value).forEach(function (key) { root[key] = value[key]; });
+        changed = true;
+      }
+    }
+    function blankPromo(position) {
+      return {
+        apiabtest: [], contactPlanNo: "", contactTacticNo: "",
+        experimentLocation: 0, exprimentType: 0, hitExpriment: 0,
+        planCode: "", positionCode: position, tacticGlobalInfo: null, tacticList: []
+      };
+    }
+    var LUCKIN_GATEKEEPER_CONFIG = {
+      flag: true,
+      moduleFlag: {
+        iOS_lkblog_switch:true,iOS_ReactNative_Balance_Switch:true,iOS_LuckyTrack_Network_Switch:false,
+        iOS_Menu_NetWorkCDN_Switch:true,iOS_ams_appupdate_switch:true,iOS_menu_tti_optimize_5171:true,
+        iOS_ReactNative_Profile_Switch:false,ios_FMDeviceBlackbox_id:true,iOS_ReactNative_Cart_Switch:false,
+        iOS_Order_DynamicIsland_Switch_5185:true,ios_scanqr_insight_id:false,
+        ios_luckytrack_hmonitor_switch_id:false,iOS_ReactNative_Invoice_Switch:false,iOS_Use_DNS_Switch:false,
+        iOS_Vending_Entrance_id:false,ios_insight_id:true,ios_luckytrack_switch_id:true,
+        iOS_Performance_Switch_id:false,ios_api_urlcache_id:false,iOS_WebView_Resident_Switch:true,
+        ios_shumeng_id:true,ios_activity_id:true,iOS_ams_hotfix_detection_switch:false
+      },
+      moduleStatus: {
+        iOS_lkblog_switch:0,iOS_ReactNative_Balance_Switch:0,iOS_LuckyTrack_Network_Switch:0,
+        iOS_Menu_NetWorkCDN_Switch:0,iOS_ams_appupdate_switch:0,iOS_menu_tti_optimize_5171:0,
+        iOS_ReactNative_Profile_Switch:0,ios_FMDeviceBlackbox_id:0,iOS_ReactNative_Cart_Switch:0,
+        iOS_Order_DynamicIsland_Switch_5185:0,ios_scanqr_insight_id:0,
+        ios_luckytrack_hmonitor_switch_id:0,iOS_ReactNative_Invoice_Switch:0,iOS_Use_DNS_Switch:0,
+        iOS_Vending_Entrance_id:0,ios_insight_id:0,ios_luckytrack_switch_id:0,
+        iOS_Performance_Switch_id:0,ios_api_urlcache_id:0,iOS_WebView_Resident_Switch:0,
+        ios_shumeng_id:0,ios_activity_id:0,iOS_ams_hotfix_detection_switch:0
+      },
+      msg: "ok",
+      status: 0
+    };
+    if (/\/gatekeeper\/batchmodulecontrol(?:\?|$)/i.test(url)) {
+      replaceLuckinData(LUCKIN_GATEKEEPER_CONFIG);
+    } else if (/\/sys\/app\/adposNew(?:\?|$)/i.test(url)) {
+      replaceLuckinData(null);
+    } else if (/\/sys\/(?:homePage|menu)\/contactor\/modules(?:\?|$)/i.test(url)) {
+      replaceLuckinData({
+        contactno: "", contacttacticno: "", isPop: 0, planCode: "",
+        popupLinkUrl: "", positionCode: "", tactic: null
+      });
+    } else if (/\/sys\/homePage\/common\/modules(?:\?|$)/i.test(url) && enabled("homePromoCards", true)) {
+      replaceLuckinData(blankPromo("F101"));
+    } else if (/\/sys\/common\/modules(?:\?|$)/i.test(url) && enabled("homePromoCards", true)) {
+      var queryParam = (/[?&]q=([^&]+)/i.exec(url) || [])[1] || "";
+      var clientType = /(?:cid=280101|AliApp|AlipayClient|alipay-eco\.com)/i.test(url + " " + JSON.stringify(req.headers || {})) ? "alipay" :
+        /(?:cid=230101|MicroMessenger|servicewechat\.com)/i.test(url + " " + JSON.stringify(req.headers || {})) ? "wechat" : "app";
+      var shouldBlankF104 = queryParam.length >= (clientType === "wechat" ? 260 : 130) ||
+        queryParam.indexOf("wdXgj38wzzEmOJSLOFbGqthAD-__y1yVoSCRVJ_Yb6cFKWDo") === 0 ||
+        (clientType === "app" && (String(req.method || "").toUpperCase() === "POST" || !/[?&]q=/.test(url)));
+      if (shouldBlankF104) replaceLuckinData(blankPromo("F104"));
+    } else if (/\/aigc\/showAIButton(?:\?|$)/i.test(url) && enabled("aiLuckyFloat", true)) {
+      replaceLuckinData({
+        bubbleData: null, bubbleScheme: null, bubbleType: 0,
+        enlargeIconUrl: "", iconUrl: "", link: "", showAISearch: false, showButton: false
+      });
+    } else if (/\/eorder\/product\/popHomepageFeedList(?:\?|$)/i.test(url) && enabled("homeMallFeed", true)) {
+      replaceLuckinData([]);
+    } else if (/\/core\/v2\/menu\/recommenderScene(?:\?|$)/i.test(url) && enabled("homeRecommend", true)) {
+      setValue(luckinData, "contactPlanNo", "");
+      setValue(luckinData, "contactTacticNo", "");
+      setValue(luckinData, "displayInfo", null);
+      setValue(luckinData, "planNo", "");
+      setValue(luckinData, "priceSystemType", 1);
+      setValue(luckinData, "productList", []);
+    } else if (/\/user\/task\/taskMenuPushBar(?:\?|$)/i.test(url)) {
+      ["desc", "link", "taskPlanNo", "taskTacticGroupNo"].forEach(function (key) {
+        setValue(luckinData, key, "");
+      });
+      setValue(luckinData, "status", 0);
+    } else if (/\/sys\/app\/carousel(?:\?|$)/i.test(url)) {
+      setValue(luckinData, "imgUrl", "");
+      clearArray(luckinData, "notifyInfos");
+    } else if (/\/activity\/newDormantUser(?:\?|$)/i.test(url)) {
+      setValue(luckinData, "businessRegion", "CN");
+      setValue(luckinData, "campaign", null);
+    } else if (/\/seckill\/ar\/campaignBaseInfo(?:\?|$)/i.test(url)) {
+      replaceLuckinData(null);
+    } else if (/\/sys\/visual\/effect\/modules(?:\?|$)/i.test(url)) {
+      replaceLuckinData([]);
+    } else if (/\/sys\/base\/myLittleLuck(?:\?|$)/i.test(url) && enabled("mineLittleLuck", true)) {
+      ["clickUrl", "column", "medalLevelName", "medalLevelPicActive", "subjectHeading", "subtitle"].forEach(function (key) {
+        setValue(luckinData, key, "");
+      });
+      setValue(luckinData, "isShow", 0);
+      clearArray(luckinData, "myPageList");
+    } else if (/\/promotion\/giftCard\/topPage(?:\?|$)/i.test(url) && enabled("mineGiftCard", true)) {
+      clearArray(luckinData, "cardList");
+      setValue(luckinData, "column", "");
+      setValue(luckinData, "jumpType", 0);
+      setValue(luckinData, "placard", "");
+      setValue(luckinData, "presentMsg", "");
+    } else if (/\/growUp\/calendarList(?:\?|$)/i.test(url) && enabled("mineCalendar", true)) {
+      setValue(luckinData, "bgPic", "");
+      setValue(luckinData, "calendarLastMonthReportEnter", {
+        lastMonthReportLink: "", lastMonthReportLinkContent: "", lastMonthReportOpened: false
+      });
+      clearArray(luckinData, "calendarList");
+    } else if (/\/sys\/common\/modules(?:\?|$)/i.test(url)) {
+      var position = String(luckinData.positionCode || "");
+      var clearPositions = /^(?:F103|F108|F109|F110|F111|F113)$/.test(position);
+      if (position === "F104" || clearPositions) {
+        if (Array.isArray(luckinData.tacticList) && luckinData.tacticList.length) clearArray(luckinData, "tacticList");
+      } else if (Array.isArray(luckinData.tacticList)) {
+        var oldTactics = luckinData.tacticList.length;
+        luckinData.tacticList = luckinData.tacticList.map(function (tactic) {
+          if (!tactic || !Array.isArray(tactic.moduleInfos)) return tactic;
+          var beforeModules = tactic.moduleInfos.length;
+          tactic.moduleInfos = tactic.moduleInfos.filter(function (module) {
+            var code = String(module && module.positionCode || "");
+            if (code === "F101002" || code === "F101003") return true;
+            return !/^F101(?:001|004|005|006|007|008|009|010|012|013)$/.test(code) && !/^F104/.test(code);
+          });
+          if (beforeModules !== tactic.moduleInfos.length) changed = true;
+          return tactic;
+        }).filter(function (tactic) {
+          return !tactic || !Array.isArray(tactic.moduleInfos) || tactic.moduleInfos.length > 0;
+        });
+        if (oldTactics !== luckinData.tacticList.length) changed = true;
+      }
+    } else if (/\/core\/v3\/product\/menuAdditional(?:\?|$)/i.test(url)) {
+      var commodityList = luckinData.commodityList;
+      if (Array.isArray(commodityList)) {
+        commodityList.forEach(function (commodity) {
+          if (commodity && typeof commodity === "object" &&
+              Object.prototype.hasOwnProperty.call(commodity, "advertisingInfo") &&
+              commodity.advertisingInfo !== null) {
+            commodity.advertisingInfo = null;
+            changed = true;
+          }
+        });
+      }
+    } else if (/\/sys\/config\/value(?:\?|$)/i.test(url)) {
+      var flashConfig = '{"flashSwitch":false}';
+      [root.content, data && data.content].forEach(function (content) {
+        if (content && typeof content === "object" &&
+            Object.prototype.hasOwnProperty.call(content, "luckyfe.luckincoffee.ios.flash.config") &&
+            content["luckyfe.luckincoffee.ios.flash.config"] !== flashConfig) {
+          content["luckyfe.luckincoffee.ios.flash.config"] = flashConfig;
+          changed = true;
+        }
+      });
     }
   }
 
