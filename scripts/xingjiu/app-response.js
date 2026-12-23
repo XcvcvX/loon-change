@@ -797,7 +797,34 @@
         planCode: "", positionCode: position, tacticGlobalInfo: null, tacticList: []
       };
     }
-    if (/\/sys\/app\/adposNew(?:\?|$)/i.test(url)) {
+    var LUCKIN_GATEKEEPER_CONFIG = {
+      flag: true,
+      moduleFlag: {
+        iOS_lkblog_switch:true,iOS_ReactNative_Balance_Switch:true,iOS_LuckyTrack_Network_Switch:false,
+        iOS_Menu_NetWorkCDN_Switch:true,iOS_ams_appupdate_switch:true,iOS_menu_tti_optimize_5171:true,
+        iOS_ReactNative_Profile_Switch:false,ios_FMDeviceBlackbox_id:true,iOS_ReactNative_Cart_Switch:false,
+        iOS_Order_DynamicIsland_Switch_5185:true,ios_scanqr_insight_id:false,
+        ios_luckytrack_hmonitor_switch_id:false,iOS_ReactNative_Invoice_Switch:false,iOS_Use_DNS_Switch:false,
+        iOS_Vending_Entrance_id:false,ios_insight_id:true,ios_luckytrack_switch_id:true,
+        iOS_Performance_Switch_id:false,ios_api_urlcache_id:false,iOS_WebView_Resident_Switch:true,
+        ios_shumeng_id:true,ios_activity_id:true,iOS_ams_hotfix_detection_switch:false
+      },
+      moduleStatus: {
+        iOS_lkblog_switch:0,iOS_ReactNative_Balance_Switch:0,iOS_LuckyTrack_Network_Switch:0,
+        iOS_Menu_NetWorkCDN_Switch:0,iOS_ams_appupdate_switch:0,iOS_menu_tti_optimize_5171:0,
+        iOS_ReactNative_Profile_Switch:0,ios_FMDeviceBlackbox_id:0,iOS_ReactNative_Cart_Switch:0,
+        iOS_Order_DynamicIsland_Switch_5185:0,ios_scanqr_insight_id:0,
+        ios_luckytrack_hmonitor_switch_id:0,iOS_ReactNative_Invoice_Switch:0,iOS_Use_DNS_Switch:0,
+        iOS_Vending_Entrance_id:0,ios_insight_id:0,ios_luckytrack_switch_id:0,
+        iOS_Performance_Switch_id:0,ios_api_urlcache_id:0,iOS_WebView_Resident_Switch:0,
+        ios_shumeng_id:0,ios_activity_id:0,iOS_ams_hotfix_detection_switch:0
+      },
+      msg: "ok",
+      status: 0
+    };
+    if (/\/gatekeeper\/batchmodulecontrol(?:\?|$)/i.test(url)) {
+      replaceLuckinData(LUCKIN_GATEKEEPER_CONFIG);
+    } else if (/\/sys\/app\/adposNew(?:\?|$)/i.test(url)) {
       replaceLuckinData(null);
     } else if (/\/sys\/(?:homePage|menu)\/contactor\/modules(?:\?|$)/i.test(url)) {
       replaceLuckinData({
@@ -822,8 +849,12 @@
     } else if (/\/eorder\/product\/popHomepageFeedList(?:\?|$)/i.test(url) && enabled("homeMallFeed", true)) {
       replaceLuckinData([]);
     } else if (/\/core\/v2\/menu\/recommenderScene(?:\?|$)/i.test(url) && enabled("homeRecommend", true)) {
-      setValue(luckinData, "productList", []);
+      setValue(luckinData, "contactPlanNo", "");
+      setValue(luckinData, "contactTacticNo", "");
       setValue(luckinData, "displayInfo", null);
+      setValue(luckinData, "planNo", "");
+      setValue(luckinData, "priceSystemType", 1);
+      setValue(luckinData, "productList", []);
     } else if (/\/user\/task\/taskMenuPushBar(?:\?|$)/i.test(url)) {
       ["desc", "link", "taskPlanNo", "taskTacticGroupNo"].forEach(function (key) {
         setValue(luckinData, key, "");
@@ -833,22 +864,30 @@
       setValue(luckinData, "imgUrl", "");
       clearArray(luckinData, "notifyInfos");
     } else if (/\/activity\/newDormantUser(?:\?|$)/i.test(url)) {
+      setValue(luckinData, "businessRegion", "CN");
       setValue(luckinData, "campaign", null);
     } else if (/\/seckill\/ar\/campaignBaseInfo(?:\?|$)/i.test(url)) {
       replaceLuckinData(null);
     } else if (/\/sys\/visual\/effect\/modules(?:\?|$)/i.test(url)) {
       replaceLuckinData([]);
     } else if (/\/sys\/base\/myLittleLuck(?:\?|$)/i.test(url) && enabled("mineLittleLuck", true)) {
-      setValue(luckinData, "clickUrl", "");
+      ["clickUrl", "column", "medalLevelName", "medalLevelPicActive", "subjectHeading", "subtitle"].forEach(function (key) {
+        setValue(luckinData, key, "");
+      });
       setValue(luckinData, "isShow", 0);
       clearArray(luckinData, "myPageList");
     } else if (/\/promotion\/giftCard\/topPage(?:\?|$)/i.test(url) && enabled("mineGiftCard", true)) {
       clearArray(luckinData, "cardList");
+      setValue(luckinData, "column", "");
+      setValue(luckinData, "jumpType", 0);
       setValue(luckinData, "placard", "");
       setValue(luckinData, "presentMsg", "");
     } else if (/\/growUp\/calendarList(?:\?|$)/i.test(url) && enabled("mineCalendar", true)) {
+      setValue(luckinData, "bgPic", "");
+      setValue(luckinData, "calendarLastMonthReportEnter", {
+        lastMonthReportLink: "", lastMonthReportLinkContent: "", lastMonthReportOpened: false
+      });
       clearArray(luckinData, "calendarList");
-      setValue(luckinData, "lastMonthReportEnter", null);
     } else if (/\/sys\/common\/modules(?:\?|$)/i.test(url)) {
       var position = String(luckinData.positionCode || "");
       var clearPositions = /^(?:F103|F108|F109|F110|F111|F113)$/.test(position);
