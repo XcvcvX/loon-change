@@ -234,6 +234,120 @@
     }
   }
 
+  /* Huazhu: response-only cleanup for hotel app promotions and configurable modules. */
+  if (/huazhu\.com/i.test(url)) {
+    var content = root.content;
+    if (/\/start\/getAppStartPage/i.test(url)) {
+      if (Object.prototype.hasOwnProperty.call(root, "content") && root.content !== null) {
+        delete root.content;
+        changed = true;
+      }
+    } else if (/\/notice\/getAppPopupNotifyAlert/i.test(url)) {
+      root.content = { isAlert: false };
+      changed = true;
+    } else if (/\/notice\/getMemberCenterAlert/i.test(url)) {
+      if (content && typeof content === "object") setValue(content, "isAlert", false);
+    } else if (/\/rightAndInterest\/getTabbarPop/i.test(url)) {
+      if (content && typeof content === "object") {
+        setValue(content, "havePop", false);
+        setValue(content, "popContent", "");
+        setValue(content, "popImageUrl", "");
+      }
+    } else if (/\/login\/secNumVerify\/guidePopup/i.test(url)) {
+      if (content && typeof content === "object") setValue(content, "showPopup", false);
+    } else if (/\/api\/ma\/v1\/callback\/client\/popUp\/list/i.test(url)) {
+      setValue(root, "data", null);
+    } else if (/\/hotels\/ad\/getHotelListNoticeMerge/i.test(url)) {
+      root.content = { hotelListShowBanner: false };
+      changed = true;
+    } else if (/\/hotels\/ad\/getHotelListNotice/i.test(url)) {
+      root.content = {};
+      changed = true;
+    } else if (/\/home\/getHomeLoinBanner/i.test(url)) {
+      if (Array.isArray(content) && content.length) { root.content = []; changed = true; }
+    } else if (/\/rightAndInterest\/getLoinBanner/i.test(url)) {
+      if (content && Array.isArray(content.generalBannerList)) clearArray(content, "generalBannerList");
+    } else if (/\/frontconf\/tabbarconfig_45\//i.test(url)) {
+      if (content && Array.isArray(content.tabbar)) {
+        if (Array.isArray(content.guideToast) && content.guideToast.length) clearArray(content, "guideToast");
+        var oldTabs = content.tabbar.length;
+        content.tabbar = content.tabbar.filter(function (item) {
+          if (!item || !item.attributes) return true;
+          var type = String(item.attributes.type || "");
+          var name = String(item.attributes.tabName || "");
+          if (enabled("removeTabMall", true) && (type === "5" || name === "商城" || name === "逛逛")) return false;
+          if (enabled("removeTabService", true) && (type === "2" || name === "服务")) return false;
+          if (enabled("removeTabMember", true) && (type === "6" || name === "华住号" || (name === "会员" && type !== "4"))) return false;
+          return true;
+        });
+        if (oldTabs !== content.tabbar.length) changed = true;
+      }
+    } else if (/\/frontconf\/homeconfig_45\//i.test(url)) {
+      if (content && typeof content === "object" && Array.isArray(content.components)) {
+        var oldComponents = content.components.length;
+        content.components = content.components.filter(function (item) {
+          var type = item && item.attributes && item.attributes.type;
+          if (type === "dynamic_banner") return false;
+          if (enabled("removeHomeNewGuest", true) && type === "dynamic_coupon_notice") return false;
+          if (enabled("removeHomeQuickEntry", true) &&
+              (type === "dynamic_function_btn" || type === "dynamic_function_position" ||
+               type === "dynamic_function_btn_harmony" || type === "dynamic_function_btn_xcx")) return false;
+          if (enabled("removeHomeMember", true) && (type === "dynamic_member_group" || type === "dynamic_member_group_new")) return false;
+          if (enabled("removeHomeActivity", true) && type === "dynamic_selection_group") return false;
+          if (enabled("removeHomeAbout", true) && type === "dynamic_huazhuWorld_group") return false;
+          if (enabled("removeHomeBrand", true) && type === "dynamic_brand_group") return false;
+          if (type === "dynamic_brand_zone_group" && enabled("removeHomeBrand", true) && enabled("removeHomeAbout", true)) return false;
+          if (type === "dynamic_brand_zone_group" && enabled("removeHomeAbout", true) &&
+              item.attributes && item.attributes.data && item.attributes.data.footer) {
+            delete item.attributes.data.footer;
+            changed = true;
+          }
+          return true;
+        });
+        if (oldComponents !== content.components.length) changed = true;
+      }
+      if (enabled("removeHomeAbout", true) && content && Array.isArray(content.commonData)) {
+        content.commonData.forEach(function (item) {
+          var attrs = item && item.attributes;
+          if (attrs && Array.isArray(attrs.understandList)) clearArray(attrs, "understandList");
+        });
+      }
+    } else if (/\/frontconf\/personalconfig\//i.test(url)) {
+      if (content && typeof content === "object") {
+        clearArray(content, "middleBanner");
+        if (enabled("removeMeTools", true)) {
+          clearArray(content, "usualTools");
+          clearArray(content, "usualToolsIndex");
+          clearArray(content, "usualToolsNew");
+        }
+      }
+    } else if (/\/frontconf\/membercentermarketingconfig\//i.test(url)) {
+      if (content && typeof content === "object") clearArray(content, "middleBanner");
+    } else if (/\/hotels\/hotel\/search\/defaultword/i.test(url)) {
+      if (enabled("removeSearchWord", true) && Array.isArray(content) && content.length) { root.content = []; changed = true; }
+    } else if (/\/home\/queryNewNotice/i.test(url)) {
+      if (enabled("removeHomeNewGuest", true) && content !== null && content !== undefined) { root.content = null; changed = true; }
+    } else if (/\/home\/v2\/queryMemberRight/i.test(url)) {
+      if (enabled("removeHomeMember", true) && content !== null && content !== undefined) { root.content = null; changed = true; }
+    } else if (/\/home\/querySelectHotel/i.test(url)) {
+      if (enabled("removeHomeActivity", true) && content && typeof content === "object" && Object.keys(content).length) { root.content = {}; changed = true; }
+    } else if (/\/home\/queryHotelBrand/i.test(url)) {
+      if (enabled("removeHomeBrand", true) && Array.isArray(content) && content.length) { root.content = []; changed = true; }
+    } else if (/\/v2\/hotels\/hotelDetail\/getMergeDetail/i.test(url)) {
+      if (enabled("removeDetailRecommend", true) && content && content.recommendedHotels) {
+        if (Array.isArray(content.recommendedHotels) && content.recommendedHotels.length) {
+          content.recommendedHotels = [];
+          changed = true;
+        } else if (content.recommendedHotels &&
+                   Array.isArray(content.recommendedHotels.recommendedHotels) &&
+                   content.recommendedHotels.recommendedHotels.length) {
+          content.recommendedHotels.recommendedHotels = [];
+          changed = true;
+        }
+      }
+    }
+  }
+
   /* Walmart: only suppress promotional modules and ad payload fields. */
   if (/^https:\/\/api-hyper\.walmartmobile\.cn\//i.test(url)) {
     if (/\/cms-web\/frontapi\/common\/page\/get/i.test(url) && data && Array.isArray(data.moduleList)) {
