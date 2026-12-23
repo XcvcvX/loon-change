@@ -611,10 +611,14 @@
     while (stack.length && seen++ < 2500) {
       var item = stack.pop();
       if (typeof item === "string") {
-        if (/新人商品2023|新人三单立减2023|搜索底纹|文字搜索发现|搜索热榜|互动专区1|三排圈|一拖四|广告|推广|会员中心入口|新会员中心|新会员入口|常用工具栏|省钱卡入口/.test(item)) return true;
+        if (/新人商品2023|新人三单立减2023|搜索底纹|文字搜索发现|搜索热榜|互动专区1|三排圈|一拖四|广告|推广/.test(item)) return true;
+        if (enabled("mine_hide_member_card", true) && /会员中心入口|新会员中心|新会员入口|省钱卡入口/.test(item)) return true;
+        if (enabled("mine_hide_toolbar", true) && /常用工具栏/.test(item)) return true;
       } else if (item && typeof item === "object") {
         Object.keys(item).forEach(function (key) {
-          if (/新人商品2023|新人三单立减2023|搜索底纹|文字搜索发现|搜索热榜|互动专区1|三排圈|一拖四|广告|推广|会员中心入口|新会员中心|新会员入口|常用工具栏|省钱卡入口/.test(key)) {
+          if (/新人商品2023|新人三单立减2023|搜索底纹|文字搜索发现|搜索热榜|互动专区1|三排圈|一拖四|广告|推广/.test(key) ||
+              (enabled("mine_hide_member_card", true) && /会员中心入口|新会员中心|新会员入口|省钱卡入口/.test(key)) ||
+              (enabled("mine_hide_toolbar", true) && /常用工具栏/.test(key))) {
             stack.push(key);
           }
           if (item[key] && typeof item[key] === "object") stack.push(item[key]);
@@ -664,9 +668,8 @@
       setValue(data, "successAndHasData", "false");
     } else if (/querychannelfeedstream/i.test(url) && data) {
       clearArray(data, "scenes");
-    } else if (data && typeof data === "object") {
-      if (hemaPrune(data, 0)) changed = true;
     }
+    if (data && typeof data === "object" && hemaPrune(data, 0)) changed = true;
   }
 
   /* Luckin: transform only its known response endpoints; no broad body scan. */
