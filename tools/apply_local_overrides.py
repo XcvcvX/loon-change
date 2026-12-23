@@ -98,12 +98,7 @@ def ensure_section_entries(plugin_text, section_name, entries):
     start = next((i for i, line in enumerate(lines)
                   if line.strip().lower() == "[" + section_name.lower() + "]"), None)
     if start is None:
-        if section_name.lower() != "argument":
-            raise ValueError("plugin missing [" + section_name + "] section")
-        start = next((i for i, line in enumerate(lines)
-                      if line.strip().lower() in ("[rule]", "[rewrite]", "[script]", "[mitm]")), len(lines))
-        lines[start:start] = ["[Argument]"] + list(entries) + [""]
-        return "\n".join(lines)
+        raise ValueError("plugin missing [" + section_name + "] section")
     end = next((i for i in range(start + 1, len(lines))
                 if re.match(r"^\[[^\]]+\]\s*$", lines[i].strip())), len(lines))
     present = {line.strip() for line in lines[start + 1:end] if line.strip()}
@@ -9458,7 +9453,8 @@ def apply(text: str) -> str:
         result = result[:pos].rstrip() + "\n" + MCD_SPLASH_RULE + "\n\n" + result[pos:]
     # Keep the locally reimplemented Xingjiu response handlers and their live
     # Arguments durable across generated multi-source syncs.
-    result = ensure_section_entries(result, "Argument", XINGJIU_LOCAL_ARGUMENTS)
+    if any(line.strip().lower() == "[argument]" for line in result.splitlines()):
+        result = ensure_section_entries(result, "Argument", XINGJIU_LOCAL_ARGUMENTS)
     result = ensure_section_entries(result, "Script", XINGJIU_LOCAL_SCRIPT_TRIGGERS)
     # Keep the unrelated Bankcomm override in [Script], idempotently.
     if RULE not in result:
