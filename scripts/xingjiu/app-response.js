@@ -604,5 +604,151 @@
     }
   }
 
+
+  /* Hema: keep endpoint dispatch narrow and prune only confirmed promotional modules. */
+  function hemaHasMarker(value) {
+    var stack = [value], seen = 0;
+    while (stack.length && seen++ < 2500) {
+      var item = stack.pop();
+      if (typeof item === "string") {
+        if (/新人商品2023|新人三单立减2023|搜索底纹|文字搜索发现|搜索热榜|互动专区1|三排圈|一拖四|广告|推广|会员中心入口|新会员中心|新会员入口|常用工具栏|省钱卡入口/.test(item)) return true;
+      } else if (item && typeof item === "object") {
+        Object.keys(item).forEach(function (key) {
+          if (/新人商品2023|新人三单立减2023|搜索底纹|文字搜索发现|搜索热榜|互动专区1|三排圈|一拖四|广告|推广|会员中心入口|新会员中心|新会员入口|常用工具栏|省钱卡入口/.test(key)) {
+            stack.push(key);
+          }
+          if (item[key] && typeof item[key] === "object") stack.push(item[key]);
+          else if (typeof item[key] === "string") stack.push(item[key]);
+        });
+      }
+    }
+    return false;
+  }
+  function hemaPrune(value, depth) {
+    if (!value || typeof value !== "object" || depth > 12) return false;
+    var changedLocal = false;
+    if (Array.isArray(value)) {
+      var kept = value.filter(function (item) { return !hemaHasMarker(item); });
+      if (kept.length !== value.length) {
+        value.length = 0;
+        Array.prototype.push.apply(value, kept);
+        changedLocal = true;
+      }
+      for (var i = 0; i < value.length; i++) if (hemaPrune(value[i], depth + 1)) changedLocal = true;
+    } else {
+      Object.keys(value).forEach(function (key) {
+        if (/新人商品2023|新人三单立减2023|搜索底纹|文字搜索发现|搜索热榜|互动专区1|三排圈|一拖四|广告|推广/.test(key)) {
+          delete value[key];
+          changedLocal = true;
+        } else if (value[key] && typeof value[key] === "object" && hemaPrune(value[key], depth + 1)) {
+          changedLocal = true;
+        }
+      });
+    }
+    return changedLocal;
+  }
+  if (/^https?:\/\/acs-m\.freshippo\.com\/gw\/mtop\.wdk\./i.test(url)) {
+    if (/querysinglepage/i.test(url) && data && Array.isArray(data.scenes)) {
+      var beforeHemaScenes = data.scenes.length;
+      data.scenes = data.scenes.filter(function (scene) {
+        var code = String(scene && scene.bizCode || "");
+        return !/^(?:poweron_ad|powerOnAd|startup|explosion_screen)$/i.test(code);
+      });
+      if (beforeHemaScenes !== data.scenes.length) changed = true;
+    } else if (/querytabfeedstream/i.test(url) && data && Array.isArray(data.scenes)) {
+      var pageName = String(data.pageName || "");
+      if ((pageName.indexOf("购物车") >= 0 || pageName.indexOf("我的") >= 0) && data.scenes.length) clearArray(data, "scenes");
+    } else if (/querynoshopbanner/i.test(url) && data && data.model && Array.isArray(data.model.banners)) {
+      clearArray(data.model, "banners");
+      setValue(data, "empty", "true");
+      setValue(data, "successAndHasData", "false");
+    } else if (/querychannelfeedstream/i.test(url) && data) {
+      clearArray(data, "scenes");
+    } else if (data && typeof data === "object") {
+      if (hemaPrune(data, 0)) changed = true;
+    }
+  }
+
+  /* Luckin: transform only its known response endpoints; no broad body scan. */
+  if (/^https?:\/\/(?:capi|capisk|ecapi)\.lkcoffee\.com\/resource\//i.test(url)) {
+    var luckinData = data && typeof data === "object" ? data : root;
+    function replaceLuckinData(value) {
+      if (Object.prototype.hasOwnProperty.call(root, "data")) {
+        if (root.data !== value) { root.data = value; changed = true; }
+      } else if (root !== value) {
+        Object.keys(root).forEach(function (key) { delete root[key]; });
+        if (value && typeof value === "object") Object.keys(value).forEach(function (key) { root[key] = value[key]; });
+        changed = true;
+      }
+    }
+    function blankPromo(position) {
+      return {
+        apiabtest: [], contactPlanNo: "", contactTacticNo: "",
+        experimentLocation: 0, exprimentType: 0, hitExpriment: 0,
+        planCode: "", positionCode: position, tacticGlobalInfo: null, tacticList: []
+      };
+    }
+    if (/\/sys\/app\/adposNew(?:\?|$)/i.test(url)) {
+      replaceLuckinData(null);
+    } else if (/\/sys\/(?:homePage|menu)\/contactor\/modules(?:\?|$)/i.test(url)) {
+      replaceLuckinData({
+        contactno: "", contacttacticno: "", isPop: 0, planCode: "",
+        popupLinkUrl: "", positionCode: "", tactic: null
+      });
+    } else if (/\/sys\/homePage\/common\/modules(?:\?|$)/i.test(url) && enabled("homePromoCards", true)) {
+      replaceLuckinData(blankPromo("F101"));
+    } else if (/\/sys\/common\/modules(?:\?|$)/i.test(url) && enabled("homePromoCards", true)) {
+      var queryParam = (/[?&]q=([^&]+)/i.exec(url) || [])[1] || "";
+      if (queryParam.length >= 130 || queryParam.indexOf("wdXgj38wzzEmOJSLOFbGqthAD-__y1yVoSCRVJ_Yb6cFKWDo") === 0) {
+        replaceLuckinData(blankPromo("F104"));
+      }
+    } else if (/\/aigc\/showAIButton(?:\?|$)/i.test(url) && enabled("aiLuckyFloat", true)) {
+      replaceLuckinData({
+        bubbleData: null, bubbleScheme: null, bubbleType: 0,
+        enlargeIconUrl: "", iconUrl: "", link: "", showAISearch: false, showButton: false
+      });
+    } else if (/\/eorder\/product\/popHomepageFeedList(?:\?|$)/i.test(url) && enabled("homeMallFeed", true)) {
+      replaceLuckinData([]);
+    } else if (/\/core\/v2\/menu\/recommenderScene(?:\?|$)/i.test(url) && enabled("homeRecommend", true)) {
+      setValue(luckinData, "productList", []);
+      setValue(luckinData, "displayInfo", null);
+    } else if (/\/user\/task\/taskMenuPushBar(?:\?|$)/i.test(url)) {
+      ["desc", "link", "taskPlanNo", "taskTacticGroupNo"].forEach(function (key) {
+        setValue(luckinData, key, "");
+      });
+      setValue(luckinData, "status", 0);
+    } else if (/\/sys\/app\/carousel(?:\?|$)/i.test(url)) {
+      setValue(luckinData, "imgUrl", "");
+      clearArray(luckinData, "notifyInfos");
+    } else if (/\/activity\/newDormantUser(?:\?|$)/i.test(url)) {
+      setValue(luckinData, "campaign", null);
+    } else if (/\/seckill\/ar\/campaignBaseInfo(?:\?|$)/i.test(url)) {
+      replaceLuckinData(null);
+    } else if (/\/sys\/visual\/effect\/modules(?:\?|$)/i.test(url)) {
+      replaceLuckinData([]);
+    } else if (/\/sys\/base\/myLittleLuck(?:\?|$)/i.test(url) && enabled("mineLittleLuck", true)) {
+      setValue(luckinData, "clickUrl", "");
+      setValue(luckinData, "isShow", 0);
+      clearArray(luckinData, "myPageList");
+    } else if (/\/promotion\/giftCard\/topPage(?:\?|$)/i.test(url) && enabled("mineGiftCard", true)) {
+      clearArray(luckinData, "cardList");
+      setValue(luckinData, "placard", "");
+      setValue(luckinData, "presentMsg", "");
+    } else if (/\/growUp\/calendarList(?:\?|$)/i.test(url) && enabled("mineCalendar", true)) {
+      clearArray(luckinData, "calendarList");
+      setValue(luckinData, "lastMonthReportEnter", null);
+    } else if (/\/sys\/config\/value(?:\?|$)/i.test(url)) {
+      var flashConfig = '{"flashSwitch":false}';
+      [root.content, data && data.content].forEach(function (content) {
+        if (content && typeof content === "object" &&
+            Object.prototype.hasOwnProperty.call(content, "luckyfe.luckincoffee.ios.flash.config") &&
+            content["luckyfe.luckincoffee.ios.flash.config"] !== flashConfig) {
+          content["luckyfe.luckincoffee.ios.flash.config"] = flashConfig;
+          changed = true;
+        }
+      });
+    }
+  }
+
   $done(changed ? { body: JSON.stringify(root) } : {});
 })();
