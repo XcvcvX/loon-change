@@ -363,7 +363,7 @@
       var keys = [];
       if (enabled("memberTask", true)) { if (clear(ar, "memberTaskList")) atChanged = true; keys.push("memberTaskList"); }
       if (enabled("memberRights", true)) {
-        if (clear(ar, "memberCardList") || ar.memberCardList && !Array.isArray(ar.memberCardList)) atChanged = true;
+        if (clear(ar, "memberCardList")) atChanged = true;
         if (ar.coBrandCardSwitch !== false && Object.prototype.hasOwnProperty.call(ar, "coBrandCardSwitch")) { ar.coBrandCardSwitch = false; atChanged = true; }
         if (clear(ar, "coBrandSourceDtos")) atChanged = true;
         if (clear(ar, "rightsPackageList")) atChanged = true;
@@ -383,7 +383,7 @@
   /* Jin Jiang: response modules and a narrowly body-matched nearby-hotel request. */
   if (/^https:\/\/(?:hwy-gapi|booking|sensors-ma|agents)\.bestwehotel\.com\//i.test(url)) {
     if (!res) {
-      if (/\/proxy\/trip-search\/search\/findHotel/.test(url) && enabled("detailNearby", true)) {
+      if (/\/proxy\/trip-search\/search\/findHotel/.test(url) && enabled("jjDetailNearby", true)) {
         var requestBody = req.body;
         var requestObj = typeof requestBody === "string" ? parse(requestBody) : null;
         if (requestObj && requestObj.notCollectData === true && requestObj.pageSize === 5 && requestObj.sort === 12) {
@@ -394,7 +394,7 @@
     }
     if (/\/message\/adLabel\/v2\/getAdList/.test(url)) { $done({ body: '{"code":"0","msg":null,"result":null}' }); return; }
     if (/\/message\/alert(?:\?|$)/.test(url)) { $done({ body: '{"code":"0","msg":null,"result":[]}' }); return; }
-    if (/\/booking-agent\/booking\/question\/list/.test(url) && enabled("aiAssistant", true)) { $done({ body: '{"code":"0","message":null,"result":{"title":"","questions":[]}}' }); return; }
+    if (/\/booking-agent\/booking\/question\/list/.test(url) && enabled("jjAiAssistant", true)) { $done({ body: '{"code":"0","message":null,"result":{"title":"","questions":[]}}' }); return; }
     if (!body || body.length > MAX_BODY) { $done({}); return; }
     var jj = parse(body);
     if (!jj) { $done({}); return; }
@@ -402,12 +402,12 @@
     function shouldDropForm(code) {
       if (!code || typeof code !== "string") return false;
       return code === "inSide_floating" ||
-        (enabled("homeTopBanner", true) && (code === "home_top_banner" || code.indexOf("home_top_banner_") === 0)) ||
+        (enabled("jjHomeTopBanner", true) && (code === "home_top_banner" || code.indexOf("home_top_banner_") === 0)) ||
         (enabled("aiAssistant", true) && (code === "home_bookassistant_button" || code.indexOf("home_bookassistant_button_") === 0)) ||
-        (enabled("homeMemberDay", true) && ["member_day_subscribe", "member_information_v5"].some(function (x) { return code === x || code.indexOf(x + "_") === 0; })) ||
-        (enabled("homeMemberCards", true) && (code === "home_membership_benefits" || code.indexOf("home_membership_benefits_") === 0)) ||
-        (enabled("homeHighlights", true) && (code === "home_highlights" || code.indexOf("home_highlights_") === 0)) ||
-        (enabled("minePlusCard", true) && (code === "jjh_member_plus" || code.indexOf("jjh_member_plus_") === 0));
+        (enabled("jjHomeMemberDay", true) && ["member_day_subscribe", "member_information_v5"].some(function (x) { return code === x || code.indexOf(x + "_") === 0; })) ||
+        (enabled("jjHomeMemberCards", true) && (code === "home_membership_benefits" || code.indexOf("home_membership_benefits_") === 0)) ||
+        (enabled("jjHomeHighlights", true) && (code === "home_highlights" || code.indexOf("home_highlights_") === 0)) ||
+        (enabled("jjMinePlusCard", true) && (code === "jjh_member_plus" || code.indexOf("jjh_member_plus_") === 0));
     }
     if (/\/cli\/app\/frame\/v1\/flist/.test(url) && Array.isArray(result)) {
       var oldForms = result.length;
@@ -445,10 +445,10 @@
     } else if (/digital\.hilton\.com\.cn\/app-middleware\/graphql/.test(url)) {
       if (type === "homeLayoutConfig" && hd && hd.layoutConfig && hd.layoutConfig.body && Array.isArray(hd.layoutConfig.body.children)) {
         var hidden = [];
-        if (enabled("homeTopBanner", true)) hidden.push("IOS_KEY_COMMERICAL_BANNERS");
-        if (enabled("homeSelected", true)) hidden.push("IOS_HOME_UGC_INFO");
-        if (enabled("homePopularDest", true)) hidden.push("IOS_POPULAR_DESTINATIONS");
-        if (enabled("homeNewHotels", true)) hidden.push("IOS_NEW_HOTELS");
+        if (enabled("hiltonHomeTopBanner", true)) hidden.push("IOS_KEY_COMMERICAL_BANNERS");
+        if (enabled("hiltonHomeSelected", true)) hidden.push("IOS_HOME_UGC_INFO");
+        if (enabled("hiltonHomePopularDest", true)) hidden.push("IOS_POPULAR_DESTINATIONS");
+        if (enabled("hiltonHomeNewHotels", true)) hidden.push("IOS_NEW_HOTELS");
         var beforeChildren = hd.layoutConfig.body.children.length;
         hd.layoutConfig.body.children = hd.layoutConfig.body.children.filter(function (child) { return !child || hidden.indexOf(child.type) < 0; });
         hiChanged = hd.layoutConfig.body.children.length !== beforeChildren;
@@ -458,12 +458,12 @@
         if (newHotels.campaignEntry) { newHotels.campaignEntry = null; hiChanged = true; }
       } else if (type === "MemberZone" && hd && hd.CTAResources && Array.isArray(hd.CTAResources.memberZone)) {
         var keepTypes = ["promotionBanner"];
-        if (enabled("accountBenefits", true)) keepTypes.push("benefits");
-        if (enabled("accountPoints", true)) keepTypes.push("earnPoint", "burnPoint");
+        if (enabled("hiltonAccountBenefits", true)) keepTypes.push("benefits");
+        if (enabled("hiltonAccountPoints", true)) keepTypes.push("earnPoint", "burnPoint");
         var beforeZone = hd.CTAResources.memberZone.length;
         hd.CTAResources.memberZone = hd.CTAResources.memberZone.filter(function (item) { return !item || keepTypes.indexOf(item.type) < 0; });
         hiChanged = hd.CTAResources.memberZone.length !== beforeZone;
-      } else if (type === "getPopularCities" && enabled("searchHotCities", true) && hd && Array.isArray(hd.collectionsOfPoiPlaces)) {
+      } else if (type === "getPopularCities" && enabled("hiltonSearchHotCities", true) && hd && Array.isArray(hd.collectionsOfPoiPlaces)) {
         if (hd.collectionsOfPoiPlaces.length) { hd.collectionsOfPoiPlaces = []; hiChanged = true; }
       } else if (type === "hotel" && hd && hd.hotel && hd.hotel.extended && Array.isArray(hd.hotel.extended.promotions)) {
         if (hd.hotel.extended.promotions.length) { hd.hotel.extended.promotions = []; hiChanged = true; }
