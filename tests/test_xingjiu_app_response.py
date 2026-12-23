@@ -24,11 +24,11 @@ class XingjiuAppResponseTests(unittest.TestCase):
     def test_local_transform_inventory_covers_each_new_app(self):
         expected = {
             "Meruki": ("GetHomeInfoV2", "GetHomeGoods", "GetOpenAd"),
-            "Damai": ("mec.aristotle.get", "pioneer_home_hotitem_v2", "preloadAdvList"),
+            "Damai": (r"mec\\.aristotle\\.get", "pioneer_home_hotitem_v2", "preloadAdvList"),
             "Sam": ("batchGetDiscoverModuleData", "imageAdsModule", "searchTextConf"),
             "Walmart": ("new-member-goods", "shadedWords", "discoveryWordList"),
             "Huazhu": ("tabbarconfig_45", "dynamic_function_btn", "recommendedHotels"),
-            "KFC": ("promotionalEvent", "searchMenuWords", "showMenuTips"),
+            "KFC": ("newFeeds", "searchMenuWords", "showMenuTips"),
             "Maoyan": ("hotTopicList", "recommendMovies", "searchResultVideo"),
         }
         for app, markers in expected.items():
