@@ -18,6 +18,8 @@
 
 ## Xingjiu App 专项整理（2026-12-23）
 
+- [Xingjiu 15 款 App 功能整合状态](xingjiu-15-app-functional-integration-2026-12-23.md)：记录本 PR 新增的本地响应处理、现有实现归属、二进制/请求阶段未迁移项及重复规则保留原因。
+
 - [Xingjiu 25 款 App 规则覆盖审计](xingjiu-app-coverage-audit-2026-12-23.md)：逐项核对 15 款替换目标与 10 款增补目标的现有覆盖，区分 MITM 主机存在与实际规则处理能力。
 - [Xingjiu 上游规则归属映射](xingjiu-rule-ownership-map-2026-12-23.md)：记录 25 款上游插件的配置项计数、共享依赖集群及高风险规则，避免误删淘宝/飞猪/盒马/大麦、点评/猫眼等共享逻辑。
 - [Xingjiu App 实施计划](xingjiu-implementation-plan-2026-12-23.md)：定义 15 款专项替换、10 款仅补缺的实施边界、顺序和验证门槛。
