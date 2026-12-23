@@ -145,7 +145,8 @@
       "modules": [
         "tests.test_apply_local_overrides",
         "tests.test_integrate_spotify",
-        "tests.test_meituan_splash_filter"
+        "tests.test_meituan_splash_filter",
+        "tests.test_xingjiu_app_response"
       ],
       "exclude_test_methods": [
         "test_generated_plugin_has_no_legacy_amap_scripts_and_keeps_native_handlers",
