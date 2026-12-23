@@ -37,6 +37,20 @@ REQUIRED_XINGJIU_LOCAL_MITM_HOSTS = {
     "umehome.umetrip.com",
     "sns.umetrip.com",
     "appmsg.umetrip.com",
+    "*.fd-api.com",
+    "sjapi-app.aihuishou.com",
+    "sjapi-h5.aihuishou.com",
+    "superapp.kiwa-tech.com",
+    "superapp-public.kiwa-tech.com",
+    "capps.three.com.hk",
+    "bff.starbucks.com.cn",
+    "api2.yaduo.com",
+    "user-gateway.yaduo.com",
+    "hwy-gapi.bestwehotel.com",
+    "sensors-ma.bestwehotel.com",
+    "agents.bestwehotel.com",
+    "digital.hilton.com.cn",
+    "sdk.iad-05.braze.com",
 }
 
 XINGJIU_LOCAL_ARGUMENTS = (
@@ -119,6 +133,67 @@ XINGJIU_LOCAL_SCRIPT_TRIGGERS = (
     r"http-response ^https:\/\/(?:capi|capisk|ecapi)\.lkcoffee\.com\/resource\/(?:m\/(?:gatekeeper\/batchmodulecontrol|sys\/(?:config\/value|app\/(?:adposNew|carousel)|homePage\/common\/modules|(?:homePage|menu)\/contactor\/modules|common\/modules|visual\/effect\/modules|base\/myLittleLuck)|aigc\/showAIButton|eorder\/product\/popHomepageFeedList|activity\/newDormantUser|promotion\/giftCard\/topPage|growUp\/calendarList)|seckill\/ar\/campaignBaseInfo|core\/v2\/menu\/recommenderScene|core\/v3\/product\/menuAdditional|user\/task\/taskMenuPushBar)(?:\?|$) script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/app-response.js, requires-body=true, timeout=10, argument={homePromoCards,homeRecommend,homeMallFeed,aiLuckyFloat,mineLittleLuck,mineGiftCard,mineCalendar}, tag=瑞幸响应净化",
     r"http-response ^https?:\/\/(?:api\.maoyan\.com\/(?!(?:sns\/common\/feed\/channel\/v2\/list\.json))(?:intelligent\/opening-popup\/query|operation\/(?:v[23]\/queryAd|reservation\/list)|asset\/integration\/user\/coupon\/queryUserAsset|media\/activity\/ad\/|avitrade\/gateway\/(?:tag\/popus\/cinemapoint|attractions\/homes\/sights|resk\/project\/list)|goods\/queryItemForHomePage|market\/user\/coupon\/couponReceive|mmdb\/support\/entrance\/(?:notification|boardSights)|sns\/user\/mine\/tip|sns\/common\/feed\/(?:channel\/(?:type|v3\/type|v3\/list|list|recommend)|overseas\/list)|sns\/news\/v3\/type|mmdb\/support\/hotTopic\/list|review\/topic\/hotList|review\/v2\/comments\/movie\/(?:commentsTopic|tagAndTopic)|mmdb\/movie\/(?:like\/list|v5\/\d+|[^?]+\/feature\/)|mmdb\/core\/movie\/hotWords(?:V2)?|mmdb\/search\/integrated\/(?:tabs(?:V2)?|keyword\/(?:v1\/)?list))|config\.maoyan\.com\/api\/(?:alert\/getUpdates|config\/getOperates)|yanchu\.maoyan\.com\/(?:myshow\/ajax\/(?:ad\/detail|position\/detail|recommend\/(?:performances|groupPurchase\/list|brand\/query|algoBillBoard\/list)|tx\/yellowStrip\/query)|my\/ianvs\/(?:categoryChannel\/giantFloor|movie\/mustSeeShows\/v2))) script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/app-response.js, requires-body=true, timeout=10, argument={homeBroadcast,homeDiscountCard,homeGoodsFloor,homeSightsFloor,homeMustSeeFloor,homeWaterfall,showFeatured,mineWaterfall,searchHotWords,searchRanking,searchBoardSights,searchResultVideo,searchResultNews,searchExtraTabs,movieHotTopic,movieRelatedNews,movieRelatedMovies}, tag=猫眼响应净化",
 )
+
+
+TEN_APP_ARGUMENTS = (
+    "newUserGift = switch,true,false,tag=亚朵-移除新人礼遇",
+    "memberTask = switch,true,false,tag=亚朵-移除会员任务",
+    "memberRights = switch,true,false,tag=亚朵-移除会员权益",
+    "memberPointHotel = switch,true,false,tag=亚朵-移除积分酒店兑换",
+    "memberPointMall = switch,true,false,tag=亚朵-移除积分商城兑换",
+    "homeQuickEntry = switch,true,false,tag=亚朵-移除首页快捷入口",
+    "homeBrand = switch,true,false,tag=亚朵-移除品牌模块",
+    "homeRecommend = switch,true,false,tag=亚朵-移除酒店推荐",
+    "homeBottom = switch,true,false,tag=亚朵-移除首页底部资源",
+    "searchHotArea = switch,true,false,tag=亚朵-移除搜索热门区域",
+    "jjHomeTopBanner = switch,true,false,tag=锦江-移除首页顶部横幅",
+    "jjAiAssistant = switch,true,false,tag=锦江-移除AI助手",
+    "jjHomeMemberDay = switch,true,false,tag=锦江-移除会员日模块",
+    "jjHomeMemberCards = switch,true,false,tag=锦江-移除会员卡模块",
+    "jjHomeHighlights = switch,true,false,tag=锦江-移除首页精选",
+    "jjMinePlusCard = switch,true,false,tag=锦江-移除我的页Plus卡",
+    "jjDetailNearby = switch,true,false,tag=锦江-移除详情页附近酒店",
+    "hiltonHomeTopBanner = switch,true,false,tag=希尔顿-移除首页顶部横幅",
+    "hiltonHomeSelected = switch,true,false,tag=希尔顿-移除首页精选",
+    "hiltonHomePopularDest = switch,true,false,tag=希尔顿-移除热门目的地",
+    "hiltonHomeNewHotels = switch,true,false,tag=希尔顿-移除新酒店推荐",
+    "hiltonSearchHotCities = switch,true,false,tag=希尔顿-移除搜索热门城市",
+    "hiltonAccountBenefits = switch,true,false,tag=希尔顿-移除会员权益",
+    "hiltonAccountPoints = switch,true,false,tag=希尔顿-移除积分入口",
+)
+
+TEN_APP_DOMAIN_RULES = (
+    "DOMAIN-SUFFIX,dh-adtech.net,REJECT",
+    "DOMAIN,at-display-as.deliveryhero.io,REJECT",
+    "DOMAIN-SUFFIX,bi-log.aihuishou.com,REJECT",
+)
+
+TEN_APP_REWRITE_RULES = (
+    r"request if ${url} ~= /^https:\/\/(?:sjapi-app|sjapi-h5)\.aihuishou\.com\/opt-content\/ad-content\/new/i then reject_dict(200)",
+    r"request if ${url} ~= /^https:\/\/(?:sjapi-app|sjapi-h5)\.aihuishou\.com\/opt-content\/notice\/content/i then reject_dict(200)",
+    r"request if ${url} ~= /^https:\/\/sjapi-app\.aihuishou\.com\/sj-api\/task-activity\/detail/i then reject_dict(200)",
+    r"response if ${url} ~= /^https:\/\/sjapi-app\.aihuishou\.com\/sj-api\/task-activity\/home/i then response.json.delete([\"data.seller\", \"data.buyer\"])",
+    r"request if ${url} ~= /^https:\/\/sjapi-app\.aihuishou\.com\/sj-api\/task-activity\/reward-show-detail/i then reject_dict(200)",
+    r"request if ${url} ~= /^https:\/\/sjapi-app\.aihuishou\.com\/opt-content\/case\/by-appid/i then reject_dict(200)",
+)
+
+TEN_APP_SCRIPT_TRIGGERS = (
+    r"http-response ^https:\/\/[a-z]+\.fd-api\.com\/graphql(?:\?.*)?$ script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/ten-app-response.js, requires-body=true, timeout=10, tag=Foodpanda GraphQL净化",
+    r"http-response ^https?:\/\/app\.dewu\.com\/(?:identify-discovery\/v1\/discovery\/index|api\/v1\/app\/index\/ice\/purchase-tab\/list|sns-rec\/v1\/(?:search\/(?:word-skip\/new-list|content-tabs|hotword-list)|du-tab)|api\/v1\/app\/biz-aggregate\/(?:me\/user-index|order\/buyerOrderList\/agg)|api\/v1\/app\/search\/lexicon\/(?:v3\/background_words|v1\/)|sns-dp\/v1\/order\/info-agg) script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/ten-app-response.js, requires-body=true, timeout=10, tag=得物页面净化",
+    r"http-response ^https:\/\/superapp(?:-public)?\.kiwa-tech\.com\/(?:app\/(?:screenAds\/v2\/queryValidAds|ads\/selectList)|activity\/wxapp\/(?:card\/activity\/dialog\/benefit\/v3show|member\/task\/first\/list|offline\/activity\/list)) script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/ten-app-response.js, requires-body=true, timeout=10, tag=海底捞广告净化",
+    r"http-response ^https:\/\/capps\.three\.com\.hk\/My3App\/banner(?:\?.*)?$ script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/ten-app-response.js, requires-body=true, timeout=10, tag=3HK活动弹窗净化",
+    r"http-response ^https:\/\/capps\.three\.com\.hk\/My3App\/appConfig(?:\?.*)?$ script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/ten-app-response.js, requires-body=true, timeout=10, tag=3HK Travel AI净化",
+    r"http-response ^https:\/\/bff\.starbucks\.com\.cn\/app-bff-api\/(?:auth|default)\/app-config\/full(?:\?.*)?$ script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/ten-app-response.js, requires-body=true, timeout=10, tag=星巴克开屏净化",
+    r"http-response ^https:\/\/bff\.starbucks\.com\.cn\/app-bff-api\/(?:auth|default)\/event\/promotion\/distribution(?:\/refresh)?(?:\?.*)?$ script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/ten-app-response.js, requires-body=true, timeout=10, tag=星巴克弹窗推广净化",
+    r"http-response ^https:\/\/bff\.starbucks\.com\.cn\/(?:bff2\/(?:api\/)?home\/v2|app-bff-api\/(?:auth|default)\/getRecommendStarNews|bff2\/marketing\/banners)(?:\?.*)?$ script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/ten-app-response.js, requires-body=true, timeout=10, tag=星巴克首页净化",
+    r"http-response ^https:\/\/bff\.starbucks\.com\.cn\/(?:bff2\/user\/account\/profile|app-bff-api\/(?:auth|default)\/mine\/info)(?:\?.*)?$ script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/ten-app-response.js, requires-body=true, timeout=10, tag=星巴克我的页净化",
+    r"http-response ^https:\/\/bff\.starbucks\.com\.cn\/bff2\/merge\/(?:mop|mod)\/store-menu(?:\?.*)?$ script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/ten-app-response.js, requires-body=true, timeout=10, tag=星巴克点单页净化",
+    r"http-response ^https:\/\/(?:api2\.yaduo\.com\/atourlife\/(?:activity\/appLaunch|material\/listMaterials|home\/homeUserDataV2|member\/queryMarketingDataV2)|user-gateway\.yaduo\.com\/api\/hotel\/(?:home\/(?:resource|recommend)|search\/searchPageContent))(?:\?.*)?$ script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/ten-app-response.js, requires-body=true, timeout=10, argument={newUserGift,memberTask,memberRights,memberPointHotel,memberPointMall,homeQuickEntry,homeBrand,homeRecommend,homeBottom,searchHotArea}, tag=亚朵页面净化",
+    r"http-response ^https:\/\/(?:hwy-gapi\.bestwehotel\.com\/(?:message\/adLabel\/v2\/getAdList|message\/alert|cli\/app\/frame\/v1\/(?:flist|fdetail))|sensors-ma\.bestwehotel\.com\/api\/v2\/sfo\/user_popup_configs|agents\.bestwehotel\.com\/booking-agent\/booking\/question\/list)(?:\?.*)?$ script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/ten-app-response.js, requires-body=true, timeout=10, argument={jjHomeTopBanner,jjAiAssistant,jjHomeMemberDay,jjHomeMemberCards,jjHomeHighlights,jjMinePlusCard}, tag=锦江荟页面净化",
+    r"http-request ^https:\/\/booking\.bestwehotel\.com\/proxy\/trip-search\/search\/findHotel(?:\?.*)?$ script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/ten-app-response.js, requires-body=true, timeout=10, argument={jjDetailNearby}, tag=锦江荟附近酒店请求净化",
+    r"http-response ^https:\/\/(?:digital\.hilton\.com\.cn\/app-middleware\/graphql|sdk\.iad-05\.braze\.com\/api\/v3\/(?:data|template|content_cards\/sync))(?:\?.*)?$ script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/ten-app-response.js, requires-body=true, timeout=10, argument={hiltonHomeTopBanner,hiltonHomeSelected,hiltonHomePopularDest,hiltonHomeNewHotels,hiltonSearchHotCities,hiltonAccountBenefits,hiltonAccountPoints}, tag=希尔顿新版接口净化",
+)
+
 
 
 def ensure_section_entries(plugin_text, section_name, entries):
@@ -9490,7 +9565,13 @@ def apply(text: str) -> str:
     # Arguments durable across generated multi-source syncs.
     if any(line.strip().lower() == "[argument]" for line in result.splitlines()):
         result = ensure_section_entries(result, "Argument", XINGJIU_LOCAL_ARGUMENTS)
+        result = ensure_section_entries(result, "Argument", TEN_APP_ARGUMENTS)
+    if any(line.strip().lower() == "[rule]" for line in result.splitlines()):
+        result = ensure_section_entries(result, "Rule", TEN_APP_DOMAIN_RULES)
+    if any(line.strip().lower() == "[rewrite]" for line in result.splitlines()):
+        result = ensure_section_entries(result, "Rewrite", TEN_APP_REWRITE_RULES)
     result = ensure_section_entries(result, "Script", XINGJIU_LOCAL_SCRIPT_TRIGGERS)
+    result = ensure_section_entries(result, "Script", TEN_APP_SCRIPT_TRIGGERS)
     # Keep the unrelated Bankcomm override in [Script], idempotently.
     if RULE not in result:
         pos = result.index("[MITM]")

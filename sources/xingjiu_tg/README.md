@@ -99,3 +99,22 @@
 3. 上游插件的 JS 代码、Argument 开关、MITM 范围和脚本执行效果，需要逐项审查后才能判断是否值得合并进合集。
 4. 本目录不自动把上游插件合并到 allAdRewrite；后续应先做规则/脚本重复覆盖、MITM 冲突、性能和授权范围审查，再决定是否集成。
 5. 本次没有修改 allAdRewrite.plugin 的生产规则。
+
+## 2026-12-23 gap-only follow-up for the remaining ten apps
+
+The initial static comparison above identified ten apps with missing app-specific coverage. The follow-up integration is tracked in [the ten-app gap report](../../audits/xingjiu-10-app-gap-integration-2026-12-23.md). The intended local owners and duplicate-avoidance decisions are:
+
+| App | Gap-only integration |
+|---|---|
+| foodpanda | Local GraphQL component filtering for the three named query families; parent ad-tech suffix block covers the more specific display CDN domain. |
+| 得物 | Local response transforms for the existing upstream endpoint families; the existing Poizon CDN image block is retained. |
+| 拍机堂 | Adds the SJ API content/notice/task rules; retains the separate existing generic Aihuishou portal blocker. |
+| 海底捞 | Adds five exact response endpoint transforms. |
+| My3（3HK） | Adds two response transforms for event banners and Travel AI config. |
+| 麦当劳 | No new rule: the existing splash response transform already matches the upstream plugin's only feature. |
+| 星巴克中国 | Adds current BFF response handling; keeps legacy 3pp request blockers and uses native Loon AES for encrypted BFF responses. |
+| 亚朵 | Adds local home/search/member response handling with per-feature switches. |
+| 锦江荟 | Adds the remaining frame, popup, alert and AI-question handling plus body-matched nearby-hotel request handling. The already rejected trip-hotel-banner endpoint is intentionally not given a redundant response script. |
+| 希尔顿荣誉客会 | Adds current digital GraphQL and Braze handling; retains the existing wcprd splash blocker. |
+
+The integration is deliberately path-scoped and does not import the upstream framework bundles. The CI and merge state for the follow-up is recorded in the PR and audit report; device-side rendering still needs real-traffic verification.
