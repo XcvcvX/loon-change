@@ -657,70 +657,119 @@
 
 
   /* Hema: keep endpoint dispatch narrow and prune only confirmed promotional modules. */
-  function hemaHasMarker(value) {
-    var stack = [value], seen = 0;
-    while (stack.length && seen++ < 2500) {
-      var item = stack.pop();
-      if (typeof item === "string") {
-        if (/新人商品2023|新人三单立减2023|搜索底纹|文字搜索发现|搜索热榜|互动专区1|三排圈|一拖四|广告|推广/.test(item)) return true;
-        if (enabled("mine_hide_member_card", true) && /会员中心入口|新会员中心|新会员入口|省钱卡入口/.test(item)) return true;
-        if (enabled("mine_hide_toolbar", true) && /常用工具栏/.test(item)) return true;
-      } else if (item && typeof item === "object") {
-        Object.keys(item).forEach(function (key) {
-          if (/新人商品2023|新人三单立减2023|搜索底纹|文字搜索发现|搜索热榜|互动专区1|三排圈|一拖四|广告|推广/.test(key) ||
-              (enabled("mine_hide_member_card", true) && /会员中心入口|新会员中心|新会员入口|省钱卡入口/.test(key)) ||
-              (enabled("mine_hide_toolbar", true) && /常用工具栏/.test(key))) {
-            stack.push(key);
-          }
-          if (item[key] && typeof item[key] === "object") stack.push(item[key]);
-          else if (typeof item[key] === "string") stack.push(item[key]);
-        });
+  var HEMA_TITLE_MARKERS = ["新人商品2023", "新人三单立减2023", "搜索底纹", "文字搜索发现", "搜索热榜", "互动专区1", "三排圈", "一拖四", "广告", "推广"];
+  var HEMA_PROMO_MARKERS = ["双12", "今日疯抢", "轻松下厨房"];
+  var HEMA_SPLASH_CODES = ["poweron_ad", "powerOnAd", "startup", "explosion_screen"];
+
+  function hasAnyMarker(text, markers) {
+    text = String(text || "");
+    for (var i = 0; i < markers.length; i++) if (text.indexOf(markers[i]) >= 0) return true;
+    return false;
+  }
+
+  function hemaMemberCard(item) {
+    if (!enabled("mine_hide_member_card", true) || !item || !Array.isArray(item.content)) return false;
+    for (var i = 0; i < item.content.length; i++) {
+      var child = item.content[i];
+      if (!child || typeof child !== "object") continue;
+      var moduleCode = String(child.moduleCode || "");
+      var schema = String(child.resourceSchemaCode || "");
+      if (moduleCode.indexOf("xinhuiyuan") >= 0 || moduleCode.indexOf("vipcontent") >= 0 ||
+          schema === "vipCenterInTemplate" || schema === "newMemberCenterContentTemplate") return true;
+    }
+    return false;
+  }
+
+  function hemaSavingCard(item) {
+    if (!enabled("mine_hide_saving_card", true) || !item || typeof item !== "object") return false;
+    if (item.bizCode === "money_saving_card_entrance") return true;
+    if (!Array.isArray(item.content)) return false;
+    for (var i = 0; i < item.content.length; i++) {
+      var child = item.content[i];
+      if (!child || typeof child !== "object") continue;
+      var moduleCode = String(child.moduleCode || "");
+      var schema = String(child.resourceSchemaCode || "");
+      if (moduleCode.indexOf("money_saving_card_entrance") >= 0 || schema === "moneySavingCardEntranceSPI") return true;
+    }
+    return false;
+  }
+
+  function hemaHasSmallPromoPayload(item) {
+    try {
+      var encoded = JSON.stringify(item);
+      return encoded.length <= 60000 && hasAnyMarker(encoded, HEMA_PROMO_MARKERS);
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function hemaShouldRemoveArrayItem(item) {
+    if (!item || typeof item !== "object") return false;
+    var title = String(item.title || "");
+    if (hasAnyMarker(title, HEMA_TITLE_MARKERS) || hasAnyMarker(title, HEMA_PROMO_MARKERS)) return true;
+    if (hemaMemberCard(item) || hemaSavingCard(item)) return true;
+    if (item.bizCode === "bottom_feed_stream" && Array.isArray(item.content)) {
+      for (var i = 0; i < item.content.length; i++) {
+        if (String(item.content[i] && item.content[i].feedStreamType || "") === "3") return true;
       }
     }
     return false;
   }
+
   function hemaPrune(value, depth) {
-    if (!value || typeof value !== "object" || depth > 12) return false;
-    var changedLocal = false;
+    if (!value || typeof value !== "object" || depth > 10) return false;
+    var modified = false;
     if (Array.isArray(value)) {
-      var kept = value.filter(function (item) { return !hemaHasMarker(item); });
-      if (kept.length !== value.length) {
-        value.length = 0;
-        Array.prototype.push.apply(value, kept);
-        changedLocal = true;
+      for (var i = value.length - 1; i >= 0; i--) {
+        var item = value[i];
+        if (hemaShouldRemoveArrayItem(item)) {
+          value.splice(i, 1);
+          modified = true;
+          continue;
+        }
+        if (item && typeof item === "object" && Array.isArray(item.subScenes)) {
+          for (var j = item.subScenes.length - 1; j >= 0; j--) {
+            var sub = item.subScenes[j];
+            if (hemaHasSmallPromoPayload(sub) || hemaShouldRemoveArrayItem(sub)) {
+              item.subScenes.splice(j, 1);
+              modified = true;
+            }
+          }
+        }
+        if (item && typeof item === "object" && hemaPrune(item, depth + 1)) modified = true;
       }
-      for (var i = 0; i < value.length; i++) if (hemaPrune(value[i], depth + 1)) changedLocal = true;
     } else {
       Object.keys(value).forEach(function (key) {
-        if (/新人商品2023|新人三单立减2023|搜索底纹|文字搜索发现|搜索热榜|互动专区1|三排圈|一拖四|广告|推广/.test(key)) {
-          delete value[key];
-          changedLocal = true;
-        } else if (value[key] && typeof value[key] === "object" && hemaPrune(value[key], depth + 1)) {
-          changedLocal = true;
-        }
+        if (value[key] && typeof value[key] === "object" && hemaPrune(value[key], depth + 1)) modified = true;
       });
     }
-    return changedLocal;
+    return modified;
   }
+
   if (/^https?:\/\/acs-m\.freshippo\.com\/gw\/mtop\.wdk\./i.test(url)) {
-    if (/querysinglepage/i.test(url) && data && Array.isArray(data.scenes)) {
-      var beforeHemaScenes = data.scenes.length;
+    var hemaPath = url.toLowerCase();
+    if (/querysinglepage/i.test(hemaPath) && data && Array.isArray(data.scenes)) {
+      var beforeScenes = data.scenes.length;
       data.scenes = data.scenes.filter(function (scene) {
-        var code = String(scene && scene.bizCode || "");
-        return !/^(?:poweron_ad|powerOnAd|startup|explosion_screen)$/i.test(code);
+        return !scene || HEMA_SPLASH_CODES.indexOf(String(scene.bizCode || "")) < 0;
       });
-      if (beforeHemaScenes !== data.scenes.length) changed = true;
-    } else if (/querytabfeedstream/i.test(url) && data && Array.isArray(data.scenes)) {
-      var pageName = String(data.pageName || "");
-      if ((pageName.indexOf("购物车") >= 0 || pageName.indexOf("我的") >= 0) && data.scenes.length) clearArray(data, "scenes");
-    } else if (/querynoshopbanner/i.test(url) && data && data.model && Array.isArray(data.model.banners)) {
-      clearArray(data.model, "banners");
-      setValue(data, "empty", "true");
-      setValue(data, "successAndHasData", "false");
-    } else if (/querychannelfeedstream/i.test(url) && data) {
-      clearArray(data, "scenes");
+      if (beforeScenes !== data.scenes.length) changed = true;
+    } else if (/querytabfeedstream/i.test(hemaPath)) {
+      var pageName = String(data && data.pageName || "");
+      if ((pageName.indexOf("购物车") >= 0 || pageName.indexOf("我的") >= 0) &&
+          data && Array.isArray(data.scenes) && data.scenes.length) clearArray(data, "scenes");
+      else if (data && hemaPrune(root, 0)) changed = true;
+    } else if (/querynoshopbanner/i.test(hemaPath)) {
+      if (data && data.model && Array.isArray(data.model.banners)) {
+        clearArray(data.model, "banners");
+        setValue(data, "empty", "true");
+        setValue(data, "successAndHasData", "false");
+      }
+    } else if (/querychannelfeedstream/i.test(hemaPath)) {
+      if (data && Array.isArray(data.scenes)) clearArray(data, "scenes");
+    } else if (hemaPrune(root, 0)) {
+      changed = true;
     }
-    if (data && typeof data === "object" && hemaPrune(data, 0)) changed = true;
   }
 
   /* Luckin: transform only its known response endpoints; no broad body scan. */
