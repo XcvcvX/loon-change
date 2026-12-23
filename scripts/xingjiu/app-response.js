@@ -234,6 +234,101 @@
     }
   }
 
+  /* Maoyan: trim promotional fields and optional recommendation/search modules. */
+  if (/maoyan\.com|portal-portm\.meituan\.com/i.test(url)) {
+    function clearListIfPresent(obj, keys) {
+      if (!obj || typeof obj !== "object") return;
+      keys.forEach(function (key) { clearArray(obj, key); });
+    }
+    if (/\/intelligent\/opening-popup\/query\.json/i.test(url)) {
+      if (root.data !== null) { root.data = null; changed = true; }
+    } else if (/\/operation\/v[23]\/queryAd\.json|\/operation\/reservation\/list\.json/i.test(url)) {
+      if (Array.isArray(root.data)) { root.data = []; changed = true; }
+      else if (data && typeof data === "object") {
+        clearListIfPresent(data, ["list", "items", "ads", "adList", "reservationList"]);
+        if (data.paging && typeof data.paging === "object") {
+          setValue(data.paging, "hasMore", false);
+          if (Object.prototype.hasOwnProperty.call(data.paging, "total")) setValue(data.paging, "total", 0);
+        }
+      }
+    } else if (/\/asset\/integration\/user\/coupon\/queryUserAsset\.json|\/media\/activity\/ad\/|\/avitrade\/gateway\/tag\/popus\/cinemapoint\.json|\/market\/user\/coupon\/couponReceive\.json/i.test(url)) {
+      setValue(root, "data", null);
+    } else if (/\/sns\/user\/mine\/tip\.json/i.test(url)) {
+      if (data && data.coupon && typeof data.coupon === "object") setValue(data.coupon, "hasNew", 0);
+    } else if (/\/sns\/common\/feed\/channel\//i.test(url)) {
+      if (data && typeof data === "object") {
+        if (data.config && typeof data.config === "object") setValue(data.config, "advertisementId", 0);
+        var channelId = /[?&]feedChannelId=100000(?:&|$)/.test(url);
+        var hideFeed = channelId ? enabled("mineWaterfall", true) : enabled("homeWaterfall", true);
+        if (Array.isArray(data.feeds)) {
+          if (hideFeed) clearArray(data, "feeds");
+          else {
+            var filteredFeeds = data.feeds.filter(function (item) {
+              if (!item || typeof item !== "object") return true;
+              return !(item.isAd === true || item.isAd === 1 || item.advertisementId || item.adInfo || item.adVO);
+            });
+            if (filteredFeeds.length !== data.feeds.length) { data.feeds = filteredFeeds; changed = true; }
+          }
+        }
+        if (hideFeed && data.paging && typeof data.paging === "object") setValue(data.paging, "hasMore", false);
+      }
+    } else if (/\/mmdb\/core\/movie\/hotWords(?:V2)?\.json|\/mmdb\/search\/integrated\/keyword\/(?:v1\/)?list\.json/i.test(url)) {
+      if (enabled("searchHotWords", true) && data && typeof data === "object") {
+        clearListIfPresent(data, ["hotWords", "words", "list", "items"]);
+        if (Object.prototype.hasOwnProperty.call(data, "size")) setValue(data, "size", 0);
+      }
+    } else if (/\/mmdb\/search\/integrated\/tabs(?:V2)?\.json/i.test(url)) {
+      if (data && Array.isArray(data.tabs)) {
+        var hiddenTabs = [];
+        if (enabled("searchResultVideo", true)) hiddenTabs.push(8);
+        if (enabled("searchResultNews", true)) hiddenTabs.push(4);
+        if (enabled("searchExtraTabs", true)) hiddenTabs.push(11, 14);
+        var tabCount = data.tabs.length;
+        data.tabs = data.tabs.filter(function (tab) { return !tab || hiddenTabs.indexOf(tab.tabType) < 0; });
+        if (tabCount !== data.tabs.length) changed = true;
+      }
+    } else if (/\/mmdb\/support\/hotTopic\/list|\/review\/topic\/hotList|\/review\/v2\/comments\/movie\/(?:commentsTopic|tagAndTopic)/i.test(url)) {
+      if (enabled("movieHotTopic", true)) {
+        clearListIfPresent(root, ["topics", "hotTopics", "topicList", "commentsTopic", "hotTopicList"]);
+        clearListIfPresent(data, ["topics", "hotTopics", "topicList", "commentsTopic", "hotTopicList", "list", "items", "actionList"]);
+        if (Array.isArray(root.data)) { root.data = []; changed = true; }
+      }
+    } else if (/\/sns\/news\/v3\/type\/|\/sns\/common\/feed\/channel\/|\/sns\/common\/feed\/overseas\/list/i.test(url)) {
+      if (enabled("movieRelatedNews", true)) {
+        clearListIfPresent(data, ["newsList", "feeds", "list", "topNews", "items", "articles", "news"]);
+        if (data && data.paging && typeof data.paging === "object") setValue(data.paging, "hasMore", false);
+      }
+    } else if (/\/mmdb\/movie\/(?:like\/list|v5\/\d+|\d+\/feature\/(?:v2\/list|related[^\/]*))/i.test(url)) {
+      if (enabled("movieRelatedMovies", true)) {
+        clearListIfPresent(data, ["relatedFilm", "relatedMovies", "relatedMovie", "likeMovies", "recommendMovies", "movies", "list", "items", "features", "modules"]);
+        if (data && data.paging && typeof data.paging === "object") setValue(data.paging, "hasMore", false);
+      }
+    }
+    if (/\/api\/config\/getOperates\.json/i.test(url) && data && typeof data === "object") {
+      if (enabled("homeDiscountCard", true)) {
+        if (data.miaoCoinInfo && typeof data.miaoCoinInfo === "object") setValue(data.miaoCoinInfo, "tagMessage", "");
+        clearListIfPresent(data, ["middleBannerAds", "recommendAds"]);
+        if (Array.isArray(data.goldenAds)) {
+          var keptGolden = data.goldenAds.filter(function (ad) {
+            if (!ad || typeof ad !== "object") return false;
+            var name = String(ad.adPlanName || "");
+            return ad.positionId !== 1230 && ad.positionId !== 2441 && !/角标|运营金刚位/.test(name);
+          });
+          if (keptGolden.length !== data.goldenAds.length) { data.goldenAds = keptGolden; changed = true; }
+        }
+      }
+    }
+    if (/\/operation\/v[23]\/queryAd\.json/i.test(url) && enabled("homeBroadcast", true)) {
+      clearListIfPresent(data, ["ads", "adList", "bannerList"]);
+    }
+    if (/\/mmdb\/support\/entrance\/boardSights\.json/i.test(url) && enabled("searchBoardSights", true)) {
+      if (data && data.tileAreaData) clearArray(data.tileAreaData, "tileAreaList");
+    }
+    if (/\/sns\/common\/feed\/channel\/|\/sns\/common\/feed\/overseas\/list/i.test(url) && enabled("homeWaterfall", true) && data && Array.isArray(data.feeds)) {
+      clearArray(data, "feeds");
+    }
+  }
+
   /* KFC: response transforms are scoped to the documented app API routes. */
   if (/kfc\.com\.cn/i.test(url)) {
     if (/\/api\/app\/newad\/newFeeds(?:\?|$)/i.test(url)) {
