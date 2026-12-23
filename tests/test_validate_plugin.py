@@ -92,63 +92,68 @@ class ValidatorTests(unittest.TestCase):
 
     def test_script_argument_object_undefined_names_are_rejected(self):
         hosts = ",".join(sorted(vp.REQUIRED_COVERED_HOSTS | {"ads.example.com"}))
+        trigger = (
+            r'response if ' + '        self.assertTrue(vp.host_covered('a.b.example.com', {'*.example.com'}))
+        self.assertFalse(vp.host_covered('example.com', {'*.example.com'}))
+        self.assertTrue(vp.host_covered('foo-spclient.spotify.com', {'*spclient.spotify.com'}))
+        self.assertFalse(vp.host_covered('example.net', {'*.example.com'}))
+        self.assertFalse(vp.host_covered('a.example.com', {'-*.example.com'}))
+
+    def test_duplicate_section(self):
+        sections, duplicates = vp.parse_sections('[Rule]\nDOMAIN,a.example.com,REJECT\n[Rule]\n')
+        self.assertEqual(len(sections['Rule']), 1)
+        self.assertEqual(duplicates, [(3, 'Rule')])
+
+    def test_readme_update_is_idempotent(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'README.md'
+            path.write_text('当前产物统计由工作流自动维护：\n', encoding='utf-8')
+            stats = {'Argument':1,'Rule':2,'Rewrite':3,'Script':4,'mitm_hostnames':5,'unique_script_urls':6}
+            vp.update_readme(path, stats)
+            first = path.read_text(encoding='utf-8')
+            vp.update_readme(path, stats)
+            self.assertEqual(first, path.read_text(encoding='utf-8'))
+            self.assertIn('| [Rule] | 2 |', first)
+
+
+if __name__ == '__main__':
+    unittest.main()
+ +
+            r'{url} ~= /^https:\/\/ads\.example\.com\/v1/ then script("https://example.com/a.js") with argument={known,missing}, enable='
+            + '        self.assertTrue(vp.host_covered('a.b.example.com', {'*.example.com'}))
+        self.assertFalse(vp.host_covered('example.com', {'*.example.com'}))
+        self.assertTrue(vp.host_covered('foo-spclient.spotify.com', {'*spclient.spotify.com'}))
+        self.assertFalse(vp.host_covered('example.net', {'*.example.com'}))
+        self.assertFalse(vp.host_covered('a.example.com', {'-*.example.com'}))
+
+    def test_duplicate_section(self):
+        sections, duplicates = vp.parse_sections('[Rule]\nDOMAIN,a.example.com,REJECT\n[Rule]\n')
+        self.assertEqual(len(sections['Rule']), 1)
+        self.assertEqual(duplicates, [(3, 'Rule')])
+
+    def test_readme_update_is_idempotent(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'README.md'
+            path.write_text('当前产物统计由工作流自动维护：\n', encoding='utf-8')
+            stats = {'Argument':1,'Rule':2,'Rewrite':3,'Script':4,'mitm_hostnames':5,'unique_script_urls':6}
+            vp.update_readme(path, stats)
+            first = path.read_text(encoding='utf-8')
+            vp.update_readme(path, stats)
+            self.assertEqual(first, path.read_text(encoding='utf-8'))
+            self.assertIn('| [Rule] | 2 |', first)
+
+
+if __name__ == '__main__':
+    unittest.main()
+ + '{toggle}'
+        )
         fixture = "\n".join([
             "[Argument]",
             "known = switch,true,false",
             "[Rule]",
             "[Rewrite]",
             "[Script]",
-            "'response if         self.assertTrue(vp.host_covered('a.b.example.com', {'*.example.com'}))
-        self.assertFalse(vp.host_covered('example.com', {'*.example.com'}))
-        self.assertTrue(vp.host_covered('foo-spclient.spotify.com', {'*spclient.spotify.com'}))
-        self.assertFalse(vp.host_covered('example.net', {'*.example.com'}))
-        self.assertFalse(vp.host_covered('a.example.com', {'-*.example.com'}))
-
-    def test_duplicate_section(self):
-        sections, duplicates = vp.parse_sections('[Rule]\nDOMAIN,a.example.com,REJECT\n[Rule]\n')
-        self.assertEqual(len(sections['Rule']), 1)
-        self.assertEqual(duplicates, [(3, 'Rule')])
-
-    def test_readme_update_is_idempotent(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            path = Path(tmp) / 'README.md'
-            path.write_text('当前产物统计由工作流自动维护：\n', encoding='utf-8')
-            stats = {'Argument':1,'Rule':2,'Rewrite':3,'Script':4,'mitm_hostnames':5,'unique_script_urls':6}
-            vp.update_readme(path, stats)
-            first = path.read_text(encoding='utf-8')
-            vp.update_readme(path, stats)
-            self.assertEqual(first, path.read_text(encoding='utf-8'))
-            self.assertIn('| [Rule] | 2 |', first)
-
-
-if __name__ == '__main__':
-    unittest.main()
- + '{url} ~= /^https:\\\\/\\\\/ads\\\\.example\\\\.com\\\\/v1/ then script(\"https://example.com/a.js\") with argument={known,missing}, enable=        self.assertTrue(vp.host_covered('a.b.example.com', {'*.example.com'}))
-        self.assertFalse(vp.host_covered('example.com', {'*.example.com'}))
-        self.assertTrue(vp.host_covered('foo-spclient.spotify.com', {'*spclient.spotify.com'}))
-        self.assertFalse(vp.host_covered('example.net', {'*.example.com'}))
-        self.assertFalse(vp.host_covered('a.example.com', {'-*.example.com'}))
-
-    def test_duplicate_section(self):
-        sections, duplicates = vp.parse_sections('[Rule]\nDOMAIN,a.example.com,REJECT\n[Rule]\n')
-        self.assertEqual(len(sections['Rule']), 1)
-        self.assertEqual(duplicates, [(3, 'Rule')])
-
-    def test_readme_update_is_idempotent(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            path = Path(tmp) / 'README.md'
-            path.write_text('当前产物统计由工作流自动维护：\n', encoding='utf-8')
-            stats = {'Argument':1,'Rule':2,'Rewrite':3,'Script':4,'mitm_hostnames':5,'unique_script_urls':6}
-            vp.update_readme(path, stats)
-            first = path.read_text(encoding='utf-8')
-            vp.update_readme(path, stats)
-            self.assertEqual(first, path.read_text(encoding='utf-8'))
-            self.assertIn('| [Rule] | 2 |', first)
-
-
-if __name__ == '__main__':
-    unittest.main()
- + '{toggle}',"
+            trigger,
             "[MITM]",
             "hostname = " + hosts,
         ])

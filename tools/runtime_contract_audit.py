@@ -54,7 +54,10 @@ def parse_sections(text: str) -> dict[str, list[tuple[int, str]]]:
 
 def _script_url(line: str) -> str | None:
     match = SCRIPT_URL_RE.search(line)
-    return next((value for value in match.groups() if value is not None), None) if match else None
+    if not match:
+        return None
+    # Group 4 is the quote delimiter in script("URL"); group 5 is the URL.
+    return next((match.group(index) for index in (1, 2, 3, 5) if match.group(index) is not None), None)
 
 
 def _argument_references(line: str) -> set[str]:
@@ -226,7 +229,11 @@ def _body_read_repeats(root: Path) -> tuple[int, list[dict]]:
     return source_files, repeats
 
 
-def audit_runtime_contract(plugin_path: str | Path, repo_root: str | Path = ".") -> dict:
+def audit_runtime_contract(
+    plugin_path: str | Path,
+    repo_root: str | Path = ".",
+    required_cross_app_assets: tuple[str, ...] = REQUIRED_CROSS_APP_ASSETS,
+) -> dict:
     plugin_path, root = Path(plugin_path), Path(repo_root)
     sections = parse_sections(plugin_path.read_text(encoding="utf-8-sig"))
     errors: list[str] = []
@@ -322,7 +329,7 @@ def audit_runtime_contract(plugin_path: str | Path, repo_root: str | Path = ".")
 
     performance = audit_plugin(plugin_path, root)
     body_files, body_repeats = _body_read_repeats(root)
-    missing_owners = [path for path in REQUIRED_CROSS_APP_ASSETS if path not in local_paths]
+    missing_owners = [path for path in required_cross_app_assets if path not in local_paths]
     errors.extend(f"跨 App 功能脚本未接入 [Script]：{path}" for path in missing_owners)
 
     summary = {

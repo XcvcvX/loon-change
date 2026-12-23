@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from runtime_contract_audit import audit_runtime_contract, _argument_references, _url_hosts
+from runtime_contract_audit import audit_runtime_contract, _argument_references, _script_url, _url_hosts
 
 
 class RuntimeContractAuditTests(unittest.TestCase):
@@ -35,7 +35,7 @@ class RuntimeContractAuditTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             plugin = self._fixture(root)
-            report = audit_runtime_contract(plugin, root)
+            report = audit_runtime_contract(plugin, root, required_cross_app_assets=())
             self.assertEqual(report["errors"], [])
             self.assertEqual(report["summary"]["unique_local_script_assets"], 1)
             self.assertEqual(report["summary"]["undefined_argument_references"], 0)
@@ -98,6 +98,10 @@ class RuntimeContractAuditTests(unittest.TestCase):
             report = audit_runtime_contract(plugin, root)
             self.assertEqual(report["summary"]["script_https_hosts_without_mitm"], 0)
             self.assertEqual(report["summary"]["rewrite_https_hosts_without_mitm"], 0)
+
+    def test_script_call_extracts_the_url_not_the_quote_character(self):
+        line = "response if " + "$" + "{url} ~= /^https:\\/\\/ads.example/ then script(\"https://cdn.example/a.js\")"
+        self.assertEqual(_script_url(line), "https://cdn.example/a.js")
 
     def test_audit_does_not_modify_plugin(self):
         with tempfile.TemporaryDirectory() as directory:
