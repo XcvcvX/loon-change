@@ -414,7 +414,14 @@ def audit_runtime_contract(
     errors.extend(f"跨 App 功能脚本未接入 [Script]：{path}" for path in missing_owners)
     errors.extend(f"[Script] 出现未登记的本地运行时脚本所有者：{path}" for path in unexpected_owners)
 
-    cross_app_tests = audit_cross_app_test_contract(root)
+    cross_app_tests = (
+        audit_cross_app_test_contract(root)
+        if required_cross_app_assets else {
+            "missing_source_only_assets": [],
+            "missing_regression_test_modules": [],
+            "manifest_present": False,
+        }
+    )
     for path in cross_app_tests["missing_source_only_assets"]:
         errors.append(f"跨 App 优化源码快照缺失：{path}")
     for item in cross_app_tests["missing_regression_test_modules"]:
