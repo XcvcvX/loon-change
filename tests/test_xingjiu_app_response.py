@@ -32,7 +32,7 @@ class XingjiuAppResponseTests(unittest.TestCase):
             "Huazhu": ("tabbarconfig_45", "dynamic_function_btn", "recommendedHotels"),
             "KFC": ("newFeeds", "searchMenuWords", "showMenuTips"),
             "Maoyan": ("hotTopicList", "recommendMovies", "searchResultVideo"),
-            "Hema": ("querysinglepage", "querynoshopbanner", "mine_hide_member_card"),
+            "Hema": ("querysinglepage", "querynoshopbanner", "mine_hide_member_card", "mine_hide_saving_card"),
             "Luckin": ("homePromoCards", "menuAdditional", "calendarList", "adposNew"),
         }
         for app, markers in expected.items():
