@@ -1,8 +1,19 @@
+import json
 import tempfile
 import unittest
 from pathlib import Path
 
-from runtime_contract_audit import audit_runtime_contract, _argument_references, _script_url, _url_hosts
+from runtime_contract_audit import (
+    REQUIRED_CROSS_APP_ASSETS,
+    CROSS_APP_SOURCE_ONLY_ASSETS,
+    REQUIRED_CROSS_APP_TEST_MODULES,
+    audit_cross_app_test_contract,
+    audit_runtime_contract,
+    _argument_references,
+    _broad_script_matcher_candidates,
+    _script_url,
+    _url_hosts,
+)
 
 
 class RuntimeContractAuditTests(unittest.TestCase):
@@ -30,6 +41,55 @@ class RuntimeContractAuditTests(unittest.TestCase):
             encoding="utf-8",
         )
         return plugin
+
+    def test_active_cross_app_inventory_uses_combined_runtime_owners(self):
+        self.assertEqual(len(REQUIRED_CROSS_APP_ASSETS), 27)
+        self.assertIn("scripts/cntv/cntv.js", REQUIRED_CROSS_APP_ASSETS)
+        self.assertIn("scripts/xiaohongshu/xiaohongshu-rstore.js", REQUIRED_CROSS_APP_ASSETS)
+        self.assertIn("scripts/fliggy/Fliggy.js", REQUIRED_CROSS_APP_ASSETS)
+        self.assertNotIn("scripts/cnftp/cnftp.js", REQUIRED_CROSS_APP_ASSETS)
+        self.assertNotIn("scripts/xiaohongshu/xiaohongshu.js", REQUIRED_CROSS_APP_ASSETS)
+        self.assertNotIn("scripts/xiaohongshu/xiaohongshu-v4.js", REQUIRED_CROSS_APP_ASSETS)
+        self.assertEqual(len(CROSS_APP_SOURCE_ONLY_ASSETS), 3)
+        self.assertEqual(len(REQUIRED_CROSS_APP_TEST_MODULES), 8)
+
+    def test_source_only_assets_and_cross_app_tests_stay_in_both_ci_suites(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for relative in CROSS_APP_SOURCE_ONLY_ASSETS:
+                path = root / relative
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text("// retained optimizer source\\n", encoding="utf-8")
+            tests_dir = root / "tests"
+            tests_dir.mkdir(exist_ok=True)
+            manifest = {
+                "suites": {
+                    "pr-unit": {"modules": list(REQUIRED_CROSS_APP_TEST_MODULES)},
+                    "sync-unit": {"modules": list(REQUIRED_CROSS_APP_TEST_MODULES)},
+                }
+            }
+            manifest_path = tests_dir / "ci_test_suites.json"
+            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+            result = audit_cross_app_test_contract(root)
+            self.assertEqual(result["missing_source_only_assets"], [])
+            self.assertEqual(result["missing_regression_test_modules"], [])
+            manifest["suites"]["sync-unit"]["modules"].remove(
+                "tests.test_xiaohongshu_v4_performance"
+            )
+            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+            result = audit_cross_app_test_contract(root)
+            self.assertIn(
+                {"suite": "sync-unit", "module": "tests.test_xiaohongshu_v4_performance"},
+                result["missing_regression_test_modules"],
+            )
+
+    def test_host_only_and_root_wide_script_matchers_are_candidates(self):
+        candidates = _broad_script_matcher_candidates([
+            (1, "http-response ^https://api.example.com script-path=x.js"),
+            (2, "http-response ^https://api.example.com/.* script-path=x.js"),
+            (3, "http-response ^https://api.example.com/v1/feed/.* script-path=x.js"),
+        ])
+        self.assertEqual([item["line"] for item in candidates], [1, 2])
 
     def test_valid_script_path_argument_and_mitm_contract(self):
         with tempfile.TemporaryDirectory() as directory:

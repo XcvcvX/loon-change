@@ -22,22 +22,67 @@ LEGACY_TRIGGER_RE = re.compile(r"^(http-request|http-response)\s+(\S+)", re.I)
 INLINE_TRIGGER_RE = re.compile(r"^(request|response)\s+if\s+\$\{url\}\s*~=\s*/((?:\\.|[^/])*)/", re.I)
 BODY_ACCESS_RE = re.compile(r"\$(?:response|request)\s*\.\s*body(?:Bytes)?\b")
 
+# Exact local assets that are active Script owners in the aggregate plugin.
+# Shared owners are deliberate: cntv.js handles iQIYI/MangoTV/Youku; the
+# R-Store Xiaohongshu handler is the active owner for Xiaohongshu API routes.
 REQUIRED_CROSS_APP_ASSETS = (
     "scripts/amap/amap.js", "scripts/bilibili/bilibili-json.js",
-    "scripts/cnftp/cnftp.js", "scripts/cntv/cntv.js",
-    "scripts/didi/didi.js", "scripts/dushu365/dushu365.js",
+    "scripts/cntv/cntv.js", "scripts/didi/didi.js",
+    "scripts/dushu365/dushu365.js", "scripts/fliggy/Fliggy.js",
     "scripts/jingdong/jd.js", "scripts/maidanba.js",
     "scripts/romeo_legacy/chelaile-flowpos.js", "scripts/romeo_legacy/qunar-clean.js",
     "scripts/rrtv/rrtv.js", "scripts/smzdm/smzdm.js", "scripts/soul/soul.js",
     "scripts/spotify/spot-NoHomeAd.js", "scripts/spotify/spot-NoScrollAd.js",
     "scripts/spotify/spot-NoSearchAd.js", "scripts/spotify/spot-gabo.js",
     "scripts/taobao/taobao.js", "scripts/weibo/weibo-rstore.js",
-    "scripts/xianyu/goofish.js", "scripts/xiaohongshu/xiaohongshu.js",
-    "scripts/xiaohongshu/xiaohongshu-rstore.js", "scripts/xiaohongshu/xiaohongshu-v4.js",
+    "scripts/xianyu/goofish.js", "scripts/xiaohongshu/xiaohongshu-rstore.js",
     "scripts/xingjiu/app-response.js", "scripts/xingjiu/dianping-response.js",
     "scripts/xingjiu/ten-app-response.js", "scripts/xingjiu/umetrip-response.js",
     "scripts/xmly/xmly.js", "scripts/zhihu/zhihu.js",
 )
+
+# Optimized upstream/source snapshots are test assets, not live Script owners.
+CROSS_APP_SOURCE_ONLY_ASSETS = {
+    "scripts/cnftp/cnftp.js": "tests.test_cnftp_performance",
+    "scripts/xiaohongshu/xiaohongshu.js": "tests.test_xiaohongshu_performance",
+    "scripts/xiaohongshu/xiaohongshu-v4.js": "tests.test_xiaohongshu_v4_performance",
+}
+
+REQUIRED_CROSS_APP_TEST_MODULES = (
+    "tests.test_cnftp_performance",
+    "tests.test_cntv_performance",
+    "tests.test_xiaohongshu_performance",
+    "tests.test_xiaohongshu_rstore_performance",
+    "tests.test_xiaohongshu_v4_performance",
+    "tests.test_xingjiu_app_response",
+    "tests.test_xingjiu_remaining_apps",
+    "tests.test_xingjiu_ten_app_gaps",
+)
+
+
+def audit_cross_app_test_contract(repo_root: str | Path) -> dict:
+    """Ensure combined App handlers and source-only optimizer snapshots stay tested."""
+    root = Path(repo_root)
+    missing_source_assets = [path for path in CROSS_APP_SOURCE_ONLY_ASSETS if not (root / path).is_file()]
+    manifest_path = root / "tests" / "ci_test_suites.json"
+    missing_modules: list[dict] = []
+    if manifest_path.is_file():
+        try:
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            missing_modules.append({"suite": "manifest", "module": str(exc)})
+        else:
+            suites = manifest.get("suites", {})
+            for suite_name in ("pr-unit", "sync-unit"):
+                actual = set(suites.get(suite_name, {}).get("modules", []))
+                for module in REQUIRED_CROSS_APP_TEST_MODULES:
+                    if module not in actual:
+                        missing_modules.append({"suite": suite_name, "module": module})
+    return {
+        "missing_source_only_assets": missing_source_assets,
+        "missing_regression_test_modules": missing_modules,
+        "manifest_present": manifest_path.is_file(),
+    }
 
 
 def parse_sections(text: str) -> dict[str, list[tuple[int, str]]]:
@@ -213,6 +258,27 @@ def _mitm_covers(candidate: str, hostnames: list[str]) -> bool:
     )
 
 
+def _broad_script_matcher_candidates(script_rows: list[tuple[int, str]]) -> list[dict]:
+    """Flag only provable host-only/root-wide HTTP Script patterns."""
+    candidates = []
+    for line_no, line in script_rows:
+        kind, matcher = _trigger(line)
+        if kind not in ("http-request", "http-response", "request", "response") or not matcher:
+            continue
+        normalized = matcher.replace(r"\\/", "/")
+        scheme = re.search(r"https?://", normalized, re.I)
+        if not scheme:
+            continue
+        tail = normalized[scheme.end():]
+        slash = tail.find("/")
+        if slash < 0:
+            candidates.append({"line": line_no, "matcher": matcher[:240], "reason": "host-only matcher"})
+            continue
+        path = tail[slash:].split("?", 1)[0].rstrip("$")
+        if path in ("/", "/.*", "/.*?", "/.+", "/*"):
+            candidates.append({"line": line_no, "matcher": matcher[:240], "reason": "root-wide path matcher"})
+    return candidates
+
 def _body_read_repeats(root: Path) -> tuple[int, list[dict]]:
     groups: dict[tuple[str, tuple[int, ...]], list[int]] = defaultdict(list)
     source_files = 0
@@ -333,6 +399,7 @@ def audit_runtime_contract(
                     destination.append({"line": line_no, "host_pattern": host, "matcher": matcher[:240]})
 
     generic = [{"line": n, "trigger": line[:240]} for n, line in script_rows if re.match(r"^generic\b", line, re.I)]
+    broad_script_matchers = _broad_script_matcher_candidates(script_rows)
     positive_mitm = [host for host in mitm_hosts if not host.startswith("-")]
     unused_mitm = [host for host in positive_mitm if not any(_glob_matches(host, candidate) for candidate in referenced_hosts)]
     wildcard_mitm = [host for host in positive_mitm if "*" in host or "?" in host]
@@ -340,7 +407,20 @@ def audit_runtime_contract(
     performance = audit_plugin(plugin_path, root)
     body_files, body_repeats = _body_read_repeats(root)
     missing_owners = [path for path in required_cross_app_assets if path not in local_paths]
+    unexpected_owners = (
+        sorted(set(local_paths) - set(required_cross_app_assets))
+        if required_cross_app_assets else []
+    )
     errors.extend(f"跨 App 功能脚本未接入 [Script]：{path}" for path in missing_owners)
+    errors.extend(f"[Script] 出现未登记的本地运行时脚本所有者：{path}" for path in unexpected_owners)
+
+    cross_app_tests = audit_cross_app_test_contract(root)
+    for path in cross_app_tests["missing_source_only_assets"]:
+        errors.append(f"跨 App 优化源码快照缺失：{path}")
+    for item in cross_app_tests["missing_regression_test_modules"]:
+        errors.append("跨 App 回归测试未纳入 %s：%s" % (item["suite"], item["module"]))
+
+    runtime_summary = performance["summary"]
 
     summary = {
         "script_entries": len(script_rows),
@@ -352,32 +432,49 @@ def audit_runtime_contract(
         "undefined_argument_references": len(undefined_args),
         "duplicate_script_trigger_groups": len(duplicates),
         "same_matcher_multiple_script_groups": len(multiple_scripts),
+        "duplicate_response_url_patterns_across_scripts": runtime_summary["duplicate_response_patterns_across_scripts"],
+        "high_fanout_script_urls_ge_5_triggers": runtime_summary["high_fanout_script_urls_ge_5_triggers"],
+        "request_script_requires_body_true": runtime_summary["request_script_requires_body_true"],
+        "response_script_requires_body_true": runtime_summary["response_script_requires_body_true"],
         "script_https_hosts_without_mitm": len(uncovered_script),
         "rewrite_https_hosts_without_mitm": len(uncovered_rewrite),
         "unparsed_https_host_patterns": len(unparsed),
         "generic_script_triggers": len(generic),
+        "broad_script_matcher_candidates": len(broad_script_matchers),
         "wildcard_mitm_hostnames": len(wildcard_mitm),
         "unreferenced_mitm_hostname_candidates": len(unused_mitm),
         "js_files_with_response_or_request_body_access": body_files,
         "repeated_body_read_candidates": len(body_repeats),
-        "json_parse_calls": performance["summary"]["local_js_json_parse_calls"],
-        "repeated_json_parse_candidates": performance["summary"]["repeated_json_parse_expressions"],
+        "json_parse_calls": runtime_summary["local_js_json_parse_calls"],
+        "repeated_json_parse_candidates": runtime_summary["repeated_json_parse_expressions"],
         "cross_app_required_assets_missing": len(missing_owners),
+        "unexpected_local_runtime_assets": len(unexpected_owners),
+        "source_only_cross_app_assets": len(CROSS_APP_SOURCE_ONLY_ASSETS),
+        "missing_source_only_assets": len(cross_app_tests["missing_source_only_assets"]),
+        "missing_cross_app_test_modules": len(cross_app_tests["missing_regression_test_modules"]),
     }
     return {
         "plugin": str(plugin_path), "summary": summary, "errors": errors,
         "duplicate_script_triggers": duplicates, "same_matcher_multiple_scripts": multiple_scripts,
         "undefined_argument_references": undefined_args, "missing_required_cross_app_assets": missing_owners,
+        "unexpected_local_runtime_assets": unexpected_owners,
+        "cross_app_source_only_assets": [{"path": path, "regression_module": module} for path, module in CROSS_APP_SOURCE_ONLY_ASSETS.items()],
+        "cross_app_test_contract": cross_app_tests,
+        "duplicate_response_url_patterns_across_scripts": performance["duplicate_response_patterns_across_scripts"],
+        "broad_script_matcher_candidates": broad_script_matchers,
         "uncovered_script_https_hosts": uncovered_script, "uncovered_rewrite_https_hosts": uncovered_rewrite,
         "unparsed_https_host_patterns": unparsed, "generic_script_triggers": generic,
         "wildcard_mitm_hostnames": wildcard_mitm, "unreferenced_mitm_hostname_candidates": unused_mitm,
         "repeated_body_read_candidates": body_repeats, "runtime_performance_summary": performance["summary"],
         "notes": [
             "只读静态审计；不自动删除 Rule、Rewrite、Script、Argument 或 MITM hostname。",
-            "本地脚本路径缺失、Argument 未定义、完全相同的 Script 触发器重复、跨 App 必需脚本失联会阻断 CI。",
+            "本地脚本路径缺失、Argument 未定义、完全相同的 Script 触发器重复、活动运行时脚本清单不一致、跨 App 优化源码快照缺失或 PR/sync 回归模块缺失会阻断 CI。",
+            "跨 App 运行时清单只登记当前聚合插件实际引用的 27 个本地处理器；CNFTP 与 Xiaohongshu 的三个优化源码快照保留在仓库并由独立测试守护，不额外作为运行时 Script 触发器。",
+            "重复 URL 命中包含跨脚本响应 URL 重叠与高复用脚本 URL 计数；同一个响应在 Loon 规则中只会选择一个 Response Script，配置条数不等同实际执行次数。",
             "同一 matcher 调用不同脚本、未覆盖 MITM 主机、宽泛通配 hostname、未引用 hostname 和 generic 触发器均为审计候选，不直接删改。",
             "复杂 URL 正则无法保守展开时列为 unparsed；显式 MITM_SKIP_REASONS 中的主机按有意跳过处理。",
             "重复 JSON.parse 与响应体直接读取按同一 JavaScript 花括号作用域计数，只用于定位热点，不等同于实际每次请求执行次数。",
+            "HTTP Script 的 host-only/root-wide matcher 单独作为无关请求触发风险候选；generic 是独立任务/手动动作，不等同于匹配任意网络请求。",
             "静态结果不代表设备上的 CPU、内存、电量、温度或网络延迟测量。",
         ],
     }
@@ -390,11 +487,16 @@ def render_markdown(report: dict) -> str:
         ("Exact duplicate Script triggers (CI failures)", "duplicate_script_triggers"),
         ("Same matcher routed to multiple scripts (review candidates)", "same_matcher_multiple_scripts"),
         ("Undefined Argument references (CI failures)", "undefined_argument_references"),
-        ("Missing cross-app handler assets (CI failures)", "missing_required_cross_app_assets"),
+        ("Missing cross-app active handler assets (CI failures)", "missing_required_cross_app_assets"),
+        ("Unexpected local runtime owners (CI failures)", "unexpected_local_runtime_assets"),
+        ("Source-only cross-app assets and their test owners", "cross_app_source_only_assets"),
+        ("Missing cross-app source files / regression tests (CI failures)", "cross_app_test_contract"),
+        ("Duplicate response URL patterns across script handlers", "duplicate_response_url_patterns_across_scripts"),
+        ("Host-only or root-wide HTTP Script matcher candidates", "broad_script_matcher_candidates"),
         ("Script HTTPS hosts without MITM coverage", "uncovered_script_https_hosts"),
         ("Rewrite HTTPS hosts without MITM coverage", "uncovered_rewrite_https_hosts"),
         ("Unparsed HTTPS host patterns", "unparsed_https_host_patterns"),
-        ("Generic Script triggers", "generic_script_triggers"),
+        ("Generic Script triggers (non-HTTP jobs / manual actions)", "generic_script_triggers"),
         ("Wildcard MITM hostname scope", "wildcard_mitm_hostnames"),
         ("Unreferenced MITM hostname candidates", "unreferenced_mitm_hostname_candidates"),
         ("Repeated body-read candidates", "repeated_body_read_candidates"),
@@ -404,6 +506,11 @@ def render_markdown(report: dict) -> str:
         values = report[key]
         if not values:
             lines.append("None.")
+        elif isinstance(values, dict):
+            if any(values.values()):
+                lines.append(f"- {json.dumps(values, ensure_ascii=False, sort_keys=True)}")
+            else:
+                lines.append("None.")
         elif values and isinstance(values[0], str):
             lines.extend(f"- {value}" for value in values)
         else:
