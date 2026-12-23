@@ -34,7 +34,7 @@ class XingjiuRemainingAppsTests(unittest.TestCase):
             "homePromoCards", "homeRecommend", "homeMallFeed",
             "aiLuckyFloat", "mineLittleLuck", "mineGiftCard", "mineCalendar",
             "umetrip-response.js", "dianping-response.js",
-            "acs-m\\\\.freshippo\\\\.com", "capisk\\\\.lkcoffee\\\\.com",
+            "acs-m.freshippo.com", "capisk.lkcoffee.com",
         ):
             with self.subTest(marker=marker):
                 self.assertIn(marker, OVERRIDES)
@@ -48,8 +48,8 @@ class XingjiuRemainingAppsTests(unittest.TestCase):
         self.assertIn('if section == "Script" and "umetrip.ads.js" in line:', OVERRIDES)
         self.assertIn('if section == "Script" and "FRESHIPPO" in line and "freshippo.js" in line', OVERRIDES)
         self.assertIn("binary-body-mode=true", OVERRIDES)
-        self.assertIn("gatekeeper\\\\/batchmodulecontrol", OVERRIDES)
-        self.assertIn("mytabfeedpromote(?:v2)?\\\\.bin", OVERRIDES)
+        self.assertIn("gatekeeper\\/batchmodulecontrol", OVERRIDES)
+        self.assertIn("mytabfeedpromote(?:v2)?\\.bin", OVERRIDES)
 
     def test_no_pinduoduo_ip_cidr_rules_are_introduced_by_new_handlers(self):
         for source in (UMETRIP, DIANPING, APP_RESPONSE):
