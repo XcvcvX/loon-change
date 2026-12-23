@@ -5,6 +5,7 @@ ROOT = Path(__file__).resolve().parents[1]
 UMETRIP = (ROOT / "scripts" / "xingjiu" / "umetrip-response.js").read_text(encoding="utf-8")
 DIANPING = (ROOT / "scripts" / "xingjiu" / "dianping-response.js").read_text(encoding="utf-8")
 OVERRIDES = (ROOT / "tools" / "apply_local_overrides.py").read_text(encoding="utf-8")
+APP_RESPONSE = (ROOT / "scripts" / "xingjiu" / "app-response.js").read_text(encoding="utf-8")
 
 
 class XingjiuRemainingAppsTests(unittest.TestCase):
@@ -37,6 +38,11 @@ class XingjiuRemainingAppsTests(unittest.TestCase):
         ):
             with self.subTest(marker=marker):
                 self.assertIn(marker, OVERRIDES)
+
+    def test_luckin_ecb_payloads_are_decoded_before_transform(self):
+        self.assertIn("decodeLuckinEncryptedBody", APP_RESPONSE)
+        self.assertIn('mode: "ecb"', APP_RESPONSE)
+        self.assertIn("LUCKIN_GATEKEEPER_CONFIG", APP_RESPONSE)
 
     def test_upstream_duplicates_are_replaced_or_narrowed(self):
         self.assertIn('if section == "Script" and "umetrip.ads.js" in line:', OVERRIDES)
