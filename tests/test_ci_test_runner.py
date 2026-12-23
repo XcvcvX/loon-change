@@ -6,7 +6,7 @@ import re
 import unittest
 from pathlib import Path
 
-from run_ci_tests import load_manifest, validate_manifest
+from run_ci_tests import load_manifest, shard_test_cases, validate_manifest
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -71,6 +71,74 @@ class CiTestSuiteManifestTests(unittest.TestCase):
                 specialized_owners,
                 f"{module} is PR-tested but has no specialized suite invoked by production sync",
             )
+
+    def test_plugin_override_suite_only_contains_unique_coverage_and_is_sharded(self):
+        manifest = load_manifest()
+        suites = manifest["suites"]
+        plugin_modules = set(suites["plugin-overrides"]["modules"])
+        core_modules = set(suites["pr-unit"]["modules"]) | set(suites["sync-unit"]["modules"])
+        self.assertTrue(plugin_modules)
+        self.assertFalse(plugin_modules & core_modules)
+        self.assertEqual(suites["plugin-overrides"].get("shard_count"), 4)
+
+        workflow = (ROOT / ".github" / "workflows" / "sync.yml").read_text(encoding="utf-8")
+        self.assertIn("override-contract-check:", workflow)
+        self.assertIn("python3 tools/run_ci_tests.py plugin-overrides --shard-index", workflow)
+        self.assertIn(
+            "github.event.pull_request.head.repo.full_name != github.repository",
+            workflow,
+        )
+
+    def test_sharding_is_deterministic_disjoint_exhaustive_and_class_preserving(self):
+        class FirstCase(unittest.TestCase):
+            def test_one(self):
+                pass
+
+            def test_two(self):
+                pass
+
+            def test_three(self):
+                pass
+
+        class SecondCase(unittest.TestCase):
+            def test_one(self):
+                pass
+
+            def test_two(self):
+                pass
+
+        class ThirdCase(unittest.TestCase):
+            def test_one(self):
+                pass
+
+        cases = [
+            FirstCase("test_one"),
+            FirstCase("test_two"),
+            FirstCase("test_three"),
+            SecondCase("test_one"),
+            SecondCase("test_two"),
+            ThirdCase("test_one"),
+        ]
+        shards = [shard_test_cases(cases, index, 3) for index in range(3)]
+        repeated = [shard_test_cases(cases, index, 3) for index in range(3)]
+        flattened = [case for shard in shards for case in shard]
+
+        self.assertEqual(sorted(case.id() for case in flattened), sorted(case.id() for case in cases))
+        self.assertEqual(
+            [[case.id() for case in shard] for shard in shards],
+            [[case.id() for case in shard] for shard in repeated],
+        )
+        class_owners = {}
+        for index, shard in enumerate(shards):
+            for case in shard:
+                class_owners.setdefault(type(case), set()).add(index)
+        self.assertTrue(all(len(owners) == 1 for owners in class_owners.values()))
+
+    def test_sharding_rejects_invalid_index_or_count(self):
+        with self.assertRaisesRegex(ValueError, "shard_count"):
+            shard_test_cases([], 0, 0)
+        with self.assertRaisesRegex(ValueError, "shard_index"):
+            shard_test_cases([], 3, 3)
 
     def test_tools_directory_index_covers_every_python_tool(self):
         tools_root = ROOT / "tools"

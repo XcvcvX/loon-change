@@ -53,7 +53,9 @@ permissions:
 
 jobs:
   pull-request-check:
-    if: github.event_name == 'pull_request'
+    # Same-repository PRs receive the complete production preflight in `sync`.
+    # Keep this independent check for forks, where production preflight is intentionally skipped.
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -161,7 +163,6 @@ jobs:
         run: python3 tools/run_ci_tests.py pr-unit
       - name: 测试本地插件覆盖
         run: |
-          python3 tools/run_ci_tests.py plugin-overrides
           python3 tools/apply_local_overrides.py --plugin allAdRewrite.plugin
           python3 tools/fix_script_configs.py --plugin allAdRewrite.plugin
           python3 tools/check_script_v2.py allAdRewrite.plugin
@@ -182,6 +183,24 @@ jobs:
             /tmp/runtime-performance.json
             /tmp/runtime-performance.md
           if-no-files-found: error
+
+  override-contract-check:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+      - name: 检出仓库
+        uses: actions/checkout@v7
+      - name: 准备 Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      - name: 分片运行本地覆盖回归测试
+        run: python3 tools/run_ci_tests.py plugin-overrides --shard-index ${{ matrix.shard }}
 
   sync:
     # Run the complete production build as a PR preflight for same-repository branches.
