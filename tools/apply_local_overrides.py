@@ -34,12 +34,12 @@ XINGJIU_LOCAL_ARGUMENTS = (
 )
 
 XINGJIU_LOCAL_SCRIPT_TRIGGERS = (
-    r"http-response ^https://app\.meruki\.cn/\?.*[?&]n=Sig\.Front\. script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/app-response.js, requires-body=true, timeout=10, tag=挖煤姬响应净化",
-    r"http-response ^https?:\\/\\/(?:acs|guide-acs)\.m\.taobao\.com/gw/mtop\.damai\. script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/app-response.js, requires-body=true, timeout=10, argument={hide_home_hotitem,hide_home_hotshow,hide_home_movie_coming}, tag=大麦响应净化",
-    r"http-response ^https?://(?:acs|guide-acs)\.m\.taobao\.com/gw/mtop\.alibaba\.emas\.publish\.update\.get/? script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/app-response.js, requires-body=true, timeout=10, tag=大麦更新提示净化",
-    r"http-response ^https?://(?:acs|guide-acs)\.m\.taobao\.com/gw/mtop\.film\. script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/app-response.js, requires-body=true, timeout=10, tag=大麦电影响应净化",
-    r"http-response ^https?:\\/\\/api-sams\.walmartmobile\.cn/api/v\d+/sams/ script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/app-response.js, requires-body=true, timeout=10, tag=山姆响应净化",
-    r"http-response ^https?:\\/\\/api-hyper\.walmartmobile\.cn/ script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/app-response.js, requires-body=true, timeout=10, argument={walmart_hide_newcomer,walmart_hide_card_row}, tag=沃尔玛响应净化",
+    r"http-response ^https:\/\/app\.meruki\.cn\/\?.*[?&]n=Sig\.Front\. script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/app-response.js, requires-body=true, timeout=10, tag=挖煤姬响应净化",
+    r"http-response ^https?:\/\/(?:acs|guide-acs)\.m\.taobao\.com\/gw\/mtop\.damai\. script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/app-response.js, requires-body=true, timeout=10, argument={hide_home_hotitem,hide_home_hotshow,hide_home_movie_coming}, tag=大麦响应净化",
+    r"http-response ^https?:\/\/(?:acs|guide-acs)\.m\.taobao\.com\/gw\/mtop\.alibaba\.emas\.publish\.update\.get\/? script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/app-response.js, requires-body=true, timeout=10, tag=大麦更新提示净化",
+    r"http-response ^https?:\/\/(?:acs|guide-acs)\.m\.taobao\.com\/gw\/mtop\.film\. script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/app-response.js, requires-body=true, timeout=10, tag=大麦电影响应净化",
+    r"http-response ^https?:\/\/api-sams\.walmartmobile\.cn\/api\/v\d+\/sams\/ script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/app-response.js, requires-body=true, timeout=10, tag=山姆响应净化",
+    r"http-response ^https?:\/\/api-hyper\.walmartmobile\.cn\/ script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/app-response.js, requires-body=true, timeout=10, argument={walmart_hide_newcomer,walmart_hide_card_row}, tag=沃尔玛响应净化",
 )
 
 
