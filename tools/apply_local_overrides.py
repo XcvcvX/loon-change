@@ -49,7 +49,12 @@ def ensure_section_entries(plugin_text, section_name, entries):
     start = next((i for i, line in enumerate(lines)
                   if line.strip().lower() == "[" + section_name.lower() + "]"), None)
     if start is None:
-        raise ValueError("plugin missing [" + section_name + "] section")
+        if section_name.lower() != "argument":
+            raise ValueError("plugin missing [" + section_name + "] section")
+        start = next((i for i, line in enumerate(lines)
+                      if line.strip().lower() in ("[rule]", "[rewrite]", "[script]", "[mitm]")), len(lines))
+        lines[start:start] = ["[Argument]"] + list(entries) + [""]
+        return "\n".join(lines)
     end = next((i for i in range(start + 1, len(lines))
                 if re.match(r"^\[[^\]]+\]\s*$", lines[i].strip())), len(lines))
     present = {line.strip() for line in lines[start + 1:end] if line.strip()}
