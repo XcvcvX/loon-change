@@ -7907,3 +7907,34 @@ class CrossLayerRuleCleanupTests(unittest.TestCase):
         mitm = result.split("[MITM]", 1)[1]
         self.assertIn("api.mcd.cn", mitm)
         self.assertEqual(apply(result), result)
+
+
+class XingjiuLocalResponseIntegrationTests(unittest.TestCase):
+    def test_local_response_handlers_arguments_scripts_and_mitm_are_durable(self):
+        from apply_local_overrides import (
+            XINGJIU_LOCAL_ARGUMENTS,
+            XINGJIU_LOCAL_SCRIPT_TRIGGERS,
+            REQUIRED_XINGJIU_LOCAL_MITM_HOSTS,
+        )
+        result = apply(BASE)
+        argument_section = result.split("[Argument]", 1)[1].split("[Rewrite]", 1)[0]
+        script_section = result.split("[Script]", 1)[1].split("[MITM]", 1)[0]
+        mitm_section = result.split("[MITM]", 1)[1]
+        for entry in XINGJIU_LOCAL_ARGUMENTS:
+            self.assertEqual(argument_section.count(entry), 1)
+        for trigger in XINGJIU_LOCAL_SCRIPT_TRIGGERS:
+            self.assertEqual(script_section.count(trigger), 1)
+            self.assertIn("scripts/xingjiu/app-response.js", trigger)
+            self.assertNotIn("xingjiu29/", trigger)
+        for host in REQUIRED_XINGJIU_LOCAL_MITM_HOSTS:
+            self.assertIn(host, mitm_section)
+        self.assertEqual(apply(result), result)
+
+    def test_xingjiu_local_script_triggers_are_path_scoped(self):
+        from apply_local_overrides import XINGJIU_LOCAL_SCRIPT_TRIGGERS
+        joined = "\n".join(XINGJIU_LOCAL_SCRIPT_TRIGGERS)
+        self.assertIn(r"app\.meruki\.cn", joined)
+        self.assertIn(r"mtop\.damai\.", joined)
+        self.assertIn(r"api-sams\.walmartmobile\.cn", joined)
+        self.assertIn(r"api-hyper\.walmartmobile\.cn", joined)
+        self.assertNotIn("walmartmobile.cn/", joined.replace("api-sams.walmartmobile.cn/", "").replace("api-hyper.walmartmobile.cn/", ""))
