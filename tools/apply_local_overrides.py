@@ -9,7 +9,7 @@ RULE = (r'response if ${url} ~= /^https?:\/\/creditcard\.bankcomm\.(?:cn|com)\/t
         'then script("https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/maidanba.js") '
         'with tag="买单吧开屏广告", requires_body=true, binary_body_mode=true')
 
-MCD_SPLASH_RULE = r'response if ${url} ~= /^https?:\\/\\/api\\.mcd\\.cn\\/bff\\/portal\\/home\\/splash(?:\\?.*)?$/ then response.json.jq("if (.data.list | type) == \"array\" then .data.list = [] else . end")'
+MCD_SPLASH_RULE = r'response if ${url} ~= /^https?:\/\/api\.mcd\.cn\/bff\/portal\/home\/splash(?:\?.*)?$/ then response.json.jq("if (.data.list | type) == \"array\" then .data.list = [] else . end")'
 REQUIRED_MCD_SPLASH_MITM_HOSTS = {"api.mcd.cn"}
 
 LEGACY_HELLOBIKE_MARKER = "scripts/hellobike-clean.js"
