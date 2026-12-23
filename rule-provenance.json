@@ -38541,6 +38541,17 @@
           "transform_stage": "local_overrides"
         }
       ]
+    },
+    {
+      "output_line": "response if ${url} ~= /^https?:\\/\\/api\\.mcd\\.cn\\/bff\\/portal\\/home\\/splash(?:\\?.*)?$/ then response.json.jq(\"if (.data.list | type) == \\\"array\\\" then .data.list = [] else . end\")",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
     }
   ],
   "rewrite_exclusions": [
@@ -59502,7 +59513,7 @@
     },
     "post_transform_reconciled": true,
     "restored_local_rule_entries": 0,
-    "rewrite_output_entries": 2198,
+    "rewrite_output_entries": 2199,
     "rewrite_priority_overlap_exclusions": 168,
     "rewrite_priority_overlap_source_rows_changed": 168,
     "rule_covered_or_duplicate_events": 121,
