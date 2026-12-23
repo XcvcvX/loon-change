@@ -8,6 +8,7 @@ from apply_local_overrides import (
     TEN_APP_DOMAIN_RULES,
     TEN_APP_REWRITE_RULES,
     TEN_APP_SCRIPT_TRIGGERS,
+    XINGJIU_LOCAL_ARGUMENTS,
     REQUIRED_XINGJIU_LOCAL_MITM_HOSTS,
 )
 
@@ -43,6 +44,7 @@ class XingjiuTenAppGapTests(unittest.TestCase):
         result = apply(BASE)
         result = result.replace("[Rewrite]", "[Argument]\n[Rewrite]", 1)
         from apply_local_overrides import ensure_section_entries
+        result = ensure_section_entries(result, "Argument", XINGJIU_LOCAL_ARGUMENTS)
         result = ensure_section_entries(result, "Argument", TEN_APP_ARGUMENTS)
         for entry in TEN_APP_ARGUMENTS:
             self.assertEqual(result.count(entry), 1)
