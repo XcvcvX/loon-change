@@ -24,6 +24,10 @@ REQUIRED_XINGJIU_LOCAL_MITM_HOSTS = {
     "rnorder.kfc.com.cn",
     "map.kfc.com.cn",
     "aiagent.kfc.com.cn",
+    "config.maoyan.com",
+    "yanchu.maoyan.com",
+    "show.maoyan.com",
+    "ad.maoyan.com",
 }
 
 XINGJIU_LOCAL_ARGUMENTS = (
@@ -55,6 +59,23 @@ XINGJIU_LOCAL_ARGUMENTS = (
     "aiOrderBubble = switch,true,false,tag=肯德基-移除AI点餐气泡",
     "memberCampus = switch,true,false,tag=肯德基-移除会员校园入口",
     "memberCalendar = switch,true,false,tag=肯德基-移除会员日历入口",
+    "homeBroadcast = switch,true,false,tag=猫眼-移除首页广播广告",
+    "homeDiscountCard = switch,true,false,tag=猫眼-移除首页优惠卡片",
+    "homeGoodsFloor = switch,true,false,tag=猫眼-移除首页商品楼层",
+    "homeSightsFloor = switch,false,true,tag=猫眼-移除首页景点楼层",
+    "homeMustSeeFloor = switch,false,true,tag=猫眼-移除首页必看演出",
+    "homeWaterfall = switch,true,false,tag=猫眼-移除首页瀑布流",
+    "showFeatured = switch,true,false,tag=猫眼-移除演出推荐",
+    "mineWaterfall = switch,true,false,tag=猫眼-移除我的页瀑布流",
+    "searchHotWords = switch,true,false,tag=猫眼-移除搜索热词",
+    "searchRanking = switch,true,false,tag=猫眼-移除搜索榜单",
+    "searchBoardSights = switch,true,false,tag=猫眼-移除搜索景点榜单",
+    "searchResultVideo = switch,true,false,tag=猫眼-移除搜索视频结果",
+    "searchResultNews = switch,true,false,tag=猫眼-移除搜索资讯结果",
+    "searchExtraTabs = switch,true,false,tag=猫眼-移除搜索扩展标签",
+    "movieHotTopic = switch,true,false,tag=猫眼-移除电影热议话题",
+    "movieRelatedNews = switch,true,false,tag=猫眼-移除电影相关新闻",
+    "movieRelatedMovies = switch,true,false,tag=猫眼-移除电影相关推荐",
     "walmart_hide_card_row = switch,true,false,tag=沃尔玛-移除营销图标行",
 )
 
@@ -67,6 +88,7 @@ XINGJIU_LOCAL_SCRIPT_TRIGGERS = (
     r"http-response ^https?:\/\/api-hyper\.walmartmobile\.cn\/ script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/app-response.js, requires-body=true, timeout=10, argument={walmart_hide_newcomer,walmart_hide_card_row}, tag=沃尔玛响应净化",
     r"http-response ^https:\/\/(?:hweb-manager\.huazhu\.com\/(?:start\/getAppStartPage|notice\/getAppPopupNotifyAlert|hotels\/ad\/getHotelListNotice(?:Merge)?)|hweb-personalcenter\.huazhu\.com\/(?:notice\/getMemberCenterAlert|v2\/personalCenter\/rightAndInterest\/(?:getTabbarPop|getLoinBanner)|login\/secNumVerify\/guidePopup)|hweb-hotel\.huazhu\.com\/(?:home\/(?:getHomeLoinBanner|queryNewNotice|v2\/queryMemberRight|querySelectHotel|queryHotelBrand)|hotels\/hotel\/search\/defaultword|v2\/hotels\/hotelDetail\/getMergeDetail)|callback\.huazhu\.com\/api\/ma\/v1\/callback\/client\/popUp\/list|res-pub\.huazhu\.com\/frontconf\/(?:tabbarconfig_45|homeconfig_45|personalconfig|membercentermarketingconfig)\/) script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/app-response.js, requires-body=true, timeout=10, argument={removeTabMall,removeTabService,removeTabMember,removeSearchWord,removeHomeNewGuest,removeHomeQuickEntry,removeHomeMember,removeHomeActivity,removeHomeBrand,removeHomeAbout,removeMeTools,removeDetailRecommend}, tag=华住会响应净化",
     r"http-response ^https?:\/\/(?:dynamicad\.kfc\.com\.cn\/api\/(?:app\/newad(?:\/(?:newFeeds|multiBrand|aiOrderConfig))?|ordering\/ad)|res\.kfc\.com\.cn\/CRM\/kfcad\/(?:newFeeds|apphome6|bootStrap\/rn|configuration\/index|custom_v2\/rn\/kfc(?:Delivery|Preorder)Config|components\/app\/calendar)|(?:delivery\.4008823823\.com\.cn\/delivery-portal|rnorder\.kfc\.com\.cn\/preorder-portal)\/api\/v2\/activity\/magicCube|map\.kfc\.com\.cn\/map_coupon\/crowdChannel\/memberCenter\/query|aiagent\.kfc\.com\.cn\/agent-service\/aiagent\/(?:menu\/)?getUserWelcome) script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/app-response.js, requires-body=true, timeout=10, argument={homePromoZone,homeRetailFeeds,orderRecommend,aiOrderBubble,memberCampus,memberCalendar}, tag=肯德基响应净化",
+    r"http-response ^https?:\/\/(?:api\.maoyan\.com\/(?:intelligent\/opening-popup\/query|operation\/(?:v[23]\/queryAd|reservation\/list)|asset\/integration\/user\/coupon\/queryUserAsset|media\/activity\/ad\/|avitrade\/gateway\/(?:tag\/popus\/cinemapoint|attractions\/homes\/sights|resk\/project\/list)|goods\/queryItemForHomePage|market\/user\/coupon\/couponReceive|mmdb\/support\/entrance\/(?:notification|boardSights)|sns\/user\/mine\/tip|sns\/common\/feed\/(?:channel\/(?:type|v3\/type|v3\/list|list|recommend)|overseas\/list)|mmdb\/core\/movie\/hotWords(?:V2)?|mmdb\/search\/integrated\/(?:tabs(?:V2)?|keyword\/(?:v1\/)?list))|config\.maoyan\.com\/api\/(?:alert\/getUpdates|config\/getOperates)|yanchu\.maoyan\.com\/(?:myshow\/ajax\/(?:ad\/detail|position\/detail|recommend\/(?:performances|groupPurchase\/list|brand\/query|algoBillBoard\/list)|tx\/yellowStrip\/query)|my\/ianvs\/(?:categoryChannel\/giantFloor|movie\/mustSeeShows\/v2))) script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/app-response.js, requires-body=true, timeout=10, argument={homeBroadcast,homeDiscountCard,homeGoodsFloor,homeSightsFloor,homeMustSeeFloor,homeWaterfall,showFeatured,mineWaterfall,searchHotWords,searchRanking,searchBoardSights,searchResultVideo,searchResultNews,searchExtraTabs,movieHotTopic,movieRelatedNews,movieRelatedMovies}, tag=猫眼响应净化",
 )
 
 
