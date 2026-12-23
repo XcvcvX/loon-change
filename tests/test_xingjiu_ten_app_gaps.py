@@ -67,6 +67,7 @@ class XingjiuTenAppGapTests(unittest.TestCase):
             "agents.bestwehotel.com", "digital.hilton.com.cn", "sdk.iad-05.braze.com",
         }
         self.assertTrue(expected.issubset(REQUIRED_XINGJIU_LOCAL_MITM_HOSTS))
+        self.assertNotIn("DOMAIN-SUFFIX,bi-log.aihuishou.com,REJECT", TEN_APP_DOMAIN_RULES)
 
     def test_existing_mcdonalds_and_legacy_starbucks_rules_are_not_reduplicated(self):
         result = apply(BASE)
