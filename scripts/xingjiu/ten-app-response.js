@@ -403,7 +403,7 @@
       if (!code || typeof code !== "string") return false;
       return code === "inSide_floating" ||
         (enabled("jjHomeTopBanner", true) && (code === "home_top_banner" || code.indexOf("home_top_banner_") === 0)) ||
-        (enabled("aiAssistant", true) && (code === "home_bookassistant_button" || code.indexOf("home_bookassistant_button_") === 0)) ||
+        (enabled("jjAiAssistant", true) && (code === "home_bookassistant_button" || code.indexOf("home_bookassistant_button_") === 0)) ||
         (enabled("jjHomeMemberDay", true) && ["member_day_subscribe", "member_information_v5"].some(function (x) { return code === x || code.indexOf(x + "_") === 0; })) ||
         (enabled("jjHomeMemberCards", true) && (code === "home_membership_benefits" || code.indexOf("home_membership_benefits_") === 0)) ||
         (enabled("jjHomeHighlights", true) && (code === "home_highlights" || code.indexOf("home_highlights_") === 0)) ||
@@ -452,7 +452,7 @@
         var beforeChildren = hd.layoutConfig.body.children.length;
         hd.layoutConfig.body.children = hd.layoutConfig.body.children.filter(function (child) { return !child || hidden.indexOf(child.type) < 0; });
         hiChanged = hd.layoutConfig.body.children.length !== beforeChildren;
-      } else if (type === "queryNewHotels" && enabled("homeNewHotels", true) && hd && hd.CTAResources && hd.CTAResources.newHotels) {
+      } else if (type === "queryNewHotels" && enabled("hiltonHomeNewHotels", true) && hd && hd.CTAResources && hd.CTAResources.newHotels) {
         var newHotels = hd.CTAResources.newHotels;
         if (Array.isArray(newHotels.hotels) && newHotels.hotels.length) { newHotels.hotels = []; hiChanged = true; }
         if (newHotels.campaignEntry) { newHotels.campaignEntry = null; hiChanged = true; }
