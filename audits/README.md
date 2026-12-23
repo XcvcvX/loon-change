@@ -16,6 +16,12 @@
 - [optimization history part2](optimization-history-part2.md)
 - [optimization history part3](optimization-history-part3.md)
 
+## Xingjiu App 专项整理（2026-12-23）
+
+- [Xingjiu 25 款 App 规则覆盖审计](xingjiu-app-coverage-audit-2026-12-23.md)：逐项核对 15 款替换目标与 10 款增补目标的现有覆盖，区分 MITM 主机存在与实际规则处理能力。
+- [Xingjiu 上游规则归属映射](xingjiu-rule-ownership-map-2026-12-23.md)：记录 25 款上游插件的配置项计数、共享依赖集群及高风险规则，避免误删淘宝/飞猪/盒马/大麦、点评/猫眼等共享逻辑。
+- [Xingjiu App 实施计划](xingjiu-implementation-plan-2026-12-23.md)：定义 15 款专项替换、10 款仅补缺的实施边界、顺序和验证门槛。
+
 ## 当前审计（2026-12-22）
 
 - [Rewrite 候选逐对完整包含与动作等价判定（2026-12-22）](rewrite-overlap-pair-analysis-2026-12-22.md)：对上轮 74 组/76 对交叉候选逐对记录完整匹配语言包含关系、Rewrite 阶段和动作等价；明确只有 2 对可安全去重，其余部分交集、跨阶段、动作差异及 unknown 均保留。行号对应清理前快照。
