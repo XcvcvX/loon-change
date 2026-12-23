@@ -12,6 +12,45 @@ RULE = (r'response if ${url} ~= /^https?:\/\/creditcard\.bankcomm\.(?:cn|com)\/t
 MCD_SPLASH_RULE = r'response if ${url} ~= /^https?:\/\/api\.mcd\.cn\/bff\/portal\/home\/splash(?:\?.*)?$/ then response.json.jq("if (.data.list | type) == \"array\" then .data.list = [] else . end")'
 REQUIRED_MCD_SPLASH_MITM_HOSTS = {"api.mcd.cn"}
 
+XINGJIU_LOCAL_ARGUMENTS = (
+    "guides = switch,true,false,tag=挖煤姬-移除攻略入口",
+    "experiences = switch,true,false,tag=挖煤姬-移除体验入口",
+    "zones = switch,true,false,tag=挖煤姬-移除分类入口",
+    "goods = switch,true,false,tag=挖煤姬-移除首页商品流",
+    "coupon = switch,true,false,tag=挖煤姬-移除优惠券",
+    "hotsearch = switch,true,false,tag=挖煤姬-移除热搜",
+    "hide_home_hotitem = switch,true,false,tag=大麦-移除热门单品",
+    "hide_home_hotshow = switch,true,false,tag=大麦-移除热门演出",
+    "hide_home_movie_coming = switch,true,false,tag=大麦-移除即将上映推荐",
+    "walmart_hide_newcomer = switch,true,false,tag=沃尔玛-移除新人商品模块",
+    "walmart_hide_card_row = switch,true,false,tag=沃尔玛-移除营销图标行",
+)
+
+XINGJIU_LOCAL_SCRIPT_TRIGGERS = (
+    r"http-response ^https://app\.meruki\.cn/\?.*[?&]n=Sig\.Front\. script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/app-response.js, requires-body=true, timeout=10, tag=挖煤姬响应净化",
+    r"http-response ^https?://(?:acs|guide-acs)\.m\.taobao\.com/gw/mtop\.damai\. script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/app-response.js, requires-body=true, timeout=10, argument={hide_home_hotitem,hide_home_hotshow,hide_home_movie_coming}, tag=大麦响应净化",
+    r"http-response ^https?://(?:acs|guide-acs)\.m\.taobao\.com/gw/mtop\.alibaba\.emas\.publish\.update\.get/? script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/app-response.js, requires-body=true, timeout=10, tag=大麦更新提示净化",
+    r"http-response ^https?://(?:acs|guide-acs)\.m\.taobao\.com/gw/mtop\.film\. script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/app-response.js, requires-body=true, timeout=10, tag=大麦电影响应净化",
+    r"http-response ^https://api-sams\.walmartmobile\.cn/api/v\d+/sams/ script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/app-response.js, requires-body=true, timeout=10, tag=山姆响应净化",
+    r"http-response ^https://api-hyper\.walmartmobile\.cn/ script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/app-response.js, requires-body=true, timeout=10, argument={walmart_hide_newcomer,walmart_hide_card_row}, tag=沃尔玛响应净化",
+)
+
+
+def ensure_section_entries(plugin_text, section_name, entries):
+    """Insert exact, locally-owned entries once into an existing plugin section."""
+    lines = plugin_text.splitlines()
+    start = next((i for i, line in enumerate(lines)
+                  if line.strip().lower() == "[" + section_name.lower() + "]"), None)
+    if start is None:
+        raise ValueError("plugin missing [" + section_name + "] section")
+    end = next((i for i in range(start + 1, len(lines))
+                if re.match(r"^\[[^\]]+\]\s*$", lines[i].strip())), len(lines))
+    present = {line.strip() for line in lines[start + 1:end] if line.strip()}
+    missing = [entry for entry in entries if entry not in present]
+    if missing:
+        lines[end:end] = missing
+    return "\n".join(lines)
+
 LEGACY_HELLOBIKE_MARKER = "scripts/hellobike-clean.js"
 HELLOBIKE_SOURCE = "ZenmoFeiShi-Qx-HelloBike(ScriptHub-Loon)"
 HELLOBIKE_ADDED_MITM_HOSTS = {
@@ -9355,6 +9394,10 @@ def apply(text: str) -> str:
     if MCD_SPLASH_RULE not in result:
         pos = result.index("[Script]")
         result = result[:pos].rstrip() + "\n" + MCD_SPLASH_RULE + "\n\n" + result[pos:]
+    # Keep the locally reimplemented Xingjiu response handlers and their live
+    # Arguments durable across generated multi-source syncs.
+    result = ensure_section_entries(result, "Argument", XINGJIU_LOCAL_ARGUMENTS)
+    result = ensure_section_entries(result, "Script", XINGJIU_LOCAL_SCRIPT_TRIGGERS)
     # Keep the unrelated Bankcomm override in [Script], idempotently.
     if RULE not in result:
         pos = result.index("[MITM]")
