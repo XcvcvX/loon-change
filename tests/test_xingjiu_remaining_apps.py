@@ -27,7 +27,7 @@ class XingjiuRemainingAppsTests(unittest.TestCase):
 
     def test_local_override_registers_all_remaining_app_switches_and_triggers(self):
         for marker in (
-            "mine_hide_member_card", "mine_hide_toolbar", "mine_hide_saving_card", "mine_hide_saving_card",
+            "mine_hide_member_card", "mine_hide_toolbar", "mine_hide_saving_card",
             "home_hide_feed", "hide_tab_city", "hide_tab_hottopic",
             "hide_tab_nearby", "hide_tab_follow", "my_hide_wallet_row",
             "homePromoCards", "homeRecommend", "homeMallFeed",
