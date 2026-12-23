@@ -157,8 +157,6 @@ jobs:
         run: node --check scripts/xingjiu/ten-app-response.js
       - name: 检查飞猪本地响应脚本语法
         run: node --check scripts/fliggy/Fliggy.js
-      - name: 检查 Xingjiu 十款补缺本地响应脚本语法
-        run: node --check scripts/xingjiu/ten-app-response.js
       - name: 运行单元与合并集成测试
         run: python3 tools/run_ci_tests.py pr-unit
       - name: 测试本地插件覆盖
@@ -577,6 +575,7 @@ jobs:
           python3 tools/deep_audit.py /tmp/loon-build/allAdRewrite.plugin --json /tmp/deep-audit-sync.json --markdown /tmp/deep-audit-sync.md
           python3 tools/runtime_performance_audit.py /tmp/loon-build/allAdRewrite.plugin --repo-root . --summary-only
           python3 tools/runtime_performance_audit.py /tmp/loon-build/allAdRewrite.plugin --repo-root . --json /tmp/runtime-performance-sync.json --markdown /tmp/runtime-performance-sync.md
+          python3 tools/runtime_contract_audit.py /tmp/loon-build/allAdRewrite.plugin --repo-root . --json /tmp/runtime-contract-sync.json --markdown /tmp/runtime-contract-sync.md
 
       - name: 上传同步构建规则来源追溯报告
         uses: actions/upload-artifact@v7
@@ -629,6 +628,8 @@ jobs:
           path: |
             /tmp/runtime-performance-sync.json
             /tmp/runtime-performance-sync.md
+            /tmp/runtime-contract-sync.json
+            /tmp/runtime-contract-sync.md
           if-no-files-found: error
           retention-days: 14
 

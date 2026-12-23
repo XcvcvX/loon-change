@@ -78,6 +78,18 @@ class ValidatorTests(unittest.TestCase):
             errors, _, _ = vp.inspect_plugin(path)
         self.assertTrue(any('Rewrite Action 而不是 Script 调用' in error for error in errors))
 
+    def test_extract_argument_references_supports_object_and_legacy_forms(self):
+        self.assertEqual(
+            vp.extract_argument_references(
+                "script-path=x.js,argument={first,second},enable=$" + "{third}"
+            ),
+            {"first", "second", "third"},
+        )
+        self.assertEqual(
+            vp.extract_argument_references("script-path=x.js,argument=[{first},{second}]"),
+            {"first", "second"},
+        )
+
     def test_wildcard_coverage(self):
         self.assertTrue(vp.host_covered('a.b.example.com', {'*.example.com'}))
         self.assertFalse(vp.host_covered('example.com', {'*.example.com'}))
