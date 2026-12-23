@@ -2,7 +2,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-UMETRIP = (ROOT / "scripts" / "xingjiu" / "umetrip-response.js").read_text(encoding="utf-8")
+            "umetrip-response.js", "dianping-response.js",
 DIANPING = (ROOT / "scripts" / "xingjiu" / "dianping-response.js").read_text(encoding="utf-8")
 OVERRIDES = (ROOT / "tools" / "apply_local_overrides.py").read_text(encoding="utf-8")
 APP_RESPONSE = (ROOT / "scripts" / "xingjiu" / "app-response.js").read_text(encoding="utf-8")
