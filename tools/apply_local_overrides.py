@@ -165,7 +165,6 @@ TEN_APP_ARGUMENTS = (
 TEN_APP_DOMAIN_RULES = (
     "DOMAIN-SUFFIX,dh-adtech.net,REJECT",
     "DOMAIN,at-display-as.deliveryhero.io,REJECT",
-    "DOMAIN-SUFFIX,bi-log.aihuishou.com,REJECT",
 )
 
 TEN_APP_REWRITE_RULES = (
