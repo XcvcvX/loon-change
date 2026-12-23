@@ -9566,8 +9566,10 @@ def apply(text: str) -> str:
     if any(line.strip().lower() == "[argument]" for line in result.splitlines()):
         result = ensure_section_entries(result, "Argument", XINGJIU_LOCAL_ARGUMENTS)
         result = ensure_section_entries(result, "Argument", TEN_APP_ARGUMENTS)
-    result = ensure_section_entries(result, "Rule", TEN_APP_DOMAIN_RULES)
-    result = ensure_section_entries(result, "Rewrite", TEN_APP_REWRITE_RULES)
+    if any(line.strip().lower() == "[rule]" for line in result.splitlines()):
+        result = ensure_section_entries(result, "Rule", TEN_APP_DOMAIN_RULES)
+    if any(line.strip().lower() == "[rewrite]" for line in result.splitlines()):
+        result = ensure_section_entries(result, "Rewrite", TEN_APP_REWRITE_RULES)
     result = ensure_section_entries(result, "Script", XINGJIU_LOCAL_SCRIPT_TRIGGERS)
     result = ensure_section_entries(result, "Script", TEN_APP_SCRIPT_TRIGGERS)
     # Keep the unrelated Bankcomm override in [Script], idempotently.
