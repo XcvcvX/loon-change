@@ -28,6 +28,24 @@ REQUIRED_XINGJIU_LOCAL_MITM_HOSTS = {
     "yanchu.maoyan.com",
     "show.maoyan.com",
     "ad.maoyan.com",
+    "acs-m.freshippo.com",
+    "capisk.lkcoffee.com",
+    "mapi.dianping.com",
+    "bkclient.umetrip.com.cn",
+    "umerp.umetrip.com",
+    "home.umetrip.com",
+    "umehome.umetrip.com",
+    "sns.umetrip.com",
+    "appmsg.umetrip.com",
+    "opactivity.umetrip.com",
+    "activity.umetrip.com",
+    "flightstatus.umetrip.com",
+    "umeflightstatus.umetrip.com",
+    "startup.umetrip.com",
+    "umestartup.umetrip.com",
+    "user.umetrip.com",
+    "umeuser.umetrip.com",
+    "event.umetrip.com",
 }
 
 XINGJIU_LOCAL_ARGUMENTS = (
@@ -77,6 +95,21 @@ XINGJIU_LOCAL_ARGUMENTS = (
     "movieRelatedNews = switch,true,false,tag=猫眼-移除电影相关新闻",
     "movieRelatedMovies = switch,true,false,tag=猫眼-移除电影相关推荐",
     "walmart_hide_card_row = switch,true,false,tag=沃尔玛-移除营销图标行",
+    "mine_hide_member_card = switch,true,false,tag=盒马-移除我的页会员卡",
+    "mine_hide_toolbar = switch,true,false,tag=盒马-移除我的页工具栏",
+    "home_hide_feed = switch,true,false,tag=点评-移除首页信息流",
+    "hide_tab_city = switch,false,true,tag=点评-隐藏城市频道",
+    "hide_tab_hottopic = switch,true,false,tag=点评-隐藏热门话题频道",
+    "hide_tab_nearby = switch,true,false,tag=点评-隐藏附近频道",
+    "hide_tab_follow = switch,true,false,tag=点评-隐藏关注频道",
+    "my_hide_wallet_row = switch,true,false,tag=点评-移除我的页钱包入口",
+    "homePromoCards = switch,true,false,tag=瑞幸-移除首页促销卡片",
+    "homeRecommend = switch,true,false,tag=瑞幸-移除首页推荐商品",
+    "homeMallFeed = switch,true,false,tag=瑞幸-移除首页商城信息流",
+    "aiLuckyFloat = switch,true,false,tag=瑞幸-移除AI悬浮入口",
+    "mineLittleLuck = switch,true,false,tag=瑞幸-移除我的页小幸运",
+    "mineGiftCard = switch,true,false,tag=瑞幸-移除我的页礼品卡",
+    "mineCalendar = switch,true,false,tag=瑞幸-移除我的页成长日历",
 )
 
 XINGJIU_LOCAL_SCRIPT_TRIGGERS = (
@@ -88,6 +121,10 @@ XINGJIU_LOCAL_SCRIPT_TRIGGERS = (
     r"http-response ^https?:\/\/api-hyper\.walmartmobile\.cn\/(?:cms-web\/frontapi\/common\/page\/get|cms-web\/frontapi\/shadedWords\/list|search\/frontapi\/(?:discovery-words\/list|cart\/recommend\/list|search\/list))(?:\?|\/|$) script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/app-response.js, requires-body=true, timeout=10, argument={walmart_hide_newcomer,walmart_hide_card_row}, tag=沃尔玛响应净化",
     r"http-response ^https:\/\/(?:hweb-manager\.huazhu\.com\/(?:start\/getAppStartPage|notice\/getAppPopupNotifyAlert|hotels\/ad\/getHotelListNotice(?:Merge)?)|hweb-personalcenter\.huazhu\.com\/(?:notice\/getMemberCenterAlert|v2\/personalCenter\/rightAndInterest\/(?:getTabbarPop|getLoinBanner)|login\/secNumVerify\/guidePopup)|hweb-hotel\.huazhu\.com\/(?:home\/(?:getHomeLoinBanner|queryNewNotice|v2\/queryMemberRight|querySelectHotel|queryHotelBrand)|hotels\/hotel\/search\/defaultword|v2\/hotels\/hotelDetail\/getMergeDetail)|callback\.huazhu\.com\/api\/ma\/v1\/callback\/client\/popUp\/list|res-pub\.huazhu\.com\/frontconf\/(?:tabbarconfig_45|homeconfig_45|personalconfig|membercentermarketingconfig)\/) script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/app-response.js, requires-body=true, timeout=10, argument={removeTabMall,removeTabService,removeTabMember,removeSearchWord,removeHomeNewGuest,removeHomeQuickEntry,removeHomeMember,removeHomeActivity,removeHomeBrand,removeHomeAbout,removeMeTools,removeDetailRecommend}, tag=华住会响应净化",
     r"http-response ^https?:\/\/(?:res\.kfc\.com\.cn\/CRM\/kfcad\/(?:newFeeds|apphome6|bootStrap\/rn|promotionZone|configuration\/index|custom_v2\/rn\/kfc(?:Delivery|Preorder)Config|components\/app\/calendar)|(?:delivery\.4008823823\.com\.cn\/delivery-portal|rnorder\.kfc\.com\.cn\/preorder-portal)\/api\/v2\/activity\/magicCube|map\.kfc\.com\.cn\/map_coupon\/crowdChannel\/memberCenter\/query|aiagent\.kfc\.com\.cn\/agent-service\/aiagent\/(?:menu\/)?getUserWelcome) script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/app-response.js, requires-body=true, timeout=10, argument={homePromoZone,homeRetailFeeds,orderRecommend,aiOrderBubble,memberCampus,memberCalendar}, tag=肯德基响应净化",
+    r"http-response ^https:\/\/(?:bkclient|umerp|home|umehome|sns|appmsg|opactivity|activity|flightstatus|umeflightstatus|startup|umestartup|user|umeuser|event)\.umetrip\.com(?:\.cn)?\/gateway\/api\/umetrip\/native(?:\?.*)?$ script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/umetrip-response.js, requires-body=true, binary-body-mode=true, timeout=20, tag=航旅纵横Protobuf响应净化",
+    r"http-response ^https:\/\/acs-m\.freshippo\.com\/gw\/mtop\.wdk\.(?:render\.query(?:singlepage|indexpage|searchpage|mypage|tabfeedstream|ChannelPage|channelfeedstream)|sg\.querysinglescene|querynoshopbanner)(?:\/[0-9.]+)?(?:\?.*)?$ script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/app-response.js, requires-body=true, timeout=10, argument={mine_hide_member_card,mine_hide_toolbar}, tag=盒马响应净化",
+    r"http-response ^https:\/\/mapi\.dianping\.com\/mapi\/(?:dphomepage\/(?:homeframe|indexmodules|operationcomponents)\.bin|mytabfeedpromotev2?\.bin|getmytabelements(?:v2|v3)?\.bin|noble\/mytablifeartistcard\.bin|user\.bin|halo\/halo\.newparam|searchindexprompt\.bin|hotsuggest\.bin|searchdirectsuggest\.bin|guesslike\/(?:indexfeeds|overseafeeds)\.bin)$ script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/dianping-response.js, requires-body=true, binary-body-mode=true, timeout=20, argument={hide_tab_city,hide_tab_hottopic,hide_tab_nearby,hide_tab_follow,my_hide_wallet_row,home_hide_feed}, tag=大众点评DPObject响应净化",
+    r"http-response ^https:\/\/(?:capi|capisk|ecapi)\.lkcoffee\.com\/resource\/(?:m\/(?:gatekeeper\/batchmodulecontrol|sys\/(?:config\/value|app\/(?:adposNew|carousel)|homePage\/common\/modules|menu\/contactor\/modules|common\/modules|visual\/effect\/modules|base\/myLittleLuck)|aigc\/showAIButton|eorder\/product\/popHomepageFeedList|activity\/newDormantUser|promotion\/giftCard\/topPage|growUp\/calendarList)|seckill\/ar\/campaignBaseInfo|core\/v2\/menu\/recommenderScene|core\/v3\/product\/menuAdditional|user\/task\/taskMenuPushBar)(?:\?|$) script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/app-response.js, requires-body=true, timeout=10, argument={homePromoCards,homeRecommend,homeMallFeed,aiLuckyFloat,mineLittleLuck,mineGiftCard,mineCalendar}, tag=瑞幸响应净化",
     r"http-response ^https?:\/\/(?:api\.maoyan\.com\/(?!(?:sns\/common\/feed\/channel\/v2\/list\.json))(?:intelligent\/opening-popup\/query|operation\/(?:v[23]\/queryAd|reservation\/list)|asset\/integration\/user\/coupon\/queryUserAsset|media\/activity\/ad\/|avitrade\/gateway\/(?:tag\/popus\/cinemapoint|attractions\/homes\/sights|resk\/project\/list)|goods\/queryItemForHomePage|market\/user\/coupon\/couponReceive|mmdb\/support\/entrance\/(?:notification|boardSights)|sns\/user\/mine\/tip|sns\/common\/feed\/(?:channel\/(?:type|v3\/type|v3\/list|list|recommend)|overseas\/list)|sns\/news\/v3\/type|mmdb\/support\/hotTopic\/list|review\/topic\/hotList|review\/v2\/comments\/movie\/(?:commentsTopic|tagAndTopic)|mmdb\/movie\/(?:like\/list|v5\/\d+|[^?]+\/feature\/)|mmdb\/core\/movie\/hotWords(?:V2)?|mmdb\/search\/integrated\/(?:tabs(?:V2)?|keyword\/(?:v1\/)?list))|config\.maoyan\.com\/api\/(?:alert\/getUpdates|config\/getOperates)|yanchu\.maoyan\.com\/(?:myshow\/ajax\/(?:ad\/detail|position\/detail|recommend\/(?:performances|groupPurchase\/list|brand\/query|algoBillBoard\/list)|tx\/yellowStrip\/query)|my\/ianvs\/(?:categoryChannel\/giantFloor|movie\/mustSeeShows\/v2))) script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/app-response.js, requires-body=true, timeout=10, argument={homeBroadcast,homeDiscountCard,homeGoodsFloor,homeSightsFloor,homeMustSeeFloor,homeWaterfall,showFeatured,mineWaterfall,searchHotWords,searchRanking,searchBoardSights,searchResultVideo,searchResultNews,searchExtraTabs,movieHotTopic,movieRelatedNews,movieRelatedMovies}, tag=猫眼响应净化",
 )
 
@@ -9208,6 +9245,12 @@ def apply(text: str) -> str:
             continue
         if section == "Script" and any(marker in line for marker in HELLOBIKE_SCRIPT_MARKERS):
             continue
+        # Replace the retired external Romeo Umetrip response trigger with the local protobuf implementation.
+        if section == "Script" and "umetrip.ads.js" in line:
+            continue
+        # Keep Taobao MTOP coverage, but transfer Freshippo's own host to the bounded local Hema handler.
+        if section == "Script" and "FRESHIPPO" in line and "freshippo.js" in line and "(taobao|freshippo)" in line:
+            line = line.replace(r"acs(\.|-)m\.(taobao|freshippo)\.com", r"(?:acs\.m|acs-m)\.taobao\.com")
         if line.startswith("#!sources="):
             sources = [item for item in line[len("#!sources="):].split("+")
                        if item != HELLOBIKE_SOURCE]
