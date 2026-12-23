@@ -110,15 +110,21 @@ def _local_repo_path(url: str) -> str | None:
 
 
 def _expand_regex_fragment(source: str, limit: int = 96) -> list[str]:
-    """Expand simple authority regex alternatives; dynamic segments become '*'. """
+    """Expand simple authority regex alternatives; dynamic segments become '*'.
+
+    Only the URL authority is interpreted. Unsupported expressions are omitted
+    from the coverage assertion rather than guessed.
+    """
     def parse(index: int) -> tuple[list[str], int]:
-        values = [""]
+        alternatives: list[str] = []
+        current = [""]
         while index < len(source):
             char = source[index]
             if char == ")":
-                return values, index + 1
+                return alternatives + current, index + 1
             if char == "|":
-                values.append("")
+                alternatives.extend(current)
+                current = [""]
                 index += 1
                 continue
             if char == "(":
@@ -136,7 +142,7 @@ def _expand_regex_fragment(source: str, limit: int = 96) -> list[str]:
                     end += 1
                 elif quantifier in ("*", "+"):
                     nested, end = ["*"], end + 1
-                values = [prefix + item for prefix in values for item in nested]
+                current = [prefix + item for prefix in current for item in nested]
                 index = end
             elif char == "[":
                 close = source.find("]", index + 1)
@@ -145,29 +151,29 @@ def _expand_regex_fragment(source: str, limit: int = 96) -> list[str]:
                 index = close + 1
                 if index < len(source) and source[index] in "?*+":
                     index += 1
-                values = [prefix + "*" for prefix in values]
+                current = [prefix + "*" for prefix in current]
             elif char == "\\":
                 if index + 1 >= len(source):
                     return [], len(source)
                 escaped = source[index + 1]
                 replacement = "." if escaped == "." else "*" if escaped in "dDwWsS" else escaped
-                values = [prefix + replacement for prefix in values]
+                current = [prefix + replacement for prefix in current]
                 index += 2
             elif char == "." and index + 1 < len(source) and source[index + 1] in "*+":
-                values = [prefix + "*" for prefix in values]
+                current = [prefix + "*" for prefix in current]
                 index += 2
             elif char in "*+":
-                values = [(prefix[:-1] + "*" if prefix else "*") for prefix in values]
+                current = [(prefix[:-1] + "*" if prefix else "*") for prefix in current]
                 index += 1
             elif char == "?":
-                values = values + [prefix[:-1] if prefix else "" for prefix in values]
+                current = current + [prefix[:-1] if prefix else "" for prefix in current]
                 index += 1
             else:
-                values = [prefix + char for prefix in values]
+                current = [prefix + char for prefix in current]
                 index += 1
-            if len(values) > limit:
+            if len(alternatives) + len(current) > limit:
                 return [], len(source)
-        return values, index
+        return alternatives + current, index
 
     expanded, end = parse(0)
     if end != len(source):
@@ -175,10 +181,14 @@ def _expand_regex_fragment(source: str, limit: int = 96) -> list[str]:
     result = []
     for candidate in expanded:
         candidate = re.sub(r":\d+$", "", candidate).strip(".").lower()
-        if "." in candidate and re.fullmatch(r"[a-z0-9*?.-]+", candidate) and not candidate.startswith(".") and not candidate.endswith("."):
+        if (
+            "." in candidate
+            and re.fullmatch(r"[a-z0-9*?.-]+", candidate)
+            and not candidate.startswith(".")
+            and not candidate.endswith(".")
+        ):
             result.append(candidate)
     return sorted(set(result))
-
 
 def _url_hosts(pattern: str) -> tuple[list[str], int]:
     normalized = pattern.replace(r"\/", "/")

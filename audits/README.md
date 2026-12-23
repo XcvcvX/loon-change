@@ -5,7 +5,6 @@
 ## 阶段归档
 
 - [第十二阶段（20 份报告，进行中）](phase12/README.md)：单一综合插件策略、运行时 Body / Script / MITM / Rewrite 成本审计与性能门禁。
-- [Phase 12 Batch 20 — Runtime Script/MITM contract audit](phase12/phase12-batch20-runtime-contract-audit.md)：增加本地脚本、Argument、跨 App 处理器硬门禁，并汇总重复 URL matcher、JSON 解析、Body 读取和 MITM 范围候选。
 
 - [第九阶段（4 份报告）](phase9/README.md)
 - [第十阶段（74 份报告）](phase10/README.md)
