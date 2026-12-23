@@ -17,6 +17,7 @@ REQUIRED_XINGJIU_LOCAL_MITM_HOSTS = {
     "guide-acs.m.taobao.com",
     "api-sams.walmartmobile.cn",
     "api-hyper.walmartmobile.cn",
+    "res-pub.huazhu.com",
 }
 
 XINGJIU_LOCAL_ARGUMENTS = (
@@ -30,6 +31,18 @@ XINGJIU_LOCAL_ARGUMENTS = (
     "hide_home_hotshow = switch,true,false,tag=大麦-移除热门演出",
     "hide_home_movie_coming = switch,true,false,tag=大麦-移除即将上映推荐",
     "walmart_hide_newcomer = switch,true,false,tag=沃尔玛-移除新人商品模块",
+    "removeTabMall = switch,true,false,tag=华住会-移除商城底栏",
+    "removeTabService = switch,true,false,tag=华住会-移除服务底栏",
+    "removeTabMember = switch,true,false,tag=华住会-移除会员底栏",
+    "removeSearchWord = switch,true,false,tag=华住会-移除酒店搜索热词",
+    "removeHomeNewGuest = switch,true,false,tag=华住会-移除新人提示",
+    "removeHomeQuickEntry = switch,true,false,tag=华住会-移除首页快捷入口",
+    "removeHomeMember = switch,true,false,tag=华住会-移除首页会员模块",
+    "removeHomeActivity = switch,true,false,tag=华住会-移除首页活动模块",
+    "removeHomeBrand = switch,true,false,tag=华住会-移除品牌模块",
+    "removeHomeAbout = switch,true,false,tag=华住会-移除华住介绍模块",
+    "removeMeTools = switch,true,false,tag=华住会-移除我的页工具",
+    "removeDetailRecommend = switch,true,false,tag=华住会-移除酒店详情推荐",
     "walmart_hide_card_row = switch,true,false,tag=沃尔玛-移除营销图标行",
 )
 
@@ -40,6 +53,7 @@ XINGJIU_LOCAL_SCRIPT_TRIGGERS = (
     r"http-response ^https?:\/\/(?:acs|guide-acs)\.m\.taobao\.com\/gw\/mtop\.film\. script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/app-response.js, requires-body=true, timeout=10, tag=大麦电影响应净化",
     r"http-response ^https?:\/\/api-sams\.walmartmobile\.cn\/api\/v\d+\/sams\/ script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/app-response.js, requires-body=true, timeout=10, tag=山姆响应净化",
     r"http-response ^https?:\/\/api-hyper\.walmartmobile\.cn\/ script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/app-response.js, requires-body=true, timeout=10, argument={walmart_hide_newcomer,walmart_hide_card_row}, tag=沃尔玛响应净化",
+    r"http-response ^https:\/\/(?:hweb-manager\.huazhu\.com\/(?:start\/getAppStartPage|notice\/getAppPopupNotifyAlert|hotels\/ad\/getHotelListNotice(?:Merge)?)|hweb-personalcenter\.huazhu\.com\/(?:notice\/getMemberCenterAlert|v2\/personalCenter\/rightAndInterest\/(?:getTabbarPop|getLoinBanner)|login\/secNumVerify\/guidePopup)|hweb-hotel\.huazhu\.com\/(?:home\/(?:getHomeLoinBanner|queryNewNotice|v2\/queryMemberRight|querySelectHotel|queryHotelBrand)|hotels\/hotel\/search\/defaultword|v2\/hotels\/hotelDetail\/getMergeDetail)|callback\.huazhu\.com\/api\/ma\/v1\/callback\/client\/popUp\/list|res-pub\.huazhu\.com\/frontconf\/(?:tabbarconfig_45|homeconfig_45|personalconfig|membercentermarketingconfig)\/) script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/app-response.js, requires-body=true, timeout=10, argument={removeTabMall,removeTabService,removeTabMember,removeSearchWord,removeHomeNewGuest,removeHomeQuickEntry,removeHomeMember,removeHomeActivity,removeHomeBrand,removeHomeAbout,removeMeTools,removeDetailRecommend}, tag=华住会响应净化",
 )
 
 
