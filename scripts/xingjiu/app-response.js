@@ -234,6 +234,108 @@
     }
   }
 
+  /* KFC: response transforms are scoped to the documented app API routes. */
+  if (/kfc\.com\.cn/i.test(url)) {
+    if (/\/api\/app\/newad\/newFeeds(?:\?|$)/i.test(url)) {
+      var feeds = root.body && Array.isArray(root.body.feeds) ? root.body.feeds :
+                  (data && Array.isArray(data.feeds) ? data.feeds : null);
+      if (feeds) {
+        var nextFeeds = enabled("homeRetailFeeds", true) ? [] : feeds.filter(function (item) {
+          if (!item || typeof item !== "object") return true;
+          return !/加盟|招商/.test(String(item.title || "") + " " + String(item.ccTag || "") + " " + String(item.remarkTitle || ""));
+        });
+        if (nextFeeds.length !== feeds.length) {
+          if (root.body && root.body.feeds === feeds) root.body.feeds = nextFeeds;
+          else data.feeds = nextFeeds;
+          changed = true;
+        }
+      }
+    }
+    if (/\/CRM\/kfcad\/(?:apphome6|bootStrap\/rn)\//i.test(url)) {
+      function stripKfcBootstrap(value) {
+        if (Array.isArray(value)) {
+          var filtered = value.filter(function (item) {
+            var signature = item && typeof item === "object" ?
+              String(item.positionType || "") + " " + String(item.positionId || "") + " " + String(item.ccTag || "") : "";
+            return !/bootstrap.*ad|app6_bootstrapad/i.test(signature);
+          });
+          if (filtered.length !== value.length) changed = true;
+          for (var ai = 0; ai < filtered.length; ai++) stripKfcBootstrap(filtered[ai]);
+          return filtered;
+        }
+        if (!value || typeof value !== "object") return value;
+        Object.keys(value).forEach(function (key) {
+          if (/^(?:app6_)?(?:active)?bootstrapad$|^newhomepage_.*bootstrapad/i.test(key)) {
+            delete value[key];
+            changed = true;
+          } else {
+            var beforeChild = value[key];
+            var afterChild = stripKfcBootstrap(beforeChild);
+            if (afterChild !== beforeChild) value[key] = afterChild;
+          }
+        });
+        return value;
+      }
+      root = stripKfcBootstrap(root);
+      data = root.data;
+    }
+    if (/\/CRM\/kfcad\/configuration\/index\.json(?:\?|$)/i.test(url)) remove(root, "splash_screen");
+    if (/\/api\/app\/newad\/multiBrand(?:\?|$)/i.test(url) && root.body && typeof root.body === "object") {
+      if (Array.isArray(root.body.promotionalEvent) && root.body.promotionalEvent.length) clearArray(root.body, "promotionalEvent");
+    }
+    if (/\/api\/ordering\/ad\/?(?:\?|$)|\/custom_v2\/rn\/kfc(?:Delivery|Preorder)Config/i.test(url)) {
+      var target = root.body && root.body.data && typeof root.body.data === "object" ? root.body.data :
+                   (root.body && typeof root.body === "object" ? root.body :
+                   (data && typeof data === "object" ? data : root));
+      if (Array.isArray(target)) {
+        var oldTarget = target.length;
+        var prunedTarget = target.filter(function (item) {
+          return !item || (item.positionType !== "searchMenuWords" && item.positionType !== "searchHotWords");
+        });
+        if (prunedTarget.length !== oldTarget) {
+          if (root.body && root.body.data === target) root.body.data = prunedTarget;
+          else if (root.body === target) root.body = prunedTarget;
+          else if (data === target) root.data = prunedTarget;
+          changed = true;
+        }
+      } else if (target && typeof target === "object") {
+        ["searchMenuWords", "searchHotWords", "searchTerm"].forEach(function (key) { remove(target, key); });
+      }
+    }
+    if (/\/api\/app\/newad(?:\/aiOrderConfig)?\/?(?:\?|$)/i.test(url) && root.body && typeof root.body === "object") {
+      remove(root.body, "searchTerm");
+      remove(root.body, "searchMenuWords");
+      remove(root.body, "searchHotWords");
+      if (enabled("aiOrderBubble", true)) clearArray(root.body, "orderBubble");
+      Object.keys(root.body).forEach(function (key) {
+        if (/bootstrapad/i.test(key)) remove(root.body, key);
+      });
+    }
+    if (/\/agent-service\/aiagent\/(?:menu\/)?getUserWelcome(?:\?|$)/i.test(url) && enabled("aiOrderBubble", true) && data && typeof data === "object") {
+      setValue(data, "quickText", "");
+      setValue(data, "openText", "");
+      setValue(data, "welcomeText", "");
+      setValue(data, "showMenuTips", false);
+    }
+    if (/\/api\/app\/newad\/promotionzone(?:\?|$)/i.test(url) && enabled("homePromoZone", true)) {
+      if (root.body && typeof root.body === "object") clearArray(root.body, "promotionList");
+      if (data && typeof data === "object") clearArray(data, "promotionList");
+    }
+    if (/\/api\/v2\/activity\/magicCube(?:\?|$)/i.test(url) && enabled("orderRecommend", true) && data && typeof data === "object") {
+      clearArray(data, "bannerList");
+      clearArray(data, "productList");
+      clearArray(data, "primeTags");
+    }
+    if (/\/map_coupon\/crowdChannel\/memberCenter\/query(?:\?|$)/i.test(url) && enabled("memberCampus", true)) {
+      if (data && Array.isArray(data.configs)) clearArray(data, "configs");
+    }
+    if (/\/CRM\/kfcad\/components\/app\/calendar\//i.test(url) && enabled("memberCalendar", true)) {
+      if (root.data && typeof root.data === "object") {
+        Object.keys(root.data).forEach(function (key) { remove(root.data, key); });
+      }
+    }
+  }
+
   /* Huazhu: response-only cleanup for hotel app promotions and configurable modules. */
   if (/huazhu\.com/i.test(url)) {
     var content = root.content;
