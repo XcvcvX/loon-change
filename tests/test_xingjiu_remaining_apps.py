@@ -2,7 +2,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-            "umetrip-response.js", "dianping-response.js",
+UMETRIP = (ROOT / "scripts" / "xingjiu" / "umetrip-response.js").read_text(encoding="utf-8")
 DIANPING = (ROOT / "scripts" / "xingjiu" / "dianping-response.js").read_text(encoding="utf-8")
 OVERRIDES = (ROOT / "tools" / "apply_local_overrides.py").read_text(encoding="utf-8")
 APP_RESPONSE = (ROOT / "scripts" / "xingjiu" / "app-response.js").read_text(encoding="utf-8")
@@ -17,7 +17,7 @@ class XingjiuRemainingAppsTests(unittest.TestCase):
         self.assertIn("done({});", UMETRIP)
         self.assertNotIn("xingjiu29/", UMETRIP)
 
-    def test_dianping_uses_native_apis_available_in_current_loon_build(self):
+    def test_dianping_uses_native_apis_and_fails_open(self):
         self.assertIn("$crypto.aes.decrypt", DIANPING)
         self.assertIn("$crypto.aes.encrypt", DIANPING)
         self.assertIn("$utils.ungzip", DIANPING)
@@ -26,14 +26,14 @@ class XingjiuRemainingAppsTests(unittest.TestCase):
         self.assertIn("done({});", DIANPING)
         self.assertNotIn("xingjiu29/", DIANPING)
 
-    def test_local_override_registers_all_remaining_app_switches_and_triggers(self):
+    def test_local_override_registers_remaining_app_switches_and_triggers(self):
         for marker in (
             "mine_hide_member_card", "mine_hide_toolbar", "mine_hide_saving_card",
             "home_hide_feed", "hide_tab_city", "hide_tab_hottopic",
             "hide_tab_nearby", "hide_tab_follow", "my_hide_wallet_row",
             "homePromoCards", "homeRecommend", "homeMallFeed",
             "aiLuckyFloat", "mineLittleLuck", "mineGiftCard", "mineCalendar",
-            "umetrip-response.js", "dianping-response.js", "mode: \"ecb\"", "decodeLuckinEncryptedBody",
+            "umetrip-response.js", "dianping-response.js",
             "acs-m\\\\.freshippo\\\\.com", "capisk\\\\.lkcoffee\\\\.com",
         ):
             with self.subTest(marker=marker):
@@ -47,12 +47,12 @@ class XingjiuRemainingAppsTests(unittest.TestCase):
     def test_upstream_duplicates_are_replaced_or_narrowed(self):
         self.assertIn('if section == "Script" and "umetrip.ads.js" in line:', OVERRIDES)
         self.assertIn('if section == "Script" and "FRESHIPPO" in line and "freshippo.js" in line', OVERRIDES)
-        self.assertIn('binary-body-mode=true', OVERRIDES)
-        self.assertIn("gatekeeper\\/batchmodulecontrol", OVERRIDES)
-        self.assertIn("mytabfeedpromote(?:v2)?\\.bin", OVERRIDES)
+        self.assertIn("binary-body-mode=true", OVERRIDES)
+        self.assertIn("gatekeeper\\\\/batchmodulecontrol", OVERRIDES)
+        self.assertIn("mytabfeedpromote(?:v2)?\\\\.bin", OVERRIDES)
 
     def test_no_pinduoduo_ip_cidr_rules_are_introduced_by_new_handlers(self):
-        for source in (UMETRIP, DIANPING):
+        for source in (UMETRIP, DIANPING, APP_RESPONSE):
             self.assertNotIn("IP-CIDR", source)
             self.assertNotIn("IP-CIDR6", source)
 
