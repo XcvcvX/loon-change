@@ -329,6 +329,41 @@
     }
   }
 
+  if (/maoyan\.com/i.test(url)) {
+    if (/\/goods\/queryItemForHomePage\.json/i.test(url) && enabled("homeGoodsFloor", true)) {
+      if (Array.isArray(root.data)) { root.data = []; changed = true; }
+    }
+    if (/\/avitrade\/gateway\/attractions\/homes\/sights\.json/i.test(url) &&
+        enabled("homeSightsFloor", false) && data && typeof data === "object") {
+      clearArray(data, "sights");
+    }
+    if (/\/avitrade\/gateway\/resk\/project\/list\.json/i.test(url) &&
+        enabled("homeMustSeeFloor", false) && data && typeof data === "object") {
+      clearArray(data, "projects");
+      clearArray(data, "recordList");
+    }
+    if (/\/my\/ianvs\/movie\/mustSeeShows\/v2/i.test(url) &&
+        enabled("homeMustSeeFloor", false)) {
+      if (Array.isArray(root.data)) { root.data = []; changed = true; }
+      else if (data && typeof data === "object") {
+        clearArray(data, "projects");
+        clearArray(data, "recordList");
+      }
+    }
+    if (/\/mmdb\/search\/integrated\/keyword\/(?:v1\/)?list\.json/i.test(url) &&
+        enabled("searchRanking", true) && data && typeof data === "object") {
+      root.data = {};
+      changed = true;
+    }
+    if (/\/myshow\/ajax\/(?:ad\/detail|position\/detail|recommend\/(?:performances|groupPurchase\/list|brand\/query|algoBillBoard\/list)|tx\/yellowStrip\/query)/i.test(url) &&
+        enabled("showFeatured", true)) {
+      if (root.data !== null) { root.data = null; changed = true; }
+    }
+    if (/\/mmdb\/support\/entrance\/notification\.json/i.test(url)) {
+      if (root.success !== true) { root.success = true; changed = true; }
+    }
+  }
+
   /* KFC: response transforms are scoped to the documented app API routes. */
   if (/kfc\.com\.cn/i.test(url)) {
     if (/\/api\/app\/newad\/newFeeds(?:\?|$)/i.test(url)) {
