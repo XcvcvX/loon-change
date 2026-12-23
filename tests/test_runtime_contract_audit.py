@@ -10,6 +10,7 @@ from runtime_contract_audit import (
     audit_cross_app_test_contract,
     audit_runtime_contract,
     _argument_references,
+    _body_read_repeats,
     _broad_script_matcher_candidates,
     _script_url,
     _url_hosts,
@@ -41,6 +42,34 @@ class RuntimeContractAuditTests(unittest.TestCase):
             encoding="utf-8",
         )
         return plugin
+
+    def test_body_read_candidates_are_scoped_to_the_same_file_and_js_scope(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            scripts = root / "scripts"
+            scripts.mkdir()
+            (scripts / "a.js").write_text(
+                "const a = $response.body;\\n",
+                encoding="utf-8",
+            )
+            (scripts / "b.js").write_text(
+                "const b = $response.body;\\n",
+                encoding="utf-8",
+            )
+            source_files, candidates = _body_read_repeats(root)
+            self.assertEqual(source_files, 2)
+            self.assertEqual(candidates, [])
+
+            (scripts / "a.js").write_text(
+                "const a = $response.body;\\n"
+                "const b = $response.body;\\n",
+                encoding="utf-8",
+            )
+            source_files, candidates = _body_read_repeats(root)
+            self.assertEqual(source_files, 2)
+            self.assertEqual(len(candidates), 1)
+            self.assertEqual(candidates[0]["path"], "scripts/a.js")
+            self.assertEqual(candidates[0]["count"], 2)
 
     def test_active_cross_app_inventory_uses_combined_runtime_owners(self):
         self.assertEqual(len(REQUIRED_CROSS_APP_ASSETS), 27)

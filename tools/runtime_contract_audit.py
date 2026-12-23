@@ -280,7 +280,9 @@ def _broad_script_matcher_candidates(script_rows: list[tuple[int, str]]) -> list
     return candidates
 
 def _body_read_repeats(root: Path) -> tuple[int, list[dict]]:
-    groups: dict[tuple[str, tuple[int, ...]], list[int]] = defaultdict(list)
+    # Path is part of the grouping key: identical line numbers / brace depths
+    # in two separate scripts are not repeated reads in one runtime execution.
+    groups: dict[tuple[str, str, tuple[int, ...]], list[int]] = defaultdict(list)
     source_files = 0
     for path in sorted(root.rglob("*.js")):
         if ".git" in path.parts:
@@ -293,15 +295,25 @@ def _body_read_repeats(root: Path) -> tuple[int, list[dict]]:
         if not matches:
             continue
         source_files += 1
+        relative_path = str(path.relative_to(root))
         for match in matches:
             expression = re.sub(r"\s+", "", match.group(0))
             scope = javascript_brace_scope_at(source, match.start())
-            groups[(expression, scope)].append(source.count("\n", 0, match.start()) + 1)
+            groups[(relative_path, expression, scope)].append(
+                source.count("\n", 0, match.start()) + 1
+            )
     repeats = [
-        {"expression": expression, "lines": lines, "count": len(lines), "scope_depth": len(scope)}
-        for (expression, scope), lines in groups.items() if len(lines) > 1
+        {
+            "path": relative_path,
+            "expression": expression,
+            "lines": lines,
+            "count": len(lines),
+            "scope_depth": len(scope),
+        }
+        for (relative_path, expression, scope), lines in groups.items()
+        if len(lines) > 1
     ]
-    repeats.sort(key=lambda item: (item["expression"], item["lines"]))
+    repeats.sort(key=lambda item: (item["path"], item["expression"], item["lines"]))
     return source_files, repeats
 
 
