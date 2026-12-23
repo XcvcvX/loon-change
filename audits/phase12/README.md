@@ -1,6 +1,6 @@
 # Phase 12 · Runtime cost optimization
 
-本目录归档 19 份专项审计记录。历史报告仅供追溯；当前行为以主分支脚本、生成器与自动化测试为准。
+本目录归档 20 份专项审计记录。历史报告仅供追溯；当前行为以主分支脚本、生成器与自动化测试为准。
 
 This phase follows the single-comprehensive-plugin strategy recorded in the repository [README](../../README.md#长期项目方向与运行时性能优化原则).
 
@@ -23,5 +23,6 @@ This phase follows the single-comprehensive-plugin strategy recorded in the repo
 - [Batch 17 — iQIYI home-feed callback-free indexed traversal](phase12-batch17-cnftp-iqiyi-home-callback-free.md)
 - [Batch 18 — Xiaohongshu V4 image-feed callback-free indexed scans](phase12-batch18-xiaohongshu-v4-imagefeed-callback-free-scans.md)
 - [Batch 19 — Weibo topic-feed lazy response serialization](phase12-batch19-weibo-topic-feed-lazy-serialization.md)
+- [Batch 20 — Runtime Script/MITM contract audit](phase12-batch20-runtime-contract-audit.md)
 
 New batches should record the baseline commit, code or configuration evidence, behavior-preservation tests, structural cost reduction, and any device-side measurement separately.

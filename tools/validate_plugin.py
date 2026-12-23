@@ -125,6 +125,31 @@ def extract_script_url(line):
     return match.group(2).rstrip(',') if match else None
 
 
+def extract_argument_references(line):
+    """Return every Argument referenced by a Script option.
+
+    Modern argument={name1,name2}, legacy {name1}/{name2} placeholders,
+    JSON-like argument strings, and enable=${name} switches are supported.
+    """
+    references = set()
+    assignment = re.compile(
+        r"""\bargument\s*=\s*(\{[^}]*\}|\[[^\]]*\]|"(?:\\.|[^"])*"|'(?:\\.|[^'])*')""",
+        re.I,
+    )
+    for match in assignment.finditer(line):
+        value = match.group(1)
+        if value.startswith("{") and value.endswith("}"):
+            for item in value[1:-1].split(","):
+                name = item.strip()
+                if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", name):
+                    references.add(name)
+        references.update(re.findall(r"\{([A-Za-z_][A-Za-z0-9_]*)\}", value))
+    references.update(
+        re.findall(r"\benable\s*=\s*\$\{\s*([A-Za-z_][A-Za-z0-9_]*)\s*\}", line, re.I)
+    )
+    return references
+
+
 def inspect_plugin(path):
     text = Path(path).read_text(encoding='utf-8-sig')
     sections, duplicate_sections = parse_sections(text)
@@ -238,8 +263,7 @@ def inspect_plugin(path):
                     warnings.append('Script 第 %d 行与第 %d 行存在相同触发器和脚本 URL' % (number, script_seen[key]))
                 else:
                     script_seen[key] = number
-        for option in re.findall(r'(?:enable|argument)\s*=\s*(?:\[[^\]]*\])?', value):
-            referenced_args.update(re.findall(r'\{([A-Za-z_][A-Za-z0-9_]*)\}', option))
+        referenced_args.update(extract_argument_references(value))
     for name in sorted(referenced_args - args):
         errors.append('Script 引用了未定义的 Argument：%s' % name)
 
