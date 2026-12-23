@@ -376,20 +376,13 @@
 
   /* KFC: response transforms are scoped to the documented app API routes. */
   if (/kfc\.com\.cn/i.test(url)) {
-    if (/\/api\/app\/newad\/newFeeds(?:\?|$)/i.test(url)) {
-      var feeds = root.body && Array.isArray(root.body.feeds) ? root.body.feeds :
-                  (data && Array.isArray(data.feeds) ? data.feeds : null);
-      if (feeds) {
-        var nextFeeds = enabled("homeRetailFeeds", true) ? [] : feeds.filter(function (item) {
-          if (!item || typeof item !== "object") return true;
-          return !/加盟|招商/.test(String(item.title || "") + " " + String(item.ccTag || "") + " " + String(item.remarkTitle || ""));
-        });
-        if (nextFeeds.length !== feeds.length) {
-          if (root.body && root.body.feeds === feeds) root.body.feeds = nextFeeds;
-          else data.feeds = nextFeeds;
-          changed = true;
-        }
-      }
+    if (/\/CRM\/kfcad\/newFeeds\/[^?]+\.json(?:\?|$)/i.test(url) &&
+        !/\/index\.json(?:\?|$)/i.test(url) && data && Array.isArray(data.feeds)) {
+      var nextFeeds = enabled("homeRetailFeeds", true) ? [] : data.feeds.filter(function (item) {
+        if (!item || typeof item !== "object") return true;
+        return !/加盟|招商/.test(String(item.title || "") + " " + String(item.ccTag || "") + " " + String(item.remarkTitle || ""));
+      });
+      if (nextFeeds.length !== data.feeds.length) { data.feeds = nextFeeds; changed = true; }
     }
     if (/\/CRM\/kfcad\/(?:apphome6|bootStrap\/rn)\//i.test(url)) {
       function stripKfcBootstrap(value) {
@@ -424,10 +417,7 @@
       if (root.data === undefined || root.data === null || typeof root.data !== "object") { root.data = {}; changed = true; }
       else { Object.keys(root.data).forEach(function (key) { remove(root.data, key); }); }
     }
-    if (/\/api\/app\/newad\/multiBrand(?:\?|$)/i.test(url) && root.body && typeof root.body === "object") {
-      if (Array.isArray(root.body.promotionalEvent) && root.body.promotionalEvent.length) clearArray(root.body, "promotionalEvent");
-    }
-    if (/\/api\/ordering\/ad\/?(?:\?|$)|\/custom_v2\/rn\/kfc(?:Delivery|Preorder)Config/i.test(url)) {
+    if (/\/custom_v2\/rn\/kfc(?:Delivery|Preorder)Config/i.test(url)) {
       var target = root.body && root.body.data && typeof root.body.data === "object" ? root.body.data :
                    (root.body && typeof root.body === "object" ? root.body :
                    (data && typeof data === "object" ? data : root));
@@ -446,24 +436,11 @@
         ["searchMenuWords", "searchHotWords", "searchTerm"].forEach(function (key) { remove(target, key); });
       }
     }
-    if (/\/api\/app\/newad(?:\/aiOrderConfig)?\/?(?:\?|$)/i.test(url) && root.body && typeof root.body === "object") {
-      remove(root.body, "searchTerm");
-      remove(root.body, "searchMenuWords");
-      remove(root.body, "searchHotWords");
-      if (enabled("aiOrderBubble", true)) clearArray(root.body, "orderBubble");
-      Object.keys(root.body).forEach(function (key) {
-        if (/bootstrapad/i.test(key)) remove(root.body, key);
-      });
-    }
     if (/\/agent-service\/aiagent\/(?:menu\/)?getUserWelcome(?:\?|$)/i.test(url) && enabled("aiOrderBubble", true) && data && typeof data === "object") {
       setValue(data, "quickText", "");
       setValue(data, "openText", "");
       setValue(data, "welcomeText", "");
       setValue(data, "showMenuTips", false);
-    }
-    if (/\/api\/app\/newad\/promotionzone(?:\?|$)/i.test(url) && enabled("homePromoZone", true)) {
-      if (root.body && typeof root.body === "object") clearArray(root.body, "promotionList");
-      if (data && typeof data === "object") clearArray(data, "promotionList");
     }
     if (/\/api\/v2\/activity\/magicCube(?:\?|$)/i.test(url) && enabled("orderRecommend", true) && data && typeof data === "object") {
       clearArray(data, "bannerList");
