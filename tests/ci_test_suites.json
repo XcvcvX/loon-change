@@ -65,7 +65,8 @@
         "tests.test_default_branch_provenance",
         "tests.test_documentation_links",
         "tests.test_rewrite_regex_witnesses",
-        "tests.test_rewrite_matcher_proofs"
+        "tests.test_rewrite_matcher_proofs",
+        "tests.test_xingjiu_app_response"
       ]
     },
     "sync-unit": {
@@ -130,7 +131,8 @@
         "tests.test_default_branch_provenance",
         "tests.test_documentation_links",
         "tests.test_rewrite_regex_witnesses",
-        "tests.test_rewrite_matcher_proofs"
+        "tests.test_rewrite_matcher_proofs",
+        "tests.test_xingjiu_app_response"
       ]
     },
     "amap-upstream-smoke": {
