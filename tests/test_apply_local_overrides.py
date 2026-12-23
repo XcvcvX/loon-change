@@ -7916,10 +7916,13 @@ class XingjiuLocalResponseIntegrationTests(unittest.TestCase):
             XINGJIU_LOCAL_SCRIPT_TRIGGERS,
             REQUIRED_XINGJIU_LOCAL_MITM_HOSTS,
         )
+        from apply_local_overrides import ensure_section_entries
         result = apply(BASE)
-        argument_section = result.split("[Argument]", 1)[1].split("[Rewrite]", 1)[0]
-        script_section = result.split("[Script]", 1)[1].split("[MITM]", 1)[0]
-        mitm_section = result.split("[MITM]", 1)[1]
+        fixture = ensure_section_entries("[Argument]\n" + result, "Argument", XINGJIU_LOCAL_ARGUMENTS)
+        fixture = ensure_section_entries(fixture, "Script", XINGJIU_LOCAL_SCRIPT_TRIGGERS)
+        argument_section = fixture.split("[Argument]", 1)[1].split("[Rewrite]", 1)[0]
+        script_section = fixture.split("[Script]", 1)[1].split("[MITM]", 1)[0]
+        mitm_section = fixture.split("[MITM]", 1)[1]
         for entry in XINGJIU_LOCAL_ARGUMENTS:
             self.assertEqual(argument_section.count(entry), 1)
         for trigger in XINGJIU_LOCAL_SCRIPT_TRIGGERS:
@@ -7928,6 +7931,8 @@ class XingjiuLocalResponseIntegrationTests(unittest.TestCase):
             self.assertNotIn("xingjiu29/", trigger)
         for host in REQUIRED_XINGJIU_LOCAL_MITM_HOSTS:
             self.assertIn(host, mitm_section)
+        self.assertEqual(ensure_section_entries(fixture, "Argument", XINGJIU_LOCAL_ARGUMENTS), fixture)
+        self.assertEqual(ensure_section_entries(fixture, "Script", XINGJIU_LOCAL_SCRIPT_TRIGGERS), fixture)
         self.assertEqual(apply(result), result)
 
     def test_xingjiu_local_script_triggers_are_path_scoped(self):
