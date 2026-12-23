@@ -19,10 +19,12 @@
 - **瓜子影视：** 使用 Romeo 中的 ddgksf2013 规则文件，保留原有 QuanX → Loon 转换及优先级。
 - **wool_scripts：** 仅作为 CNFTP 和小红书部分本地响应脚本的上游输入；不导入其综合 blockAds 插件。
 - **飞猪：** 使用固定上游版本，响应脚本镜像到 `scripts/fliggy/Fliggy.js`，由综合插件统一触发。
+- **Spotify：** 使用 Romeo devchristian1337 的 Spotify 插件快照及 4 份脚本；单独记录上游 commit 与文件指纹，构建时抽取并整合。
 - **支付宝小程序：** 使用 Romeo 的 zirawell AlipayAdBlock 文件，仅补充未覆盖的精确 Loon v2 Rewrite。
 - **微信 / 微店：** Romeo Kelee 微信公众号、微信小程序和微店插件及其 14 个响应脚本依赖按固定版本校验。
 - **金十数据：** 使用 Romeo 的 ddgksf2013 插件；与 base 已覆盖的规则按优先级去重。
 - **肯德基：** 引入 BruceWae 的 KFC_AdBlock 专项规则，保留接口级广告处理，不扩展为整域 REJECT。
+- **京东 JDPure：** 使用单独版本化的上游脚本，经本地覆盖整合到综合插件；新版本属于候选升级，需先审查请求触发范围、Body 成本和业务回归，不自动跟随最新版本。
 
 来源是否可用、实际使用的 commit、缓存文件和依赖数量，以 [上游版本报告](../source-report.json) 为准。
 
