@@ -9,6 +9,9 @@ RULE = (r'response if ${url} ~= /^https?:\/\/creditcard\.bankcomm\.(?:cn|com)\/t
         'then script("https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/maidanba.js") '
         'with tag="买单吧开屏广告", requires_body=true, binary_body_mode=true')
 
+MCD_SPLASH_RULE = r'response if ${url} ~= /^https?:\\/\\/api\\.mcd\\.cn\\/bff\\/portal\\/home\\/splash(?:\\?.*)?$/ then response.json.jq("if (.data.list | type) == \"array\" then .data.list = [] else . end")'
+REQUIRED_MCD_SPLASH_MITM_HOSTS = {"api.mcd.cn"}
+
 LEGACY_HELLOBIKE_MARKER = "scripts/hellobike-clean.js"
 HELLOBIKE_SOURCE = "ZenmoFeiShi-Qx-HelloBike(ScriptHub-Loon)"
 HELLOBIKE_ADDED_MITM_HOSTS = {
@@ -9139,6 +9142,7 @@ def apply(text: str) -> str:
             hosts.extend(sorted(REQUIRED_BANKCOMM_MITM_HOSTS - set(hosts)))
             # Enable the existing path-scoped Manhuaren splash request matcher.
             hosts.extend(sorted(REQUIRED_MANHUAREN_SPLASH_MITM_HOSTS - set(hosts)))
+            hosts.extend(sorted(REQUIRED_MCD_SPLASH_MITM_HOSTS - set(hosts)))
             hosts, _ = remove_mitm_hosts_covered_by_wildcards(hosts)
             # Defer legacy HelloBike host removal until all surviving Rewrite/Script
             # references are known. Some hosts are also used by unrelated base rules.
@@ -9347,6 +9351,10 @@ def apply(text: str) -> str:
     result = "\n".join(result_lines)
     result_lines, _ = remove_reviewed_cross_layer_overlaps(result.splitlines())
     result = "\n".join(result_lines)
+    # Keep the McDonald's splash response transform in [Rewrite], idempotently.
+    if MCD_SPLASH_RULE not in result:
+        pos = result.index("[Script]")
+        result = result[:pos].rstrip() + "\n" + MCD_SPLASH_RULE + "\n\n" + result[pos:]
     # Keep the unrelated Bankcomm override in [Script], idempotently.
     if RULE not in result:
         pos = result.index("[MITM]")
