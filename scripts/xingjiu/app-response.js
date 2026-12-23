@@ -271,7 +271,7 @@
         }
         if (hideFeed && data.paging && typeof data.paging === "object") setValue(data.paging, "hasMore", false);
       }
-    } else if (/\/mmdb\/core\/movie\/hotWords(?:V2)?\.json|\/mmdb\/search\/integrated\/keyword\/(?:v1\/)?list\.json/i.test(url)) {
+    } else if (/\/mmdb\/core\/movie\/hotWords(?:V2)?\.json/i.test(url)) {
       if (enabled("searchHotWords", true) && data && typeof data === "object") {
         clearListIfPresent(data, ["hotWords", "words", "list", "items"]);
         if (Object.prototype.hasOwnProperty.call(data, "size")) setValue(data, "size", 0);
@@ -323,14 +323,25 @@
     if (/\/mmdb\/support\/entrance\/boardSights\.json/i.test(url) && enabled("searchBoardSights", true)) {
       if (data && data.tileAreaData) clearArray(data.tileAreaData, "tileAreaList");
     }
-    if (/\/sns\/common\/feed\/channel\/|\/sns\/common\/feed\/overseas\/list/i.test(url) && enabled("homeWaterfall", true) && data && Array.isArray(data.feeds)) {
-      clearArray(data, "feeds");
-    }
   }
 
   if (/maoyan\.com/i.test(url)) {
-    if (/\/goods\/queryItemForHomePage\.json/i.test(url) && enabled("homeGoodsFloor", true)) {
-      if (Array.isArray(root.data)) { root.data = []; changed = true; }
+    if (/\/goods\/queryItemForHomePage\.json/i.test(url) && data && Array.isArray(data)) {
+      data.forEach(function (item) {
+        if (!item || typeof item !== "object") return;
+        setValue(item, "advertisementId", 0);
+        if (!Array.isArray(item.floors)) return;
+        var keptFloors = item.floors.filter(function (floor) {
+          if (!floor || typeof floor !== "object") return false;
+          var name = String(floor.floorName || "");
+          if (floor.floorId === 8 || /广告/.test(name)) return false;
+          if (enabled("homeGoodsFloor", true) && (floor.floorId === 13 || name.indexOf("爆款周边") >= 0)) return false;
+          if (enabled("homeSightsFloor", false) && (floor.floorId === 9 || name.indexOf("景点门票") >= 0)) return false;
+          if (enabled("homeMustSeeFloor", false) && (floor.floorId === 10 || name.indexOf("必看演出") >= 0)) return false;
+          return true;
+        });
+        if (keptFloors.length !== item.floors.length) { item.floors = keptFloors; changed = true; }
+      });
     }
     if (/\/avitrade\/gateway\/attractions\/homes\/sights\.json/i.test(url) &&
         enabled("homeSightsFloor", false) && data && typeof data === "object") {
