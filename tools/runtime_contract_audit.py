@@ -265,7 +265,7 @@ def _broad_script_matcher_candidates(script_rows: list[tuple[int, str]]) -> list
         kind, matcher = _trigger(line)
         if kind not in ("http-request", "http-response", "request", "response") or not matcher:
             continue
-        normalized = matcher.replace(r"\\/", "/")
+        normalized = matcher.replace(r"\/", "/")
         scheme = re.search(r"https?://", normalized, re.I)
         if not scheme:
             continue
@@ -511,6 +511,8 @@ def render_markdown(report: dict) -> str:
                 lines.append(f"- {json.dumps(values, ensure_ascii=False, sort_keys=True)}")
             else:
                 lines.append("None.")
+        elif isinstance(values, (str, int, float, bool)):
+            lines.append(f"- {values}")
         elif values and isinstance(values[0], str):
             lines.extend(f"- {value}" for value in values)
         else:
