@@ -42,7 +42,7 @@ class XingjiuAppResponseTests(unittest.TestCase):
 
     def test_json_response_is_only_serialized_when_changed(self):
         self.assertIn('$done(changed ? { body: JSON.stringify(root) } : {});', SCRIPT)
-        self.assertRegex(SCRIPT, r"try\s*\{\s*bodyText\s*=\s*res\.body")
+        self.assertRegex(SCRIPT, r"try\s*\{\s*root\s*=\s*JSON\.parse\(bodyText\)")
         self.assertIn("decodeLuckinEncryptedBody", SCRIPT)
         self.assertIn('mode: "ecb"', SCRIPT)
         self.assertNotRegex(SCRIPT, r"\$response\.body\s*=\s*")
