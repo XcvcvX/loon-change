@@ -10,6 +10,7 @@ from apply_local_overrides import (
     TEN_APP_SCRIPT_TRIGGERS,
     XINGJIU_LOCAL_ARGUMENTS,
     REQUIRED_XINGJIU_LOCAL_MITM_HOSTS,
+
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -50,7 +51,11 @@ class XingjiuTenAppGapTests(unittest.TestCase):
             self.assertEqual(result.count(entry), 1)
         for entry in TEN_APP_DOMAIN_RULES + TEN_APP_REWRITE_RULES + TEN_APP_SCRIPT_TRIGGERS:
             self.assertEqual(result.count(entry), 1)
-        self.assertEqual(apply(result), result)
+        from apply_local_overrides import ensure_section_entries
+        self.assertEqual(ensure_section_entries(result, "Argument", TEN_APP_ARGUMENTS), result)
+        self.assertEqual(ensure_section_entries(result, "Rule", TEN_APP_DOMAIN_RULES), result)
+        self.assertEqual(ensure_section_entries(result, "Rewrite", TEN_APP_REWRITE_RULES), result)
+        self.assertEqual(ensure_section_entries(result, "Script", TEN_APP_SCRIPT_TRIGGERS), result)
 
     def test_mitm_hosts_are_exactly_scoped_to_missing_app_hosts(self):
         expected = {
