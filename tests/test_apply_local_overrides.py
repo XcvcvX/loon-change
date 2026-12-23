@@ -7927,7 +7927,14 @@ class XingjiuLocalResponseIntegrationTests(unittest.TestCase):
             self.assertEqual(argument_section.count(entry), 1)
         for trigger in XINGJIU_LOCAL_SCRIPT_TRIGGERS:
             self.assertEqual(script_section.count(trigger), 1)
-            self.assertIn("scripts/xingjiu/app-response.js", trigger)
+            if "umetrip-response.js" in trigger:
+                self.assertIn("scripts/xingjiu/umetrip-response.js", trigger)
+                self.assertIn("binary-body-mode=true", trigger)
+            elif "dianping-response.js" in trigger:
+                self.assertIn("scripts/xingjiu/dianping-response.js", trigger)
+                self.assertIn("binary-body-mode=true", trigger)
+            else:
+                self.assertIn("scripts/xingjiu/app-response.js", trigger)
             self.assertNotIn("xingjiu29/", trigger)
         for host in REQUIRED_XINGJIU_LOCAL_MITM_HOSTS:
             self.assertIn(host, mitm_section)
