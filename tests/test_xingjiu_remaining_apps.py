@@ -27,12 +27,12 @@ class XingjiuRemainingAppsTests(unittest.TestCase):
 
     def test_local_override_registers_all_remaining_app_switches_and_triggers(self):
         for marker in (
-            "mine_hide_member_card", "mine_hide_toolbar",
+            "mine_hide_member_card", "mine_hide_toolbar", "mine_hide_saving_card",
             "home_hide_feed", "hide_tab_city", "hide_tab_hottopic",
             "hide_tab_nearby", "hide_tab_follow", "my_hide_wallet_row",
             "homePromoCards", "homeRecommend", "homeMallFeed",
             "aiLuckyFloat", "mineLittleLuck", "mineGiftCard", "mineCalendar",
-            "umetrip-response.js", "dianping-response.js",
+            "umetrip-response.js", "dianping-response.js", "mode: \"ecb\"", "decodeLuckinEncryptedBody",
             "acs-m\\\\.freshippo\\\\.com", "capisk\\\\.lkcoffee\\\\.com",
         ):
             with self.subTest(marker=marker):
@@ -42,6 +42,8 @@ class XingjiuRemainingAppsTests(unittest.TestCase):
         self.assertIn('if section == "Script" and "umetrip.ads.js" in line:', OVERRIDES)
         self.assertIn('if section == "Script" and "FRESHIPPO" in line and "freshippo.js" in line', OVERRIDES)
         self.assertIn('binary-body-mode=true', OVERRIDES)
+        self.assertNotIn("gatekeeper\\/batchmodulecontrol", OVERRIDES)
+        self.assertIn("mytabfeedpromote(?:v2)?\\.bin", OVERRIDES)
 
     def test_no_pinduoduo_ip_cidr_rules_are_introduced_by_new_handlers(self):
         for source in (UMETRIP, DIANPING):
