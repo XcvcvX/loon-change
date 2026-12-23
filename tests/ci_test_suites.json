@@ -149,14 +149,9 @@
       ]
     },
     "plugin-overrides": {
-      "description": "Transformation and fixture tests for local plugin overrides; skip historical checked-in-plugin inventory assertions because allAdRewrite.plugin is a generated snapshot.",
+      "description": "Unique local override transformation and fail-closed contract tests. Adjacent integration modules are covered by pr-unit/sync-unit; this suite is split into four class-preserving shards.",
       "modules": [
-        "tests.test_apply_local_overrides",
-        "tests.test_integrate_spotify",
-        "tests.test_meituan_splash_filter",
-        "tests.test_xingjiu_app_response",
-        "tests.test_xingjiu_remaining_apps",
-        "tests.test_xingjiu_ten_app_gaps"
+        "tests.test_apply_local_overrides"
       ],
       "exclude_test_methods": [
         "test_generated_plugin_has_no_legacy_amap_scripts_and_keeps_native_handlers",
@@ -179,7 +174,8 @@
         "test_checked_in_plugin_removes_only_shadowed_amdc_entry",
         "test_checked_in_plugin_snapshot_has_only_the_three_canonical_triggers",
         "test_checked_in_plugin_applies_usmile_body_read_cleanup"
-      ]
+      ],
+      "shard_count": 4
     },
     "upstream-source-watch": {
       "description": "Focused non-destructive upstream revision discovery and legacy snapshot protection tests.",
