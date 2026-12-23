@@ -671,9 +671,15 @@
 
   /* Luckin: transform only its known response endpoints; no broad body scan. */
   if (/^https?:\/\/(?:capi|capisk|ecapi)\.lkcoffee\.com\/resource\//i.test(url)) {
-    var luckinData = data && typeof data === "object" ? data : root;
+    var luckinData = root.content && typeof root.content === "object" ? root.content :
+      (data && data.content && typeof data.content === "object" ? data.content :
+      (data && typeof data === "object" ? data : root));
     function replaceLuckinData(value) {
-      if (Object.prototype.hasOwnProperty.call(root, "data")) {
+      if (Object.prototype.hasOwnProperty.call(root, "content")) {
+        if (root.content !== value) { root.content = value; changed = true; }
+      } else if (data && Object.prototype.hasOwnProperty.call(data, "content")) {
+        if (data.content !== value) { data.content = value; changed = true; }
+      } else if (Object.prototype.hasOwnProperty.call(root, "data")) {
         if (root.data !== value) { root.data = value; changed = true; }
       } else if (root !== value) {
         Object.keys(root).forEach(function (key) { delete root[key]; });
@@ -737,6 +743,40 @@
     } else if (/\/growUp\/calendarList(?:\?|$)/i.test(url) && enabled("mineCalendar", true)) {
       clearArray(luckinData, "calendarList");
       setValue(luckinData, "lastMonthReportEnter", null);
+    } else if (/\/sys\/common\/modules(?:\?|$)/i.test(url)) {
+      var position = String(luckinData.positionCode || "");
+      var clearPositions = /^(?:F103|F108|F109|F110|F111|F113)$/.test(position);
+      if (position === "F104" || clearPositions) {
+        if (Array.isArray(luckinData.tacticList) && luckinData.tacticList.length) clearArray(luckinData, "tacticList");
+      } else if (Array.isArray(luckinData.tacticList)) {
+        var oldTactics = luckinData.tacticList.length;
+        luckinData.tacticList = luckinData.tacticList.map(function (tactic) {
+          if (!tactic || !Array.isArray(tactic.moduleInfos)) return tactic;
+          var beforeModules = tactic.moduleInfos.length;
+          tactic.moduleInfos = tactic.moduleInfos.filter(function (module) {
+            var code = String(module && module.positionCode || "");
+            if (code === "F101002" || code === "F101003") return true;
+            return !/^F101(?:001|004|005|006|007|008|009|010|012|013)$/.test(code) && !/^F104/.test(code);
+          });
+          if (beforeModules !== tactic.moduleInfos.length) changed = true;
+          return tactic;
+        }).filter(function (tactic) {
+          return !tactic || !Array.isArray(tactic.moduleInfos) || tactic.moduleInfos.length > 0;
+        });
+        if (oldTactics !== luckinData.tacticList.length) changed = true;
+      }
+    } else if (/\/core\/v3\/product\/menuAdditional(?:\?|$)/i.test(url)) {
+      var commodityList = luckinData.commodityList;
+      if (Array.isArray(commodityList)) {
+        commodityList.forEach(function (commodity) {
+          if (commodity && typeof commodity === "object" &&
+              Object.prototype.hasOwnProperty.call(commodity, "advertisingInfo") &&
+              commodity.advertisingInfo !== null) {
+            commodity.advertisingInfo = null;
+            changed = true;
+          }
+        });
+      }
     } else if (/\/sys\/config\/value(?:\?|$)/i.test(url)) {
       var flashConfig = '{"flashSwitch":false}';
       [root.content, data && data.content].forEach(function (content) {
