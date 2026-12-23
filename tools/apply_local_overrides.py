@@ -11,6 +11,13 @@ RULE = (r'response if ${url} ~= /^https?:\/\/creditcard\.bankcomm\.(?:cn|com)\/t
 
 MCD_SPLASH_RULE = r'response if ${url} ~= /^https?:\/\/api\.mcd\.cn\/bff\/portal\/home\/splash(?:\?.*)?$/ then response.json.jq("if (.data.list | type) == \"array\" then .data.list = [] else . end")'
 REQUIRED_MCD_SPLASH_MITM_HOSTS = {"api.mcd.cn"}
+REQUIRED_XINGJIU_LOCAL_MITM_HOSTS = {
+    "app.meruki.cn",
+    "acs.m.taobao.com",
+    "guide-acs.m.taobao.com",
+    "api-sams.walmartmobile.cn",
+    "api-hyper.walmartmobile.cn",
+}
 
 XINGJIU_LOCAL_ARGUMENTS = (
     "guides = switch,true,false,tag=挖煤姬-移除攻略入口",
@@ -28,11 +35,11 @@ XINGJIU_LOCAL_ARGUMENTS = (
 
 XINGJIU_LOCAL_SCRIPT_TRIGGERS = (
     r"http-response ^https://app\.meruki\.cn/\?.*[?&]n=Sig\.Front\. script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/app-response.js, requires-body=true, timeout=10, tag=挖煤姬响应净化",
-    r"http-response ^https?://(?:acs|guide-acs)\.m\.taobao\.com/gw/mtop\.damai\. script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/app-response.js, requires-body=true, timeout=10, argument={hide_home_hotitem,hide_home_hotshow,hide_home_movie_coming}, tag=大麦响应净化",
+    r"http-response ^https?:\\/\\/(?:acs|guide-acs)\.m\.taobao\.com/gw/mtop\.damai\. script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/app-response.js, requires-body=true, timeout=10, argument={hide_home_hotitem,hide_home_hotshow,hide_home_movie_coming}, tag=大麦响应净化",
     r"http-response ^https?://(?:acs|guide-acs)\.m\.taobao\.com/gw/mtop\.alibaba\.emas\.publish\.update\.get/? script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/app-response.js, requires-body=true, timeout=10, tag=大麦更新提示净化",
     r"http-response ^https?://(?:acs|guide-acs)\.m\.taobao\.com/gw/mtop\.film\. script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/app-response.js, requires-body=true, timeout=10, tag=大麦电影响应净化",
-    r"http-response ^https://api-sams\.walmartmobile\.cn/api/v\d+/sams/ script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/app-response.js, requires-body=true, timeout=10, tag=山姆响应净化",
-    r"http-response ^https://api-hyper\.walmartmobile\.cn/ script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/app-response.js, requires-body=true, timeout=10, argument={walmart_hide_newcomer,walmart_hide_card_row}, tag=沃尔玛响应净化",
+    r"http-response ^https?:\\/\\/api-sams\.walmartmobile\.cn/api/v\d+/sams/ script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/app-response.js, requires-body=true, timeout=10, tag=山姆响应净化",
+    r"http-response ^https?:\\/\\/api-hyper\.walmartmobile\.cn/ script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/app-response.js, requires-body=true, timeout=10, argument={walmart_hide_newcomer,walmart_hide_card_row}, tag=沃尔玛响应净化",
 )
 
 
@@ -9182,6 +9189,7 @@ def apply(text: str) -> str:
             # Enable the existing path-scoped Manhuaren splash request matcher.
             hosts.extend(sorted(REQUIRED_MANHUAREN_SPLASH_MITM_HOSTS - set(hosts)))
             hosts.extend(sorted(REQUIRED_MCD_SPLASH_MITM_HOSTS - set(hosts)))
+            hosts.extend(sorted(REQUIRED_XINGJIU_LOCAL_MITM_HOSTS - set(hosts)))
             hosts, _ = remove_mitm_hosts_covered_by_wildcards(hosts)
             # Defer legacy HelloBike host removal until all surviving Rewrite/Script
             # references are known. Some hosts are also used by unrelated base rules.
