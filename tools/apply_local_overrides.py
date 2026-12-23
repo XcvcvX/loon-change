@@ -11,6 +11,101 @@ RULE = (r'response if ${url} ~= /^https?:\/\/creditcard\.bankcomm\.(?:cn|com)\/t
 
 MCD_SPLASH_RULE = r'response if ${url} ~= /^https?:\/\/api\.mcd\.cn\/bff\/portal\/home\/splash(?:\?.*)?$/ then response.json.jq("if (.data.list | type) == \"array\" then .data.list = [] else . end")'
 REQUIRED_MCD_SPLASH_MITM_HOSTS = {"api.mcd.cn"}
+REQUIRED_XINGJIU_LOCAL_MITM_HOSTS = {
+    "app.meruki.cn",
+    "acs.m.taobao.com",
+    "guide-acs.m.taobao.com",
+    "api-sams.walmartmobile.cn",
+    "api-hyper.walmartmobile.cn",
+    "res-pub.huazhu.com",
+    "res.kfc.com.cn",
+    "dynamicad.kfc.com.cn",
+    "delivery.4008823823.com.cn",
+    "rnorder.kfc.com.cn",
+    "map.kfc.com.cn",
+    "aiagent.kfc.com.cn",
+    "config.maoyan.com",
+    "yanchu.maoyan.com",
+    "show.maoyan.com",
+    "ad.maoyan.com",
+}
+
+XINGJIU_LOCAL_ARGUMENTS = (
+    "guides = switch,true,false,tag=挖煤姬-移除攻略入口",
+    "experiences = switch,true,false,tag=挖煤姬-移除体验入口",
+    "zones = switch,true,false,tag=挖煤姬-移除分类入口",
+    "goods = switch,true,false,tag=挖煤姬-移除首页商品流",
+    "coupon = switch,true,false,tag=挖煤姬-移除优惠券",
+    "hotsearch = switch,true,false,tag=挖煤姬-移除热搜",
+    "hide_home_hotitem = switch,true,false,tag=大麦-移除热门单品",
+    "hide_home_hotshow = switch,true,false,tag=大麦-移除热门演出",
+    "hide_home_movie_coming = switch,true,false,tag=大麦-移除即将上映推荐",
+    "walmart_hide_newcomer = switch,true,false,tag=沃尔玛-移除新人商品模块",
+    "removeTabMall = switch,true,false,tag=华住会-移除商城底栏",
+    "removeTabService = switch,true,false,tag=华住会-移除服务底栏",
+    "removeTabMember = switch,true,false,tag=华住会-移除会员底栏",
+    "removeSearchWord = switch,true,false,tag=华住会-移除酒店搜索热词",
+    "removeHomeNewGuest = switch,true,false,tag=华住会-移除新人提示",
+    "removeHomeQuickEntry = switch,true,false,tag=华住会-移除首页快捷入口",
+    "removeHomeMember = switch,true,false,tag=华住会-移除首页会员模块",
+    "removeHomeActivity = switch,true,false,tag=华住会-移除首页活动模块",
+    "removeHomeBrand = switch,true,false,tag=华住会-移除品牌模块",
+    "removeHomeAbout = switch,true,false,tag=华住会-移除华住介绍模块",
+    "removeMeTools = switch,true,false,tag=华住会-移除我的页工具",
+    "removeDetailRecommend = switch,true,false,tag=华住会-移除酒店详情推荐",
+    "homePromoZone = switch,true,false,tag=肯德基-移除首页促销专区",
+    "homeRetailFeeds = switch,true,false,tag=肯德基-移除首页零售推荐流",
+    "orderRecommend = switch,true,false,tag=肯德基-移除点餐推荐",
+    "aiOrderBubble = switch,true,false,tag=肯德基-移除AI点餐气泡",
+    "memberCampus = switch,true,false,tag=肯德基-移除会员校园入口",
+    "memberCalendar = switch,true,false,tag=肯德基-移除会员日历入口",
+    "homeBroadcast = switch,true,false,tag=猫眼-移除首页广播广告",
+    "homeDiscountCard = switch,true,false,tag=猫眼-移除首页优惠卡片",
+    "homeGoodsFloor = switch,true,false,tag=猫眼-移除首页商品楼层",
+    "homeSightsFloor = switch,false,true,tag=猫眼-移除首页景点楼层",
+    "homeMustSeeFloor = switch,false,true,tag=猫眼-移除首页必看演出",
+    "homeWaterfall = switch,true,false,tag=猫眼-移除首页瀑布流",
+    "showFeatured = switch,true,false,tag=猫眼-移除演出推荐",
+    "mineWaterfall = switch,true,false,tag=猫眼-移除我的页瀑布流",
+    "searchHotWords = switch,true,false,tag=猫眼-移除搜索热词",
+    "searchRanking = switch,true,false,tag=猫眼-移除搜索榜单",
+    "searchBoardSights = switch,true,false,tag=猫眼-移除搜索景点榜单",
+    "searchResultVideo = switch,true,false,tag=猫眼-移除搜索视频结果",
+    "searchResultNews = switch,true,false,tag=猫眼-移除搜索资讯结果",
+    "searchExtraTabs = switch,true,false,tag=猫眼-移除搜索扩展标签",
+    "movieHotTopic = switch,true,false,tag=猫眼-移除电影热议话题",
+    "movieRelatedNews = switch,true,false,tag=猫眼-移除电影相关新闻",
+    "movieRelatedMovies = switch,true,false,tag=猫眼-移除电影相关推荐",
+    "walmart_hide_card_row = switch,true,false,tag=沃尔玛-移除营销图标行",
+)
+
+XINGJIU_LOCAL_SCRIPT_TRIGGERS = (
+    r"http-response ^https:\/\/app\.meruki\.cn\/\?.*[?&]n=(?:Sig\.Front\.SubSite\.AppMercari\.GetHomeInfoV2|Sig\.Front\.SubSite\.AppMercari\.GetHomeGoods|Sig\.Front\.User\.AppUser\.GetNoticeMC|Sig\.Front\.AppFront\.GetCoupons|Sig\.Front\.AppFront\.GetHotSearchV1|Sig\.Front\.AppFront\.GetOpenAd)(?:&|$) script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/app-response.js, requires-body=true, timeout=10, tag=挖煤姬响应净化",
+    r"http-response ^https?:\/\/(?:acs|guide-acs)\.m\.taobao\.com\/gw\/mtop\.damai\.(?:wireless\.home\.welcome|wireless\.user\.my\.content\.get|wireless\.mypage\.feed|wireless\.content\.my\.list|search\.pioneer\.page\.get|search\.tips\.get|wireless\.ai\.pageconfig|mec\.aristotle\.get)(?:\/|$) script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/app-response.js, requires-body=true, timeout=10, argument={hide_home_hotitem,hide_home_hotshow,hide_home_movie_coming}, tag=大麦响应净化",
+    r"http-response ^https?:\/\/(?:acs|guide-acs)\.m\.taobao\.com\/gw\/mtop\.alibaba\.emas\.publish\.update\.get\/? script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/app-response.js, requires-body=true, timeout=10, tag=大麦更新提示净化",
+    r"http-response ^https?:\/\/(?:acs|guide-acs)\.m\.taobao\.com\/gw\/mtop\.film\. script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/app-response.js, requires-body=true, timeout=10, tag=大麦电影响应净化",
+    r"http-response ^https?:\/\/api-sams\.walmartmobile\.cn\/api\/v\d+\/sams\/(?:searchTextConf\/queryList|hotwordsStore\/queryList|searchRankGroup\/getOneGroup|getUserGoodsConfiguration|batchGetDiscoverModuleData|getPageModuleData|homePageRecommendByLocation|sams-user\/window\/get|AdgroupData\/queryNonmemberAd|member_guide\/pop_up|membership\/one_card_popup|get_save_money_pop)(?:\?|\/|$) script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/app-response.js, requires-body=true, timeout=10, tag=山姆响应净化",
+    r"http-response ^https?:\/\/api-hyper\.walmartmobile\.cn\/(?:cms-web\/frontapi\/common\/page\/get|cms-web\/frontapi\/shadedWords\/list|search\/frontapi\/(?:discovery-words\/list|cart\/recommend\/list|search\/list))(?:\?|\/|$) script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/app-response.js, requires-body=true, timeout=10, argument={walmart_hide_newcomer,walmart_hide_card_row}, tag=沃尔玛响应净化",
+    r"http-response ^https:\/\/(?:hweb-manager\.huazhu\.com\/(?:start\/getAppStartPage|notice\/getAppPopupNotifyAlert|hotels\/ad\/getHotelListNotice(?:Merge)?)|hweb-personalcenter\.huazhu\.com\/(?:notice\/getMemberCenterAlert|v2\/personalCenter\/rightAndInterest\/(?:getTabbarPop|getLoinBanner)|login\/secNumVerify\/guidePopup)|hweb-hotel\.huazhu\.com\/(?:home\/(?:getHomeLoinBanner|queryNewNotice|v2\/queryMemberRight|querySelectHotel|queryHotelBrand)|hotels\/hotel\/search\/defaultword|v2\/hotels\/hotelDetail\/getMergeDetail)|callback\.huazhu\.com\/api\/ma\/v1\/callback\/client\/popUp\/list|res-pub\.huazhu\.com\/frontconf\/(?:tabbarconfig_45|homeconfig_45|personalconfig|membercentermarketingconfig)\/) script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/app-response.js, requires-body=true, timeout=10, argument={removeTabMall,removeTabService,removeTabMember,removeSearchWord,removeHomeNewGuest,removeHomeQuickEntry,removeHomeMember,removeHomeActivity,removeHomeBrand,removeHomeAbout,removeMeTools,removeDetailRecommend}, tag=华住会响应净化",
+    r"http-response ^https?:\/\/(?:res\.kfc\.com\.cn\/CRM\/kfcad\/(?:newFeeds|apphome6|bootStrap\/rn|promotionZone|configuration\/index|custom_v2\/rn\/kfc(?:Delivery|Preorder)Config|components\/app\/calendar)|(?:delivery\.4008823823\.com\.cn\/delivery-portal|rnorder\.kfc\.com\.cn\/preorder-portal)\/api\/v2\/activity\/magicCube|map\.kfc\.com\.cn\/map_coupon\/crowdChannel\/memberCenter\/query|aiagent\.kfc\.com\.cn\/agent-service\/aiagent\/(?:menu\/)?getUserWelcome) script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/app-response.js, requires-body=true, timeout=10, argument={homePromoZone,homeRetailFeeds,orderRecommend,aiOrderBubble,memberCampus,memberCalendar}, tag=肯德基响应净化",
+    r"http-response ^https?:\/\/(?:api\.maoyan\.com\/(?!(?:sns\/common\/feed\/channel\/v2\/list\.json))(?:intelligent\/opening-popup\/query|operation\/(?:v[23]\/queryAd|reservation\/list)|asset\/integration\/user\/coupon\/queryUserAsset|media\/activity\/ad\/|avitrade\/gateway\/(?:tag\/popus\/cinemapoint|attractions\/homes\/sights|resk\/project\/list)|goods\/queryItemForHomePage|market\/user\/coupon\/couponReceive|mmdb\/support\/entrance\/(?:notification|boardSights)|sns\/user\/mine\/tip|sns\/common\/feed\/(?:channel\/(?:type|v3\/type|v3\/list|list|recommend)|overseas\/list)|sns\/news\/v3\/type|mmdb\/support\/hotTopic\/list|review\/topic\/hotList|review\/v2\/comments\/movie\/(?:commentsTopic|tagAndTopic)|mmdb\/movie\/(?:like\/list|v5\/\d+|[^?]+\/feature\/)|mmdb\/core\/movie\/hotWords(?:V2)?|mmdb\/search\/integrated\/(?:tabs(?:V2)?|keyword\/(?:v1\/)?list))|config\.maoyan\.com\/api\/(?:alert\/getUpdates|config\/getOperates)|yanchu\.maoyan\.com\/(?:myshow\/ajax\/(?:ad\/detail|position\/detail|recommend\/(?:performances|groupPurchase\/list|brand\/query|algoBillBoard\/list)|tx\/yellowStrip\/query)|my\/ianvs\/(?:categoryChannel\/giantFloor|movie\/mustSeeShows\/v2))) script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/xingjiu/app-response.js, requires-body=true, timeout=10, argument={homeBroadcast,homeDiscountCard,homeGoodsFloor,homeSightsFloor,homeMustSeeFloor,homeWaterfall,showFeatured,mineWaterfall,searchHotWords,searchRanking,searchBoardSights,searchResultVideo,searchResultNews,searchExtraTabs,movieHotTopic,movieRelatedNews,movieRelatedMovies}, tag=猫眼响应净化",
+)
+
+
+def ensure_section_entries(plugin_text, section_name, entries):
+    """Insert exact, locally-owned entries once into an existing plugin section."""
+    lines = plugin_text.splitlines()
+    start = next((i for i, line in enumerate(lines)
+                  if line.strip().lower() == "[" + section_name.lower() + "]"), None)
+    if start is None:
+        raise ValueError("plugin missing [" + section_name + "] section")
+    end = next((i for i in range(start + 1, len(lines))
+                if re.match(r"^\[[^\]]+\]\s*$", lines[i].strip())), len(lines))
+    present = {line.strip() for line in lines[start + 1:end] if line.strip()}
+    missing = [entry for entry in entries if entry not in present]
+    if missing:
+        lines[end:end] = missing
+    return "\n".join(lines)
 
 LEGACY_HELLOBIKE_MARKER = "scripts/hellobike-clean.js"
 HELLOBIKE_SOURCE = "ZenmoFeiShi-Qx-HelloBike(ScriptHub-Loon)"
@@ -9143,6 +9238,7 @@ def apply(text: str) -> str:
             # Enable the existing path-scoped Manhuaren splash request matcher.
             hosts.extend(sorted(REQUIRED_MANHUAREN_SPLASH_MITM_HOSTS - set(hosts)))
             hosts.extend(sorted(REQUIRED_MCD_SPLASH_MITM_HOSTS - set(hosts)))
+            hosts.extend(sorted(REQUIRED_XINGJIU_LOCAL_MITM_HOSTS - set(hosts)))
             hosts, _ = remove_mitm_hosts_covered_by_wildcards(hosts)
             # Defer legacy HelloBike host removal until all surviving Rewrite/Script
             # references are known. Some hosts are also used by unrelated base rules.
@@ -9355,6 +9451,11 @@ def apply(text: str) -> str:
     if MCD_SPLASH_RULE not in result:
         pos = result.index("[Script]")
         result = result[:pos].rstrip() + "\n" + MCD_SPLASH_RULE + "\n\n" + result[pos:]
+    # Keep the locally reimplemented Xingjiu response handlers and their live
+    # Arguments durable across generated multi-source syncs.
+    if any(line.strip().lower() == "[argument]" for line in result.splitlines()):
+        result = ensure_section_entries(result, "Argument", XINGJIU_LOCAL_ARGUMENTS)
+    result = ensure_section_entries(result, "Script", XINGJIU_LOCAL_SCRIPT_TRIGGERS)
     # Keep the unrelated Bankcomm override in [Script], idempotently.
     if RULE not in result:
         pos = result.index("[MITM]")
