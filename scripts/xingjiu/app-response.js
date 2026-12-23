@@ -1,0 +1,275 @@
+(function () {
+  "use strict";
+
+  var req = typeof $request === "object" && $request ? $request : {};
+  var res = typeof $response === "object" && $response ? $response : null;
+  var url = String(req.url || "");
+  if (!res || typeof res.body !== "string" || !res.body) {
+    $done({});
+    return;
+  }
+
+  function enabled(key, fallback) {
+    var args = typeof $argument === "object" && $argument ? $argument : {};
+    var value = args[key];
+    if (value === undefined || value === null || value === "") return fallback;
+    if (value === false || value === 0) return false;
+    var text = String(value).toLowerCase();
+    return text !== "false" && text !== "0" && text !== "off" && text !== "no";
+  }
+
+  var root;
+  try {
+    root = JSON.parse(res.body);
+  } catch (e) {
+    $done({});
+    return;
+  }
+  if (!root || typeof root !== "object") {
+    $done({});
+    return;
+  }
+
+  var data = root.data;
+  var changed = false;
+
+  function remove(obj, key) {
+    if (obj && Object.prototype.hasOwnProperty.call(obj, key)) {
+      delete obj[key];
+      changed = true;
+    }
+  }
+
+  function clearArray(obj, key) {
+    if (obj && Array.isArray(obj[key]) && obj[key].length) {
+      obj[key] = [];
+      changed = true;
+    }
+  }
+
+  function setValue(obj, key, value) {
+    if (obj && obj[key] !== value) {
+      obj[key] = value;
+      changed = true;
+    }
+  }
+
+  /* Meruki: only touch the named RPC payloads; keep the response envelope. */
+  if (/^https:\/\/app\.meruki\.cn\/\?.*[\?&]n=Sig\.Front\./i.test(url)) {
+    var rpc = (/[?&]n=([A-Za-z0-9_.]+)/.exec(url) || [])[1] || "";
+    if (rpc === "Sig.Front.SubSite.AppMercari.GetHomeInfoV2" && data && typeof data === "object") {
+      ["ads", "banners0", "banners1", "banners2", "banners3", "coupons", "newbie"].forEach(function (key) {
+        remove(data, key);
+      });
+      if (enabled("guides", true)) remove(data, "guides");
+      if (enabled("experiences", true)) remove(data, "experiences");
+      if (enabled("zones", true)) {
+        remove(data, "category_zones");
+        if (!Array.isArray(data.searchCat) || data.searchCat.length) {
+          data.searchCat = [];
+          changed = true;
+        }
+      }
+    } else if (rpc === "Sig.Front.SubSite.AppMercari.GetHomeGoods" && enabled("goods", true)) {
+      if (Array.isArray(data)) {
+        root.data = [];
+        changed = true;
+      } else if (data && typeof data === "object") {
+        Object.keys(data).forEach(function (key) { clearArray(data, key); });
+        ["hasMore", "hasNext", "has_next"].forEach(function (key) {
+          if (Object.prototype.hasOwnProperty.call(data, key)) setValue(data, key, false);
+        });
+        ["total", "count", "totalCount"].forEach(function (key) {
+          if (Object.prototype.hasOwnProperty.call(data, key)) setValue(data, key, 0);
+        });
+      } else {
+        root.data = [];
+        changed = true;
+      }
+    } else if (rpc === "Sig.Front.User.AppUser.GetNoticeMC" && data && typeof data === "object") {
+      remove(data, "activity");
+    } else if (rpc === "Sig.Front.AppFront.GetCoupons" && enabled("coupon", true)) {
+      root.data = [];
+      setValue(root, "couponNum", 0);
+      changed = true;
+    } else if (rpc === "Sig.Front.AppFront.GetHotSearchV1" && enabled("hotsearch", true)) {
+      root.data = [];
+      changed = true;
+    } else if (rpc === "Sig.Front.AppFront.GetOpenAd") {
+      setValue(root, "data", null);
+    }
+  }
+
+  /* Damai: remove only ad/promotion nodes; preserve ticket and order data. */
+  if (/\/gw\/mtop\.(?:damai\.|alibaba\.emas\.publish\.update\.get|film\.)/i.test(url) && data && typeof data === "object") {
+    if (/mtop\.damai\.wireless\.home\.welcome/i.test(url)) remove(data, "adList");
+    if (/mtop\.damai\.mec\.popup\.get/i.test(url)) remove(data, "show");
+    if (/mtop\.alibaba\.emas\.publish\.update\.get/i.test(url) && Array.isArray(data.updateInfo)) {
+      var isDamaiUpdate = data.updateInfo.some(function (item) {
+        item = item || {};
+        return String(item.applicationId) === "60529" || String(item.productId) === "133";
+      });
+      if (isDamaiUpdate) {
+        setValue(data, "hasUpdate", false);
+        remove(data, "updateInfo");
+      }
+    }
+    if (/mtop\.damai\.wireless\.user\.my\.content\.get/i.test(url)) {
+      remove(data, "banner");
+      remove(data, "performFilmVip");
+    }
+    if (/mtop\.damai\.wireless\.mypage\.feed/i.test(url)) {
+      remove(data, "feedCard");
+      setValue(data, "hasNext", false);
+    }
+    if (/mtop\.damai\.wireless\.content\.my\.list/i.test(url)) remove(data, "card");
+    if (/mtop\.damai\.search\.pioneer\.page\.get/i.test(url)) {
+      remove(data, "mightLike");
+      remove(data, "rankInfo");
+    }
+    if (/mtop\.damai\.search\.tips\.get/i.test(url)) remove(data, "result");
+    if (/mtop\.damai\.wireless\.ai\.pageconfig/i.test(url)) {
+      setValue(data, "enable", "false");
+      remove(data, "aiLottieUrl");
+    }
+    if (/mtop\.damai\.mec\.aristotle\.get/i.test(url)) {
+      var page = data.data;
+      var top = page && page.top;
+      if (top && typeof top === "object") {
+        ["aiUrl", "aiLottieUrl", "aiLottieAmbientUrl", "keywords"].forEach(function (key) { remove(top, key); });
+      }
+      var blacklist = {
+        dm_pioneer_home_pf_broadcast_with_wantcount: 1,
+        dm_pioneer_function_area_with_city_rank: 1,
+        dm_home_supper_banner: 1,
+        dm_pioneer_home_feed: 1,
+        dm_channel_member_profit: 1,
+        dm_channel_commom_banner: 1,
+        dm_pioneer_category_task: 1,
+        dm_pioneer_banner_card: 1,
+        dm_pier_movie_marketing_card: 1,
+        dm_pier_movie_recommend_card: 1,
+        dm_pier_movie_preview: 1,
+        dm_pier_movie_feed: 1,
+        dm_artiste_feed: 1
+      };
+      if (enabled("hide_home_hotitem", true)) blacklist.pioneer_home_hotitem_v2 = 1;
+      if (enabled("hide_home_hotshow", true)) {
+        blacklist.pioneer_home_hotshow_v2 = 1;
+        blacklist.dm_hkmo_hot_movie = 1;
+      }
+      if (enabled("hide_home_movie_coming", true)) blacklist.dm_pier_movie_recommmend_show = 1;
+      function prune(nodes) {
+        if (!Array.isArray(nodes)) return nodes;
+        var kept = [];
+        nodes.forEach(function (node) {
+          if (!node || typeof node !== "object") {
+            kept.push(node);
+            return;
+          }
+          var component = node.data && node.data.componentId;
+          if (component && blacklist[component]) {
+            changed = true;
+            return;
+          }
+          if (Array.isArray(node.nodes)) {
+            node.nodes = prune(node.nodes);
+            if (!node.nodes.length && !(node.data && node.data.componentId)) {
+              changed = true;
+              return;
+            }
+          }
+          kept.push(node);
+        });
+        return kept;
+      }
+      if (data && Array.isArray(data.nodes)) data.nodes = prune(data.nodes);
+    }
+    if (/mtop\.film\./i.test(url)) {
+      clearArray(data, "adList");
+      clearArray(data, "advList");
+      clearArray(data, "preloadAdvList");
+    }
+  }
+
+  /* Sam's Club: preserve useful discovery modules; drop known ad modules only. */
+  if (/^https:\/\/api-sams\.walmartmobile\.cn\/api\/v\d+\/sams\//i.test(url) && data && typeof data === "object") {
+    if (/searchTextConf\/queryList|hotwordsStore\/queryList/i.test(url) && Array.isArray(data)) {
+      if (data.length) { root.data = []; changed = true; }
+    }
+    if (/searchRankGroup\/getOneGroup/i.test(url)) clearArray(data, "moduleList");
+    if (/getUserGoodsConfiguration/i.test(url)) clearArray(data, "goodsInfo");
+    if (/batchGetDiscoverModuleData/i.test(url) && Array.isArray(data.pageModuleVOList)) {
+      var discover = data.pageModuleVOList.filter(function (module) {
+        return !module || module.moduleSign !== "imageAdsModule";
+      });
+      if (discover.length !== data.pageModuleVOList.length) {
+        data.pageModuleVOList = discover;
+        changed = true;
+      }
+    }
+    if (/sams-user\/window\/get|AdgroupData\/queryNonmemberAd|member_guide\/pop_up|membership\/one_card_popup|get_save_money_pop/i.test(url)) {
+      if (Object.keys(data).length) { root.data = null; changed = true; }
+    }
+    if (/getPageModuleData|homePageRecommendByLocation/i.test(url) && Array.isArray(data.pageModuleVOList)) {
+      var modules = data.pageModuleVOList.filter(function (module) {
+        var sign = module && module.moduleSign;
+        return sign !== "imageAdsModule" && sign !== "rankTopModule";
+      });
+      if (modules.length !== data.pageModuleVOList.length) {
+        data.pageModuleVOList = modules;
+        changed = true;
+      }
+      modules.forEach(function (module) {
+        var categories = module && module.renderContent && module.renderContent.categories;
+        if (!Array.isArray(categories)) return;
+        categories.forEach(function (category) {
+          var content = category && category.categoryContent;
+          if (content && Array.isArray(content.originalItemList) && content.originalItemList.length) {
+            content.originalItemList = [];
+            changed = true;
+          }
+        });
+      });
+    }
+  }
+
+  /* Walmart: only suppress promotional modules and ad payload fields. */
+  if (/^https:\/\/api-hyper\.walmartmobile\.cn\//i.test(url)) {
+    if (/\/cms-web\/frontapi\/common\/page\/get/i.test(url) && data && Array.isArray(data.moduleList)) {
+      var hideNew = enabled("walmart_hide_newcomer", true);
+      var hideCard = enabled("walmart_hide_card_row", true);
+      var before = data.moduleList.length;
+      data.moduleList = data.moduleList.filter(function (module) {
+        if (!module || typeof module !== "object") return true;
+        var code = String(module.templateCode || "");
+        var name = String(module.name || "");
+        var vars = module.templateVariable || {};
+        if (hideNew && code === "new-member-goods") return false;
+        if (hideCard && code === "img-icon-nav" &&
+            (name.indexOf("营销") >= 0 || String(vars.customName || "").indexOf("营销") >= 0)) return false;
+        if (code === "swiper" && JSON.stringify(vars).indexOf("survey.walmartmobile.cn") >= 0) return false;
+        return true;
+      });
+      if (before !== data.moduleList.length) changed = true;
+    }
+    if (/\/cms-web\/frontapi\/shadedWords\/list/i.test(url)) {
+      if (!Array.isArray(root.data) || root.data.length) { root.data = []; changed = true; }
+    }
+    if (/\/search\/ad\/all/i.test(url) && data && typeof data === "object") {
+      clearArray(data, "adInfos");
+      if (data.onboardingTutorialList !== null) { data.onboardingTutorialList = null; changed = true; }
+    }
+    if (/\/search\/frontapi\/discovery-words\/list/i.test(url)) clearArray(data, "discoveryWordList");
+    if (/\/search\/frontapi\/cart\/recommend\/list/i.test(url)) clearArray(data, "productList");
+    if (/\/search\/frontapi\/search\/list/i.test(url)) {
+      var requestBody = String(req.body || "");
+      if (requestBody.indexOf('"keyword"') < 0 && data && Array.isArray(data.productList)) {
+        clearArray(data, "productList");
+        setValue(data, "hasMore", false);
+      }
+    }
+  }
+
+  $done(changed ? { body: JSON.stringify(root) } : {});
+})();
