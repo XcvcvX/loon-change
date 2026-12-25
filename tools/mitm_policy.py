@@ -10,6 +10,7 @@ Keep reasons explicit so these are not misreported as accidental missing coverag
 
 MITM_SKIP_REASONS = {
     "amemv.com": "抖音核心 API 与 Frontier 长连接存在 SSL Pinning，强制 MITM 会导致握手失败",
+    "pstatp.com": "抖音 CDN 通配 MITM 实测握手失败（2026-12-25 设备样本 38/41 失败），只保留 is.snssdk.com 等真命中域名",
     "ios.chat.openai.com": "ChatGPT App 证书校验；R-Store 上游明确警告强制 MITM 会导致新版本无法使用",
     "mobilepaas.abchina.com.cn": "农业银行上游标注已无法 MITM；强制解密可能导致大部分功能不可用",
     "images.cib.com.cn": "兴业银行上游标注已无法 MITM；相关图片拦截存在首页图片误杀风险",
