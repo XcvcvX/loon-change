@@ -9,6 +9,7 @@ on:
       - 'docs/**'
       - 'audits/**'
       - 'allAdRewrite.plugin'
+      - 'allAdRewrite-personal.plugin'
       - 'patches/**'
       - 'romeo_resource_map.json'
       - 'upstream_sources.json'
@@ -28,6 +29,7 @@ on:
       - 'docs/**'
       - 'audits/**'
       - 'allAdRewrite.plugin'
+      - 'allAdRewrite-personal.plugin'
       - 'patches/**'
       - 'romeo_resource_map.json'
       - 'upstream_sources.json'
@@ -166,6 +168,11 @@ jobs:
           python3 tools/apply_local_overrides.py --plugin allAdRewrite.plugin
           python3 tools/fix_script_configs.py --plugin allAdRewrite.plugin
           python3 tools/check_script_v2.py allAdRewrite.plugin
+      - name: 构建并校验个人版插件（仅校验，不提交）
+        run: |
+          python3 tools/build_personal_plugin.py --in allAdRewrite.plugin --out /tmp/allAdRewrite-personal.plugin
+          python3 tools/validate_plugin.py /tmp/allAdRewrite-personal.plugin
+          python3 tools/check_script_v2.py /tmp/allAdRewrite-personal.plugin
       - name: 审计当前插件风险摘要
         run: |
           python3 tools/audit_plugin.py allAdRewrite.plugin --summary-only
@@ -655,9 +662,16 @@ jobs:
       - name: 校验最终生成插件仍保留关键性能优化
         run: python3 tools/optimization_guard.py --root /tmp/loon-build --manifest optimization_output_invariants.json
 
+      - name: 构建并校验个人版插件（失败阻断提交）
+        run: |
+          python3 tools/build_personal_plugin.py --in /tmp/loon-build/allAdRewrite.plugin --out /tmp/loon-build/allAdRewrite-personal.plugin --report /tmp/loon-build/personal-build-report.json
+          python3 tools/validate_plugin.py /tmp/loon-build/allAdRewrite-personal.plugin
+          python3 tools/check_script_v2.py /tmp/loon-build/allAdRewrite-personal.plugin
+
       - name: 校验通过后替换正式产物
         run: |
           cp /tmp/loon-build/allAdRewrite.plugin allAdRewrite.plugin.tmp && mv allAdRewrite.plugin.tmp allAdRewrite.plugin
+          cp /tmp/loon-build/allAdRewrite-personal.plugin allAdRewrite-personal.plugin.tmp && mv allAdRewrite-personal.plugin.tmp allAdRewrite-personal.plugin
           cp /tmp/loon-build/rule-provenance.json rule-provenance.json
           cp /tmp/loon-build/rule-diff.json rule-diff.json
           cp /tmp/loon-build/source-health.json source-health.json
@@ -669,7 +683,7 @@ jobs:
       - name: 检查是否有变化
         id: diff
         run: |
-          if git diff --quiet -- allAdRewrite.plugin README.md source-report.json rule-provenance.json rule-history.json sources/ scripts/; then
+          if git diff --quiet -- allAdRewrite.plugin allAdRewrite-personal.plugin README.md source-report.json rule-provenance.json rule-history.json sources/ scripts/; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
             echo "合并产物与统计均无变化，跳过提交"
           else
@@ -682,7 +696,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add -A -- allAdRewrite.plugin README.md source-report.json rule-provenance.json rule-history.json sources/ scripts/
+          git add -A -- allAdRewrite.plugin allAdRewrite-personal.plugin README.md source-report.json rule-provenance.json rule-history.json sources/ scripts/
           git commit -m "chore: sync upstream rules and plugin stats $(date -u +%Y-%m-%d)"
           # Every generated file in the managed output roots must be committed.
           # Fail with a useful diagnostic instead of attempting a rebase with leftovers.
