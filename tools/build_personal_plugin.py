@@ -374,6 +374,29 @@ def main():
         for r in missing:
             removed[("Argument", f"恢复被引用参数:{r}")] -= 1
 
+    # Fail closed: after the safety net, any still-undefined argument
+    # reference would make Loon reject those script lines at load time.
+    # Refuse to write the artifact instead of shipping a broken plugin.
+    # "url" is a Loon built-in; "_enable" is a parsing artifact of
+    # enable={...} groups, not a real argument name.
+    defined_final, s = set(), None
+    for line in final:
+        m = re.match(r"\[(\w+)\]", line)
+        if m:
+            s = m.group(1)
+            continue
+        if s == "Argument" and "=" in line and not line.startswith("#"):
+            defined_final.add(line.split("=")[0].strip())
+    body = "\n".join(final)
+    referenced_final = set(re.findall(r"\$\{([A-Za-z_]\w*)\}", body))
+    for grp in re.findall(r"(?:argument|enable)=\{([^}]*)\}", body):
+        referenced_final.update(re.findall(r"[A-Za-z_]\w*", grp))
+    undefined = sorted(referenced_final - defined_final - {"url", "_enable"})
+    if undefined:
+        print("error: undefined argument references remain: "
+              + ", ".join(undefined), file=sys.stderr)
+        return 1
+
     # Header rename so Loon shows it as the personal variant.
     final = [l.replace("R-Store base × 独立 App 去广告净化合集",
                        "个人版去广告净化合集（Cameron）", 1)
