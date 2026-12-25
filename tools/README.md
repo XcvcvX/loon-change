@@ -19,6 +19,7 @@
 | `optimize_splash_rules.py` | 合并经过核对的开屏广告重复请求规则，保留端点级拦截并对未知规则变化 fail-closed |
 | `apply_amap_local_overrides.py` | 对高德上游插件应用本地覆盖 |
 | `fix_script_configs.py` | 修正生成插件中的 Script 配置 |
+| `build_personal_plugin.py` | 从聚合版裁剪生成个人版插件（排除未用 App、去重遮蔽清理、悬空参数 fail-closed 检查），同步工作流在聚合版门禁通过后自动重建 |
 
 ## 运行时优化器
 
