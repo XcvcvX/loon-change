@@ -33,6 +33,97 @@ class BuildPersonalPluginTests(unittest.TestCase):
         self.assertNotIn("gotokeep", personal.lower())
         self.assertNotIn("pstatp.com", personal.lower())
 
+    def test_dedup_removes_covered_narrow_rule_and_dead_rewrite(self):
+        source = (
+            "#!name=R-Store base × 独立 App 去广告净化合集\n"
+            "[Rule]\n"
+            "DOMAIN,win.gdt.qq.com,REJECT\n"
+            "DOMAIN-SUFFIX,gdt.qq.com,REJECT\n"
+            "DOMAIN,keep.example.com,REJECT\n"
+            "DOMAIN-SUFFIX,example.com,DIRECT\n"
+            "[Rewrite]\n"
+            "^https?:\\/\\/oss\\.amap\\.com\\/ws\\/banner\\/lists\\/\\? reject-dict\n"
+            "request if ${url} ~= /^https:\\/\\/oss\\.amap\\.com\\/ws\\/banner\\/lists\\/\\?/i "
+            "then reject_dict(200)\n"
+            "^https?:\\/\\/mime\\.baidu\\.com\\/v\\d\\/start_screen_ads/list reject-404\n"
+            "^https?:\\/\\/mime\\.baidu\\.com\\/v\\d\\/start_screen_ads/list reject-dict\n"
+            "[MITM]\n"
+            "hostname = example.com\n"
+        )
+        proc, out = build(source)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        personal = out.read_text(encoding="utf-8")
+        # 窄规则被同策略宽规则覆盖 -> 删；异策略覆盖 -> 保留
+        self.assertNotIn("win.gdt.qq.com", personal)
+        self.assertIn("DOMAIN-SUFFIX,gdt.qq.com,REJECT", personal)
+        self.assertIn("DOMAIN,keep.example.com,REJECT", personal)
+        # 同动作死条目 -> 删；异动作冲突 -> 删后行保前行现状（已确认）
+        self.assertEqual(personal.count("oss\\.amap\\.com"), 1)
+        self.assertIn("start_screen_ads/list reject-404", personal)
+        self.assertNotIn("start_screen_ads/list reject-dict", personal)
+
+    def test_dedup_keeps_narrow_rule_when_intervening_direct_overlaps(self):
+        source = (
+            "#!name=R-Store base × 独立 App 去广告净化合集\n"
+            "[Rule]\n"
+            "DOMAIN,ads.example.com,REJECT\n"
+            "DOMAIN-SUFFIX,example.com,DIRECT\n"
+            "DOMAIN-KEYWORD,ads,REJECT\n"
+            "[MITM]\n"
+            "hostname = example.com\n"
+        )
+        proc, out = build(source)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        personal = out.read_text(encoding="utf-8")
+        # 删窄规则会让流量先命中中间的 DIRECT，行为会变 -> 保留
+        self.assertIn("DOMAIN,ads.example.com,REJECT", personal)
+
+    def test_confirmed_decision_cleanups(self):
+        source = (
+            "#!name=R-Store base × 独立 App 去广告净化合集\n"
+            "[Rule]\n"
+            "DOMAIN,ssp.soulapp.cn,REJECT\n"
+            "[Rewrite]\n"
+            "^(?!(?i:https:\\/\\/ssp\\.soulapp\\.cn\\/api))"
+            "(?:https?:\\/\\/ssp\\.soulapp\\.cn\\/api\\/q) reject-dict\n"
+            "request if ${url} ~= /^https:\\/\\/m\\.ctrip\\.com\\/restapi"
+            "\\/soa2\\/13916\\/tripAds/i then reject_dict(200)\n"
+            "request if ${url} ~= /^https:\\/\\/ma-adx\\.ctrip\\.com\\/_ma"
+            "\\.gif/i then reject_dict(200)\n"
+            "[Script]\n"
+            "response if ${url} ~= /^https:\\/\\/[\\w-]+\\.googlevideo"
+            "\\.com\\/videoplayback$/i then script(\"https://example.com"
+            "/response.min.js\", {}) with requires_body=true, "
+            "tag=\"YouTube 完整媒体开发采样\"\n"
+            "http-response ^https:\\/\\/[\\w-]+\\.googlevideo\\.com"
+            "\\/videoplayback$ script-path=https://example.com"
+            "/response.min.js,requires-body=false,tag=YouTube 媒体响应日志\n"
+            "[MITM]\n"
+            "hostname = ssp.soulapp.cn, ma-adx.ctrip.com, "
+            "raw.githubusercontent.com, show.maoyan.com, "
+            "mcs-mimp-web.sf-express.com\n"
+        )
+        proc, out = build(source)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        personal = out.read_text(encoding="utf-8")
+        # Soul：保规则强拦截，删复写 + MITM
+        self.assertIn("DOMAIN,ssp.soulapp.cn,REJECT", personal)
+        self.assertNotIn("ssp\\.soulapp\\.cn\\/api\\/q", personal)
+        # 携程 https 复写无 MITM -> 删；有 MITM 的保留
+        self.assertNotIn("tripAds", personal)
+        self.assertIn("ma-adx", personal)
+        # YouTube 双脚本：删带 body 的完整采样，保留无 body 日志版
+        self.assertNotIn("完整媒体开发采样", personal)
+        self.assertIn("媒体响应日志", personal)
+        # MITM 孤儿删，存疑保留
+        hostname = [l for l in personal.splitlines()
+                    if l.startswith("hostname")][0]
+        self.assertNotIn("ssp.soulapp.cn", hostname)
+        self.assertNotIn("raw.githubusercontent.com", hostname)
+        self.assertNotIn("sf-express", hostname)
+        self.assertIn("show.maoyan.com", hostname)
+        self.assertIn("ma-adx.ctrip.com", hostname)
+
     def test_undefined_argument_reference_fails_closed(self):
         source = (
             "#!name=R-Store base × 独立 App 去广告净化合集\n"

@@ -5,6 +5,15 @@
 Subtraction only: removes entries attributable to apps Cameron confirmed he
 does not use, plus the pstatp.com MITM wildcard (see mitm_policy.py).
 Entries with real device hits are whitelisted and never removed.
+Also removes provably redundant entries (2026-12-25 duplicate audit,
+decisions confirmed by Cameron the same day): narrow domain rules fully
+covered by a same-policy wider rule; later reject rewrites fully covered
+by an earlier reject rewrite (different action: drop the later line, keep
+current behaviour); rewrites/MITM hosts shadowed by a DOMAIN REJECT rule;
+https-only rewrites whose literal host has no MITM coverage (can never
+match); confirmed orphan MITM hosts (DROP_HOSTS); one duplicate YouTube
+sampling script. Judgement is conservative: anything not provably covered
+is kept, and different-policy rule overlaps are never touched.
 Output is a separate file; the aggregate release is untouched.
 """
 import argparse, json, re, sys
@@ -250,9 +259,26 @@ HIT_WHITELIST = ["amdc", "sginput", "sogou", "amap", "mp.weixin", "pinduoduo",
                  "byteimg", "swiftgram", "snssdk"]
 
 
-REQUIRED_HOSTS = {"mcs-mimp-web.sf-express.com", "ucmp-static.sf-express.com",
-                  "suyun-guest.daojia.com", "image.suning.cn", "s1.api.tv.itc.cn",
+REQUIRED_HOSTS = {"suyun-guest.daojia.com", "s1.api.tv.itc.cn",
                   "api.k.sohu.com", "waimai-guide.ele.me"}
+
+# MITM orphan hosts confirmed for removal 2026-12-25: 14 with no static
+# reference (incl. removed-app leftovers) + raw/gist script-download hosts.
+# Six doubtful hosts stay: waimai-guide.ele.me, suyun-user.daojia.com,
+# cl-gateway.tuhu.cn, mtteve.beacon.qq.com, iyes.youku.com, show.maoyan.com.
+DROP_HOSTS = {"c.zhangle.com", "live.inst-service.htsc.com",
+              "ccmsupport-sz.tenpay.com", "ap.dongdianqiu.com",
+              "img0*.benlailife.com", "www.flyertrip.com",
+              "geetest.htsc.com", "gw.xiaocantech.com",
+              "*default.ixigua.com", "image.suning.cn",
+              "mcs-mimp-web.sf-express.com", "ucmp-static.sf-express.com",
+              "api.ahmobile.cn", "sdk.iad-05.braze.com",
+              "raw.githubusercontent.com", "gist.githubusercontent.com"}
+
+# Duplicate YouTube googlevideo sampling: same script/trigger as the
+# no-body "YouTube 媒体响应日志" line, which is kept. Drop the with-body
+# full-capture variant (confirmed 2026-12-25).
+DROP_SCRIPT_TAGS = ('tag="YouTube 完整媒体开发采样"',)
 
 
 def app_of(line):
@@ -268,6 +294,312 @@ def app_of(line):
         if any(k in low for k in kws):
             return app
     return None
+
+
+# --- Duplicate / shadowing cleanup (generic, conservative) -----------------
+# Rule: a DOMAIN / DOMAIN-SUFFIX / DOMAIN-KEYWORD rule is redundant when a
+# same-policy rule's match set fully contains it. If the wider rule comes
+# later, deletion is only safe when no intervening different-policy rule can
+# match the narrow rule's traffic first; unprovable cases keep the rule.
+# Rewrite: a later reject-family rewrite is dead when an earlier reject
+# rewrite covers it (scheme set superset and pattern equal or a
+# token-boundary prefix). Same canonical action or not, the later line
+# never runs; dropping it keeps current behaviour (confirmed 2026-12-25).
+# http-only guard patterns (negative lookahead) never cover / are never
+# covered except verbatim.
+# The i-flag difference is ignored with case-folded comparison, matching
+# the 2026-12-25 audit's equivalence criteria.
+
+def _parse_domain_rule(line):
+    parts = [p.strip() for p in line.split(",")]
+    if len(parts) >= 3 and parts[0] in ("DOMAIN", "DOMAIN-SUFFIX",
+                                         "DOMAIN-KEYWORD"):
+        return parts[0], parts[1].lower(), parts[2].split()[0].upper()
+    return None
+
+
+def _rule_covers(wide, narrow):
+    tw, vw, _ = wide
+    tn, vn, _ = narrow
+    if tw == "DOMAIN":
+        return tn == "DOMAIN" and vw == vn
+    if tw == "DOMAIN-SUFFIX":
+        return tn in ("DOMAIN", "DOMAIN-SUFFIX") and \
+            (vn == vw or vn.endswith("." + vw))
+    # DOMAIN-KEYWORD covers any domain/suffix/keyword containing it
+    return vw in vn
+
+
+def _domain_overlap(a, b):
+    """True if two domain-type match sets can intersect."""
+    if a[0] == "DOMAIN" and b[0] == "DOMAIN":
+        return a[1] == b[1]
+    if a[0] == "DOMAIN":
+        return _rule_covers(b, a)
+    if b[0] == "DOMAIN":
+        return _rule_covers(a, b)
+    if a[0] == "DOMAIN-SUFFIX" and b[0] == "DOMAIN-SUFFIX":
+        return a[1] == b[1] or a[1].endswith("." + b[1]) or \
+            b[1].endswith("." + a[1])
+    return True  # a keyword is involved: a host matching both exists
+
+
+def _intervening_blocks(entries, parsed, narrow_pos, cover_pos, narrow):
+    """entries: [(line_index, line)] in file order; positions into it."""
+    for pos in range(narrow_pos + 1, cover_pos):
+        line = entries[pos][1]
+        other = parsed[pos]
+        if other is not None:
+            if other[2] != narrow[2] and _domain_overlap(other, narrow):
+                return True
+            continue
+        m = re.search(r",\s*(REJECT|DIRECT)\s*$", line)
+        if not m or m.group(1) == narrow[2]:
+            continue
+        # IP rules with no-resolve never match domain requests.
+        if line.startswith(("IP-CIDR", "IP-CIDR6")) and "no-resolve" in line:
+            continue
+        if line.startswith("AND"):
+            subs = re.findall(r"\(DOMAIN(?:-SUFFIX)?,\s*([A-Za-z0-9.\-]+)\)",
+                              line)
+            if subs and any(not _domain_overlap(
+                    ("DOMAIN-SUFFIX", s.lower(), m.group(1)), narrow)
+                    for s in subs):
+                continue  # AND requires all parts; one disjoint part suffices
+            if re.search(r'URL-REGEX,\s*"?\^https?:\\/\\/\[?[0-9]', line):
+                continue  # IP-literal URL cannot match a domain rule
+            return True
+        if line.startswith("URL-REGEX") and \
+                re.search(r"\^https?:\\/\\/\[?[0-9]", line):
+            continue
+        return True
+    return False
+
+
+def _redundant_rule_positions(entries):
+    parsed = [_parse_domain_rule(line) for _, line in entries]
+    coverings = {}
+    for pos, narrow in enumerate(parsed):
+        if narrow is None:
+            continue
+        valid = []
+        for cpos, wide in enumerate(parsed):
+            if cpos == pos or wide is None or wide[2] != narrow[2]:
+                continue
+            if not _rule_covers(wide, narrow):
+                continue
+            if wide == narrow and cpos > pos:
+                continue  # exact duplicate: keep the first
+            if cpos > pos and _intervening_blocks(
+                    entries, parsed, pos, cpos, narrow):
+                continue
+            valid.append(cpos)
+        if valid:
+            coverings[pos] = valid
+    # A rule may only go if at least one covering rule stays.
+    changed = True
+    while changed:
+        changed = False
+        for pos in list(coverings):
+            if all(c in coverings for c in coverings[pos]):
+                del coverings[pos]
+                changed = True
+    return set(coverings)
+
+
+def _parse_rewrite(line):
+    m = re.match(r"^(?:request|response) if \$\{url\} ~= /(.+)/([a-z]*)"
+                 r" then (.+)$", line)
+    if m:
+        return m.group(1), m.group(2), m.group(3)
+    m = re.match(r"^(\S+) (\S+)$", line)
+    if m:
+        return m.group(1), "", m.group(2)
+    return None
+
+
+def _canon_action(action):
+    action = action.strip().lower().replace("_", "-")
+    m = re.match(r"reject\((\d+)\)$", action)
+    if m:
+        action = "reject-" + m.group(1)
+    if action == "reject-dict(200)":
+        action = "reject-dict"
+    return action
+
+
+def _scheme_rest(pattern):
+    pattern = pattern.replace("\\/", "/")
+    for prefix, schemes in (("^https?://", {"http", "https"}),
+                            ("^https://", {"https"}),
+                            ("^http://", {"http"})):
+        if pattern.startswith(prefix):
+            return schemes, pattern[len(prefix):]
+    return None, pattern
+
+
+def _rewrite_covers(earlier, later):
+    (pat_e, flag_e, _), (pat_l, flag_l, _) = earlier, later
+    schemes_e, rest_e = _scheme_rest(pat_e)
+    schemes_l, rest_l = _scheme_rest(pat_l)
+    if schemes_e is None or schemes_l is None:
+        return pat_e == pat_l  # e.g. http-only guard: verbatim only
+    if not schemes_e >= schemes_l:
+        return False
+    if "i" in flag_l and "i" not in flag_e:
+        rest_e, rest_l = rest_e.lower(), rest_l.lower()
+    if rest_e == rest_l:
+        return True
+    if rest_l.startswith(rest_e) and rest_e and not rest_e.endswith("$"):
+        nxt = rest_l[len(rest_e)]
+        if nxt in "*+?{|":
+            return False
+        last = rest_e[-1]
+        if last.isalnum() or last in "/._-)]":
+            return True
+        if len(rest_e) >= 2 and rest_e[-2] == "\\":
+            return True
+    return False
+
+
+def _dead_rewrite_positions(entries):
+    parsed = [_parse_rewrite(line) for _, line in entries]
+    actions = [_canon_action(p[2]) if p else None for p in parsed]
+    dead = {}
+    for pos, later in enumerate(parsed):
+        if later is None or not actions[pos].startswith("reject"):
+            continue
+        for cpos in range(pos):
+            earlier = parsed[cpos]
+            if earlier is None or not actions[cpos].startswith("reject"):
+                continue
+            if _rewrite_covers(earlier, later):
+                dead[pos] = cpos
+                break
+    # If the covering rewrite is itself dead, its coverer must cover this
+    # one too; otherwise keep this entry.
+    for pos in list(dead):
+        cover = dead[pos]
+        while cover in dead:
+            cover = dead[cover]
+        if cover != dead[pos] and not _rewrite_covers(parsed[cover],
+                                                       parsed[pos]):
+            del dead[pos]
+    # pos -> True when the covering action is identical (pure redundancy),
+    # False for a different-action conflict resolved by keeping the first.
+    return {pos: actions[cover] == actions[pos]
+            for pos, cover in dead.items()}
+
+
+def _literal_host(pattern):
+    """Literal host of a rewrite pattern, or None if not provable.
+
+    Handles plain ^https?://host/ and the http-only guard form
+    ^(?!(?i:https://host/...))(?:https?://host/...)."""
+    pattern = pattern.replace("\\/", "/").replace("\\.", ".")
+    m = re.match(r"\^https\?://([A-Za-z0-9.\-]+)(?::\d+)?/", pattern) or \
+        re.match(r"\^https://([A-Za-z0-9.\-]+)(?::\d+)?/", pattern) or \
+        re.match(r"\^\(\?!\(\?i:https://([A-Za-z0-9.\-]+)/", pattern)
+    if not m:
+        return None
+    host = m.group(1).replace("\\.", ".").lower()
+    return host if re.fullmatch(r"[a-z0-9.\-]+", host) else None
+
+
+def _mitm_covers(hosts, host):
+    for h in hosts:
+        h = h.lower()
+        if h.startswith("-"):
+            continue
+        if re.fullmatch(re.escape(h).replace(r"\*", ".*"), host):
+            return True
+    return False
+
+
+def dedup_sections(kept, removed):
+    """Remove redundant/dead lines from kept; returns the filtered list."""
+    drop = set()
+    sec = None
+    entries = {"Rule": [], "Rewrite": [], "Script": []}
+    hostname_idx = None
+    for idx, line in enumerate(kept):
+        m = re.match(r"\[(\w+)\]", line)
+        if m:
+            sec = m.group(1)
+            continue
+        if sec == "MITM" and line.strip().startswith("hostname"):
+            hostname_idx = idx
+            continue
+        if sec in entries and line.strip() and \
+                not line.strip().startswith("#"):
+            entries[sec].append((idx, line))
+
+    for pos in _redundant_rule_positions(entries["Rule"]):
+        drop.add(entries["Rule"][pos][0])
+        removed[("Rule", "窄规则冗余")] += 1
+    for pos, same_action in _dead_rewrite_positions(
+            entries["Rewrite"]).items():
+        drop.add(entries["Rewrite"][pos][0])
+        removed[("Rewrite", "同动作死条目" if same_action
+                 else "异动作死条目删后行")] += 1
+
+    # Hosts rejected at the rule layer: rewrites and MITM entries for them
+    # can never take effect (e.g. ssp.soulapp.cn). Keep the strong block.
+    reject_hosts = set()
+    for _, line in entries["Rule"]:
+        p = _parse_domain_rule(line)
+        if p and p[0] == "DOMAIN" and p[2] == "REJECT":
+            reject_hosts.add(p[1])
+
+    hosts = []
+    if hostname_idx is not None:
+        hosts = [h.strip() for h in
+                 kept[hostname_idx].split("=", 1)[1].split(",") if h.strip()]
+    kept_hosts = []
+    for h in hosts:
+        if h.lower() in DROP_HOSTS:
+            removed[("MITM", "孤儿主机")] += 1
+            continue
+        if h.lower() in reject_hosts:
+            removed[("MITM", "被REJECT规则遮蔽")] += 1
+            continue
+        kept_hosts.append(h)
+
+    for idx, line in entries["Rewrite"]:
+        if idx in drop:
+            continue
+        parsed = _parse_rewrite(line)
+        if not parsed:
+            continue
+        host = _literal_host(parsed[0])
+        if host is None:
+            continue
+        if host in reject_hosts:
+            drop.add(idx)
+            removed[("Rewrite", "被REJECT规则遮蔽")] += 1
+            continue
+        # https-only rewrite on a host outside MITM can never match
+        # (e.g. m.ctrip.com tripAds/queryWeChatHotEvent; confirmed removal
+        # instead of widening MITM).
+        pattern = parsed[0].replace("\\/", "/")
+        if pattern.startswith("^https://") and \
+                not _mitm_covers(kept_hosts, host):
+            drop.add(idx)
+            removed[("Rewrite", "https无MITM覆盖")] += 1
+
+    for idx, line in entries["Script"]:
+        if any(tag in line for tag in DROP_SCRIPT_TAGS):
+            drop.add(idx)
+            removed[("Script", "双脚本去重")] += 1
+
+    out = []
+    for idx, line in enumerate(kept):
+        if idx in drop:
+            continue
+        if idx == hostname_idx:
+            line = "hostname = " + ", ".join(kept_hosts)
+        out.append(line)
+    return out
 
 
 def main():
@@ -315,6 +647,11 @@ def main():
         new_hosts.append(h)
     kept = ["hostname = " + ", ".join(new_hosts)
             if l.strip().startswith("hostname") else l for l in kept]
+
+    # Duplicate / shadowing cleanup: redundant narrow rules and dead
+    # same-action rewrites (see dedup_sections). Runs before the orphan
+    # Argument check so arguments only referenced by dead lines are freed.
+    kept = dedup_sections(kept, removed)
 
     # Orphan Argument check: drop arguments no longer referenced anywhere.
     body = "\n".join(kept)
@@ -416,7 +753,10 @@ def main():
         return c
 
     before, after = counts(lines), counts(final)
-    after["MITM"] = len(new_hosts)
+    # dedup_sections may have trimmed the hostname list further; recount.
+    after["MITM"] = sum(
+        len([h for h in l.split("=", 1)[1].split(",") if h.strip()])
+        for l in final if l.strip().startswith("hostname"))
     before["MITM"] = len(mitm_hosts)
     report = {"before": dict(before), "after": dict(after),
               "removed": {f"{k[0]}:{k[1]}": v for k, v in sorted(removed.items())}}
