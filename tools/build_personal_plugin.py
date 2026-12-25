@@ -39,7 +39,7 @@ ROUND2_APPS = {'360': ['360.cn', '360cam'],
  'ETC/停车': ['etcp', 'jparking'],
  'IT之家': ['ithome'],
  'JavDB': ['javdb', 'btyjscl'],
- 'Keep': ['keep', 'gotokeep', 'keepcdn'],
+ 'Keep': ['gotokeep', 'keepcdn'],  # bare 'keep' would hit JD args top_keep_*/keep_wallet
  'LINE': ['line.me', 'line-apps', 'line-scdn', 'linecorp'],
  'QQ音乐': ['y.qq.com', 'music.y.qq'],
  'Reddit': ['reddit'],
@@ -332,6 +332,47 @@ def main():
                 removed[("Argument", "孤儿参数")] += 1
                 continue
         final.append(line)
+
+    # Safety net: Loon rejects script lines referencing undefined arguments
+    # ("异常脚本配置无法解析"). Restore any argument definition still
+    # referenced by a retained line but removed above.
+    src_args, s = {}, None
+    for line in lines:
+        m = re.match(r"\[(\w+)\]", line)
+        if m:
+            s = m.group(1)
+            continue
+        if s == "Argument" and "=" in line and not line.startswith("#"):
+            src_args[line.split("=")[0].strip()] = line
+    defined, s = set(), None
+    for line in final:
+        m = re.match(r"\[(\w+)\]", line)
+        if m:
+            s = m.group(1)
+            continue
+        if s == "Argument" and "=" in line and not line.startswith("#"):
+            defined.add(line.split("=")[0].strip())
+    body = "\n".join(final)
+    referenced = set(re.findall(r"\$\{([A-Za-z_]\w*)\}", body))
+    for grp in re.findall(r"(?:argument|enable)=\{([^}]*)\}", body):
+        referenced.update(re.findall(r"[A-Za-z_]\w*", grp))
+    missing = sorted(r for r in referenced
+                     if r in src_args and r not in defined)
+    if missing:
+        out, s, inserted = [], None, False
+        for line in final:
+            m = re.match(r"\[(\w+)\]", line)
+            if m:
+                if s == "Argument" and not inserted:
+                    out.extend(src_args[r] for r in missing)
+                    inserted = True
+                s = m.group(1)
+            out.append(line)
+        if not inserted:
+            out.extend(src_args[r] for r in missing)
+        final = out
+        for r in missing:
+            removed[("Argument", f"恢复被引用参数:{r}")] -= 1
 
     # Header rename so Loon shows it as the personal variant.
     final = [l.replace("R-Store base × 独立 App 去广告净化合集",

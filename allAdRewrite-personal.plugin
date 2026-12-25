@@ -7,6 +7,9 @@
 #!sources=R-Store-base(QuanX->Loon)+Romeo-independent-App+Romeo-Spotify+RuCu6-Amap+zirawell-AlipayAdBlock+ddgksf2013/GuaZiVideoAds+xingjiu29-Fliggy+zirawell-BaiduMap
 
 [Argument]
+top_keep_tejia = select,0,1,type=number,tag=京东首页顶栏保留特价
+top_keep_new = select,0,1,type=number,tag=京东首页顶栏保留新品
+keep_wallet = select,1,0,type=number,tag=京东我的页保留钱包
 12306_enable = switch,true,false,tag=12306-脚本开关
 background_playback = switch,false,tag=后台播放,desc=切换应用或锁屏后，普通视频仍可继续播放音频。直播和受限内容仍由 YouTube 决定
 playback_region = select,"original","CN","HK","TW","US","JP","KR","SG","GB","DE","RU",tag=播放请求地区,desc=original 保持当前地区。此项只修改客户端 gl 参数，不改变出口 IP。对去广告的影响仍待验证
