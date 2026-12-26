@@ -14,6 +14,11 @@ https-only rewrites whose literal host has no MITM coverage (can never
 match); confirmed orphan MITM hosts (DROP_HOSTS); one duplicate YouTube
 sampling script. Judgement is conservative: anything not provably covered
 is kept, and different-policy rule overlaps are never touched.
+Bodian Music shares the Kuwo backend host bd-api.kuwo.cn; its popup/advert
+entries are protected so cutting the Kuwo app does not take them along
+(capture-verified 2026-12-26). The Tencent Music ad hosts tmead*.y.qq.com
+are likewise protected from the QQ Music cut, and ad.tencentmusic.com is
+injected as an extra REJECT rule (EXTRA_RULES).
 Output is a separate file; the aggregate release is untouched.
 """
 import argparse, json, re, sys
@@ -252,7 +257,21 @@ PROTECT = ['amdc',
  'shihuo',
  'coolapk',
  'doubao',
- 'xiaomi']
+ 'xiaomi',
+ # Bodian Music (installed) shares Kuwo's bd-api host; cutting the Kuwo
+ # app must not remove Bodian's popup/advert entries or its MITM host.
+ # Kuwo-app hosts (wapi/vip*/appi.kuwo.cn) stay cut.
+ 'bd-api.kuwo.cn',
+ # Tencent Music ad SDK hosts: aggregate REJECT rules that the QQ Music
+ # round-2 keyword 'y.qq.com' would otherwise cut (capture-verified
+ # 2026-12-26, splash material fetched on Bodian cold start).
+ 'tmead.y.qq.com',
+ 'tmeadcomm.y.qq.com']
+
+# Extra rules injected into the personal variant only (confirmed
+# 2026-12-26): Tencent Music ad material host seen on Bodian cold start,
+# absent from the aggregate. DOMAIN (exact) so no business host is hit.
+EXTRA_RULES = ["DOMAIN,ad.tencentmusic.com,REJECT"]
 
 # Real-hit whitelist (2026-12-25 device sample): never remove matching lines.
 HIT_WHITELIST = ["amdc", "sginput", "sogou", "amap", "mp.weixin", "pinduoduo",
@@ -647,6 +666,17 @@ def main():
         new_hosts.append(h)
     kept = ["hostname = " + ", ".join(new_hosts)
             if l.strip().startswith("hostname") else l for l in kept]
+
+    # Inject personal-only extra rules at the top of [Rule] (skipping any
+    # the aggregate already carries, so upstream additions never duplicate).
+    extra = [r for r in EXTRA_RULES if r not in kept]
+    if extra:
+        out = []
+        for line in kept:
+            out.append(line)
+            if line.strip() == "[Rule]":
+                out.extend(extra)
+        kept = out
 
     # Duplicate / shadowing cleanup: redundant narrow rules and dead
     # same-action rewrites (see dedup_sections). Runs before the orphan

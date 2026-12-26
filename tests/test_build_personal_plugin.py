@@ -124,6 +124,39 @@ class BuildPersonalPluginTests(unittest.TestCase):
         self.assertIn("show.maoyan.com", hostname)
         self.assertIn("ma-adx.ctrip.com", hostname)
 
+    def test_bodian_bd_api_and_tencent_ad_hosts_survive_kuwo_qq_cuts(self):
+        source = (
+            "#!name=R-Store base × 独立 App 去广告净化合集\n"
+            "[Rule]\n"
+            "DOMAIN,tmead.y.qq.com,REJECT\n"
+            "DOMAIN,tmeadcomm.y.qq.com,REJECT\n"
+            "DOMAIN,music.y.qq.com,REJECT\n"
+            "[Rewrite]\n"
+            "^https?:\\/\\/bd-api\\.kuwo\\.cn\\/api\\/.*popup reject-dict\n"
+            "^https?:\\/\\/bd-api\\.kuwo\\.cn\\/api\\/(\\w+\\/)?advert "
+            "reject-dict\n"
+            "^https?:\\/\\/wapi\\.kuwo\\.cn\\/api\\/advert reject-dict\n"
+            "[MITM]\n"
+            "hostname = bd-api.kuwo.cn, wapi.kuwo.cn, vip1.kuwo.cn\n"
+        )
+        proc, out = build(source)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        personal = out.read_text(encoding="utf-8")
+        # 波点共用 bd-api 条目与 MITM 保留，酷我本体条目仍裁
+        self.assertIn("bd-api\\.kuwo\\.cn\\/api\\/.*popup", personal)
+        self.assertIn("bd-api\\.kuwo\\.cn\\/api\\/(\\w+\\/)?advert", personal)
+        self.assertNotIn("wapi", personal)
+        hostname = [l for l in personal.splitlines()
+                    if l.startswith("hostname")][0]
+        self.assertIn("bd-api.kuwo.cn", hostname)
+        self.assertNotIn("vip1.kuwo.cn", hostname)
+        # 腾讯广告域名保留/注入，QQ音乐本体仍裁
+        self.assertIn("DOMAIN,tmead.y.qq.com,REJECT", personal)
+        self.assertIn("DOMAIN,tmeadcomm.y.qq.com,REJECT", personal)
+        self.assertEqual(
+            personal.count("DOMAIN,ad.tencentmusic.com,REJECT"), 1)
+        self.assertNotIn("DOMAIN,music.y.qq.com,REJECT", personal)
+
     def test_undefined_argument_reference_fails_closed(self):
         source = (
             "#!name=R-Store base × 独立 App 去广告净化合集\n"

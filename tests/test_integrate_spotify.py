@@ -304,7 +304,10 @@ process.stdout.write(JSON.stringify({body:done&&done.body?Array.from(done.body):
             self.assertIn(NESTED_REWRITE_MARKER, optimized)
             self.assertNotIn("function hasTargetField(buf, depth, start, end)", optimized)
             self.assertIn("function renameField(buf, depth, start, end, kind)", optimized)
-            self.assertIn('const out = renameField(bytes, 0, 0, bytes.length, "' + kind + '");', optimized)
+            # Search runs dropSponsoredSections first, so its legacy pass is
+            # bound to `legacy`; Scroll binds the single pass to `out`.
+            var = "legacy" if kind == "search" else "out"
+            self.assertIn('const ' + var + ' = renameField(bytes, 0, 0, bytes.length, "' + kind + '");', optimized)
             self.assertNotIn("preflight v1", optimized)
             self.assertNotIn("function parseFields(", optimized)
             self.assertNotIn("function concat(parts)", optimized)
@@ -367,8 +370,11 @@ process.stdout.write(JSON.stringify({result: result && result.body ? Array.from(
                 self.assertTrue(no_op["empty"])
                 self.assertEqual(no_op["subarrayCount"], 0)
                 # Two fields (outer + inner), each with key and length varints:
-                # a single traversal performs exactly four reads.
-                self.assertEqual(no_op["varintCount"], 4)
+                # a single traversal performs exactly four reads. Search
+                # traverses twice (sponsored-section drop, then legacy
+                # rename), so it performs eight.
+                self.assertEqual(no_op["varintCount"],
+                                 8 if filename == "spot-NoSearchAd.js" else 4)
                 self.assertEqual(no_op["powCount"], 0)
                 # A string payload whose first byte encodes an unsupported protobuf
                 # wire type is skipped without entering the recursive parser.
@@ -377,7 +383,10 @@ process.stdout.write(JSON.stringify({result: result && result.body ? Array.from(
                     input=json.dumps({"body": list(non_message)}), text=True, capture_output=True, check=True, timeout=10)
                 non_message_result = json.loads(completed.stdout)
                 self.assertTrue(non_message_result["empty"])
-                self.assertEqual(non_message_result["varintCount"], 2)
+                # Search's sponsored-section scan reads the outer field and
+                # the string item before the legacy pass bails: five reads.
+                self.assertEqual(non_message_result["varintCount"],
+                                 5 if filename == "spot-NoSearchAd.js" else 2)
                 self.assertEqual(non_message_result["subarrayCount"], 0)
                 multi_byte_clean = field(1, field(2, b"x" * 130))
                 completed = subprocess.run([shutil.which("node"), "-e", runner, str(script)],
