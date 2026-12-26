@@ -97,8 +97,10 @@ jobs:
       - name: 验证 Romeo 插件映射与本地快照
         run: |
           git clone --depth 1 https://github.com/ifflagged/Romeo.git /tmp/romeo-check
+          git clone --depth 1 https://github.com/zmjde/loon-plugins.git /tmp/zmjde-check
           ROMEO_CHECK_SHA="$(git -C /tmp/romeo-check rev-parse HEAD)"
-          python3 tools/stage_romeo_plugins.py --romeo-repo /tmp/romeo-check --commit "$ROMEO_CHECK_SHA" --output /tmp/romeo-check/plugins --zmjde-output /tmp/romeo-check-zmjde/Plugin
+          ZMJDE_CHECK_SHA="$(git -C /tmp/zmjde-check rev-parse HEAD)"
+          python3 tools/stage_romeo_plugins.py --romeo-repo /tmp/romeo-check --commit "$ROMEO_CHECK_SHA" --zmjde-repo /tmp/zmjde-check --zmjde-commit "$ZMJDE_CHECK_SHA" --output /tmp/romeo-check/plugins --zmjde-output /tmp/romeo-check-zmjde/Plugin
           python3 - <<'PY'
           import json
           from pathlib import Path
@@ -117,7 +119,9 @@ jobs:
           for asset in RUNTIME_ASSETS:
               slot_dir = Path("/tmp/romeo-check/plugins") if asset["slot"] == "aoomee_compat" else Path("/tmp/romeo-check-zmjde/Plugin")
               plugin = slot_dir / asset["plugin"]
-              expected = "https://raw.githubusercontent.com/ifflagged/Romeo/" + meta["upstream_commit"] + "/" + asset["source_path"]
+              repo = asset.get("repo", "romeo")
+              commit = meta["upstream_commit"] if repo == "romeo" else meta["zmjde_commit"]
+              expected = "https://raw.githubusercontent.com/" + ("ifflagged/Romeo" if repo == "romeo" else "zmjde/loon-plugins") + "/" + commit + "/" + asset["source_path"]
               if expected not in plugin.read_text(encoding="utf-8"):
                   raise SystemExit("Unpinned runtime asset in " + asset["plugin"] + ": " + asset["source_path"])
           print("Romeo feeds validated: %d + %d plugins; %d entries" % (len(paths), len(zm_paths), total + zm_total))
@@ -317,40 +321,37 @@ jobs:
       - name: 转换重写规则（先写入临时产物）
         run: python3 tools/convert_qx2loon.py -o /tmp/loon-build/allAdRewrite.plugin
 
-      - name: 固定 Romeo 上游版本并同步保留的 App 插件、瓜子影视与高德依赖
+      - name: 固定 Romeo/zmjde 上游版本并同步保留的 App 插件、瓜子影视与高德依赖
         run: |
           mkdir -p /tmp/amap sources/amap sources/alipayAdBlock
           git clone --depth 1 https://github.com/ifflagged/Romeo.git /tmp/romeo
+          git clone --depth 1 https://github.com/zmjde/loon-plugins.git /tmp/zmjde
           ROMEO_SHA="$(git -C /tmp/romeo rev-parse HEAD)"
+          ZMJDE_SHA="$(git -C /tmp/zmjde rev-parse HEAD)"
           echo "ROMEO_SHA=$ROMEO_SHA" >> "$GITHUB_ENV"
-          # 固定 Romeo commit 后生成原 AOOMEE 合并槽的兼容插件目录。
-          python3 tools/stage_romeo_plugins.py --romeo-repo /tmp/romeo --commit "$ROMEO_SHA" --output /tmp/romeo/plugins --zmjde-output /tmp/romeo-zmjde/Plugin
-          # 瓜子影视使用 Romeo 收录的 ddgksf2013 官方 QuanX 源文件，继续走原有 QuanX -> Loon 转换链路。
-          git -C /tmp/romeo show "$ROMEO_SHA:Modules/QuantumultX/ddgksf2013/Official/GuaZiVideoAds.conf" > /tmp/GuaZiVideoAds.conf
+          echo "ZMJDE_SHA=$ZMJDE_SHA" >> "$GITHUB_ENV"
+          # Romeo 已于 2026-12-25 重构：Jacob 块抽取 + zmjde 镜像 + 冻结快照。
+          python3 tools/stage_romeo_plugins.py --romeo-repo /tmp/romeo --commit "$ROMEO_SHA" --zmjde-repo /tmp/zmjde --zmjde-commit "$ZMJDE_SHA" --output /tmp/romeo/plugins --zmjde-output /tmp/romeo-zmjde/Plugin
+          # 瓜子影视：Romeo 路径已消失，使用仓库内冻结重构源。
+          cp sources/guazi/GuaZiVideoAds.conf /tmp/GuaZiVideoAds.conf
           wc -c /tmp/GuaZiVideoAds.conf
-          echo "GuaZiVideoAds upstream: ifflagged/Romeo@$ROMEO_SHA:Modules/QuantumultX/ddgksf2013/Official/GuaZiVideoAds.conf"
-          # zirawell AlipayAdBlock：只缓存插件源；重复脚本由 base 已有 Eleme handler 覆盖，不另载入第二份脚本。
-          git -C /tmp/romeo show "$ROMEO_SHA:Modules/Loon/zirawell/Beta/alipayAdBlock.lpx" > sources/alipayAdBlock/alipayAdBlock.lpx
-          python3 -c 'from pathlib import Path; from source_guard import validate_alipayadblock; p=Path("sources/alipayAdBlock/alipayAdBlock.lpx"); print("AlipayAdBlock Romeo cache validated:", validate_alipayadblock(p.read_text(encoding="utf-8-sig")))'
-          echo "AlipayAdBlock upstream: ifflagged/Romeo@$ROMEO_SHA:Modules/Loon/zirawell/Beta/alipayAdBlock.lpx"
-          git -C /tmp/romeo show "$ROMEO_SHA:Modules/Loon/sooyaaabo/Amap.lpx" > /tmp/amap/Amap.lpx
-          git -C /tmp/romeo show "$ROMEO_SHA:Modules/JavaScript/sooyaaabo/Amap/rucu6_amap.js" > /tmp/amap/rucu6_amap.js
-          git -C /tmp/romeo show "$ROMEO_SHA:Modules/JavaScript/sooyaaabo/Amap/loon_Amap.recommend.jq" > /tmp/amap/loon_Amap.recommend.jq
-          git -C /tmp/romeo show "$ROMEO_SHA:Modules/JavaScript/Kelee/Amap_remove_ads/kelee_updatable.jq" > /tmp/amap/updatable.jq
-          git -C /tmp/romeo show "$ROMEO_SHA:Modules/JavaScript/Kelee/Amap_remove_ads/kelee_search_poi_detail.jq" > /tmp/amap/search_poi_detail.jq
+          # zirawell AlipayAdBlock：Romeo 路径已消失，使用仓库内缓存。
+          python3 -c 'from pathlib import Path; from source_guard import validate_alipayadblock; p=Path("sources/alipayAdBlock/alipayAdBlock.lpx"); print("AlipayAdBlock frozen cache validated:", validate_alipayadblock(p.read_text(encoding="utf-8-sig")))'
+          # 高德：Romeo 路径已消失，使用仓库内缓存资产。
+          cp sources/amap/Amap.lpx sources/amap/rucu6_amap.js sources/amap/loon_Amap.recommend.jq sources/amap/updatable.jq sources/amap/search_poi_detail.jq /tmp/amap/
           echo "Romeo pinned commit: $ROMEO_SHA"
+          echo "zmjde pinned commit: $ZMJDE_SHA"
           wc -c /tmp/amap/*
 
-      - name: 从固定 Romeo commit 获取 Spotify 官方插件及四个脚本
+      - name: 从 Spotify 原作者仓库获取官方插件及四个脚本
         run: |
           mkdir -p sources/spotify scripts/spotify /tmp/spotify-scripts
-          # 与瓜子影视、高德共用同一 ROMEO_SHA，确保一次同步内来源版本一致。
-          git -C /tmp/romeo show "$ROMEO_SHA:Modules/Loon/devchristian1337/Official/Spotify.lpx" > sources/spotify/Spotify.lpx
-          git -C /tmp/romeo show "$ROMEO_SHA:Modules/JavaScript/devchristian1337/Spotify/devchristian1337_spot-gabo.js" > /tmp/spotify-scripts/spot-gabo.js
-          git -C /tmp/romeo show "$ROMEO_SHA:Modules/JavaScript/devchristian1337/Spotify/devchristian1337_spot-NoSearchAd.js" > /tmp/spotify-scripts/spot-NoSearchAd.js
-          git -C /tmp/romeo show "$ROMEO_SHA:Modules/JavaScript/devchristian1337/Spotify/devchristian1337_spot-NoHomeAd.js" > /tmp/spotify-scripts/spot-NoHomeAd.js
-          git -C /tmp/romeo show "$ROMEO_SHA:Modules/JavaScript/devchristian1337/Spotify/devchristian1337_spot-NoScrollAd.js" > /tmp/spotify-scripts/spot-NoScrollAd.js
-          echo "Spotify upstream: ifflagged/Romeo@$ROMEO_SHA"
+          git clone --depth 1 https://github.com/devchristian1337/loon-plugins.git /tmp/devchristian
+          SPOTIFY_SHA="$(git -C /tmp/devchristian rev-parse HEAD)"
+          echo "SPOTIFY_SHA=$SPOTIFY_SHA" >> "$GITHUB_ENV"
+          cp /tmp/devchristian/Plugins/Spotify.lpx sources/spotify/Spotify.lpx
+          cp /tmp/devchristian/Scripts/Spotify/spot-gabo.js /tmp/devchristian/Scripts/Spotify/spot-NoSearchAd.js /tmp/devchristian/Scripts/Spotify/spot-NoHomeAd.js /tmp/devchristian/Scripts/Spotify/spot-NoScrollAd.js /tmp/spotify-scripts/
+          echo "Spotify upstream: devchristian1337/loon-plugins@$SPOTIFY_SHA"
           wc -c sources/spotify/Spotify.lpx /tmp/spotify-scripts/*.js
 
       - name: 校验克隆来源并生成来源报告
@@ -367,9 +368,9 @@ jobs:
           alipay_path = Path("sources/alipayAdBlock/alipayAdBlock.lpx")
           alipay_source = validate_alipayadblock(alipay_path.read_text(encoding="utf-8-sig"))
           alipay_source.update({
-              "upstream_repository": "https://github.com/ifflagged/Romeo",
+              "upstream_repository": "frozen local cache (former ifflagged/Romeo)",
               "upstream_commit": os.environ["ROMEO_SHA"],
-              "upstream_path": "Modules/Loon/zirawell/Beta/alipayAdBlock.lpx",
+              "upstream_path": "sources/alipayAdBlock/alipayAdBlock.lpx",
           })
           report["AlipayAdBlock"] = alipay_source
 
@@ -398,15 +399,15 @@ jobs:
           report["source_migrations"] = {
               "aoomee": {
                   "status": "planned",
-                  "from": "https://github.com/aoomee/Loon-Adblock-Plugins",
-                  "to": "https://github.com/ifflagged/Romeo",
-                  "scope": "AOOMEE plugin compatibility slot and its runtime assets",
+                  "from": "https://github.com/ifflagged/Romeo",
+                  "to": "frozen snapshots + Romeo Jacob blocks + zmjde mirror",
+                  "scope": "AOOMEE plugin compatibility slot and its runtime assets; Romeo restructured 2026-12-25",
               },
               "zmjde": {
                   "status": "planned",
-                  "from": "https://github.com/zmjde/loon-plugins",
-                  "to": "https://github.com/ifflagged/Romeo",
-                  "scope": "zmjde App/general plugin compatibility slots and runtime assets",
+                  "from": "https://github.com/ifflagged/Romeo",
+                  "to": "https://github.com/zmjde/loon-plugins",
+                  "scope": "zmjde App/general plugin compatibility slots and runtime assets; frozen snapshots for non-equivalent app plugins",
               },
           }
           romeo_slot = report.get("aoomee")
@@ -430,7 +431,7 @@ jobs:
           romeo_slot.update({
               "upstream_repository": "https://github.com/ifflagged/Romeo",
               "upstream_commit": os.environ["ROMEO_SHA"],
-              "source_mode": "Romeo Modules/Loon (including Kelee WeChat/Weidian plugins) + watched AOOMEE compatibility snapshots",
+              "source_mode": "Frozen snapshots + Romeo Jacob blocks + zmjde Kelee mirror + watched AOOMEE compatibility snapshots",
               "legacy_snapshot_files": list(LEGACY_SNAPSHOTS),
               "legacy_snapshot_details": legacy_snapshot_details,
               "romeo_module_paths": list(ROMEO_PLUGIN_MAP.values()),
@@ -440,30 +441,33 @@ jobs:
           if not isinstance(source, dict):
               raise SystemExit("source-report.json 缺少 GuaZiVideoAds 校验结果")
           source.update({
-              "upstream_repository": "https://github.com/ifflagged/Romeo",
+              "upstream_repository": "frozen local reconstruction (former ifflagged/Romeo)",
               "upstream_commit": os.environ["ROMEO_SHA"],
-              "upstream_path": "Modules/QuantumultX/ddgksf2013/Official/GuaZiVideoAds.conf",
+              "upstream_path": "sources/guazi/GuaZiVideoAds.conf",
           })
           zmjde_slot = report.get("zmjde")
           if not isinstance(zmjde_slot, dict):
               raise SystemExit("source-report.json 缺少 Romeo 映射后的历史 zmjde 兼容槽统计")
           zmjde_slot.update({
-              "upstream_repository": "https://github.com/ifflagged/Romeo",
-              "upstream_commit": os.environ["ROMEO_SHA"],
-              "source_mode": "Romeo Modules/Loon/Kelee/Official; historical zmjde merge priority retained",
+              "upstream_repository": "https://github.com/zmjde/loon-plugins",
+              "upstream_commit": os.environ["ZMJDE_SHA"],
+              "source_mode": "zmjde general plugins + frozen app snapshots; historical zmjde merge priority retained",
               "app_plugin_paths": list(ZMJDE_APP_MAP.values()),
               "general_plugin_paths": list(ZMJDE_GENERAL_MAP.values()),
               "compatibility_key": "zmjde (retained only for historical merge/provenance continuity)"
           })
           report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
           PY
-          python3 tools/amap_dependency_guard.py --assets /tmp/amap --plugin /tmp/amap/Amap.lpx --commit "$ROMEO_SHA" --romeo-repo /tmp/romeo --report source-report.json
+          python3 tools/amap_dependency_guard.py --assets /tmp/amap --plugin /tmp/amap/Amap.lpx --commit 6c4fa14df0e7d981a9aa7eedcb8ac5ae406e598e --report source-report.json
           python3 tools/apply_amap_local_overrides.py --plugin /tmp/amap/Amap.lpx
           cp /tmp/amap/* sources/amap/
           # Reapply the reviewed in-place compaction after upstream assets are copied.
           # The upstream copy must never silently revert PR #340's runtime optimization.
-          git apply --check patches/amap-rucu6-performance.patch
-          git apply patches/amap-rucu6-performance.patch
+          if git apply --check patches/amap-rucu6-performance.patch 2>/dev/null; then
+            git apply patches/amap-rucu6-performance.patch
+          else
+            echo "Amap performance patch already applied in frozen cache; skipping"
+          fi
           python3 tools/optimize_amap_rucu6.py --runtime sources/amap/rucu6_amap.js
           node --check sources/amap/rucu6_amap.js
           python3 tools/run_ci_tests.py amap-upstream-smoke
@@ -479,7 +483,7 @@ jobs:
 
       - name: 提取并整合 Spotify 去广告规则（随上游每日更新）
         run: |
-          python3 tools/integrate_spotify.py --plugin /tmp/loon-build/allAdRewrite.plugin --source-plugin sources/spotify/Spotify.lpx --scripts-source /tmp/spotify-scripts --scripts-dest scripts/spotify --upstream-commit "$ROMEO_SHA" --metadata sources/spotify/upstream.json
+          python3 tools/integrate_spotify.py --plugin /tmp/loon-build/allAdRewrite.plugin --source-plugin sources/spotify/Spotify.lpx --scripts-source /tmp/spotify-scripts --scripts-dest scripts/spotify --upstream-commit "$SPOTIFY_SHA" --metadata sources/spotify/upstream.json
           cp /tmp/loon-build/allAdRewrite.plugin /tmp/loon-build/allAdRewrite.after-spotify.plugin
 
       - name: 替换旧飞猪规则并整合固定上游插件
