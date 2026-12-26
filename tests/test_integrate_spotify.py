@@ -394,5 +394,26 @@ process.stdout.write(JSON.stringify({result: result && result.body ? Array.from(
                 self.assertGreater(changed_result["subarrayCount"], 0)
 
 
+    def test_spotify_upstream_sponsored_section_and_podcast_recs_structure(self):
+        # devchristian1337/loon-plugins b887f0d: Search drops sponsored
+        # sections carrying aet.spotify.com tracking URLs; Home gained the
+        # hide_podcast_recs argument. Optimizers must keep both behaviours.
+        root = Path(__file__).parent / "fixtures" / "spotify"
+        search = (root / "spot-NoSearchAd.js").read_text(encoding="utf-8")
+        optimized = optimize_spotify_nested_script(search, "search")
+        self.assertIn("function dropSponsoredSections(buf)", optimized)
+        self.assertIn("AD_TRACKING_HOST", optimized)
+        self.assertNotIn("function parseFields(", optimized)
+        self.assertNotIn("function concat(parts)", optimized)
+        self.assertEqual(optimize_spotify_nested_script(optimized, "search"), optimized)
+
+        home = (root / "spot-NoHomeAd.js").read_text(encoding="utf-8")
+        optimized_home = optimize_spotify_home_script(home)
+        self.assertIn("function stripSections(body, podcastRecs)", optimized_home)
+        self.assertIn("hidePodcastRecs()", optimized_home)
+        self.assertNotIn("const kept = []", optimized_home)
+        self.assertEqual(optimize_spotify_home_script(optimized_home), optimized_home)
+
+
 if __name__ == "__main__":
     unittest.main()

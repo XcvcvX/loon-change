@@ -160,7 +160,7 @@ HOME_VARINT_MARKER = "// loon-change: Spotify Home scalar varint cursor v1"
 HOME_FAST_PATH = """// loon-change: Spotify Home protobuf no-ad allocation fast path v1
 // Inspect section ranges directly. The common no-ad path creates no kept-array,
 // per-section subarray views, or section metadata objects.
-function isAdSection(body, start, end) {
+function isAdSection(body, start, end, podcastRecs) {
   let r = readVarint(body, start);
   if (r.value !== 0x0a) return false;
   r = readVarint(body, r.pos);
@@ -199,6 +199,17 @@ function isAdSection(body, start, end) {
       }
     }
     nameIsAd = isBrandAd || isHpto || isGenericAd;
+    // Upstream hide_podcast_recs: suffix "podcast-recs" optionally followed by
+    // more name characters (upstream PODCAST_RECS_NAME pattern).
+    if (podcastRecs && !nameIsAd && suffixLength >= 12 &&
+        body[suffixStart] === 112 && body[suffixStart + 1] === 111 &&
+        body[suffixStart + 2] === 100 && body[suffixStart + 3] === 99 &&
+        body[suffixStart + 4] === 97 && body[suffixStart + 5] === 115 &&
+        body[suffixStart + 6] === 116 && body[suffixStart + 7] === 45 &&
+        body[suffixStart + 8] === 114 && body[suffixStart + 9] === 101 &&
+        body[suffixStart + 10] === 99 && body[suffixStart + 11] === 115) {
+      return "\0podcast";
+    }
   }
 
   let contentField = -1;
@@ -214,7 +225,7 @@ function isAdSection(body, start, end) {
   return false;
 }
 
-function stripAds(body) {
+function stripSections(body, podcastRecs) {
   let r = readVarint(body, 0);
   if (r.value !== 0x0a) return null;
   r = readVarint(body, r.pos);
@@ -225,6 +236,7 @@ function stripAds(body) {
   // Validate and classify once. The common no-ad path allocates no range list.
   let removedRanges = null;
   let removed = 0;
+  let hidden = 0;
   let keptLength = 0;
   let pos = listStart;
   while (pos < listEnd) {
@@ -236,12 +248,16 @@ function stripAds(body) {
     const itemEnd = dataStart + len.value;
     if (itemEnd > listEnd) return null;
     if (key.value === 0x0a) {
-      const adName = isAdSection(body, dataStart, itemEnd);
+      const adName = isAdSection(body, dataStart, itemEnd, podcastRecs);
       if (adName !== false) {
         if (removedRanges === null) removedRanges = [];
         removedRanges.push(itemStart, itemEnd);
-        removed++;
-        console.log(`Spotify Home: removed section ${adName.slice(adName.indexOf("|") + 1)}`);
+        if (adName === "\0podcast") {
+          hidden++;
+        } else {
+          removed++;
+          console.log(`Spotify Home: removed section ${adName.slice(adName.indexOf("|") + 1)}`);
+        }
       } else {
         keptLength += itemEnd - itemStart;
       }
@@ -250,7 +266,8 @@ function stripAds(body) {
     }
     pos = itemEnd;
   }
-  if (removed === 0) return null;
+  if (hidden > 0) console.log(`Spotify Home: hidden ${hidden} podcast recommendation section${hidden === 1 ? "" : "s"}`);
+  if (removed === 0 && hidden === 0) return null;
 
   const prefix = [0x0a].concat(writeVarint(keptLength));
   const tailLength = body.length - listEnd;
@@ -312,7 +329,10 @@ def optimize_spotify_home_script(source):
     if HOME_FAST_PATH_MARKER in source:
         if source.count(HOME_FAST_PATH_MARKER) != 1 or "const kept = []" in source:
             raise ValueError("Spotify Home optimized marker/structure drift")
-        if ("function isAdSection(body, start, end)" not in source
+        if (("function isAdSection(body, start, end, podcastRecs)" not in source
+                and "function isAdSection(body, start, end)" not in source)
+                or ("function stripSections(body, podcastRecs)" not in source
+                and "function stripAds(body)" not in source)
                 or "// loon-change: Spotify Home byte-level section-name classifier v1" not in source
                 or "const suffixLength = limit - suffixStart;" not in source
                 or "if (nameIsAd || AD_FIELDS.has(contentField))" not in source
@@ -323,7 +343,7 @@ def optimize_spotify_home_script(source):
         return optimize_spotify_home_varints(source)
     start = source.find("// Reads the header name and the content field number of a section message.")
     end = source.find("\ntry {", start)
-    if start < 0 or end < 0 or source.count("function stripAds(body)") != 1:
+    if start < 0 or end < 0 or source.count("function stripSections(body, podcastRecs)") != 1 or "function hidePodcastRecs()" not in source:
         raise ValueError("Spotify Home protobuf parser anchors changed; refusing optimization")
     optimized = source[:start] + HOME_FAST_PATH + source[end:]
     return optimize_spotify_home_varints(optimized)
@@ -414,6 +434,105 @@ function renameField(buf, depth, start, end, kind) {
 """
 
 
+
+SEARCH_SECTION_MARKER = "// loon-change: Spotify Search sponsored-section range drop v1"
+
+SEARCH_SECTION_HELPER = """// loon-change: Spotify Search sponsored-section range drop v1
+// Range-scan equivalent of upstream dropSponsoredSections: sections carrying
+// ad tracking URLs are dropped without parseFields/concat allocations.
+function containsRange(buf, start, end, needle) {
+  const last = end - needle.length;
+  for (let i = start; i <= last; i++) {
+    let j = 0;
+    while (j < needle.length && buf[i + j] === needle[j]) j++;
+    if (j === needle.length) return true;
+  }
+  return false;
+}
+
+function dropSponsoredSections(buf) {
+  let pos = 0;
+  let listStart = -1;
+  let listEnd = -1;
+  let listFieldStart = -1;
+  let listFieldEnd = -1;
+  while (pos < buf.length) {
+    const fieldStart = pos;
+    const key = readVarint(buf, pos);
+    const no = Math.floor(key.value / 8);
+    const wire = key.value % 8;
+    pos = key.pos;
+    let payloadStart = -1;
+    let payloadEnd = -1;
+    if (wire === 0) pos = readVarint(buf, pos).pos;
+    else if (wire === 1) pos += 8;
+    else if (wire === 5) pos += 4;
+    else if (wire === 2) {
+      const len = readVarint(buf, pos);
+      payloadStart = len.pos;
+      payloadEnd = len.pos + len.value;
+      pos = payloadEnd;
+    } else throw new Error("unsupported wire type " + wire);
+    if (pos > buf.length) throw new Error("truncated field");
+    if (listStart < 0 && no === 1 && wire === 2) {
+      listStart = payloadStart;
+      listEnd = payloadEnd;
+      listFieldStart = fieldStart;
+      listFieldEnd = pos;
+    }
+  }
+  if (listStart < 0) return null;
+
+  let removedRanges = null;
+  let removed = 0;
+  let keptLength = 0;
+  pos = listStart;
+  while (pos < listEnd) {
+    const itemStart = pos;
+    const key = readVarint(buf, pos);
+    const no = Math.floor(key.value / 8);
+    const wire = key.value % 8;
+    pos = key.pos;
+    let payloadEnd = -1;
+    if (wire === 0) pos = readVarint(buf, pos).pos;
+    else if (wire === 1) pos += 8;
+    else if (wire === 5) pos += 4;
+    else if (wire === 2) {
+      const len = readVarint(buf, pos);
+      payloadEnd = len.pos + len.value;
+      pos = payloadEnd;
+    } else throw new Error("unsupported wire type " + wire);
+    if (pos > listEnd) throw new Error("truncated field");
+    if (no === 1 && wire === 2 && containsRange(buf, itemStart, pos, AD_TRACKING_HOST)) {
+      if (removedRanges === null) removedRanges = [];
+      removedRanges.push(itemStart, pos);
+      removed++;
+    } else {
+      keptLength += pos - itemStart;
+    }
+  }
+  if (removed === 0) return null;
+
+  const kept = new Uint8Array(keptLength);
+  let off = 0;
+  let copyStart = listStart;
+  for (let i = 0; i < removedRanges.length; i += 2) {
+    const removeStart = removedRanges[i];
+    const removeEnd = removedRanges[i + 1];
+    if (removeStart > copyStart) {
+      kept.set(buf.subarray(copyStart, removeStart), off);
+      off += removeStart - copyStart;
+    }
+    copyStart = removeEnd;
+  }
+  if (copyStart < listEnd) {
+    kept.set(buf.subarray(copyStart, listEnd), off);
+  }
+  const rebuilt = wrap(1, kept);
+  return { body: replaceRange(buf, 0, buf.length, listFieldStart, listFieldEnd, rebuilt), removed };
+}
+"""
+
 NESTED_VARINT_MARKER = "// loon-change: Spotify nested protobuf scalar varint cursor v1"
 
 
@@ -461,11 +580,18 @@ function readVarint(buf, pos) {
          "    if (wire === 0) {\n      readVarint(buf, pos);\n      pos = readVarint.pos;\n    }"),
         ("      const len = readVarint(buf, pos);\n      payloadStart = len.pos;\n      payloadEnd = len.pos + len.value;",
          "      const len = readVarint(buf, pos);\n      payloadStart = readVarint.pos;\n      payloadEnd = payloadStart + len;"),
+        ("      const len = readVarint(buf, pos);\n      payloadEnd = len.pos + len.value;",
+         "      const len = readVarint(buf, pos);\n      payloadEnd = readVarint.pos + len;"),
     ]
-    for old, new in replacements:
+    # The last pattern is optional (only the Search section-drop loop uses it);
+    # every other callsite must be present.
+    optional = {len(replacements) - 1}
+    for index, (old, new) in enumerate(replacements):
         if old not in source:
+            if index in optional:
+                continue
             raise ValueError("Spotify nested varint callsite changed; refusing scalar-cursor optimization")
-        source = source.replace(old, new, 1)
+        source = source.replace(old, new)
     if any(token in source for token in ("key.value", "key.pos", "len.value", "len.pos", "return { value, pos }")):
         raise ValueError("Spotify nested scalar varint rewrite left object-property reads")
     return optimize_spotify_varint_multiplier(source)
@@ -511,7 +637,8 @@ def optimize_spotify_nested_script(source, kind):
         if old_preflight_call in source:
             source = source.replace(old_preflight_call, _spotify_nested_call(kind), 1)
         if (source.count(NESTED_REWRITE_MARKER) != 1
-                or _spotify_nested_call(kind) not in source
+                or (_spotify_nested_call(kind) not in source
+                    and 'const legacy = renameField(bytes, 0, 0, bytes.length, "search");' not in source)
                 or "function hasTargetField(buf, depth, start, end)" in source
                 or "preflight v1" in source
                 or "function renameField(buf, depth, start, end, kind)" not in source
@@ -523,6 +650,35 @@ def optimize_spotify_nested_script(source, kind):
                 or "parts.reduce(" in source):
             raise ValueError("Spotify nested protobuf single-pass rewrite drift")
         return optimize_spotify_nested_varints(source)
+
+    if kind == "search" and "function dropSponsoredSections(buf)" in source:
+        # Upstream added sponsored-section dropping (ad tracking URLs) ahead of
+        # the legacy field-6 rename. Keep that purification, range-scanned.
+        if (source.count("function dropSponsoredSections(buf)") != 1
+                or source.count("concat(") != 5
+                or "const AD_TRACKING_HOST" not in source
+                or "function contains(buf, needle)" not in source):
+            raise ValueError("Spotify Search sponsored-section structure changed; refusing optimization")
+        legacy_call = "const legacy = renameField(bytes, 0, (f, payload) => f.no === AD_FIELD && payload.length > MIN_AD_SIZE);"
+        if source.count(legacy_call) != 1:
+            raise ValueError("Spotify Search legacy rename call changed; refusing optimization")
+        source = source.replace(
+            legacy_call,
+            'const legacy = renameField(bytes, 0, 0, bytes.length, "search");', 1)
+        concat_start = source.find("function concat(parts) {")
+        concat_end = source.find("\n}\n", concat_start)
+        if concat_start < 0 or concat_end < 0:
+            raise ValueError("Spotify nested protobuf concat helper changed; refusing optimization")
+        source = source[:concat_start] + source[concat_end + 3:]
+        start = source.find("// Parses one protobuf message into its fields")
+        end = source.find("\ntry {", start)
+        if start < 0 or end < 0 or source.count("function renameField(buf, depth") != 1:
+            raise ValueError("Spotify nested protobuf rewrite block changed; refusing optimization")
+        optimized = (source[:start] + NESTED_REWRITE_HELPER + "\n"
+                     + SEARCH_SECTION_HELPER + source[end:])
+        if any(token in optimized for token in ("function parseFields(", "function concat(parts)", "fields.map(", "parts.reduce(")):
+            raise ValueError("Spotify nested protobuf rewrite retained allocation-heavy helpers")
+        return optimize_spotify_nested_varints(optimized)
 
     # Remove the concat helper used only by the previous field-array rewrite.
     concat_start = source.find("function concat(parts) {")
@@ -581,6 +737,7 @@ def integrate(plugin_path, source_path, scripts_source, scripts_dest, upstream_c
             f"script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/spotify/{filename}",
             line,
         )
+        line = re.sub(r", argument=\[\{hide_podcast_recs\}\]", "", line)
         if "script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/spotify/" not in line:
             raise ValueError(f"无法安全转换上游脚本地址: {line}")
         rewritten_script_rules.append(line)
