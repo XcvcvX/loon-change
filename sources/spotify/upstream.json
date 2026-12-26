@@ -1,19 +1,19 @@
 {
   "schema_version": 1,
-  "upstream_repository": "ifflagged/Romeo",
-  "upstream_commit": "6c4fa14df0e7d981a9aa7eedcb8ac5ae406e598e",
-  "upstream_plugin_path": "Modules/Loon/devchristian1337/Official/Spotify.lpx",
-  "upstream_plugin_sha256": "83d0558d421c1d60bbc3d3aeade9a60a233488b0853f9c3bb5e564ecde6fcc79",
+  "upstream_repository": "devchristian1337/loon-plugins",
+  "upstream_commit": "b887f0db834cd91412dfbc69f7e09ff1f1a0bc1c",
+  "upstream_plugin_path": "Plugins/Spotify.lpx",
+  "upstream_plugin_sha256": "05dac790ee64aa32c399be8149b295df51c9e72ad4d00de5c710f043bf09e223",
   "upstream_script_paths": {
-    "spot-gabo.js": "Modules/JavaScript/devchristian1337/Spotify/devchristian1337_spot-gabo.js",
-    "spot-NoSearchAd.js": "Modules/JavaScript/devchristian1337/Spotify/devchristian1337_spot-NoSearchAd.js",
-    "spot-NoHomeAd.js": "Modules/JavaScript/devchristian1337/Spotify/devchristian1337_spot-NoHomeAd.js",
-    "spot-NoScrollAd.js": "Modules/JavaScript/devchristian1337/Spotify/devchristian1337_spot-NoScrollAd.js"
+    "spot-gabo.js": "Scripts/Spotify/spot-gabo.js",
+    "spot-NoSearchAd.js": "Scripts/Spotify/spot-NoSearchAd.js",
+    "spot-NoHomeAd.js": "Scripts/Spotify/spot-NoHomeAd.js",
+    "spot-NoScrollAd.js": "Scripts/Spotify/spot-NoScrollAd.js"
   },
   "scripts_sha256": {
     "spot-gabo.js": "cb33a793aaa1d004f4af2116d40e0a7b3f0f2a402fb526e9894ce34f586c5cf9",
-    "spot-NoSearchAd.js": "8e04c01e1ab86b6602a6a54b1d0ad27cf5b21a4c80f8c70f48ae6bb4489fdee2",
-    "spot-NoHomeAd.js": "800adfc18990dff80e8ef7d61369dbdc0ea6d361daa1a1407dd6898e045c7150",
+    "spot-NoSearchAd.js": "26b03cde567825355dce25a303948d9c35fe9307456d2e846f1a6ae2af5c5a0a",
+    "spot-NoHomeAd.js": "b70941ad5e8b84ba1ff6d0ddbd60bf8ee82b5f8c8ac676ae11e27ddb176dcae5",
     "spot-NoScrollAd.js": "2f1182c83e3b2cf3cb6e4f62b1cddb9d643ab0b0a47f307c22e2161109339299"
   },
   "extracted": {

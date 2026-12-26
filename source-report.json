@@ -1,11 +1,11 @@
 {
   "Amap": {
-    "bytes": 15000,
-    "entries": 48,
+    "bytes": 15622,
+    "entries": 47,
     "sections": {
       "Rule": 4,
-      "Rewrite": 26,
-      "Script": 13
+      "Rewrite": 28,
+      "Script": 10
     },
     "mitm_hosts": [
       "*.amap.com"
@@ -18,45 +18,42 @@
     ],
     "upstream_repository": "https://github.com/ifflagged/Romeo",
     "upstream_commit": "6c4fa14df0e7d981a9aa7eedcb8ac5ae406e598e",
+    "source_mode": "frozen local cache; Romeo path removed in 2026-12-25 restructure",
     "plugin": {
-      "bytes": 15000,
-      "sha256": "5d9c0f57e18de06cc61844c5484e4e4d22b533c81ba3fe4e8cb30cdffce6f1bb",
-      "git_blob_sha1": "7af2dfb72fb5a6783ea7776c1ae0fe42363973a3"
+      "bytes": 15622,
+      "sha256": "af69f9b3ab739a9af4c778424b34e162eb8a94a5a5855c24ed7d1142f6eff0df",
+      "git_blob_sha1": "dee84e4d1a788756d4cd122699a4e9e651fba549"
     },
     "assets": {
       "rucu6_amap.js": {
-        "bytes": 23517,
-        "sha256": "90be0dca3a927df667c805470c31f75e2abd9a7d1c7903dd40e17ecb12c54004",
-        "git_blob_sha1": "3080d0de552db9e523fa4c195e609d2cc9609047",
-        "upstream_path": "Modules/JavaScript/sooyaaabo/Amap/rucu6_amap.js"
+        "bytes": 25746,
+        "sha256": "accb09f80f92459da058e482df994388cd6be892019d06274b7f54bc9a72db0b",
+        "git_blob_sha1": "1bfa6e6e0da615db4052a7a23c7b76740de09e7b"
       },
       "loon_Amap.recommend.jq": {
         "bytes": 10743,
         "sha256": "0ab7e100686443a41b6df2b44c39c70c2e2af037bdf48c170d05171e7b5ca2c9",
-        "git_blob_sha1": "27405f18ea127bb92abc1b9ffaf64c6d2608f897",
-        "upstream_path": "Modules/JavaScript/sooyaaabo/Amap/loon_Amap.recommend.jq"
+        "git_blob_sha1": "27405f18ea127bb92abc1b9ffaf64c6d2608f897"
       },
       "updatable.jq": {
         "bytes": 10810,
         "sha256": "dba0888e3e4491e282ce58e547e3a4125f6fd96057d0d5eaf878450fa40bd647",
-        "git_blob_sha1": "94c07642e913b2b9c082fe1f22633d01ccf2413d",
-        "upstream_path": "Modules/JavaScript/Kelee/Amap_remove_ads/kelee_updatable.jq"
+        "git_blob_sha1": "94c07642e913b2b9c082fe1f22633d01ccf2413d"
       },
       "search_poi_detail.jq": {
         "bytes": 11158,
         "sha256": "7def102b752835f8cbe63167b75dbe19997cb532f7e35d8283de4eeb5f2d4eb6",
-        "git_blob_sha1": "0c9673ea5a463e06359d9e698192af2ffda8200c",
-        "upstream_path": "Modules/JavaScript/Kelee/Amap_remove_ads/kelee_search_poi_detail.jq"
+        "git_blob_sha1": "0c9673ea5a463e06359d9e698192af2ffda8200c"
       }
     }
   },
   "aoomee": {
-    "commit": "6c4fa14df0e7d981a9aa7eedcb8ac5ae406e598e",
-    "plugin_files": 32,
-    "rule_lines": 692,
+    "commit": "bbd75e9427f54b504857a7b963a58a85eca44e30",
+    "plugin_files": 31,
+    "rule_lines": 629,
     "upstream_repository": "https://github.com/ifflagged/Romeo",
-    "upstream_commit": "6c4fa14df0e7d981a9aa7eedcb8ac5ae406e598e",
-    "source_mode": "Romeo Modules/Loon (including Kelee WeChat/Weidian plugins) + watched AOOMEE compatibility snapshots",
+    "upstream_commit": "bbd75e9427f54b504857a7b963a58a85eca44e30",
+    "source_mode": "Frozen snapshots + Romeo Jacob blocks + zmjde Kelee mirror + watched AOOMEE compatibility snapshots",
     "legacy_snapshot_files": [
       "51cg.plugin",
       "91porn.plugin",
@@ -132,203 +129,203 @@
       }
     },
     "romeo_module_paths": [
-      "Modules/Loon/fmz200/12306.lpx",
-      "Modules/Loon/ishowshu/amap.lpx",
-      "Modules/Loon/zirawell/boc.lpx",
-      "Modules/Loon/sooyaaabo/CheLaiLe.lpx",
-      "Modules/Loon/ishowshu/cmbchina.lpx",
-      "Modules/Loon/ishowshu/didi.lpx",
-      "Modules/Loon/ishowshu/github.lpx",
-      "Modules/Loon/ishowshu/goofish.lpx",
-      "Modules/Loon/ishowshu/hupu.lpx",
-      "Modules/Loon/ishowshu/jd.lpx",
-      "Modules/Loon/ishowshu/keep.lpx",
-      "Modules/Loon/ishowshu/leisu.lpx",
-      "Modules/Loon/ZenmoFeiShi/MT.lpx",
-      "Modules/Loon/ishowshu/pdd-filter.lpx",
-      "Modules/Loon/ishowshu/pdd-rewrite.lpx",
-      "Modules/Loon/ishowshu/pupu.lpx",
-      "Modules/Loon/ccyykk666/qunar_ad.lpx",
-      "Modules/Loon/ishowshu/soul.lpx",
-      "Modules/Loon/ishowshu/taobao.lpx",
-      "Modules/Loon/ddgksf2013/UmetripAds.lpx",
-      "Modules/Loon/Kelee/Weidian_remove_ads.lpx",
-      "Modules/Loon/Kelee/Weixin_Official_Accounts_remove_ads.lpx",
-      "Modules/Loon/Kelee/WexinMiniPrograms_Remove_ads.lpx",
-      "Modules/Loon/Maasea/YouTube.Enhance.lpx",
-      "Modules/Loon/ddgksf2013/Beta/JinShiDataAds.lpx"
+      "frozen:sources/romeo_frozen/12306.lpx",
+      "frozen:sources/romeo_frozen/amap.lpx",
+      "jacob:boc",
+      "frozen:sources/romeo_frozen/chelaile.plugin",
+      "jacob:cmbchina",
+      "frozen:sources/romeo_frozen/didi.lpx",
+      "frozen:sources/romeo_frozen/goofish.lpx",
+      "frozen:sources/romeo_frozen/hupu.lpx",
+      "frozen:sources/romeo_frozen/jd.lpx",
+      "frozen:sources/romeo_frozen/keep.lpx",
+      "frozen:sources/romeo_frozen/leisu.lpx",
+      "jacob:MT",
+      "frozen:sources/archived_upstream/aoomee/pdd-filter.lpx",
+      "frozen:sources/romeo_frozen/pdd-rewrite.lpx",
+      "frozen:sources/romeo_frozen/pupu.lpx",
+      "jacob:qunar_ad",
+      "frozen:sources/romeo_frozen/soul-new.lpx",
+      "frozen:sources/romeo_frozen/taobao.lpx",
+      "jacob:umetrip",
+      "frozen:sources/romeo_frozen/Weidian_remove_ads.lpx",
+      "zmjde:Plugin/Weixin_Official_Accounts_remove_ads.lpx",
+      "zmjde:Plugin/WexinMiniPrograms_Remove_ads.lpx",
+      "frozen:sources/romeo_frozen/youtube.lpx",
+      "frozen:sources/romeo_frozen/JinShiDataAds.lpx"
     ],
     "compatibility_key": "aoomee (retained only to preserve historical provenance continuity)"
   },
   "zmjde": {
-    "commit": "6c4fa14df0e7d981a9aa7eedcb8ac5ae406e598e",
+    "commit": "6d49065c2c6f1faa21bdd6fa0155e9b50eed7229",
     "required_plugins": 8,
-    "rule_lines": 765,
-    "upstream_repository": "https://github.com/ifflagged/Romeo",
-    "source_mode": "Romeo Modules/Loon/Kelee/Official; historical zmjde merge priority retained",
+    "rule_lines": 775,
+    "upstream_repository": "https://github.com/zmjde/loon-plugins",
+    "source_mode": "zmjde general plugins + frozen app snapshots; historical zmjde merge priority retained",
     "app_plugin_paths": [
-      "Modules/Loon/Kelee/Official/DiDi_remove_ads.lpx",
-      "Modules/Loon/Kelee/Official/PinDuoDuo_remove_ads.lpx",
-      "Modules/Loon/Kelee/Official/FleaMarket_remove_ads.lpx",
-      "Modules/Loon/Kelee/Official/Taobao_remove_ads.lpx",
-      "Modules/Loon/Kelee/Official/smzdm_remove_ads.lpx"
+      "frozen:sources/romeo_frozen/DiDi_remove_ads.lpx",
+      "frozen:sources/romeo_frozen/PinDuoDuo_remove_ads.lpx",
+      "frozen:sources/romeo_frozen/FleaMarket_remove_ads.lpx",
+      "frozen:sources/romeo_frozen/Taobao_remove_ads.lpx",
+      "frozen:sources/romeo_frozen/smzdm_remove_ads.lpx"
     ],
     "general_plugin_paths": [
-      "Modules/Loon/Kelee/Official/Block_HTTPDNS.lpx",
-      "Modules/Loon/Kelee/Official/BlockAdvertisers.lpx",
-      "Modules/Loon/Kelee/Official/Remove_ads_by_keli.lpx"
+      "zmjde:Plugin/Block_HTTPDNS.lpx",
+      "zmjde:Plugin/BlockAdvertisers.lpx",
+      "zmjde:Plugin/Remove_ads_by_keli.lpx"
     ],
     "runtime_assets": [
       {
         "slot": "aoomee_compat",
         "plugin": "12306.lpx",
         "kind": "script",
-        "upstream_url": "https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/fmz200/12306/kokoryh_12306.js",
-        "source_path": "Modules/JavaScript/fmz200/12306/kokoryh_12306.js"
+        "repo": "romeo",
+        "source_path": "Modules/JavaScript/sooyaaabo/Railway12306/kokoryh_12306.js"
       },
       {
         "slot": "aoomee_compat",
-        "plugin": "goofish.lpx",
+        "plugin": "meituan.lpx",
         "kind": "script",
-        "upstream_url": "https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/ishowshu/goofish/ishowshu_goofish.js",
-        "source_path": "Modules/JavaScript/ishowshu/goofish/ishowshu_goofish.js"
+        "repo": "romeo",
+        "source_path": "Modules/JavaScript/ZenmoFeiShi/MT/ZenmoFeiShi_MT.js"
       },
       {
+        "slot": "aoomee_compat",
+        "plugin": "qunar.plugin",
+        "kind": "script",
+        "repo": "romeo",
+        "source_path": "Modules/JavaScript/ccyykk666/qunar_ad/ccyykk666_qunar_ad_filter.js"
+      },
+      {
+        "slot": "aoomee_compat",
+        "plugin": "umetrip.plugin",
+        "kind": "script",
+        "repo": "romeo",
+        "source_path": "Modules/JavaScript/xingjiu29/umetrip/xingjiu29_umetrip.js"
+      },
+      {
+        "slot": "zmjde_compat",
         "plugin": "PinDuoDuo_remove_ads.lpx",
         "kind": "script",
-        "upstream_url": "https://kelee.one/Resource/JavaScript/PinDuoDuo/PinDuoDuo_remove_ads.js",
-        "source_path": "Modules/JavaScript/Kelee/PinDuoDuo_remove_ads/kelee.one_PinDuoDuo_remove_ads.js",
-        "slot": "zmjde_compat"
+        "repo": "zmjde",
+        "source_path": "JS/PinDuoDuo/PinDuoDuo_remove_ads.js"
       },
       {
+        "slot": "zmjde_compat",
         "plugin": "Taobao_remove_ads.lpx",
         "kind": "script",
-        "upstream_url": "https://kelee.one/Resource/JavaScript/Taobao/Taobao_remove_ads.js",
-        "source_path": "Modules/JavaScript/Kelee/Taobao_remove_ads/kelee.one_Taobao_remove_ads.js",
-        "slot": "zmjde_compat"
+        "repo": "zmjde",
+        "source_path": "JS/Taobao/Taobao_remove_ads.js"
       },
       {
+        "slot": "zmjde_compat",
         "plugin": "smzdm_remove_ads.lpx",
         "kind": "jq",
-        "upstream_url": "https://kelee.one/Resource/JQLang/smzdm/home_smzdm_remove_ads.jq",
-        "source_path": "Modules/JavaScript/Kelee/smzdm_remove_ads/kelee.one_home_smzdm_remove_ads.jq",
-        "slot": "zmjde_compat"
+        "repo": "zmjde",
+        "source_path": "JQ/smzdm/home_smzdm_remove_ads.jq"
       },
       {
         "slot": "aoomee_compat",
         "plugin": "WexinMiniPrograms_Remove_ads.lpx",
         "kind": "script",
-        "upstream_url": "https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_kff.js",
-        "source_path": "Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_kff.js"
+        "repo": "zmjde",
+        "source_path": "JS/WexinMiniPrograms/FamilyMart/FamilyMart.js"
       },
       {
         "slot": "aoomee_compat",
         "plugin": "WexinMiniPrograms_Remove_ads.lpx",
         "kind": "script",
-        "upstream_url": "https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_ems.js",
-        "source_path": "Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_ems.js"
+        "repo": "zmjde",
+        "source_path": "JS/WexinMiniPrograms/M_Stand/M_Stand.js"
       },
       {
         "slot": "aoomee_compat",
         "plugin": "WexinMiniPrograms_Remove_ads.lpx",
         "kind": "script",
-        "upstream_url": "https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_xiaotucc.js",
-        "source_path": "Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_xiaotucc.js"
+        "repo": "zmjde",
+        "source_path": "JS/WexinMiniPrograms/T3/T3.js"
       },
       {
         "slot": "aoomee_compat",
         "plugin": "WexinMiniPrograms_Remove_ads.lpx",
         "kind": "script",
-        "upstream_url": "https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_FamilyMart.js",
-        "source_path": "Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_FamilyMart.js"
+        "repo": "zmjde",
+        "source_path": "JS/WexinMiniPrograms/alittle-tea/alittle-tea.js"
       },
       {
         "slot": "aoomee_compat",
         "plugin": "WexinMiniPrograms_Remove_ads.lpx",
         "kind": "script",
-        "upstream_url": "https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_lawson.js",
-        "source_path": "Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_lawson.js"
+        "repo": "zmjde",
+        "source_path": "JS/WexinMiniPrograms/chayanyuese/chayanyuese_remove_ads.js"
       },
       {
         "slot": "aoomee_compat",
         "plugin": "WexinMiniPrograms_Remove_ads.lpx",
         "kind": "script",
-        "upstream_url": "https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_chayanyuese_remove_ads.js",
-        "source_path": "Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_chayanyuese_remove_ads.js"
+        "repo": "zmjde",
+        "source_path": "JS/WexinMiniPrograms/coco/coco.js"
       },
       {
         "slot": "aoomee_compat",
         "plugin": "WexinMiniPrograms_Remove_ads.lpx",
         "kind": "script",
-        "upstream_url": "https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_coco.js",
-        "source_path": "Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_coco.js"
+        "repo": "zmjde",
+        "source_path": "JS/WexinMiniPrograms/ems/ems.js"
       },
       {
         "slot": "aoomee_compat",
         "plugin": "WexinMiniPrograms_Remove_ads.lpx",
         "kind": "script",
-        "upstream_url": "https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_qingju.js",
-        "source_path": "Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_qingju.js"
+        "repo": "zmjde",
+        "source_path": "JS/WexinMiniPrograms/kff/kff.js"
       },
       {
         "slot": "aoomee_compat",
         "plugin": "WexinMiniPrograms_Remove_ads.lpx",
         "kind": "script",
-        "upstream_url": "https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_alittle-tea.js",
-        "source_path": "Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_alittle-tea.js"
+        "repo": "zmjde",
+        "source_path": "JS/WexinMiniPrograms/lawson/lawson.js"
       },
       {
         "slot": "aoomee_compat",
         "plugin": "WexinMiniPrograms_Remove_ads.lpx",
         "kind": "script",
-        "upstream_url": "https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_M_Stand.js",
-        "source_path": "Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_M_Stand.js"
+        "repo": "zmjde",
+        "source_path": "JS/WexinMiniPrograms/ming/ming.js"
       },
       {
         "slot": "aoomee_compat",
         "plugin": "WexinMiniPrograms_Remove_ads.lpx",
         "kind": "script",
-        "upstream_url": "https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_T3.js",
-        "source_path": "Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_T3.js"
+        "repo": "zmjde",
+        "source_path": "JS/WexinMiniPrograms/qingju/qingju.js"
       },
       {
         "slot": "aoomee_compat",
         "plugin": "WexinMiniPrograms_Remove_ads.lpx",
         "kind": "script",
-        "upstream_url": "https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_ming.js",
-        "source_path": "Modules/JavaScript/Kelee/WexinMiniPrograms_Remove_ads/kelee_ming.js"
-      },
-      {
-        "slot": "aoomee_compat",
-        "plugin": "Weidian_remove_ads.lpx",
-        "kind": "script",
-        "upstream_url": "https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/Kelee/Weidian_remove_ads/kelee_getAppConfig.js",
-        "source_path": "Modules/JavaScript/Kelee/Weidian_remove_ads/kelee_getAppConfig.js"
-      },
-      {
-        "slot": "aoomee_compat",
-        "plugin": "Weidian_remove_ads.lpx",
-        "kind": "script",
-        "upstream_url": "https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/Kelee/Weidian_remove_ads/kelee_wallet.js",
-        "source_path": "Modules/JavaScript/Kelee/Weidian_remove_ads/kelee_wallet.js"
+        "repo": "zmjde",
+        "source_path": "JS/WexinMiniPrograms/xiaotucc/xiaotucc.js"
       }
     ],
     "external_runtime_dependencies": [
       {
-        "referenced_by": "Modules/JavaScript/Kelee/PinDuoDuo_remove_ads/kelee.one_PinDuoDuo_remove_ads.js",
-        "url": "https://kelee.one/Resource/JavaScript/PinDuoDuo/9410-b8806e870a26db7d.js",
-        "reason": "Nested page chunk rewritten by the Pinduoduo response script; no matching standalone asset is present in the Romeo Git tree."
+        "referenced_by_repo": "zmjde",
+        "referenced_by": "JS/PinDuoDuo/PinDuoDuo_remove_ads.js",
+        "url": "9410-b8806e870a26db7d.js",
+        "reason": "Nested page chunk referenced by filename in the zmjde Pinduoduo response script; host is constructed at runtime."
       }
     ],
-    "upstream_commit": "6c4fa14df0e7d981a9aa7eedcb8ac5ae406e598e",
+    "upstream_commit": "6d49065c2c6f1faa21bdd6fa0155e9b50eed7229",
     "compatibility_key": "zmjde (retained only for historical merge/provenance continuity)"
   },
   "GuaZiVideoAds": {
-    "bytes": 3448,
+    "bytes": 2634,
     "entries": 6,
-    "upstream_repository": "https://github.com/ifflagged/Romeo",
-    "upstream_commit": "6c4fa14df0e7d981a9aa7eedcb8ac5ae406e598e",
-    "upstream_path": "Modules/QuantumultX/ddgksf2013/Official/GuaZiVideoAds.conf"
+    "upstream_repository": "frozen local reconstruction (former ifflagged/Romeo)",
+    "upstream_commit": "bbd75e9427f54b504857a7b963a58a85eca44e30",
+    "upstream_path": "sources/guazi/GuaZiVideoAds.conf"
   },
   "R-Store": {
     "upstream_repository": "https://github.com/zirawell/R-Store",
@@ -508,9 +505,9 @@
       "alsc-buy2.ele.me",
       "m5-zb.amap.com"
     ],
-    "upstream_repository": "https://github.com/ifflagged/Romeo",
-    "upstream_commit": "6c4fa14df0e7d981a9aa7eedcb8ac5ae406e598e",
-    "upstream_path": "Modules/Loon/zirawell/Beta/alipayAdBlock.lpx"
+    "upstream_repository": "frozen local cache (former ifflagged/Romeo)",
+    "upstream_commit": "bbd75e9427f54b504857a7b963a58a85eca44e30",
+    "upstream_path": "sources/alipayAdBlock/alipayAdBlock.lpx"
   },
   "Fliggy": {
     "bytes": 10171,
@@ -530,15 +527,15 @@
   "source_migrations": {
     "aoomee": {
       "status": "planned",
-      "from": "https://github.com/aoomee/Loon-Adblock-Plugins",
-      "to": "https://github.com/ifflagged/Romeo",
-      "scope": "AOOMEE plugin compatibility slot and its runtime assets"
+      "from": "https://github.com/ifflagged/Romeo",
+      "to": "frozen snapshots + Romeo Jacob blocks + zmjde mirror",
+      "scope": "AOOMEE plugin compatibility slot and its runtime assets; Romeo restructured 2026-12-25"
     },
     "zmjde": {
       "status": "planned",
-      "from": "https://github.com/zmjde/loon-plugins",
-      "to": "https://github.com/ifflagged/Romeo",
-      "scope": "zmjde App/general plugin compatibility slots and runtime assets"
+      "from": "https://github.com/ifflagged/Romeo",
+      "to": "https://github.com/zmjde/loon-plugins",
+      "scope": "zmjde App/general plugin compatibility slots and runtime assets; frozen snapshots for non-equivalent app plugins"
     }
   }
 }
