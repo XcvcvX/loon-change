@@ -2,7 +2,7 @@
 #!desc=综合规则仅使用 R-Store base；保留 Romeo 独立 App 插件、高德、Spotify、瓜子影视与支付宝专项规则；单插件自包含
 #!author=R-Store / Romeo / RuCu6（Amap）/ zirawell / ddgksf2013（本仓库自动构建）
 #!homepage=https://github.com/XcvcvX/loon-change
-#!merged-at=2026-12-26 01:24 UTC
+#!merged-at=2026-12-26 12:41 UTC
 #!note=综合规则只取 R-Store base；独立 App 专项规则单独保留；高德独立规则优先级最高；脚本/JQ 依赖本仓库镜像。
 #!sources=R-Store-base(QuanX->Loon)+Romeo-independent-App+Romeo-Spotify+RuCu6-Amap+zirawell-AlipayAdBlock+ddgksf2013/GuaZiVideoAds+xingjiu29-Fliggy+zirawell-BaiduMap
 
@@ -226,11 +226,8 @@ DOMAIN,xadsmartget.adgain.cn,REJECT
 DOMAIN-SUFFIX,optaim.com,REJECT
 DOMAIN,impdsp.meituan.com,REJECT
 DOMAIN,shark-wm.sankuai.com,REJECT
-DOMAIN,shark.dianping.com,REJECT
 IP-CIDR,202.90.108.69/32,REJECT,no-resolve
 IP-CIDR,202.90.110.45/32,REJECT,no-resolve
-IP-CIDR,202.90.108.68/32,REJECT,no-resolve
-IP-CIDR,202.90.110.48/32,REJECT,no-resolve
 IP-CIDR,202.90.108.67/32,REJECT,no-resolve
 IP-CIDR,202.90.110.36/32,REJECT,no-resolve
 IP-CIDR,202.90.108.54/32,REJECT,no-resolve
@@ -241,8 +238,6 @@ IP-CIDR,203.76.217.241/32,REJECT,no-resolve
 IP-CIDR,203.76.217.243/32,REJECT,no-resolve
 IP-CIDR,103.202.146.30/32,REJECT,no-resolve
 IP-CIDR,103.202.146.49/32,REJECT,no-resolve
-IP-CIDR,101.50.8.64/32,REJECT,no-resolve
-IP-CIDR,103.63.160.64/32,REJECT,no-resolve
 IP-CIDR,103.63.160.69/32,REJECT,no-resolve
 IP-CIDR,103.37.155.77/32,REJECT,no-resolve
 IP-CIDR,111.230.0.200/32,REJECT,no-resolve
@@ -250,7 +245,6 @@ IP-CIDR,139.9.47.231/32,REJECT,no-resolve
 IP-CIDR,121.37.4.167/32,REJECT,no-resolve
 IP-CIDR,119.29.126.219/32,REJECT,no-resolve
 IP-CIDR,106.55.217.56/32,REJECT,no-resolve
-IP-CIDR,103.37.152.224/32,REJECT,no-resolve
 IP-CIDR,119.29.48.215/32,REJECT,no-resolve
 IP-CIDR,42.193.128.160/32,REJECT,no-resolve
 DOMAIN,qde.qunar.com,REJECT
@@ -3092,7 +3086,7 @@ http-request ^https?:\/\/gateway\.cotticoffee\.com\/cotti-capi\/customer\/positi
 http-response ^https?:\/\/lawsonapi\.yorentown\.com\/area\/sh-lawson\/app\/v\d script-path=https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/wechatApplet.js,tag=LAWSON,requires-body=true
 http-request ^https?:\/\/mbpxapi\.yundasys\.com(:\d+)?\/gateway\/interface script-path=https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/yunda.js,tag=YUNDA,requires-body=true
 http-response ^https?:\/\/kaoshi\.wjx\.top\/wjx\/join\/completemobile script-path=https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/wjx.js,tag=WJX,requires-body=true
-http-request ^https?:\/\/ad\.12306\.cn\/ad\/ser\/getAdList script-path=https://raw.githubusercontent.com/ifflagged/Romeo/bbd75e9427f54b504857a7b963a58a85eca44e30/Modules/JavaScript/sooyaaabo/Railway12306/kokoryh_12306.js, requires-body=true, timeout=60, tag=12306, enable={12306_enable}
+http-request ^https?:\/\/ad\.12306\.cn\/ad\/ser\/getAdList script-path=https://raw.githubusercontent.com/ifflagged/Romeo/9c7cf5472263d1dcfa9888af491da5402ee69051/Modules/JavaScript/sooyaaabo/Railway12306/kokoryh_12306.js, requires-body=true, timeout=60, tag=12306, enable={12306_enable}
 response if ${url} ~= /^https:\/\/webapi\.qmai\.cn\/web\/catering\/design\/homePage-Config/i then script("https://raw.githubusercontent.com/zmjde/loon-plugins/6d49065c2c6f1faa21bdd6fa0155e9b50eed7229/JS/WexinMiniPrograms/kff/kff.js") with tag="企迈点单系统去广告", requires_body=true
 response if ${url} ~= /^https:\/\/ump\.ems\.com\.cn\/new-generation-extend\/redis\/pageInfoByChannel/i then script("https://raw.githubusercontent.com/zmjde/loon-plugins/6d49065c2c6f1faa21bdd6fa0155e9b50eed7229/JS/WexinMiniPrograms/ems/ems.js") with tag="EMS中国邮政物流速递去广告", requires_body=true
 response if ${url} ~= /^https:\/\/mapi\.xiaotucc\.com\/(mall\/main|main_page\/index\/getActivity)/i then script("https://raw.githubusercontent.com/zmjde/loon-plugins/6d49065c2c6f1faa21bdd6fa0155e9b50eed7229/JS/WexinMiniPrograms/xiaotucc/xiaotucc.js") with tag="小兔充充去广告", requires_body=true
@@ -3110,9 +3104,9 @@ response if ${url} ~= /^https:\/\/api\.gotokeep\.com\/config\/v3\/basic\?/i then
 response if ${url} ~= /^https:\/\/j1\.pupuapi\.com\/client\/marketing\/advertisement\/v1/i then script("https://raw.githubusercontent.com/ishowshu/qx/main/script/pp.js") with tag="pp", timeout=60, requires_body=true
 response if ${url} ~= /^https:\/\/j1\.pupuapi\.com\/client\/order\/orders\/list\/v4/i then script("https://raw.githubusercontent.com/ishowshu/qx/main/script/pp.js") with tag="pp", timeout=60, requires_body=true
 http-response ^https?:\/\/(?:slugger|minislugger|homefront|homeback|qbi|lang|qde|client)\.qunar\.com\/ script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/romeo_legacy/qunar-clean.js,requires-body=true,timeout=10,tag=去哪儿配套清理
-response if ${url} ~= /^https:\/\/slugger\.qunar\.com\/slugger-proxy\?(?:[^#]*&)?qrt=(?:p_homeRecommend|p_homeSwitch_migration|qpub_animateSloganView|p_secondScreen_cards|pp_gw_u_myMainCard|pp_gw_u_myHeadInfo|pp_gw_u_myOrderBanner|m_gw_myPage_doAppDelivery|suggestion_operation_app|innovation_popular_recommend|innovation_rankinglist_head|innovation_single_rankinglist|content_api_common_desert_damo_getPostList|content_api_common_feed_open_postList|content_flight_common_getFeedFallbackResult|f_flight_homecard_sort_item|f_flight_home_head|f_flight_home_marketing|f_flight_home_carousel|f_flight_homecard_secondFloor|h_hotelAdRecommend|h_homePageHotelFeed|h_hhotdog_dest_recommend|h_homeresource|h_uranus_SearchNavigation)(?:&[^#]*)?$/ && ${request.method} == "POST" && ${response.status} == 200 then script("https://raw.githubusercontent.com/ifflagged/Romeo/bbd75e9427f54b504857a7b963a58a85eca44e30/Modules/JavaScript/ccyykk666/qunar_ad/ccyykk666_qunar_ad_filter.js") with tag="去哪儿旅行去广告", timeout=10, requires_body=true, binary_body_mode=true
+response if ${url} ~= /^https:\/\/slugger\.qunar\.com\/slugger-proxy\?(?:[^#]*&)?qrt=(?:p_homeRecommend|p_homeSwitch_migration|qpub_animateSloganView|p_secondScreen_cards|pp_gw_u_myMainCard|pp_gw_u_myHeadInfo|pp_gw_u_myOrderBanner|m_gw_myPage_doAppDelivery|suggestion_operation_app|innovation_popular_recommend|innovation_rankinglist_head|innovation_single_rankinglist|content_api_common_desert_damo_getPostList|content_api_common_feed_open_postList|content_flight_common_getFeedFallbackResult|f_flight_homecard_sort_item|f_flight_home_head|f_flight_home_marketing|f_flight_home_carousel|f_flight_homecard_secondFloor|h_hotelAdRecommend|h_homePageHotelFeed|h_hhotdog_dest_recommend|h_homeresource|h_uranus_SearchNavigation)(?:&[^#]*)?$/ && ${request.method} == "POST" && ${response.status} == 200 then script("https://raw.githubusercontent.com/ifflagged/Romeo/9c7cf5472263d1dcfa9888af491da5402ee69051/Modules/JavaScript/ccyykk666/qunar_ad/ccyykk666_qunar_ad_filter.js") with tag="去哪儿旅行去广告", timeout=10, requires_body=true, binary_body_mode=true
 response if ${url} ~= /^https:\/\/api-chat\.soulapp\.cn\/snapchat\/url/i then script("https://raw.githubusercontent.com/ishowshu/qx/main/script/soul_qx.js") with tag="soul_qx", timeout=60, requires_body=true
-response if ${url} ~= /^https?:\/\/(bkclient|umerp|home|umehome|sns|appmsg)\.umetrip\.com(\.cn)?\/gateway\/api\/umetrip\/native(?:\?.*)?$/i then script("https://raw.githubusercontent.com/ifflagged/Romeo/bbd75e9427f54b504857a7b963a58a85eca44e30/Modules/JavaScript/xingjiu29/umetrip/xingjiu29_umetrip.js") with timeout=30, requires_body=true, binary_body_mode=true
+response if ${url} ~= /^https?:\/\/(bkclient|umerp|home|umehome|sns|appmsg)\.umetrip\.com(\.cn)?\/gateway\/api\/umetrip\/native(?:\?.*)?$/i then script("https://raw.githubusercontent.com/ifflagged/Romeo/9c7cf5472263d1dcfa9888af491da5402ee69051/Modules/JavaScript/xingjiu29/umetrip/xingjiu29_umetrip.js") with timeout=30, requires_body=true, binary_body_mode=true
 http-request ^https:\/\/(?:www\.|m\.)?youtube\.com\/api\/timedtext\?[^#]+$ script-path=https://raw.githubusercontent.com/devchristian1337/loon-plugins/refs/heads/main/Scripts/YouTube/request.min.js,requires-body=false,timeout=10,enable={translation_enabled},argument={translation_enabled,translation_target},tag=YouTube 字幕目标语言
 request if ${url} ~= /^https:\/\/[\w-]+\.googlevideo\.com\/videoplayback(?:\?[^#]*)?$/i && ${request.method} == "POST" && ${log_enabled} == true && ${quality_research} == true then script("https://raw.githubusercontent.com/devchristian1337/loon-plugins/refs/heads/main/Scripts/YouTube/request.min.js", {${log_enabled}, ${log_level}, ${capture_budget}, ${quality_research}}) with requires_body=true, binary_body_mode=true, timeout=10, tag="YouTube 画质分析请求采样"
 http-request ^https:\/\/(?:youtubei(?:-att)?\.googleapis\.com|(?:www\.|m\.|music\.)?youtube\.com)\/youtubei\/v1\/(?:browse|next|search|reel\/reel_watch_sequence)(?:\?[^#]*)?$|^https:\/\/[\w-]+\.googlevideo\.com\/videoplayback\?[^#]*$|^http:\/\/youtube-logs\.invalid(?::80)?(?:\/[^#]*)?$|^https:\/\/[\w-]+\.googlevideo\.com\/initplayback(?:\?[^#]*)?$ script-path=https://raw.githubusercontent.com/devchristian1337/loon-plugins/refs/heads/main/Scripts/YouTube/request.min.js,requires-body=false,timeout=10,enable={log_enabled},argument={log_enabled,log_level,capture_budget,background_playback,media_capture_mode,quality_research},tag=YouTube 日志与导出

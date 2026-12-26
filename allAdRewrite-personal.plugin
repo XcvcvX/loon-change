@@ -2,7 +2,7 @@
 #!desc=综合规则仅使用 R-Store base；保留 Romeo 独立 App 插件、高德、Spotify、瓜子影视与支付宝专项规则；单插件自包含
 #!author=R-Store / Romeo / RuCu6（Amap）/ zirawell / ddgksf2013（本仓库自动构建）
 #!homepage=https://github.com/XcvcvX/loon-change
-#!merged-at=2026-12-26 01:24 UTC
+#!merged-at=2026-12-26 12:41 UTC
 #!note=综合规则只取 R-Store base；独立 App 专项规则单独保留；高德独立规则优先级最高；脚本/JQ 依赖本仓库镜像。
 #!sources=R-Store-base(QuanX->Loon)+Romeo-independent-App+Romeo-Spotify+RuCu6-Amap+zirawell-AlipayAdBlock+ddgksf2013/GuaZiVideoAds+xingjiu29-Fliggy+zirawell-BaiduMap
 
@@ -162,11 +162,8 @@ DOMAIN,xadsmartget.adgain.cn,REJECT
 DOMAIN-SUFFIX,optaim.com,REJECT
 DOMAIN,impdsp.meituan.com,REJECT
 DOMAIN,shark-wm.sankuai.com,REJECT
-DOMAIN,shark.dianping.com,REJECT
 IP-CIDR,202.90.108.69/32,REJECT,no-resolve
 IP-CIDR,202.90.110.45/32,REJECT,no-resolve
-IP-CIDR,202.90.108.68/32,REJECT,no-resolve
-IP-CIDR,202.90.110.48/32,REJECT,no-resolve
 IP-CIDR,202.90.108.67/32,REJECT,no-resolve
 IP-CIDR,202.90.110.36/32,REJECT,no-resolve
 IP-CIDR,202.90.108.54/32,REJECT,no-resolve
@@ -177,8 +174,6 @@ IP-CIDR,203.76.217.241/32,REJECT,no-resolve
 IP-CIDR,203.76.217.243/32,REJECT,no-resolve
 IP-CIDR,103.202.146.30/32,REJECT,no-resolve
 IP-CIDR,103.202.146.49/32,REJECT,no-resolve
-IP-CIDR,101.50.8.64/32,REJECT,no-resolve
-IP-CIDR,103.63.160.64/32,REJECT,no-resolve
 IP-CIDR,103.63.160.69/32,REJECT,no-resolve
 IP-CIDR,103.37.155.77/32,REJECT,no-resolve
 IP-CIDR,111.230.0.200/32,REJECT,no-resolve
@@ -186,7 +181,6 @@ IP-CIDR,139.9.47.231/32,REJECT,no-resolve
 IP-CIDR,121.37.4.167/32,REJECT,no-resolve
 IP-CIDR,119.29.126.219/32,REJECT,no-resolve
 IP-CIDR,106.55.217.56/32,REJECT,no-resolve
-IP-CIDR,103.37.152.224/32,REJECT,no-resolve
 IP-CIDR,119.29.48.215/32,REJECT,no-resolve
 IP-CIDR,42.193.128.160/32,REJECT,no-resolve
 AND,((DOMAIN,youtubei.googleapis.com),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT
@@ -2185,7 +2179,7 @@ http-response ^https?:\/\/acs\.m\.shyhhema\.com\/h5\/mtop\.wdk\.render\.query(?:
 http-response ^https?:\/\/opss\.qiye\.ccbhome\.cn\/ccbhome-open\/home\/common script-path=https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/ccbHome.js,tag=CCBHOME,requires-body=true
 http-response ^https?:\/\/\w+\.ems\.com\.cn\/[A-Za-z-]+\/redis\/pageInfoByChannel script-path=https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/wechatApplet.js,tag=EMS,requires-body=true
 http-request ^https?:\/\/mbpxapi\.yundasys\.com(:\d+)?\/gateway\/interface script-path=https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/yunda.js,tag=YUNDA,requires-body=true
-http-request ^https?:\/\/ad\.12306\.cn\/ad\/ser\/getAdList script-path=https://raw.githubusercontent.com/ifflagged/Romeo/bbd75e9427f54b504857a7b963a58a85eca44e30/Modules/JavaScript/sooyaaabo/Railway12306/kokoryh_12306.js, requires-body=true, timeout=60, tag=12306, enable={12306_enable}
+http-request ^https?:\/\/ad\.12306\.cn\/ad\/ser\/getAdList script-path=https://raw.githubusercontent.com/ifflagged/Romeo/9c7cf5472263d1dcfa9888af491da5402ee69051/Modules/JavaScript/sooyaaabo/Railway12306/kokoryh_12306.js, requires-body=true, timeout=60, tag=12306, enable={12306_enable}
 response if ${url} ~= /^https:\/\/webapi\.qmai\.cn\/web\/catering\/design\/homePage-Config/i then script("https://raw.githubusercontent.com/zmjde/loon-plugins/6d49065c2c6f1faa21bdd6fa0155e9b50eed7229/JS/WexinMiniPrograms/kff/kff.js") with tag="企迈点单系统去广告", requires_body=true
 response if ${url} ~= /^https:\/\/ump\.ems\.com\.cn\/new-generation-extend\/redis\/pageInfoByChannel/i then script("https://raw.githubusercontent.com/zmjde/loon-plugins/6d49065c2c6f1faa21bdd6fa0155e9b50eed7229/JS/WexinMiniPrograms/ems/ems.js") with tag="EMS中国邮政物流速递去广告", requires_body=true
 response if ${url} ~= /^https:\/\/htwkop\.xiaojukeji\.com\/gateway\?api=hm\.fa\.homeConfig/i then script("https://raw.githubusercontent.com/zmjde/loon-plugins/6d49065c2c6f1faa21bdd6fa0155e9b50eed7229/JS/WexinMiniPrograms/qingju/qingju.js") with tag="滴滴青桔去广告", requires_body=true
