@@ -122,8 +122,8 @@
       "name": "Romeo Jacob blocks and runtime dependencies",
       "repository": "ifflagged/Romeo",
       "default_branch": "main",
-      "head_commit": "bbd75e9427f54b504857a7b963a58a85eca44e30",
-      "head_commit_url": "https://github.com/ifflagged/Romeo/commit/bbd75e9427f54b504857a7b963a58a85eca44e30",
+      "head_commit": "059a5d8963367c1274953e09b470dc7cf3b587f3",
+      "head_commit_url": "https://github.com/ifflagged/Romeo/commit/059a5d8963367c1274953e09b470dc7cf3b587f3",
       "tree_truncated": false,
       "pinned_commit": null,
       "policy": "one_commit_per_production_sync; frozen snapshots replace plugins removed in 2026-12-25 restructure",
@@ -153,8 +153,8 @@
         },
         {
           "path": "Modules/Loon/Jacob.lpx",
-          "git_blob_sha1": "eb2ed1ecf9126355db27cb52dcd32572507f4774",
-          "bytes": 211111
+          "git_blob_sha1": "7f9320bd5e716155167182c3253b8183f32e944c",
+          "bytes": 209209
         }
       ],
       "missing_paths": []
@@ -206,8 +206,8 @@
       "name": "JDPure upstream script",
       "repository": "Hey-sayiwanna/Surge-Modules",
       "default_branch": "main",
-      "head_commit": "551b161d5cafe918bc8c70ed55a58dc017fc64ac",
-      "head_commit_url": "https://github.com/Hey-sayiwanna/Surge-Modules/commit/551b161d5cafe918bc8c70ed55a58dc017fc64ac",
+      "head_commit": "d19d296b8440d337d6b010268e6f846cd5922d06",
+      "head_commit_url": "https://github.com/Hey-sayiwanna/Surge-Modules/commit/d19d296b8440d337d6b010268e6f846cd5922d06",
       "tree_truncated": false,
       "pinned_commit": "d52745fc8135d07a3dab28f841ac8820047195ca",
       "policy": "pinned_review_required_performance_and_trigger_audit",
@@ -366,8 +366,8 @@
       "name": "CheLaiLe newer public source candidate",
       "repository": "CaoXiaoMann/XiaoMan",
       "default_branch": "main",
-      "head_commit": "4bea3a71192682d74fd6e6eed527879288f36d31",
-      "head_commit_url": "https://github.com/CaoXiaoMann/XiaoMan/commit/4bea3a71192682d74fd6e6eed527879288f36d31",
+      "head_commit": "de2676397d6d1e5e2ba80aa1ba1b3cba49c994ba",
+      "head_commit_url": "https://github.com/CaoXiaoMann/XiaoMan/commit/de2676397d6d1e5e2ba80aa1ba1b3cba49c994ba",
       "tree_truncated": false,
       "pinned_commit": null,
       "policy": "surge_to_loon_conversion_and_app_compatibility_review",
