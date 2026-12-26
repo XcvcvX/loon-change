@@ -41,13 +41,13 @@ def migration_sources():
     current["source_migrations"] = {
         "aoomee": {
             "status": "planned",
-            "from": "https://github.com/aoomee/Loon-Adblock-Plugins",
-            "to": "https://github.com/ifflagged/Romeo",
+            "from": "https://github.com/ifflagged/Romeo",
+            "to": "frozen snapshots + Romeo Jacob blocks + zmjde mirror",
         },
         "zmjde": {
             "status": "planned",
-            "from": "https://github.com/zmjde/loon-plugins",
-            "to": "https://github.com/ifflagged/Romeo",
+            "from": "https://github.com/ifflagged/Romeo",
+            "to": "https://github.com/zmjde/loon-plugins",
         },
     }
     return current

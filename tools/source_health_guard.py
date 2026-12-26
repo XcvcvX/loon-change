@@ -107,12 +107,12 @@ REVIEWED_POST_MERGE_RULE_EXCLUSIONS = {
 }
 EXPECTED_SOURCE_MIGRATIONS = {
     "aoomee": {
-        "from": "https://github.com/aoomee/Loon-Adblock-Plugins",
-        "to": "https://github.com/ifflagged/Romeo",
+        "from": "https://github.com/ifflagged/Romeo",
+        "to": "frozen snapshots + Romeo Jacob blocks + zmjde mirror",
     },
     "zmjde": {
-        "from": "https://github.com/zmjde/loon-plugins",
-        "to": "https://github.com/ifflagged/Romeo",
+        "from": "https://github.com/ifflagged/Romeo",
+        "to": "https://github.com/zmjde/loon-plugins",
     },
 }
 

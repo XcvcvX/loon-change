@@ -8,13 +8,13 @@ import re
 import shutil
 from pathlib import Path
 
-UPSTREAM = "ifflagged/Romeo"
-UPSTREAM_PLUGIN_PATH = "Modules/Loon/devchristian1337/Official/Spotify.lpx"
+UPSTREAM = "devchristian1337/loon-plugins"
+UPSTREAM_PLUGIN_PATH = "Plugins/Spotify.lpx"
 UPSTREAM_SCRIPT_PATHS = {
-    "spot-gabo.js": "Modules/JavaScript/devchristian1337/Spotify/devchristian1337_spot-gabo.js",
-    "spot-NoSearchAd.js": "Modules/JavaScript/devchristian1337/Spotify/devchristian1337_spot-NoSearchAd.js",
-    "spot-NoHomeAd.js": "Modules/JavaScript/devchristian1337/Spotify/devchristian1337_spot-NoHomeAd.js",
-    "spot-NoScrollAd.js": "Modules/JavaScript/devchristian1337/Spotify/devchristian1337_spot-NoScrollAd.js",
+    "spot-gabo.js": "Scripts/Spotify/spot-gabo.js",
+    "spot-NoSearchAd.js": "Scripts/Spotify/spot-NoSearchAd.js",
+    "spot-NoHomeAd.js": "Scripts/Spotify/spot-NoHomeAd.js",
+    "spot-NoScrollAd.js": "Scripts/Spotify/spot-NoScrollAd.js",
 }
 SCRIPT_FILES = {
     "spot-gabo.js": "Spotify gabo",

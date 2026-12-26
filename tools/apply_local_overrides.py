@@ -1076,6 +1076,12 @@ def remove_redundant_taobao_scripts(lines):
             "https://raw.githubusercontent.com/zmjde/loon-plugins/main/JS/Taobao/Taobao_remove_ads.js",
             value,
         )
+        # Stage pins zmjde-hosted JS to the run's zmjde commit.
+        value = re.sub(
+            r"https://raw\.githubusercontent\.com/zmjde/loon-plugins/[0-9a-f]{40}/",
+            "https://raw.githubusercontent.com/zmjde/loon-plugins/main/",
+            value,
+        )
         return re.sub(r"enable=\$\{(albb_enable|tcbc_enable)\}", r"enable=\1", value)
 
     canonical = {normalize_trigger(item): item for item in TAOBAO_CANONICAL_SCRIPT_TRIGGERS}
@@ -5131,7 +5137,7 @@ def optimize_rstore_youtube_shadowed_triggers(lines):
         lowered = line.lower()
         if "res/scripts/antiad/youtube.js" in lowered and lowered.startswith("http-response "):
             rstore_candidates.append(index)
-        if "maasea_youtube.response.js" in lowered and MAASEA_YOUTUBE_RESPONSE_NARROW_ENDPOINTS in line:
+        if ("maasea_youtube.response.js" in lowered or "maasea/sgmodule" in lowered and "youtube.response.js" in lowered) and MAASEA_YOUTUBE_RESPONSE_NARROW_ENDPOINTS in line:
             maasea_candidates.append(index)
 
     if len(rstore_candidates) > 1:
@@ -5179,9 +5185,9 @@ def optimize_maasea_youtube_shadowed_triggers(lines):
         if section != "Script":
             continue
         lowered = line.lower()
-        if "maasea_youtube.response.js" in lowered and lowered.startswith(("http-response ", "response if ")):
+        if ("maasea_youtube.response.js" in lowered or "maasea/sgmodule" in lowered and "youtube.response.js" in lowered) and lowered.startswith(("http-response ", "response if ")):
             response_candidates.append(index)
-        if "maasea_youtube.request.js" in lowered and "log_event" in lowered and lowered.startswith("http-request "):
+        if ("maasea_youtube.request.js" in lowered or "maasea/sgmodule" in lowered and "youtube.request.js" in lowered) and "log_event" in lowered and lowered.startswith("http-request "):
             maasea_request_candidates.append(index)
         if "request.min.js" in lowered and "log_event" in lowered and lowered.startswith("http-request "):
             devchristian_request_candidates.append(index)

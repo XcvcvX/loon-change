@@ -1,0 +1,37 @@
+#!name=leisu.lpx (frozen snapshot)
+#!desc=Reconstructed 2026-12-26 from rule-provenance.json after ifflagged/Romeo restructure; entries preserved as last synced.
+
+[Rule]
+DOMAIN,api-ad.chuangyuejoy.com,REJECT
+DOMAIN,dsp-tos.mongac.com,REJECT
+DOMAIN,et.tanx.com,REJECT
+DOMAIN-SUFFIX,ubixioe.com,REJECT
+DOMAIN,v.adintl.cn,REJECT
+DOMAIN-SUFFIX,shunchangzhixing.com,REJECT
+DOMAIN,ad-api.adn-plus.com.cn,REJECT
+DOMAIN,res1.hubcloud.com.cn,REJECT
+DOMAIN-SUFFIX,zhangyuyidong.cn,REJECT
+DOMAIN,sdk.1rtb.net,REJECT
+DOMAIN,opehs.tanx.com,REJECT
+DOMAIN,dsp.1rtb.com,REJECT
+DOMAIN,dsp.ads.umeng.com,REJECT
+DOMAIN,analytics.oceanengine.com,REJECT
+DOMAIN,sdk-config.tanx.com,REJECT
+DOMAIN,adsmartget.datads.cn,REJECT
+DOMAIN,api-access.pangolin-sdk-toutiao-b.com,REJECT
+DOMAIN,api-access.pangolin-sdk-toutiao.com,REJECT
+DOMAIN-SUFFIX,anythinktech.com,REJECT
+DOMAIN,tnc3-alisc1.zijieapi.com,REJECT
+DOMAIN,v2mi.gdt.qq.com,REJECT
+DOMAIN-SUFFIX,pglstatp-toutiao.com,REJECT
+DOMAIN,pgdt.ugdtimg.com,REJECT
+DOMAIN,mi.gdt.qq.com,REJECT
+DOMAIN,xadsmartget.adgain.cn,REJECT
+DOMAIN-SUFFIX,optaim.com,REJECT
+
+[Rewrite]
+request if ${url} ~= /^https:\/\/img1\.360buyimg\.com\/pop\/jfs\/t1/i then reject_dict(200)
+request if ${url} ~= /^https:\/\/app-gateway\.leisuapi\.com\/v1\/app\/mobile\/ads/i then reject_dict(200)
+
+[MITM]
+hostname = img1.360buyimg.com, app-gateway.leisuapi.com

@@ -71,14 +71,20 @@ def optimize_redundant_query_matchers(plugin: str) -> str:
         if plugin.count(QUERY_MATCHER_MARKER) != 1 or narrow_rules:
             raise ValueError("Pinduoduo query matcher marker/structure drift")
         return plugin
-    if len(narrow_rules) != EXPECTED_REDUNDANT_QUERY_MATCHERS:
+    if len(narrow_rules) == 0 and all(
+            lines.count(rule) == 1 for rule in QUERY_ENDPOINT_LEGACY_RULES):
+        # Frozen PDD snapshot: merge already dropped the narrow duplicates
+        # covered by the seven broad endpoint matchers.
+        broad_rules = list(QUERY_ENDPOINT_LEGACY_RULES)
+    elif len(narrow_rules) != EXPECTED_REDUNDANT_QUERY_MATCHERS:
         raise ValueError("Pinduoduo query matcher inventory changed; refusing optimization")
-    broad_rules = []
-    for narrow in narrow_rules:
-        broad = narrow.replace("\\?/i then reject_dict(200)", "/i then reject_dict(200)")
-        if lines.count(broad) != 1:
-            raise ValueError("Pinduoduo broad query matcher missing or duplicated")
-        broad_rules.append(broad)
+    else:
+        broad_rules = []
+        for narrow in narrow_rules:
+            broad = narrow.replace("\\?/i then reject_dict(200)", "/i then reject_dict(200)")
+            if lines.count(broad) != 1:
+                raise ValueError("Pinduoduo broad query matcher missing or duplicated")
+            broad_rules.append(broad)
     result = []
     first_broad = broad_rules[0]
     for line in lines:

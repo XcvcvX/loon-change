@@ -1,0 +1,17 @@
+#!name=chelaile.plugin (frozen snapshot)
+#!desc=Reconstructed 2026-12-26 from rule-provenance.json after ifflagged/Romeo restructure; entries preserved as last synced.
+
+[Rule]
+DOMAIN, ad.chelaile.net.cn, REJECT
+DOMAIN, atrace.chelaile.net.cn, REJECT
+DOMAIN-SUFFIX, pangolin-sdk-toutiao.com, REJECT
+DOMAIN-SUFFIX, pangolin-sdk-toutiao1.com, REJECT
+DOMAIN-SUFFIX, pangolin-sdk-toutiao-b.com, REJECT
+DOMAIN-SUFFIX, yg84.com, REJECT
+DOMAIN-SUFFIX, mobads.baidu.com, REJECT
+DOMAIN-SUFFIX, pos.baidu.com, REJECT
+DOMAIN-SUFFIX, sofire.baidu.com, REJECT
+
+[Rewrite]
+request if ${url} ~= /^https?:\/\/[^\/]*chelaile(?:app)?\.cn\/(?:adpub|goocity\/advert|goocity\/flowPos\/home|feserver\/vip-page\/images\/).*/i then reject(404)
+request if ${url} ~= /^https?:\/\/[^\/]*chelaile\.net\.cn\/adpub\/.*/i then reject(404)

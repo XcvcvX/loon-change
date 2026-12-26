@@ -1,0 +1,11 @@
+#!name=pdd-rewrite.lpx (frozen snapshot)
+#!desc=Reconstructed 2026-12-26 from rule-provenance.json after ifflagged/Romeo restructure; entries preserved as last synced.
+
+[Rewrite]
+response if ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/growth\/nagato\/app\/index\/gather/i then response.json.jq("del(.newer_index_banner.data)")
+request if ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/social\/mall\/follow\/hot\/recommend/i then reject_dict(200)
+request if ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/leporis\/notification\/clear_tab_red_dot/i then reject_dict(200)
+request if ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/aquarius\/hungary\/global\/homepage\?/i then reject_dict(200)
+
+[MITM]
+hostname = api.pinduoduo.com

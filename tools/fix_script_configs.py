@@ -6,8 +6,8 @@ import argparse
 import re
 from pathlib import Path
 
-MAASEA_RESPONSE = "Maasea_youtube.response.js"
-MAASEA_REQUEST = "Maasea_youtube.request.js"
+MAASEA_RESPONSE = "youtube.response.js"
+MAASEA_REQUEST = "youtube.request.js"
 ARGUMENT_RENAMES = {
     "屏蔽上传按钮": ("blockUpload", "switch,true,false"),
     "屏蔽选段按钮": ("blockImmersive", "switch,true,false"),

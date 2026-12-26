@@ -1,0 +1,8 @@
+#!name=jd.lpx (frozen snapshot)
+#!desc=Reconstructed 2026-12-26 from rule-provenance.json after ifflagged/Romeo restructure; entries preserved as last synced.
+
+[Rewrite]
+request if ${url} ~= /^https?:\/\/m\.360buyimg\.com\/mobilecms\/jfs\/t1\/\d+\/\d+\/\d+\/\d+\/[a-zA-Z0-9]+\/[a-zA-Z0-9]+\.jpg$/i then reject(200, " ")
+
+[MITM]
+hostname = m.360buyimg.com

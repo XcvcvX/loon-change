@@ -11,7 +11,7 @@
 | `convert_surge2loon.py` | 保守转换 Surge 模块为 Loon 插件，并生成未映射项报告 |
 | `merge_plugins.py` | 合并 base、独立 App 和本地来源，输出插件及来源追溯数据 |
 | `rewrite_source_priority.py` | 按独立 App 来源优先级收窄或移除与其重叠的 base 请求拦截规则 |
-| `stage_romeo_plugins.py` | 按固定 Romeo commit 暂存插件和依赖 |
+| `stage_romeo_plugins.py` | 按固定 Romeo/zmjde commit 暂存 Jacob 块、zmjde 镜像与冻结快照插件和依赖 |
 | `integrate_spotify.py` | 集成 Spotify 插件及脚本依赖 |
 | `integrate_fliggy.py` | 替换旧飞猪规则并集成固定版本飞猪插件 |
 | `apply_local_overrides.py` | 应用仓库维护的插件本地覆盖 |

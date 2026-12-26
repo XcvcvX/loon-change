@@ -126,6 +126,8 @@ def build_provenance(asset_dir, plugin_path, commit, romeo_repo=None):
     return {
         "upstream_repository": "https://github.com/ifflagged/Romeo",
         "upstream_commit": commit,
+        "source_mode": ("pinned Romeo blobs" if romeo_repo is not None
+                        else "frozen local cache; Romeo path removed in 2026-12-25 restructure"),
         "plugin": plugin_report,
         "assets": assets_report,
     }
@@ -136,7 +138,7 @@ def main():
     parser.add_argument("--assets", required=True)
     parser.add_argument("--plugin", required=True)
     parser.add_argument("--commit", required=True)
-    parser.add_argument("--romeo-repo", required=True)
+    parser.add_argument("--romeo-repo", required=False, default=None)
     parser.add_argument("--report", required=True)
     args = parser.parse_args()
     report_path = Path(args.report)

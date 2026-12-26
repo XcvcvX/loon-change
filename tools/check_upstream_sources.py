@@ -83,13 +83,14 @@ def _romeo_paths(root: Path) -> list[str]:
     data = json.loads((root / "romeo_resource_map.json").read_text(encoding="utf-8"))
     paths: set[str] = set()
     for slot in data.get("slots", {}).values():
-        paths.update(slot.get("plugins", {}).values())
+        for locator in slot.get("plugins", {}).values():
+            kind, _, rest = locator.partition(":")
+            if kind == "jacob":
+                paths.add("Modules/Loon/Jacob.lpx")
+            # zmjde:/frozen: locators are not Romeo paths.
     for asset in data.get("runtime_assets", []):
-        if asset.get("source_path"):
+        if asset.get("source_path") and asset.get("repo", "romeo") == "romeo":
             paths.add(asset["source_path"])
-    for item in data.get("external_runtime_dependencies", []):
-        if item.get("referenced_by"):
-            paths.add(item["referenced_by"])
     return sorted(paths)
 
 

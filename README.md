@@ -21,10 +21,10 @@
 | 区块 | 条目数 |
 |---|---:|
 | [Argument] | 107 |
-| [Rule] | 498 |
-| [Rewrite] | 2205 |
-| [Script] | 334 |
-| [MITM] hostname 条目 | 1184 |
+| [Rule] | 491 |
+| [Rewrite] | 2210 |
+| [Script] | 335 |
+| [MITM] hostname 条目 | 1174 |
 | 唯一远程脚本 URL | 136 |
 <!-- AUTO_PLUGIN_STATS:END -->
 

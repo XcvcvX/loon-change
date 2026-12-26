@@ -1,0 +1,41 @@
+#!name=soul-new.lpx (frozen snapshot)
+#!desc=Reconstructed 2026-12-26 from rule-provenance.json after ifflagged/Romeo restructure; entries preserved as last synced.
+
+[Rewrite]
+response if ${url} ~= /^https:\/\/chat-live\.soulapp\.cn\/live\/queryFollowRoomList/i then response.json.jq(".data.recUserFeedList = []")
+response if ${url} ~= /^https:\/\/chat-live\.soulapp\.cn\/square\/relation\/guideUserList/i then response.json.jq(".data.userDTOList = []")
+response if ${url} ~= /^https:\/\/api-user\.soulapp\.cn\/v6\/planet\/config/i then response.json.jq(".data.showRedMind = false | .data.showLuckyBag = false | .data.coreCards |= map(select(.type != 27))")
+response if ${url} ~= /^https:\/\/chat-live\.soulapp\.cn\/chatroom\/chatClassifyRoomList/i then response.json.jq(".data.positionContentRespList = []")
+response if ${url} ~= /^https:\/\/post\.soulapp\.cn\/homepage\/tabs\/v2/i then response.json.jq(".data.selectedTagPool = {} | .data.headTabDTOList |= map(select(.tabCode != \"STAR_TRAILS\"))")
+response if ${url} ~= /^https:\/\/chat-live\.soulapp\.cn\/chatroom\/getRoomTagInfo/i then response.json.jq(".data.res |= map(.iconConfig = null)")
+request if ${url} ~= /^https:\/\/post\.soulapp\.cn\/v\d\/post\/homepage\/guide\/card/i then reject_dict(200)
+request if ${url} ~= /^https:\/\/api-account\.soulapp\.cn\/teenager\/config/i then reject_dict(200)
+request if ${url} ~= /^https:\/\/api-a\.soulapp\.cn\/official\/scene\/module/i then reject_dict(200)
+request if ${url} ~= /^https:\/\/api-user\.soulapp\.cn\/furion\/position\/content/i then reject_dict(200)
+request if ${url} ~= /^https:\/\/api-chat\.soulapp\.cn\/addressBook\/showBubblingEnter/i then reject(200)
+request if ${url} ~= /^https:\/\/api-chat\.soulapp\.cn\/chat\/interact\/getEmojiList/i then reject(200)
+request if ${url} ~= /^https:\/\/increase-openapi\.soulapp\.cn\/increase\/fission\/getHomePageRedIcon/i then reject(200)
+request if ${url} ~= /^https:\/\/api-chat\.soulapp\.cn\/similar\/post\/intersect\/trigger/i then reject(200)
+request if ${url} ~= /^https:\/\/api-chat\.soulapp\.cn\/chat\/guide\/defaultWord/i then reject(200)
+request if ${url} ~= /^https:\/\/api-chat\.soulapp\.cn\/chat\/emoji\/recommend/i then reject(200)
+request if ${url} ~= /^https:\/\/api-a\.soulapp\.cn\/shara\/app\/url/i then reject(200)
+request if ${url} ~= /^https:\/\/api-chat\.soulapp\.cn\/chat\/quick\/menu/i then reject(200)
+request if ${url} ~= /^https:\/\/api-chat\.soulapp\.cn\/chat\/session\/quickButtonCheck/i then reject_dict(200)
+request if ${url} ~= /^https:\/\/chat-live\.soulapp\.cn\/live\/config\/rec-feedback/i then reject_dict(200)
+request if ${url} ~= /^https:\/\/post\.soulapp\.cn\/post\/relationUser\/chatRooms/i then reject_dict(200)
+request if ${url} ~= /^https:\/\/increase-openapi\.soulapp\.cn\/increase\/dusting\/getAddressBookDustings/i then reject_dict(200)
+request if ${url} ~= /^https:\/\/chat-live\.soulapp\.cn\/live\/queryRelevantList/i then reject_dict(200)
+request if ${url} ~= /^https:\/\/api-user\.soulapp\.cn\/user\/desc\/getUserPersonalDesc/i then reject_dict(200)
+request if ${url} ~= /^https:\/\/post\.soulapp\.cn\/v1\/post\/homepage\/ai\/assistant\/guide/i then reject_dict(200)
+request if ${url} ~= /^https:\/\/api-chat\.soulapp\.cn\/chatList\/limitAvatar\/entrance/i then reject_dict(200)
+request if ${url} ~= /^https:\/\/api-chat\.soulapp\.cn\/chatList\/top\/recommendList/i then reject_dict(200)
+request if ${url} ~= /^https:\/\/activity\.soulapp\.cn\/commercial\/room\/resources/i then reject_dict(200)
+request if ${url} ~= /^https:\/\/chat-live\.soulapp\.cn\/official\/scene\/module/i then reject_dict(200)
+request if ${url} ~= /^https:\/\/chat-live\.soulapp\.cn\/live\/planet\/match\/game\/configList/i then reject_dict(200)
+request if ${url} ~= /^https:\/\/chat-live\.soulapp\.cn\/square\/getSkinConfig/i then reject_dict(200)
+
+[Script]
+response if ${url} ~= /^https:\/\/api-chat\.soulapp\.cn\/snapchat\/url/i then script("https://raw.githubusercontent.com/ishowshu/qx/main/script/soul_qx.js") with tag="soul_qx", timeout=60, requires_body=true
+
+[MITM]
+hostname = chat-live.soulapp.cn, api-user.soulapp.cn, post.soulapp.cn, api-account.soulapp.cn, api-a.soulapp.cn, api-chat.soulapp.cn, increase-openapi.soulapp.cn, activity.soulapp.cn

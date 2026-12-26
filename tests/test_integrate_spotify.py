@@ -110,9 +110,9 @@ hostname = api.example.com, *spotify.com, spclient.wg.spotify.com
             self.assertIn("*spclient.spotify.com", second)
             self.assertEqual(len(list((root / "scripts").glob("*.js"))), 4)
             metadata = __import__("json").loads(meta.read_text(encoding="utf-8"))
-            self.assertEqual(metadata["upstream_repository"], "ifflagged/Romeo")
+            self.assertEqual(metadata["upstream_repository"], "devchristian1337/loon-plugins")
             self.assertEqual(metadata["upstream_plugin_path"],
-                             "Modules/Loon/devchristian1337/Official/Spotify.lpx")
+                             "Plugins/Spotify.lpx")
             self.assertEqual(set(metadata["upstream_script_paths"]), {
                 "spot-gabo.js", "spot-NoSearchAd.js", "spot-NoHomeAd.js", "spot-NoScrollAd.js"
             })

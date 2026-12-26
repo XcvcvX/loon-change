@@ -44,21 +44,25 @@
     },
     {
       "id": "romeo",
-      "name": "Romeo Loon plugins and runtime dependencies",
+      "name": "Romeo Jacob blocks and runtime dependencies",
       "repository": "ifflagged/Romeo",
       "mode": "auto_sync",
-      "policy": "one_commit_per_production_sync",
+      "policy": "one_commit_per_production_sync; frozen snapshots replace plugins removed in 2026-12-25 restructure",
       "paths_from_romeo_resource_map": true,
+      "tracked_paths": []
+    },
+    {
+      "id": "zmjde",
+      "name": "zmjde Kelee mirror plugins and runtime dependencies",
+      "repository": "zmjde/loon-plugins",
+      "mode": "auto_sync",
+      "policy": "one_commit_per_production_sync; frozen snapshots for non-equivalent app plugins",
       "tracked_paths": [
-        "Modules/Loon/zirawell/Beta/alipayAdBlock.lpx",
-        "Modules/Loon/sooyaaabo/Amap.lpx",
-        "Modules/QuantumultX/ddgksf2013/Official/GuaZiVideoAds.conf",
-        "Modules/Loon/ddgksf2013/Beta/JinShiDataAds.lpx",
-        "Modules/Loon/devchristian1337/Official/Spotify.lpx",
-        "Modules/JavaScript/devchristian1337/Spotify/devchristian1337_spot-gabo.js",
-        "Modules/JavaScript/devchristian1337/Spotify/devchristian1337_spot-NoSearchAd.js",
-        "Modules/JavaScript/devchristian1337/Spotify/devchristian1337_spot-NoHomeAd.js",
-        "Modules/JavaScript/devchristian1337/Spotify/devchristian1337_spot-NoScrollAd.js"
+        "Plugin/Block_HTTPDNS.lpx",
+        "Plugin/BlockAdvertisers.lpx",
+        "Plugin/Remove_ads_by_keli.lpx",
+        "Plugin/Weixin_Official_Accounts_remove_ads.lpx",
+        "Plugin/WexinMiniPrograms_Remove_ads.lpx"
       ]
     },
     {

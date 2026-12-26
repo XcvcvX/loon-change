@@ -1,0 +1,10 @@
+#!name=JinShiDataAds.lpx (frozen snapshot)
+#!desc=Reconstructed 2026-12-26 from rule-provenance.json after ifflagged/Romeo restructure; entries preserved as last synced.
+
+[Rewrite]
+response if ${url} ~= /^https?:\/\/search-open-api\.jin10\.com\/search\/getHotWords/i then response.json.jq(".data.list=[]")
+request if ${url} ~= /^https?:\/\/jad-api\.jin10\.com\/ad/i then reject(200, " ")
+request if ${url} ~= /^https?:\/\/jad-api\.jin10\.com\/mult\/list_unread\?display=flash_list&fit_type=new_flash_flash/i then reject(200, " ")
+
+[MITM]
+hostname = search-open-api.jin10.com, jad-api.jin10.com
