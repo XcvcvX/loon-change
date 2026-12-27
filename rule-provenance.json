@@ -12083,40 +12083,6 @@
       "trace_status": "mapped"
     },
     {
-      "canonical_key": "('guarded', '^https?://cn-acs\\\\.m\\\\.cainiao\\\\.com/gw/mtop\\\\.cainiao\\\\.adkeyword\\\\.get', ('REJECT', 'reject_dict', 'reject_dict(200)'))",
-      "output_entry_index": 760,
-      "output_line": "^https?:\\/\\/cn-acs\\.m\\.cainiao\\.com\\/gw\\/mtop\\.cainiao\\.adkeyword\\.get reject-dict",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "^https?:\\/\\/cn-acs\\.m\\.cainiao\\.com\\/gw\\/mtop\\.cainiao\\.adkeyword\\.get reject-dict",
-          "input_section": "Rewrite",
-          "priority": 4,
-          "source": "base",
-          "source_entry_index": 764
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https?://cn-acs\\\\.m\\\\.cainiao\\\\.com/gw/mtop\\\\.cainiao\\\\.guoguo\\\\.nbnetflow\\\\.ads', ('REJECT', 'reject_dict', 'reject_dict(200)'))",
-      "output_entry_index": 761,
-      "output_line": "^https?:\\/\\/cn-acs\\.m\\.cainiao\\.com\\/gw\\/mtop\\.cainiao\\.guoguo\\.nbnetflow\\.ads reject-dict",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "^https?:\\/\\/cn-acs\\.m\\.cainiao\\.com\\/gw\\/mtop\\.cainiao\\.guoguo\\.nbnetflow\\.ads reject-dict",
-          "input_section": "Rewrite",
-          "priority": 4,
-          "source": "base",
-          "source_entry_index": 765
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
       "canonical_key": "('guarded', '^https?://cn-acs\\\\.m\\\\.cainiao\\\\.com/gw/mtop\\\\.cainiao\\\\.cncommunity\\\\.my\\\\.station\\\\.query', ('REJECT', 'reject_dict', 'reject_dict(200)'))",
       "output_entry_index": 762,
       "output_line": "^https?:\\/\\/cn-acs\\.m\\.cainiao\\.com\\/gw\\/mtop\\.cainiao\\.cncommunity\\.my\\.station\\.query reject-dict",
@@ -12214,74 +12180,6 @@
           "priority": 4,
           "source": "base",
           "source_entry_index": 771
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https?://cn-acs\\\\.m\\\\.cainiao\\\\.com/gw/mtop\\\\.com\\\\.cainiao\\\\.longquan\\\\.place\\\\.getpageresourcecontent', ('REJECT', 'reject_dict', 'reject_dict(200)'))",
-      "output_entry_index": 768,
-      "output_line": "^https?:\\/\\/cn-acs\\.m\\.cainiao\\.com\\/gw\\/mtop\\.com\\.cainiao\\.longquan\\.place\\.getpageresourcecontent reject-dict",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "^https?:\\/\\/cn-acs\\.m\\.cainiao\\.com\\/gw\\/mtop\\.com\\.cainiao\\.longquan\\.place\\.getpageresourcecontent reject-dict",
-          "input_section": "Rewrite",
-          "priority": 4,
-          "source": "base",
-          "source_entry_index": 772
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https?://guide-acs\\\\.m\\\\.taobao\\\\.com/gw/mtop\\\\.cainiao\\\\.adx\\\\.flyad\\\\.getad', ('REJECT', 'reject_dict', 'reject_dict(200)'))",
-      "output_entry_index": 769,
-      "output_line": "^https?:\\/\\/guide-acs\\.m\\.taobao\\.com\\/gw\\/mtop\\.cainiao\\.adx\\.flyad\\.getad reject-dict",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "^https?:\\/\\/guide-acs\\.m\\.taobao\\.com\\/gw\\/mtop\\.cainiao\\.adx\\.flyad\\.getad reject-dict",
-          "input_section": "Rewrite",
-          "priority": 4,
-          "source": "base",
-          "source_entry_index": 773
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https?://guide-acs\\\\.m\\\\.taobao\\\\.com/gw/mtop\\\\.cainiao\\\\.guoguo\\\\.nbnetflow\\\\.ads', ('REJECT', 'reject_dict', 'reject_dict(200)'))",
-      "output_entry_index": 770,
-      "output_line": "^https?:\\/\\/guide-acs\\.m\\.taobao\\.com\\/gw\\/mtop\\.cainiao\\.guoguo\\.nbnetflow\\.ads reject-dict",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "^https?:\\/\\/guide-acs\\.m\\.taobao\\.com\\/gw\\/mtop\\.cainiao\\.guoguo\\.nbnetflow\\.ads reject-dict",
-          "input_section": "Rewrite",
-          "priority": 4,
-          "source": "base",
-          "source_entry_index": 774
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https?://netflow-mtop\\\\.cainiao\\\\.com/gw/mtop\\\\.cainiao\\\\.guoguo\\\\.nbnetflow\\\\.ads', ('REJECT', 'reject_dict', 'reject_dict(200)'))",
-      "output_entry_index": 771,
-      "output_line": "^https?:\\/\\/netflow-mtop\\.cainiao\\.com\\/gw\\/mtop\\.cainiao\\.guoguo\\.nbnetflow\\.ads reject-dict",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "^https?:\\/\\/netflow-mtop\\.cainiao\\.com\\/gw\\/mtop\\.cainiao\\.guoguo\\.nbnetflow\\.ads reject-dict",
-          "input_section": "Rewrite",
-          "priority": 4,
-          "source": "base",
-          "source_entry_index": 775
         }
       ],
       "trace_status": "mapped"
@@ -27179,23 +27077,6 @@
       "trace_status": "mapped"
     },
     {
-      "canonical_key": "('guarded', '^https?://cn-acs\\\\.m\\\\.cainiao\\\\.com/h5/mtop\\\\.cainiao\\\\.guoguo\\\\.tdwxgateway\\\\.ads', ('REJECT', 'reject_dict', 'reject_dict(200)'))",
-      "output_entry_index": 1689,
-      "output_line": "^https?:\\/\\/cn-acs\\.m\\.cainiao\\.com\\/h5\\/mtop\\.cainiao\\.guoguo\\.tdwxgateway\\.ads reject-dict",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "^https?:\\/\\/cn-acs\\.m\\.cainiao\\.com\\/h5\\/mtop\\.cainiao\\.guoguo\\.tdwxgateway\\.ads reject-dict",
-          "input_section": "Rewrite",
-          "priority": 4,
-          "source": "base",
-          "source_entry_index": 1705
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
       "canonical_key": "('guarded', '^https?://miniapp\\\\.sexytea2013\\\\.com/cms/slot/byCode\\\\?code=MALL_INDEX_SLOT', ('REJECT', 'reject_dict', 'reject_dict(200)'))",
       "output_entry_index": 1690,
       "output_line": "^https?:\\/\\/miniapp\\.sexytea2013\\.com\\/cms\\/slot\\/byCode\\?code=MALL_INDEX_SLOT reject-dict",
@@ -38639,6 +38520,523 @@
     },
     {
       "output_line": "^https?:\\/\\/lbsugc\\.cdn\\.bcebos\\.com\\/ad_ops\\/ reject-img",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "^https?:\\/\\/(?:amdc\\.(?:m|wapa)\\.taobao\\.com|\\d{1,3}(?:\\.\\d{1,3}){3}(?::\\d+)?)\\/amdc\\/mobileDispatch\\?.*appkey=21380790 reject",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "^https?:\\/\\/(?:(?:guide-acs|trade-acs)\\.m\\.taobao\\.com(?:\\.[A-Za-z0-9.-]+)?|waimai-guide\\.ele\\.me)\\/gw\\/ header-replace Accept-Encoding gzip",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "^https?:\\/\\/(?:(?:guide-acs|trade-acs)\\.m\\.taobao\\.com(?:\\.[A-Za-z0-9.-]+)?|waimai-guide\\.ele\\.me)\\/gw\\/ header-del available-dictionary Available-Dictionary x-zstd X-Zstd",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "^https?:\\/\\/acs\\.m\\.taobao\\.com(?:\\.[A-Za-z0-9.-]+)?\\/gw\\/mtop\\.(?:taobao\\.(?!idle)|(?:tmall|alibaba|relationrecommend|trade|cainiao|cnmd|cnt|com\\.cainiao|alsc|guge)\\.) header-replace Accept-Encoding gzip",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "^https?:\\/\\/acs\\.m\\.taobao\\.com(?:\\.[A-Za-z0-9.-]+)?\\/gw\\/mtop\\.(?:taobao\\.(?!idle)|(?:tmall|alibaba|relationrecommend|trade|cainiao|cnmd|cnt|com\\.cainiao|alsc|guge)\\.) header-del available-dictionary Available-Dictionary x-zstd X-Zstd",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "^https?:\\/\\/poplayer\\.template\\.alibaba\\.com\\/ reject-dict",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "^https?:\\/\\/(?:acs|guide-acs|trade-acs)\\.m\\.taobao\\.com(?:\\.[A-Za-z0-9.-]+)?\\/gw\\/mtop\\.taobao\\.wireless\\.home\\.splash\\.awesome\\.get\\/ reject-dict",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "^https?:\\/\\/(?:acs|guide-acs|trade-acs)\\.m\\.taobao\\.com(?:\\.[A-Za-z0-9.-]+)?\\/gw\\/mtop\\.taobao\\.homepage\\.miniapp\\.secondfloor\\.getconfig\\/ reject-dict",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "^https?:\\/\\/(?:acs|guide-acs|trade-acs)\\.m\\.taobao\\.com(?:\\.[A-Za-z0-9.-]+)?\\/gw\\/mtop\\.taobao\\.auge\\.delivery\\.private\\.popup\\.control\\/ reject-dict",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "^https?:\\/\\/(?:acs|guide-acs|trade-acs)\\.m\\.taobao\\.com(?:\\.[A-Za-z0-9.-]+)?\\/gw\\/mtop\\.taobao\\.social\\.pop\\.get\\/ reject-dict",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "^https?:\\/\\/(?:acs|guide-acs|trade-acs)\\.m\\.taobao\\.com(?:\\.[A-Za-z0-9.-]+)?\\/gw\\/mtop\\.taobao\\.detail\\.assistant\\.float\\.get\\/ reject-dict",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "^https?:\\/\\/(?:acs|guide-acs|trade-acs)\\.m\\.taobao\\.com(?:\\.[A-Za-z0-9.-]+)?\\/gw\\/mtop\\.taobao\\.wireless\\.home\\.pop\\.fatigue\\.record\\/ reject-dict",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "^https?:\\/\\/waimai-guide\\.ele\\.me\\/gw\\/mtop\\.alsc\\.upp\\.tbet\\.(?:send|floatrodassetquery)\\/ reject-dict",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "^https?:\\/\\/(?:acs|guide-acs|trade-acs)\\.m\\.taobao\\.com(?:\\.[A-Za-z0-9.-]+)?\\/gw\\/mtop\\.cainiao\\.pickup\\.xy\\.query\\.user\\.growth\\/ reject-dict",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "^https?:\\/\\/(?:acs|guide-acs|trade-acs)\\.m\\.taobao\\.com(?:\\.[A-Za-z0-9.-]+)?\\/gw\\/mtop\\.cnmd\\.pickup\\.ads\\.show\\.queryadvertisement\\/ reject-dict",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "^https?:\\/\\/(?:acs|guide-acs|trade-acs)\\.m\\.taobao\\.com(?:\\.[A-Za-z0-9.-]+)?\\/gw\\/mtop\\.cnmd\\.cnt\\.netflow\\.ads\\.show\\/ reject-dict",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "^https?:\\/\\/(?:acs|guide-acs|trade-acs)\\.m\\.taobao\\.com(?:\\.[A-Za-z0-9.-]+)?\\/gw\\/mtop\\.cnmd\\.pickup\\.ads\\.reply\\.replyexpose\\.batch\\/ reject-dict",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "^https?:\\/\\/(?:acs|guide-acs|trade-acs)\\.m\\.taobao\\.com(?:\\.[A-Za-z0-9.-]+)?\\/gw\\/mtop\\.(?:cnt|cainiao\\.nbnetflow)\\.reply\\.taouser\\.expose\\.mreply\\/ reject-dict",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "^https?:\\/\\/(?:acs|guide-acs|trade-acs)\\.m\\.taobao\\.com(?:\\.[A-Za-z0-9.-]+)?\\/gw\\/mtop\\.cainiao\\.pickup\\.(?:identity\\.popup\\.getnextpopupforidentitycode|popup\\.getnextpickuppopup|xiaoyuan\\.queryorderawardpopup|xy\\.resource\\.home\\.footer)\\/ reject-dict",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "^https?:\\/\\/(?:acs|guide-acs|trade-acs)\\.m\\.taobao\\.com(?:\\.[A-Za-z0-9.-]+)?\\/gw\\/mtop\\.com\\.cainiao\\.pickup\\.user\\.queryusergrowthadvertise\\/ reject-dict",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "^https?:\\/\\/(?:amdc\\.(?:m|wapa)\\.taobao\\.com|\\d{1,3}(?:\\.\\d{1,3}){3}(?::\\d+)?)\\/amdc\\/mobileDispatch\\?.*appkey=21622010 reject",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "^https?:\\/\\/acs\\.m\\.taobao\\.com(?:\\.[A-Za-z0-9.-]+)?\\/gw\\/(?:mtop\\.(?:1688|alibaba\\.(?:cbu|wcs|cybert)|cbu|relationrecommend\\.wirelessrecommend|taobao\\.upp\\.service\\.gateway)\\.|com\\.alibaba\\.china\\.zgc\\.) header-replace Accept-Encoding gzip",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "^https?:\\/\\/acs\\.m\\.taobao\\.com(?:\\.[A-Za-z0-9.-]+)?\\/gw\\/(?:mtop\\.(?:1688|alibaba\\.(?:cbu|wcs|cybert)|cbu|relationrecommend\\.wirelessrecommend|taobao\\.upp\\.service\\.gateway)\\.|com\\.alibaba\\.china\\.zgc\\.) header-del available-dictionary Available-Dictionary x-zstd X-Zstd",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "^https?:\\/\\/acs\\.m\\.taobao\\.com(?:\\.[A-Za-z0-9.-]+)?\\/gw\\/mtop\\.cbu\\.(?:global\\.ads\\.skan\\.query|user\\.movingline\\.gateway)\\/ reject-dict",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "^https?:\\/\\/(?:(?:cn-acs\\.m|e2e-mtop|netflow-mtop|netflow-reply-mtop|home-bff-mtop|nbpushcenter-mtop|cnactivitycenter-mtop|cn-lde-mtop|acs-m\\.conso)\\.cainiao\\.com\\/(?:gw|h5)\\/|guide-acs\\.m\\.taobao\\.com\\/(?:gw|h5)\\/mtop\\.(?:cainiao|cnmd|com\\.cainiao)\\.) header-replace Accept-Encoding gzip",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "^https?:\\/\\/(?:(?:cn-acs\\.m|e2e-mtop|netflow-mtop|netflow-reply-mtop|home-bff-mtop|nbpushcenter-mtop|cnactivitycenter-mtop|cn-lde-mtop|acs-m\\.conso)\\.cainiao\\.com\\/(?:gw|h5)\\/|guide-acs\\.m\\.taobao\\.com\\/(?:gw|h5)\\/mtop\\.(?:cainiao|cnmd|com\\.cainiao)\\.) header-del available-dictionary Available-Dictionary x-zstd X-Zstd",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "^https?:\\/\\/(?:(?:cn-acs\\.m|e2e-mtop|netflow-mtop|netflow-reply-mtop|home-bff-mtop|nbpushcenter-mtop|cnactivitycenter-mtop|cn-lde-mtop|acs-m\\.conso|page)\\.cainiao\\.com\\/|guide-acs\\.m\\.taobao\\.com\\/(?:gw|h5)\\/mtop\\.(?:cainiao|cnmd|com\\.cainiao)\\.|mobilegw(?:-sibling)?\\.alipay\\.com\\/mgw\\.htm) response-header-replace Alt-Svc clear",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "^https?:\\/\\/(?:netflow-mtop\\.cainiao\\.com|guide-acs\\.m\\.taobao\\.com)\\/(?:gw|h5)\\/mtop\\.cainiao\\.guoguo\\.nbnetflow\\.ads\\.index(?:\\.cn)?\\/ mock-response-body data-type=text data={\"api\":\"mtop.cainiao.guoguo.nbnetflow.ads.index.cn\",\"data\":{\"result\":[]},\"ret\":[\"SUCCESS::调用成功\"],\"v\":\"1.0\"} status-code=200 header=\"Content-Type: application/json; charset=utf-8\"",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "^https?:\\/\\/(?:guide-acs\\.m\\.taobao\\.com|cn-acs\\.m\\.cainiao\\.com|netflow-mtop\\.cainiao\\.com)\\/(?:gw|h5)\\/mtop\\.cainiao\\.adx\\.flyad\\.getad(?:\\.cn)?\\/ mock-response-body data-type=text data={\"api\":\"mtop.cainiao.adx.flyad.getad\",\"data\":{\"result\":{\"flyAdList\":[]}},\"ret\":[\"SUCCESS::调用成功\"],\"v\":\"1.0\"} status-code=200 header=\"Content-Type: application/json; charset=utf-8\"",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "^https?:\\/\\/(?:guide-acs\\.m\\.taobao\\.com|cn-acs\\.m\\.cainiao\\.com)\\/(?:gw|h5)\\/mtop\\.cainiao\\.pubaccount\\.daily\\.task\\.activity\\.task\\.query(?:\\.cn)?\\/ mock-response-body data-type=text data={\"api\":\"mtop.cainiao.pubaccount.daily.task.activity.task.query\",\"data\":{},\"ret\":[\"NO_DATA::未查到相关数据\"],\"v\":\"2.0\"} status-code=200 header=\"Content-Type: application/json; charset=utf-8\"",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "^https?:\\/\\/cn-acs\\.m\\.cainiao\\.com\\/(?:gw|h5)\\/mtop\\.cainiao\\.tdwxgateway\\.common\\.official\\.follow\\.guide(?:\\.cn)?\\/ mock-response-body data-type=text data={\"api\":\"mtop.cainiao.tdwxgateway.common.official.follow.guide.cn\",\"data\":{\"subscribe\":true,\"visible\":false},\"ret\":[\"SUCCESS::调用成功\"],\"v\":\"1.0\"} status-code=200 header=\"Content-Type: application/json; charset=utf-8\"",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "^https?:\\/\\/cn-acs\\.m\\.cainiao\\.com\\/(?:gw|h5)\\/mtop\\.cainiao\\.tdwxgateway\\.feedback\\.batch\\.query\\.info\\.v2(?:\\.cn)?\\/ mock-response-body data-type=text data={\"api\":\"mtop.cainiao.tdwxgateway.feedback.batch.query.info.v2.cn\",\"data\":{},\"ret\":[\"SUCCESS::调用成功\"],\"v\":\"1.0\"} status-code=200 header=\"Content-Type: application/json; charset=utf-8\"",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "^https?:\\/\\/cn-acs\\.m\\.cainiao\\.com\\/(?:gw|h5)\\/mtop\\.cainiao\\.tdwxgateway\\.notify\\.recommend(?:\\.cn)?\\/ mock-response-body data-type=text data={\"api\":\"mtop.cainiao.tdwxgateway.notify.recommend.cn\",\"data\":{\"result\":[]},\"ret\":[\"SUCCESS::调用成功\"],\"v\":\"1.0\"} status-code=200 header=\"Content-Type: application/json; charset=utf-8\"",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "^https?:\\/\\/cn-acs\\.m\\.cainiao\\.com\\/(?:gw|h5)\\/mtop\\.cainiao\\.tdwxgateway\\.longquan\\.getresourcecontent(?:\\.cn)?\\/ mock-response-body data-type=text data={\"api\":\"mtop.cainiao.tdwxgateway.longquan.getresourcecontent.cn\",\"data\":{\"result\":{\"contentList\":[]}},\"ret\":[\"SUCCESS::成功\"],\"v\":\"1.0\"} status-code=200 header=\"Content-Type: application/json; charset=utf-8\"",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "^https?:\\/\\/guide-acs\\.m\\.taobao\\.com\\/(?:gw|h5)\\/mtop\\.com\\.cainiao\\.longquan\\.place\\.getpageresourcecontent(?:\\.cn)?\\/ mock-response-body data-type=text data={\"api\":\"mtop.com.cainiao.longquan.place.getpageresourcecontent\",\"data\":{\"result\":{\"placeContentMap\":{}}},\"ret\":[\"SUCCESS::调用成功\"],\"v\":\"1.0\"} status-code=200 header=\"Content-Type: application/json; charset=utf-8\"",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "^https?:\\/\\/guide-acs\\.m\\.taobao\\.com\\/(?:gw|h5)\\/mtop\\.cainiao\\.tdbuyer\\.query\\.alipay\\.notify\\.msg\\.template\\.subscribe(?:\\.cn)?\\/ mock-response-body data-type=text data={\"api\":\"mtop.cainiao.tdbuyer.query.alipay.notify.msg.template.subscribe\",\"data\":{\"showComponent\":false,\"templateIdList\":[]},\"ret\":[\"SUCCESS::调用成功\"],\"v\":\"1.0\"} status-code=200 header=\"Content-Type: application/json; charset=utf-8\"",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "^https?:\\/\\/(?:cn-acs\\.m\\.cainiao\\.com|guide-acs\\.m\\.taobao\\.com)\\/(?:gw|h5)\\/mtop\\.cainiao\\.adkeyword\\.get(?:\\.cn)?\\/ mock-response-body data-type=text data={\"api\":\"mtop.cainiao.adkeyword.get\",\"data\":{\"result\":{\"adHotKeywords\":[]}},\"ret\":[\"SUCCESS::调用成功\"],\"v\":\"1.0\"} status-code=200 header=\"Content-Type: application/json; charset=utf-8\"",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "^https?:\\/\\/(?:cn-acs\\.m\\.cainiao\\.com|guide-acs\\.m\\.taobao\\.com)\\/(?:gw|h5)\\/mtop\\.cainiao\\.tdbuyer\\.agent\\.activity\\.title\\.config(?:\\.cn)?\\/ mock-response-body data-type=text data={\"api\":\"mtop.cainiao.tdbuyer.agent.activity.title.config\",\"data\":{\"data\":[]},\"ret\":[\"SUCCESS::调用成功\"],\"v\":\"1.0\"} status-code=200 header=\"Content-Type: application/json; charset=utf-8\"",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "^https?:\\/\\/home-bff-mtop\\.cainiao\\.com\\/(?:gw|h5)\\/mtop\\.cainiao\\.app\\.home\\.v90\\.bottom\\.area(?:\\.cn)?\\/ mock-response-body data-type=text data={\"api\":\"mtop.cainiao.app.home.v90.bottom.area\",\"data\":{\"operation_bottom_list\":[]},\"ret\":[\"SUCCESS::调用成功\"],\"v\":\"1.0\"} status-code=200 header=\"Content-Type: application/json; charset=utf-8\"",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "^https?:\\/\\/(?:cn-acs\\.m\\.cainiao\\.com|guide-acs\\.m\\.taobao\\.com)\\/(?:gw|h5)\\/mtop\\.cainiao\\.school\\.homedelivery\\.app\\.home\\.entry\\.bubble(?:\\.cn)?\\/ mock-response-body data-type=text data={\"api\":\"mtop.cainiao.school.homedelivery.app.home.entry.bubble\",\"data\":{\"data\":[]},\"ret\":[\"SUCCESS::调用成功\"],\"v\":\"1.0\"} status-code=200 header=\"Content-Type: application/json; charset=utf-8\"",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "^https?:\\/\\/guide-acs\\.m\\.taobao\\.com\\/(?:gw|h5)\\/mtop\\.cainiao\\.pickup\\.business\\.alipay\\.user\\.growth\\.feeds\\.query(?:\\.cn)?\\/ mock-response-body data-type=text data={\"api\":\"mtop.cainiao.pickup.business.alipay.user.growth.feeds.query.cn\",\"data\":{\"data\":{\"feedsList\":[],\"hasNewFeeds\":false,\"hasNext\":false}},\"ret\":[\"SUCCESS::调用成功\"],\"v\":\"1.0\"} status-code=200 header=\"Content-Type: application/json; charset=utf-8\"",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "^https?:\\/\\/guide-acs\\.m\\.taobao\\.com\\/(?:gw|h5)\\/mtop\\.cainiao\\.pickup\\.popup\\.getnextpopupforalipay(?:\\.cn)?\\/ mock-response-body data-type=text data={\"api\":\"mtop.cainiao.pickup.popup.getnextpopupforalipay\",\"data\":{\"data\":{}},\"ret\":[\"SUCCESS::调用成功\"],\"v\":\"1.0\"} status-code=200 header=\"Content-Type: application/json; charset=utf-8\"",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "^https?:\\/\\/guide-acs\\.m\\.taobao\\.com\\/(?:gw|h5)\\/mtop\\.cnmd\\.pickup\\.ads\\.(?:show\\.queryadvertisement|reply\\.replyexpose\\.batch)\\/ mock-response-body data-type=text data={} status-code=200 header=\"Content-Type: application/json; charset=utf-8\"",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "^https?:\\/\\/(?:(?:home-bff-mtop|nbpushcenter-mtop|cnactivitycenter-mtop|cn-acs\\.m)\\.cainiao\\.com|guide-acs\\.m\\.taobao\\.com)\\/(?:gw|h5)\\/(?:mtop\\.cainiao\\.app\\.home\\.tabbar\\.marketing\\.get(?:\\.cn)?|mtop\\.cainiao\\.nbpushcenter\\.package\\.homepage\\.pop(?:\\.cn)?|mtop\\.cnactivitycenter\\.feedsactivity\\.queryexpandprogress(?:\\.cn)?|mtop\\.cainiao\\.tdbuyer\\.user\\.vip88\\.guide\\.material\\.get(?:\\.cn)?)\\/ mock-response-body data-type=text data={\"data\":{},\"ret\":[\"SUCCESS::调用成功\"],\"v\":\"1.0\"} status-code=200 header=\"Content-Type: application/json; charset=utf-8\"",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "^https?:\\/\\/(?:(?:netflow-reply-mtop|cn-acs\\.m|acs-m\\.conso)\\.cainiao\\.com|guide-acs\\.m\\.taobao\\.com)\\/(?:gw|h5)\\/mtop\\.cainiao\\.(?:guoguo\\.(?:tdwxgateway\\.)?ads\\.(?:expose\\.mreply|expose\\.reply|click\\.reply|close\\.reply)|global\\.cngcf\\.ads\\.expose\\.mreply)(?:\\.cn)?\\/ mock-response-body data-type=text data={\"data\":{\"result\":true},\"ret\":[\"SUCCESS::调用成功\"],\"v\":\"1.0\"} status-code=200 header=\"Content-Type: application/json; charset=utf-8\"",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "^https?:\\/\\/cn-acs\\.m\\.cainiao\\.com\\/(?:gw|h5)\\/mtop\\.cainiao\\.guoguo\\.tdwxgateway\\.ads\\.show(?:\\.cn)?\\/.*(?:%22|\")pit(?:%22|\")(?:%3A|:)(?:%22|\")(?:629|690|1140|1235|1471|1852|1856|1933|1938|2008|2069|2241|2288|2364|2461|2656|2660|2740|2741|2748|2787|2788|2794|2823|2832|2833)(?:%22|\") mock-response-body data-type=text data={\"api\":\"mtop.cainiao.guoguo.tdwxgateway.ads.show.cn\",\"data\":{\"result\":[]},\"ret\":[\"SUCCESS::调用成功\"],\"v\":\"1.0\"} status-code=200 header=\"Content-Type: application/json; charset=utf-8\"",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "^https?:\\/\\/(?:netflow-mtop\\.cainiao\\.com|guide-acs\\.m\\.taobao\\.com)\\/(?:gw|h5)\\/mtop\\.cainiao\\.guoguo\\.nbnetflow\\.ads\\.show(?:\\.login)?(?:\\.cn)?\\/.*(?:%22|\")pit(?:%22|\")(?:%3A|:)(?:%22|\")(?:10|52|177|205|328|366|469|481|498|615|618|629|690|894|899|958|1018|1028|1137|1140|1162|1235|1273|1275|1308|1332|1354|1371|1372|1391|1431|1471|1498|1555|1562|1788|1827|1852|1856|1893|1933|1938|2008|2069|2090|2114|2115|2117|2121|2125|2163|2166|2189|2190|2241|2253|2260|2288|2351|2364|2373|2415|2461|2466|2467|2468|2485|2491|2506|2575|2621|2656|2660|2714|2719|2721|2740|2741|2748|2756|2787|2788|2794|2823|2832|2833)(?:%22|\") mock-response-body data-type=text data={\"api\":\"mtop.cainiao.guoguo.nbnetflow.ads.show\",\"data\":{\"result\":[]},\"ret\":[\"SUCCESS::调用成功\"],\"v\":\"1.0\"} status-code=200 header=\"Content-Type: application/json; charset=utf-8\"",
       "provenance_kind": "post_merge_transform",
       "sources": [
         {
@@ -52790,6 +53188,489 @@
       "transform_stage": "local_overrides"
     },
     {
+      "output_line": "AND,((DOMAIN,poplayer.template.alibaba.com),(PROTOCOL,QUIC)),REJECT",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "status": "included",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "output_line": "AND,((DOMAIN,guide-acs.m.taobao.com),(DEST-PORT,443),(NOT,((PROTOCOL,HTTPS)))),REJECT",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "status": "included",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "output_line": "AND,((DOMAIN,guide-acs.m.taobao.com),(PROTOCOL,QUIC)),REJECT",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "status": "included",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "output_line": "AND,((DOMAIN,trade-acs.m.taobao.com),(DEST-PORT,443),(NOT,((PROTOCOL,HTTPS)))),REJECT",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "status": "included",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "output_line": "AND,((DOMAIN,trade-acs.m.taobao.com),(PROTOCOL,QUIC)),REJECT",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "status": "included",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "output_line": "AND,((DOMAIN,waimai-guide.ele.me),(DEST-PORT,443),(NOT,((PROTOCOL,HTTPS)))),REJECT",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "status": "included",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "output_line": "AND,((DOMAIN,waimai-guide.ele.me),(PROTOCOL,QUIC)),REJECT",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "status": "included",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "output_line": "AND,((DOMAIN,guide-acs.m.taobao.com.gds.alibabadns.com),(PROTOCOL,QUIC)),REJECT",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "status": "included",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "output_line": "AND,((DOMAIN,guide-acs.m.taobao.com.gds.alibabadns.com),(DEST-PORT,443),(NOT,((PROTOCOL,HTTPS)))),REJECT",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "status": "included",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "output_line": "AND,((DOMAIN,trade-acs.m.taobao.com.gds.alibabadns.com),(PROTOCOL,QUIC)),REJECT",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "status": "included",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "output_line": "AND,((DOMAIN,trade-acs.m.taobao.com.gds.alibabadns.com),(DEST-PORT,443),(NOT,((PROTOCOL,HTTPS)))),REJECT",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "status": "included",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "output_line": "DOMAIN,mtl.alibaba-inc.com,REJECT",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "status": "included",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "output_line": "AND,((DOMAIN,acs.m.taobao.com),(DEST-PORT,443),(NOT,((PROTOCOL,HTTPS)))),REJECT",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "status": "included",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "output_line": "AND,((DOMAIN,acs.m.taobao.com),(PROTOCOL,QUIC)),REJECT",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "status": "included",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "output_line": "AND,((DOMAIN,acs.m.taobao.com.gds.alibabadns.com),(DEST-PORT,443),(NOT,((PROTOCOL,HTTPS)))),REJECT",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "status": "included",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "output_line": "AND,((DOMAIN,acs.m.taobao.com.gds.alibabadns.com),(PROTOCOL,QUIC)),REJECT",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "status": "included",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "output_line": "AND,((PROTOCOL,QUIC),(OR,((IP-CIDR,59.82.0.0/16,no-resolve),(IP-CIDR,203.119.0.0/16,no-resolve),(IP-CIDR,106.11.0.0/16,no-resolve),(IP-CIDR,140.205.0.0/16,no-resolve),(IP-CIDR,47.246.0.0/16,no-resolve)))),REJECT",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "status": "included",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "output_line": "AND,((DEST-PORT,443),(PROTOCOL,TCP),(NOT,((PROTOCOL,HTTPS))),(OR,((IP-CIDR,59.82.0.0/16,no-resolve),(IP-CIDR,203.119.0.0/16,no-resolve),(IP-CIDR,106.11.0.0/16,no-resolve),(IP-CIDR,140.205.0.0/16,no-resolve),(IP-CIDR,47.246.0.0/16,no-resolve)))),REJECT",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "status": "included",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "output_line": "DOMAIN,dj.1688.com,REJECT",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "status": "included",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "output_line": "DOMAIN,gm.mmstat.com,REJECT",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "status": "included",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "output_line": "DOMAIN,s-gm.mmstat.com,REJECT",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "status": "included",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "output_line": "DOMAIN,log.mmstat.com,REJECT",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "status": "included",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "output_line": "DOMAIN,ali-ctf-req.cn-hangzhou.log.aliyuncs.com,REJECT",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "status": "included",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "output_line": "DOMAIN,wireless-app-log.cn-hangzhou.log.aliyuncs.com,REJECT",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "status": "included",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "output_line": "DOMAIN,cbu-search-app.cn-shanghai.log.aliyuncs.com,REJECT",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "status": "included",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "output_line": "DOMAIN,cbu-offer.cn-shanghai.log.aliyuncs.com,REJECT",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "status": "included",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "output_line": "DOMAIN,1688-onerror.cn-shanghai.log.aliyuncs.com,REJECT",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "status": "included",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "output_line": "DOMAIN-SUFFIX,tanx.com,REJECT",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "status": "included",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "output_line": "DOMAIN,adashbc.ut.taobao.com,REJECT",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "status": "included",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "output_line": "DOMAIN,adashxgc.ut.taobao.com,REJECT",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "status": "included",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "output_line": "DOMAIN,amdc.m.taobao.com,REJECT-NO-DROP",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "status": "included",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "output_line": "DOMAIN,amdc.alipay.com.cn,REJECT-NO-DROP",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "status": "included",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "output_line": "DOMAIN,mdgw.alipay.com,REJECT-NO-DROP",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "status": "included",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "output_line": "DOMAIN,mcgw.alipay.com,REJECT-NO-DROP",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "status": "included",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "output_line": "DOMAIN,mugw.alipay.com,REJECT-NO-DROP",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "status": "included",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "output_line": "DOMAIN,aquic.alipay.com,REJECT-NO-DROP",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "status": "included",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "output_line": "DOMAIN,streamgw-quic.alipay.com,REJECT-NO-DROP",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "status": "included",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "output_line": "AND,((DOMAIN,cn-acs.m.cainiao.com),(PROTOCOL,QUIC)),REJECT-NO-DROP",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "status": "included",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "output_line": "AND,((DOMAIN,e2e-mtop.cainiao.com),(PROTOCOL,QUIC)),REJECT-NO-DROP",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "status": "included",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "output_line": "AND,((DOMAIN,netflow-mtop.cainiao.com),(PROTOCOL,QUIC)),REJECT-NO-DROP",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "status": "included",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "output_line": "AND,((DOMAIN,netflow-reply-mtop.cainiao.com),(PROTOCOL,QUIC)),REJECT-NO-DROP",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "status": "included",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "output_line": "AND,((DOMAIN,home-bff-mtop.cainiao.com),(PROTOCOL,QUIC)),REJECT-NO-DROP",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "status": "included",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "output_line": "AND,((DOMAIN,nbpushcenter-mtop.cainiao.com),(PROTOCOL,QUIC)),REJECT-NO-DROP",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "status": "included",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "output_line": "AND,((DOMAIN,cnactivitycenter-mtop.cainiao.com),(PROTOCOL,QUIC)),REJECT-NO-DROP",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "status": "included",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "output_line": "AND,((DOMAIN,cn-lde-mtop.cainiao.com),(PROTOCOL,QUIC)),REJECT-NO-DROP",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "status": "included",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "output_line": "AND,((DOMAIN,acs-m.conso.cainiao.com),(PROTOCOL,QUIC)),REJECT-NO-DROP",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "status": "included",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "output_line": "AND,((DOMAIN,guide-acs.m.taobao.com),(PROTOCOL,QUIC)),REJECT-NO-DROP",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "status": "included",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "output_line": "AND,((DOMAIN,mobilegw.alipay.com),(PROTOCOL,QUIC)),REJECT-NO-DROP",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "status": "included",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "output_line": "AND,((DOMAIN,mobilegw-sibling.alipay.com),(PROTOCOL,QUIC)),REJECT-NO-DROP",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "status": "included",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "output_line": "AND,((DOMAIN,cn-acs.m.cainiao.com),(DEST-PORT,443),(NOT,((PROTOCOL,HTTPS)))),REJECT-NO-DROP",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "status": "included",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "output_line": "AND,((DOMAIN,e2e-mtop.cainiao.com),(DEST-PORT,443),(NOT,((PROTOCOL,HTTPS)))),REJECT-NO-DROP",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "status": "included",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "output_line": "AND,((DOMAIN,netflow-mtop.cainiao.com),(DEST-PORT,443),(NOT,((PROTOCOL,HTTPS)))),REJECT-NO-DROP",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "status": "included",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "output_line": "AND,((DOMAIN,netflow-reply-mtop.cainiao.com),(DEST-PORT,443),(NOT,((PROTOCOL,HTTPS)))),REJECT-NO-DROP",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "status": "included",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "output_line": "AND,((DOMAIN,home-bff-mtop.cainiao.com),(DEST-PORT,443),(NOT,((PROTOCOL,HTTPS)))),REJECT-NO-DROP",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "status": "included",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "output_line": "AND,((DOMAIN,nbpushcenter-mtop.cainiao.com),(DEST-PORT,443),(NOT,((PROTOCOL,HTTPS)))),REJECT-NO-DROP",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "status": "included",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "output_line": "AND,((DOMAIN,cnactivitycenter-mtop.cainiao.com),(DEST-PORT,443),(NOT,((PROTOCOL,HTTPS)))),REJECT-NO-DROP",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "status": "included",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "output_line": "AND,((DOMAIN,cn-lde-mtop.cainiao.com),(DEST-PORT,443),(NOT,((PROTOCOL,HTTPS)))),REJECT-NO-DROP",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "status": "included",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "output_line": "AND,((DOMAIN,acs-m.conso.cainiao.com),(DEST-PORT,443),(NOT,((PROTOCOL,HTTPS)))),REJECT-NO-DROP",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "status": "included",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "output_line": "AND,((DOMAIN,guide-acs.m.taobao.com),(DEST-PORT,443),(NOT,((PROTOCOL,HTTPS)))),REJECT-NO-DROP",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "status": "included",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "output_line": "AND,((DOMAIN,mobilegw.alipay.com),(DEST-PORT,443),(NOT,((PROTOCOL,HTTPS)))),REJECT-NO-DROP",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "status": "included",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "output_line": "AND,((DOMAIN,mobilegw-sibling.alipay.com),(DEST-PORT,443),(NOT,((PROTOCOL,HTTPS)))),REJECT-NO-DROP",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "status": "included",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "output_line": "DOMAIN,adtrack.qianwen.com,REJECT-NO-DROP",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "status": "included",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "output_line": "DOMAIN,unet.ucweb.com,REJECT-NO-DROP",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "status": "included",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "output_line": "DOMAIN,adgw.alipay.com,REJECT-NO-DROP",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "status": "included",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "output_line": "DOMAIN-SUFFIX,cainiao.com,DIRECT",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "status": "included",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "output_line": "DOMAIN-SUFFIX,alicdn.com,DIRECT",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "status": "included",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "output_line": "DOMAIN,guide-acs.m.taobao.com,DIRECT",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "status": "included",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "output_line": "DOMAIN,mobilegw.alipay.com,DIRECT",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "status": "included",
+      "transform_stage": "local_overrides"
+    },
+    {
+      "output_line": "DOMAIN,mobilegw-sibling.alipay.com,DIRECT",
+      "source": "local_overrides",
+      "source_file": "apply_local_overrides.py",
+      "status": "included",
+      "transform_stage": "local_overrides"
+    },
+    {
       "excluded_after_merge_line": "DOMAIN,amap-aos-info-nogw.amap.com,REJECT",
       "exclusion_source_file": "tools/apply_local_overrides.py",
       "normalized_line": "DOMAIN,amap-aos-info-nogw.amap.com,REJECT",
@@ -55088,28 +55969,6 @@
         }
       ],
       "trace_status": "mapped"
-    },
-    {
-      "output_line": "http-response ^https?:\\/\\/guide-acs\\.m\\.taobao\\.com\\/gw\\/mtop\\.taobao\\.(cloudvideo\\.video\\.query|wireless\\.home\\.splash\\.awesome\\.get) script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/taobao/taobao.js,tag=TAOBAO,requires-body=true",
-      "provenance_kind": "post_merge_transform",
-      "sources": [
-        {
-          "source": "local_overrides",
-          "source_file": "apply_local_overrides.py",
-          "transform_stage": "local_overrides"
-        }
-      ]
-    },
-    {
-      "output_line": "http-response ^https?:\\/\\/poplayer\\.template\\.alibaba\\.com\\/\\w+\\.json script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/taobao/taobao.js,tag=TAOBAO-2,requires-body=true",
-      "provenance_kind": "post_merge_transform",
-      "sources": [
-        {
-          "source": "local_overrides",
-          "source_file": "apply_local_overrides.py",
-          "transform_stage": "local_overrides"
-        }
-      ]
     },
     {
       "canonical_key": "('guarded', '^https?://sec\\\\.sginput\\\\.qq\\\\.com/q', ('^https?:\\\\/\\\\/sec\\\\.sginput\\\\.qq\\\\.com\\\\/q', '^https?:\\\\/\\\\/sec\\\\.sginput\\\\.qq\\\\.com\\\\/q script-path=https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/sougou.js,tag=SOGOU'))",
@@ -58299,14 +59158,14 @@
       "trace_status": "mapped"
     },
     {
-      "canonical_key": "('guarded', '^https?://ad\\\\.12306\\\\.cn/ad/ser/getAdList', ('^https?:\\\\/\\\\/ad\\\\.12306\\\\.cn\\\\/ad\\\\/ser\\\\/getadlist', '^https?:\\\\/\\\\/ad\\\\.12306\\\\.cn\\\\/ad\\\\/ser\\\\/getAdList script-path=https://raw.githubusercontent.com/ifflagged/Romeo/d4383fb60ea4ea38f96fb182c2720e9d29c013e0/Modules/JavaScript/sooyaaabo/Railway12306/kokoryh_12306.js, requires-body=true, timeout=60, tag=12306, enable={12306_enable}'))",
+      "canonical_key": "('guarded', '^https?://ad\\\\.12306\\\\.cn/ad/ser/getAdList', ('^https?:\\\\/\\\\/ad\\\\.12306\\\\.cn\\\\/ad\\\\/ser\\\\/getadlist', '^https?:\\\\/\\\\/ad\\\\.12306\\\\.cn\\\\/ad\\\\/ser\\\\/getAdList script-path=https://raw.githubusercontent.com/ifflagged/Romeo/2ffff5ab8fbca745ea8c9e65cfc2bff79cca2959/Modules/JavaScript/sooyaaabo/Railway12306/kokoryh_12306.js, requires-body=true, timeout=60, tag=12306, enable={12306_enable}'))",
       "output_entry_index": 310,
-      "output_line": "http-request ^https?:\\/\\/ad\\.12306\\.cn\\/ad\\/ser\\/getAdList script-path=https://raw.githubusercontent.com/ifflagged/Romeo/d4383fb60ea4ea38f96fb182c2720e9d29c013e0/Modules/JavaScript/sooyaaabo/Railway12306/kokoryh_12306.js, requires-body=true, timeout=60, tag=12306, enable={12306_enable}",
+      "output_line": "http-request ^https?:\\/\\/ad\\.12306\\.cn\\/ad\\/ser\\/getAdList script-path=https://raw.githubusercontent.com/ifflagged/Romeo/2ffff5ab8fbca745ea8c9e65cfc2bff79cca2959/Modules/JavaScript/sooyaaabo/Railway12306/kokoryh_12306.js, requires-body=true, timeout=60, tag=12306, enable={12306_enable}",
       "section": "Script",
       "sources": [
         {
           "disposition": "selected",
-          "input_line": "http-request ^https?:\\/\\/ad\\.12306\\.cn\\/ad\\/ser\\/getAdList script-path=https://raw.githubusercontent.com/ifflagged/Romeo/d4383fb60ea4ea38f96fb182c2720e9d29c013e0/Modules/JavaScript/sooyaaabo/Railway12306/kokoryh_12306.js, requires-body=true, timeout=60, tag=12306, enable={12306_enable}",
+          "input_line": "http-request ^https?:\\/\\/ad\\.12306\\.cn\\/ad\\/ser\\/getAdList script-path=https://raw.githubusercontent.com/ifflagged/Romeo/2ffff5ab8fbca745ea8c9e65cfc2bff79cca2959/Modules/JavaScript/sooyaaabo/Railway12306/kokoryh_12306.js, requires-body=true, timeout=60, tag=12306, enable={12306_enable}",
           "input_section": "Script",
           "priority": 2,
           "source": "aoomee",
@@ -58599,14 +59458,14 @@
       "trace_status": "mapped"
     },
     {
-      "canonical_key": "('guarded', '^https://slugger\\\\.qunar\\\\.com/slugger-proxy\\\\?(?:[^#]*&)?qrt=(?:p_homeRecommend|p_homeSwitch_migration|qpub_animateSloganView|p_secondScreen_cards|pp_gw_u_myMainCard|pp_gw_u_myHeadInfo|pp_gw_u_myOrderBanner|m_gw_myPage_doAppDelivery|suggestion_operation_app|innovation_popular_recommend|innovation_rankinglist_head|innovation_single_rankinglist|content_api_common_desert_damo_getPostList|content_api_common_feed_open_postList|content_flight_common_getFeedFallbackResult|f_flight_homecard_sort_item|f_flight_home_head|f_flight_home_marketing|f_flight_home_carousel|f_flight_homecard_secondFloor|h_hotelAdRecommend|h_homePageHotelFeed|h_hhotdog_dest_recommend|h_homeresource|h_uranus_SearchNavigation)(?:&[^#]*)?$', ('script', 'script(\"https://raw.githubusercontent.com/ifflagged/Romeo/d4383fb60ea4ea38f96fb182c2720e9d29c013e0/Modules/JavaScript/ccyykk666/qunar_ad/ccyykk666_qunar_ad_filter.js\") with tag=\"去哪儿旅行去广告\", timeout=10, requires_body=true, binary_body_mode=true'))",
+      "canonical_key": "('guarded', '^https://slugger\\\\.qunar\\\\.com/slugger-proxy\\\\?(?:[^#]*&)?qrt=(?:p_homeRecommend|p_homeSwitch_migration|qpub_animateSloganView|p_secondScreen_cards|pp_gw_u_myMainCard|pp_gw_u_myHeadInfo|pp_gw_u_myOrderBanner|m_gw_myPage_doAppDelivery|suggestion_operation_app|innovation_popular_recommend|innovation_rankinglist_head|innovation_single_rankinglist|content_api_common_desert_damo_getPostList|content_api_common_feed_open_postList|content_flight_common_getFeedFallbackResult|f_flight_homecard_sort_item|f_flight_home_head|f_flight_home_marketing|f_flight_home_carousel|f_flight_homecard_secondFloor|h_hotelAdRecommend|h_homePageHotelFeed|h_hhotdog_dest_recommend|h_homeresource|h_uranus_SearchNavigation)(?:&[^#]*)?$', ('script', 'script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2ffff5ab8fbca745ea8c9e65cfc2bff79cca2959/Modules/JavaScript/ccyykk666/qunar_ad/ccyykk666_qunar_ad_filter.js\") with tag=\"去哪儿旅行去广告\", timeout=10, requires_body=true, binary_body_mode=true'))",
       "output_entry_index": 336,
-      "output_line": "response if ${url} ~= /^https:\\/\\/slugger\\.qunar\\.com\\/slugger-proxy\\?(?:[^#]*&)?qrt=(?:p_homeRecommend|p_homeSwitch_migration|qpub_animateSloganView|p_secondScreen_cards|pp_gw_u_myMainCard|pp_gw_u_myHeadInfo|pp_gw_u_myOrderBanner|m_gw_myPage_doAppDelivery|suggestion_operation_app|innovation_popular_recommend|innovation_rankinglist_head|innovation_single_rankinglist|content_api_common_desert_damo_getPostList|content_api_common_feed_open_postList|content_flight_common_getFeedFallbackResult|f_flight_homecard_sort_item|f_flight_home_head|f_flight_home_marketing|f_flight_home_carousel|f_flight_homecard_secondFloor|h_hotelAdRecommend|h_homePageHotelFeed|h_hhotdog_dest_recommend|h_homeresource|h_uranus_SearchNavigation)(?:&[^#]*)?$/ && ${request.method} == \"POST\" && ${response.status} == 200 then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/d4383fb60ea4ea38f96fb182c2720e9d29c013e0/Modules/JavaScript/ccyykk666/qunar_ad/ccyykk666_qunar_ad_filter.js\") with tag=\"去哪儿旅行去广告\", timeout=10, requires_body=true, binary_body_mode=true",
+      "output_line": "response if ${url} ~= /^https:\\/\\/slugger\\.qunar\\.com\\/slugger-proxy\\?(?:[^#]*&)?qrt=(?:p_homeRecommend|p_homeSwitch_migration|qpub_animateSloganView|p_secondScreen_cards|pp_gw_u_myMainCard|pp_gw_u_myHeadInfo|pp_gw_u_myOrderBanner|m_gw_myPage_doAppDelivery|suggestion_operation_app|innovation_popular_recommend|innovation_rankinglist_head|innovation_single_rankinglist|content_api_common_desert_damo_getPostList|content_api_common_feed_open_postList|content_flight_common_getFeedFallbackResult|f_flight_homecard_sort_item|f_flight_home_head|f_flight_home_marketing|f_flight_home_carousel|f_flight_homecard_secondFloor|h_hotelAdRecommend|h_homePageHotelFeed|h_hhotdog_dest_recommend|h_homeresource|h_uranus_SearchNavigation)(?:&[^#]*)?$/ && ${request.method} == \"POST\" && ${response.status} == 200 then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2ffff5ab8fbca745ea8c9e65cfc2bff79cca2959/Modules/JavaScript/ccyykk666/qunar_ad/ccyykk666_qunar_ad_filter.js\") with tag=\"去哪儿旅行去广告\", timeout=10, requires_body=true, binary_body_mode=true",
       "section": "Script",
       "sources": [
         {
           "disposition": "selected",
-          "input_line": "response if ${url} ~= /^https:\\/\\/slugger\\.qunar\\.com\\/slugger-proxy\\?(?:[^#]*&)?qrt=(?:p_homeRecommend|p_homeSwitch_migration|qpub_animateSloganView|p_secondScreen_cards|pp_gw_u_myMainCard|pp_gw_u_myHeadInfo|pp_gw_u_myOrderBanner|m_gw_myPage_doAppDelivery|suggestion_operation_app|innovation_popular_recommend|innovation_rankinglist_head|innovation_single_rankinglist|content_api_common_desert_damo_getPostList|content_api_common_feed_open_postList|content_flight_common_getFeedFallbackResult|f_flight_homecard_sort_item|f_flight_home_head|f_flight_home_marketing|f_flight_home_carousel|f_flight_homecard_secondFloor|h_hotelAdRecommend|h_homePageHotelFeed|h_hhotdog_dest_recommend|h_homeresource|h_uranus_SearchNavigation)(?:&[^#]*)?$/ && ${request.method} == \"POST\" && ${response.status} == 200 then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/d4383fb60ea4ea38f96fb182c2720e9d29c013e0/Modules/JavaScript/ccyykk666/qunar_ad/ccyykk666_qunar_ad_filter.js\") with tag=\"去哪儿旅行去广告\", timeout=10, requires_body=true, binary_body_mode=true",
+          "input_line": "response if ${url} ~= /^https:\\/\\/slugger\\.qunar\\.com\\/slugger-proxy\\?(?:[^#]*&)?qrt=(?:p_homeRecommend|p_homeSwitch_migration|qpub_animateSloganView|p_secondScreen_cards|pp_gw_u_myMainCard|pp_gw_u_myHeadInfo|pp_gw_u_myOrderBanner|m_gw_myPage_doAppDelivery|suggestion_operation_app|innovation_popular_recommend|innovation_rankinglist_head|innovation_single_rankinglist|content_api_common_desert_damo_getPostList|content_api_common_feed_open_postList|content_flight_common_getFeedFallbackResult|f_flight_homecard_sort_item|f_flight_home_head|f_flight_home_marketing|f_flight_home_carousel|f_flight_homecard_secondFloor|h_hotelAdRecommend|h_homePageHotelFeed|h_hhotdog_dest_recommend|h_homeresource|h_uranus_SearchNavigation)(?:&[^#]*)?$/ && ${request.method} == \"POST\" && ${response.status} == 200 then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2ffff5ab8fbca745ea8c9e65cfc2bff79cca2959/Modules/JavaScript/ccyykk666/qunar_ad/ccyykk666_qunar_ad_filter.js\") with tag=\"去哪儿旅行去广告\", timeout=10, requires_body=true, binary_body_mode=true",
           "input_section": "Script",
           "priority": 2,
           "source": "aoomee",
@@ -58633,14 +59492,14 @@
       "trace_status": "mapped"
     },
     {
-      "canonical_key": "('guarded', '^https?://(bkclient|umerp|home|umehome|sns|appmsg)\\\\.umetrip\\\\.com(\\\\.cn)?/gateway/api/umetrip/native(?:\\\\?.*)?$', ('script', 'script(\"https://raw.githubusercontent.com/ifflagged/Romeo/d4383fb60ea4ea38f96fb182c2720e9d29c013e0/Modules/JavaScript/xingjiu29/umetrip/xingjiu29_umetrip.js\") with timeout=30, requires_body=true, binary_body_mode=true'))",
+      "canonical_key": "('guarded', '^https?://(bkclient|umerp|home|umehome|sns|appmsg)\\\\.umetrip\\\\.com(\\\\.cn)?/gateway/api/umetrip/native(?:\\\\?.*)?$', ('script', 'script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2ffff5ab8fbca745ea8c9e65cfc2bff79cca2959/Modules/JavaScript/xingjiu29/umetrip/xingjiu29_umetrip.js\") with timeout=30, requires_body=true, binary_body_mode=true'))",
       "output_entry_index": 338,
-      "output_line": "response if ${url} ~= /^https?:\\/\\/(bkclient|umerp|home|umehome|sns|appmsg)\\.umetrip\\.com(\\.cn)?\\/gateway\\/api\\/umetrip\\/native(?:\\?.*)?$/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/d4383fb60ea4ea38f96fb182c2720e9d29c013e0/Modules/JavaScript/xingjiu29/umetrip/xingjiu29_umetrip.js\") with timeout=30, requires_body=true, binary_body_mode=true",
+      "output_line": "response if ${url} ~= /^https?:\\/\\/(bkclient|umerp|home|umehome|sns|appmsg)\\.umetrip\\.com(\\.cn)?\\/gateway\\/api\\/umetrip\\/native(?:\\?.*)?$/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2ffff5ab8fbca745ea8c9e65cfc2bff79cca2959/Modules/JavaScript/xingjiu29/umetrip/xingjiu29_umetrip.js\") with timeout=30, requires_body=true, binary_body_mode=true",
       "section": "Script",
       "sources": [
         {
           "disposition": "selected",
-          "input_line": "response if ${url} ~= /^https?:\\/\\/(bkclient|umerp|home|umehome|sns|appmsg)\\.umetrip\\.com(\\.cn)?\\/gateway\\/api\\/umetrip\\/native(?:\\?.*)?$/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/d4383fb60ea4ea38f96fb182c2720e9d29c013e0/Modules/JavaScript/xingjiu29/umetrip/xingjiu29_umetrip.js\") with timeout=30, requires_body=true, binary_body_mode=true",
+          "input_line": "response if ${url} ~= /^https?:\\/\\/(bkclient|umerp|home|umehome|sns|appmsg)\\.umetrip\\.com(\\.cn)?\\/gateway\\/api\\/umetrip\\/native(?:\\?.*)?$/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/2ffff5ab8fbca745ea8c9e65cfc2bff79cca2959/Modules/JavaScript/xingjiu29/umetrip/xingjiu29_umetrip.js\") with timeout=30, requires_body=true, binary_body_mode=true",
           "input_section": "Script",
           "priority": 2,
           "source": "aoomee",
@@ -58950,48 +59809,6 @@
           "source_line_number": 85,
           "source_original_section": "Script",
           "source_raw_line": "response if ${url} ~= /^https:\\/\\/m\\.pinduoduo\\.net\\/mdkd\\/package\\?from_app_scan/i then script(\"https://raw.githubusercontent.com/zmjde/loon-plugins/6d49065c2c6f1faa21bdd6fa0155e9b50eed7229/JS/PinDuoDuo/PinDuoDuo_remove_ads.js\") with tag=\"移除扫码取件页面商品推荐及弹窗\", requires_body=true"
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https://guide-acs\\\\.m\\\\.taobao\\\\.com/gw/mtop\\\\.taobao\\\\.(cloudvideo\\\\.video\\\\.query|wireless\\\\.home\\\\.splash\\\\.awesome\\\\.get)', ('script', 'script(\"https://raw.githubusercontent.com/zmjde/loon-plugins/6d49065c2c6f1faa21bdd6fa0155e9b50eed7229/JS/Taobao/Taobao_remove_ads.js\") with tag=\"移除淘宝开屏广告\", requires_body=true'))",
-      "output_entry_index": 362,
-      "output_line": "response if ${url} ~= /^https:\\/\\/guide-acs\\.m\\.taobao\\.com\\/gw\\/mtop\\.taobao\\.(cloudvideo\\.video\\.query|wireless\\.home\\.splash\\.awesome\\.get)/i then script(\"https://raw.githubusercontent.com/zmjde/loon-plugins/6d49065c2c6f1faa21bdd6fa0155e9b50eed7229/JS/Taobao/Taobao_remove_ads.js\") with tag=\"移除淘宝开屏广告\", requires_body=true",
-      "section": "Script",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "response if ${url} ~= /^https:\\/\\/guide-acs\\.m\\.taobao\\.com\\/gw\\/mtop\\.taobao\\.(cloudvideo\\.video\\.query|wireless\\.home\\.splash\\.awesome\\.get)/i then script(\"https://raw.githubusercontent.com/zmjde/loon-plugins/6d49065c2c6f1faa21bdd6fa0155e9b50eed7229/JS/Taobao/Taobao_remove_ads.js\") with tag=\"移除淘宝开屏广告\", requires_body=true",
-          "input_section": "Script",
-          "priority": 0,
-          "source": "zmjapp",
-          "source_entry_index": 1,
-          "source_file": "Plugin/Taobao_remove_ads.lpx",
-          "source_line_number": 38,
-          "source_original_section": "Script",
-          "source_raw_line": "response if ${url} ~= /^https:\\/\\/guide-acs\\.m\\.taobao\\.com\\/gw\\/mtop\\.taobao\\.(cloudvideo\\.video\\.query|wireless\\.home\\.splash\\.awesome\\.get)/i then script(\"https://raw.githubusercontent.com/zmjde/loon-plugins/6d49065c2c6f1faa21bdd6fa0155e9b50eed7229/JS/Taobao/Taobao_remove_ads.js\") with tag=\"移除淘宝开屏广告\", requires_body=true"
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https://poplayer\\\\.template\\\\.alibaba\\\\.com/\\\\w+\\\\.json', ('script', 'script(\"https://raw.githubusercontent.com/zmjde/loon-plugins/6d49065c2c6f1faa21bdd6fa0155e9b50eed7229/JS/Taobao/Taobao_remove_ads.js\") with tag=\"移除淘宝开屏广告\", requires_body=true'))",
-      "output_entry_index": 363,
-      "output_line": "response if ${url} ~= /^https:\\/\\/poplayer\\.template\\.alibaba\\.com\\/\\w+\\.json/i then script(\"https://raw.githubusercontent.com/zmjde/loon-plugins/6d49065c2c6f1faa21bdd6fa0155e9b50eed7229/JS/Taobao/Taobao_remove_ads.js\") with tag=\"移除淘宝开屏广告\", requires_body=true",
-      "section": "Script",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "response if ${url} ~= /^https:\\/\\/poplayer\\.template\\.alibaba\\.com\\/\\w+\\.json/i then script(\"https://raw.githubusercontent.com/zmjde/loon-plugins/6d49065c2c6f1faa21bdd6fa0155e9b50eed7229/JS/Taobao/Taobao_remove_ads.js\") with tag=\"移除淘宝开屏广告\", requires_body=true",
-          "input_section": "Script",
-          "priority": 0,
-          "source": "zmjapp",
-          "source_entry_index": 2,
-          "source_file": "Plugin/Taobao_remove_ads.lpx",
-          "source_line_number": 40,
-          "source_original_section": "Script",
-          "source_raw_line": "response if ${url} ~= /^https:\\/\\/poplayer\\.template\\.alibaba\\.com\\/\\w+\\.json/i then script(\"https://raw.githubusercontent.com/zmjde/loon-plugins/6d49065c2c6f1faa21bdd6fa0155e9b50eed7229/JS/Taobao/Taobao_remove_ads.js\") with tag=\"移除淘宝开屏广告\", requires_body=true"
         }
       ],
       "trace_status": "mapped"
@@ -59596,6 +60413,127 @@
           "transform_stage": "local_overrides"
         }
       ]
+    },
+    {
+      "output_line": "http-request ^https?:\\/\\/(?:acs|guide-acs|trade-acs)\\.m\\.taobao\\.com(?:\\.[A-Za-z0-9.-]+)?\\/gw\\/mtop\\.relationrecommend\\.newfacerecommend\\.recommend\\/ script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/taobao/TaobaoXingjiu.js, requires-body=true, timeout=5, tag=淘宝非首页推荐流0ms拦截",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "http-response ^https?:\\/\\/(?:acs|guide-acs|trade-acs)\\.m\\.taobao\\.com(?:\\.[A-Za-z0-9.-]+)?\\/gw\\/mtop\\.(?:taobao\\.wireless\\.home\\.(?:newface\\.(?:awesome|stream)\\.(?:get|newget)|awesome\\.(?:get|recommend|homepage\\.recommend|update)|refresh)|relationrecommend\\.newfacerecommend\\.recommend)\\/ script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/taobao/TaobaoXingjiu.js, requires-body=true, timeout=30, argument={tb_hide_home_icon_bar,tb_tab_hide_shangou,tb_tab_hide_guobu,tb_tab_hide_double12,tb_tab_hide_fliggy,tb_tab_hide_chuanda,tb_tab_hide_jujia,tb_tab_hide_meishi,tb_tab_hide_shuma,tb_tab_hide_xinpin,tb_tab_hide_yundong,tb_tab_hide_meizhuang,tb_tab_hide_huwai,tb_tab_hide_muying,tb_tab_hide_qiche,tb_tab_hide_yuanchandi,tb_tab_hide_shepin,tb_tab_hide_chaowan,tb_tab_hide_shuangdan,tb_tab_hide_chongwu,tb_tab_hide_chaojilijian,tb_tab_hide_shengqianzhou,tb_tab_hide_unknown,tb_mine_hide_coupon_card}, tag=淘宝首页精简",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "http-response ^https?:\\/\\/(?:acs|guide-acs|trade-acs)\\.m\\.taobao\\.com(?:\\.[A-Za-z0-9.-]+)?\\/gw\\/mtop\\.taobao\\.(?:reborn\\.mclaren(?:\\.(?:async|stream|pageback\\.stream))?|mclaren\\.menue\\.(?:get|general\\.view)|volvo\\.mytaobao)\\/ script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/taobao/TaobaoXingjiu.js, requires-body=true, timeout=15, argument={tb_hide_home_icon_bar,tb_tab_hide_shangou,tb_tab_hide_guobu,tb_tab_hide_double12,tb_tab_hide_fliggy,tb_tab_hide_chuanda,tb_tab_hide_jujia,tb_tab_hide_meishi,tb_tab_hide_shuma,tb_tab_hide_xinpin,tb_tab_hide_yundong,tb_tab_hide_meizhuang,tb_tab_hide_huwai,tb_tab_hide_muying,tb_tab_hide_qiche,tb_tab_hide_yuanchandi,tb_tab_hide_shepin,tb_tab_hide_chaowan,tb_tab_hide_shuangdan,tb_tab_hide_chongwu,tb_tab_hide_chaojilijian,tb_tab_hide_shengqianzhou,tb_tab_hide_unknown,tb_mine_hide_coupon_card}, tag=我的淘宝精简",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "http-response ^https?:\\/\\/(?:acs|guide-acs|trade-acs)\\.m\\.taobao\\.com(?:\\.[A-Za-z0-9.-]+)?\\/gw\\/mtop\\.(?:trade\\.(?:(?:query|update)\\.bag|receipt\\.rendersimplepaysuccess)|relationrecommend\\.wirelessrecommend\\.recommend\\/(?:1|2)\\.0|taobao\\.(?:detail\\.data\\.get|newbuy\\.data\\.(?:adjust|build)|bentley\\.plugin\\.account\\.batch|wireless\\.amp\\.imba\\.sync\\.rebase|alimp\\.bentley\\.msg\\.deliver|shot\\.resources\\.load|upp\\.service\\.gateway|mp\\.ucp\\.forward\\.gateway|regera\\.searchbar\\.get)|trade\\.order\\.build|guge\\.guangguang\\.redpoint)\\/ script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/taobao/TaobaoXingjiu.js, requires-body=true, timeout=15, tag=淘宝全站去广告与净化",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "http-response ^https?:\\/\\/waimai-guide\\.ele\\.me\\/gw\\/mtop\\.alsc\\.(?:eleme\\.miniapp\\.(?:collection\\.)?homepagev1(?:\\.meishi)?|channel\\.eat\\.homepagev1|card\\.carddatarecallfacade|newretail\\.drug\\.channelv1(?:\\.collection)?)\\/ script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/taobao/TaobaoXingjiu.js, requires-body=true, timeout=15, tag=淘宝闪购精简",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "http-response ^https?:\\/\\/acs\\.m\\.taobao\\.com(?:\\.[A-Za-z0-9.-]+)?\\/gw\\/mtop\\.(?:taobao\\.upp\\.service\\.gateway\\/2\\.0|alibaba\\.cbu\\.(?:rehoboam\\.(?:getprotocol|taskinstance\\.makedecision)|app\\.(?:homepage\\.(?:protocol|startup)|page\\.protocol\\.ssrgateway\\/(?:1|2)\\.0|workbench\\.tpp))|alibaba\\.(?:cybert\\.getlayoutprotocols|wcs\\.getpurecomponentdata)|1688\\.(?:wirelesscenter\\.recommend\\.getpokerirecomcard|buyerservice\\.promotion\\.qomolangma\\.card\\.build|industry\\.app\\.homepage\\.v5\\.topcontrol)|relationrecommend\\.wirelessrecommend\\.recommend\\/(?:1|2)\\.0)\\/ script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/1688/1688.js, requires-body=true, timeout=15, argument={ali1688_home_hide_zgc,ali1688_home_hide_gyp,ali1688_tab_hide_maozi,ali1688_tab_hide_shoushi,ali1688_tab_hide_gongzai,ali1688_tab_hide_chufang,ali1688_tab_hide_jujia,ali1688_tab_hide_jiajufu,ali1688_tab_hide_gaodian,ali1688_tab_hide_shipin,ali1688_tab_hide_zhuomian,ali1688_tab_hide_qingjie,ali1688_tab_hide_zhipin,ali1688_tab_hide_nvxie,ali1688_tab_hide_fashi,ali1688_tab_hide_shouna,ali1688_tab_hide_baodai,ali1688_tab_hide_other,ali1688_home_hide_newuser_card,ali1688_home_hide_doorway,ali1688_home_hide_maybe_like,ali1688_search_hide_hotword,ali1688_search_hide_discovery,ali1688_search_hide_hotrank,ali1688_mine_hide_newuser_card,ali1688_zgc_hide_modules,ali1688_gyp_hide_modules}, tag=1688净化",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "http-request ^https?:\\/\\/dorangesource\\.alicdn\\.com\\/nscn[a-z]+\\.json(\\?|$) script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/cainiao/Cainiao.js, timeout=10, tag=菜鸟-云控本地下发",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "http-request ^https?:\\/\\/mobilegw(?:-sibling)?\\.alipay\\.com\\/mgw\\.htm(\\?|$) script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/cainiao/Cainiao.js, requires-body=true, timeout=10, tag=菜鸟-支付宝小程序开屏与数字推广净化",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "http-response ^https?:\\/\\/dorangesource\\.alicdn\\.com\\/im[a-z0-9]+\\.json(\\?|$) script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/cainiao/Cainiao.js, requires-body=true, timeout=10, tag=菜鸟-云控索引接管",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "http-response ^https?:\\/\\/(cn-acs\\.m\\.cainiao\\.com|e2e-mtop\\.cainiao\\.com|netflow-mtop\\.cainiao\\.com|home-bff-mtop\\.cainiao\\.com|cn-lde-mtop\\.cainiao\\.com|acs-m\\.conso\\.cainiao\\.com|guide-acs\\.m\\.taobao\\.com)\\/(gw|h5)\\/(mtop\\.cainiao\\.guoguo\\.nbnetflow\\.ads\\.(mshow|show(\\.login)?|batch\\.show(\\.v2)?)(\\.cn)?|mtop\\.cainiao\\.guoguo\\.tdwxgateway\\.ads\\.show(\\.cn)?|mtop\\.cainiao\\.global\\.cngcf\\.(nbnetflow\\.(customer\\.)?ads\\.m?show|poplayer\\.pull|ad\\.render)(\\.cn)?|mtop\\.cainiao\\.pickup\\.alipay\\.yz(\\.tabthree)?\\.resource\\.home\\.(header|footer)(\\.cn)?|mtop\\.cainiao\\.app\\.e2e\\.engine\\.page\\.fetch(\\.cn)?|mtop\\.cainiao\\.bff\\.engine\\.home\\.main(\\.cn)?|mtop\\.cainiao\\.tdbuyer\\.cvr\\.user\\.strategy(\\.cn)?|mtop\\.cainiao\\.tdservicedisplay\\.service\\.list\\.discount(\\.cn)?|mtop\\.cainiao\\.tdbuyer\\.cusmer\\.group\\.international\\.get\\.global(\\.cn)?|mtop\\.cainiao\\.lde\\.detail\\.ordercode\\.mailno\\.rescode\\.get(\\.cn)?)\\/ script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/cainiao/Cainiao.js, requires-body=true, timeout=10, tag=菜鸟-全场景去广告与净化",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "http-response ^https?:\\/\\/page\\.cainiao\\.com\\/mcn\\/union-post(\\/index\\.html)?(\\?|#|$) script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/cainiao/Cainiao.js, requires-body=true, timeout=10, tag=菜鸟-寄件页AI与营销模块净化",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
     }
   ],
   "script_exclusions": [
@@ -59691,16 +60629,16 @@
     },
     "post_transform_reconciled": true,
     "restored_local_rule_entries": 0,
-    "rewrite_output_entries": 2206,
+    "rewrite_output_entries": 2246,
     "rewrite_priority_overlap_exclusions": 166,
     "rewrite_priority_overlap_source_rows_changed": 166,
     "rule_covered_or_duplicate_events": 118,
     "rule_included_events": 598,
-    "rule_output_entries": 502,
+    "rule_output_entries": 571,
     "rule_safety_excluded_events": 5,
     "rule_scope_adjustments": 0,
     "rule_source_events": 820,
-    "script_output_entries": 341,
+    "script_output_entries": 348,
     "transformed_local_override_rule_entries": 0,
     "unclassified_removed_rule_entries": 3
   },
@@ -59724,7 +60662,7 @@
         "Rule": 4,
         "Script": 1
       },
-      "upstream_commit": "d4383fb60ea4ea38f96fb182c2720e9d29c013e0",
+      "upstream_commit": "2ffff5ab8fbca745ea8c9e65cfc2bff79cca2959",
       "upstream_path": "sources/alipayAdBlock/alipayAdBlock.lpx",
       "upstream_repository": "frozen local cache (former ifflagged/Romeo)"
     },
@@ -59789,7 +60727,7 @@
     "GuaZiVideoAds": {
       "bytes": 2634,
       "entries": 6,
-      "upstream_commit": "d4383fb60ea4ea38f96fb182c2720e9d29c013e0",
+      "upstream_commit": "2ffff5ab8fbca745ea8c9e65cfc2bff79cca2959",
       "upstream_path": "sources/guazi/GuaZiVideoAds.conf",
       "upstream_repository": "frozen local reconstruction (former ifflagged/Romeo)"
     },
@@ -59924,7 +60862,7 @@
       "upstream_repository": "https://github.com/zirawell/R-Store"
     },
     "aoomee": {
-      "commit": "d4383fb60ea4ea38f96fb182c2720e9d29c013e0",
+      "commit": "2ffff5ab8fbca745ea8c9e65cfc2bff79cca2959",
       "compatibility_key": "aoomee (retained only to preserve historical provenance continuity)",
       "legacy_snapshot_details": {
         "51cg.plugin": {
@@ -60029,7 +60967,7 @@
       ],
       "rule_lines": 619,
       "source_mode": "Frozen snapshots + Romeo Jacob blocks + zmjde Kelee mirror + watched AOOMEE compatibility snapshots",
-      "upstream_commit": "d4383fb60ea4ea38f96fb182c2720e9d29c013e0",
+      "upstream_commit": "2ffff5ab8fbca745ea8c9e65cfc2bff79cca2959",
       "upstream_repository": "https://github.com/ifflagged/Romeo"
     },
     "retired_rule_sources": [
