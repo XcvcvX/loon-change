@@ -611,6 +611,10 @@ def rewrite_plugin(plugin):
             kind = classify(line)
             if not kind: raise ValueError("Unrecognized Taobao Kelee URL matcher; refusing cleanup")
             duplicates[kind].append(index)
+    if local == {"guide": 0, "poplayer": 0} and not any(duplicates.values()):
+        # Legacy triggers superseded by the integrated xingjiu29 Taobao
+        # plugin (tools/integrate_ali_trio.py); nothing to deduplicate.
+        return plugin
     if local != {"guide": 1, "poplayer": 1}:
         raise ValueError("Local optimized Taobao trigger inventory changed: %r" % local)
     if not any(duplicates.values()): return plugin

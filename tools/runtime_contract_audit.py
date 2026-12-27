@@ -27,6 +27,8 @@ BODY_ACCESS_RE = re.compile(r"\$(?:response|request)\s*\.\s*body(?:Bytes)?\b")
 # R-Store Xiaohongshu handler is the active owner for Xiaohongshu API routes.
 REQUIRED_CROSS_APP_ASSETS = (
     "scripts/amap/amap.js", "scripts/baidumap/BaiduMap.js",
+    "scripts/taobao/TaobaoXingjiu.js", "scripts/1688/1688.js",
+    "scripts/cainiao/Cainiao.js",
     "scripts/bilibili/bilibili-json.js",
     "scripts/cntv/cntv.js", "scripts/didi/didi.js",
     "scripts/dushu365/dushu365.js", "scripts/fliggy/Fliggy.js",

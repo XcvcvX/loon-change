@@ -196,6 +196,13 @@ PROTECT = ['amdc',
  'pan.baidu',
  'map.baidu.com',
  'bdmap_',
+ # Xingjiu Taobao/1688/Cainiao integration: prefixed arguments and
+ # shared Alibaba hosts must survive round-2 cuts (ele.me/ucweb).
+ 'tb_', 'ali1688_', '1688.com', 'mmstat.com', 'waimai-guide.ele.me',
+ 'poplayer.template.alibaba.com', 'gds.alibabadns.com',
+ 'dorangesource.alicdn.com', 'ossgw.alicdn.com', 'hudong.alicdn.com',
+ 'unet.ucweb.com', 'adtrack.qianwen.com',
+ 'mssdk.volces.com', 'ef-dongfeng.tanx.com', 'tanx.com',
  '百度地图',
  'quark',
  'kingsoft',

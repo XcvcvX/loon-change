@@ -1,0 +1,1 @@
+{"runtime_script_path": "scripts/taobao/TaobaoXingjiu.js", "schema_version": 1, "source_mode": "pinned commit; runtime script forked into loon-change with tb_ argument prefix", "upstream_commit": "30226300662d820acf6ffe1f82534d8de9255844", "upstream_plugin_path": "Taobao.plugin", "upstream_repository": "xingjiu29/Taobao", "upstream_script_path": "Taobao.js"}

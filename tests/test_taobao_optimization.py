@@ -45,7 +45,9 @@ class TaobaoDeduplicationTests(unittest.TestCase):
     def test_repository_snapshot_contains_only_local_optimized_handlers_after_cleanup(self):
         result = rewrite_plugin(PLUGIN.read_text(encoding="utf-8"))
         self.assertNotIn(KELEE_PATH, result)
-        self.assertEqual(result.count(LOCAL), 2)
+        # Legacy local triggers superseded by xingjiu29 Taobao integration.
+        self.assertEqual(result.count(LOCAL), 0)
+        self.assertIn("scripts/taobao/TaobaoXingjiu.js", result)
         self.assertEqual(rewrite_plugin(result), result)
 
     def test_missing_local_coverage_fails_closed(self):

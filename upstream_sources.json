@@ -114,6 +114,54 @@
       }
     },
     {
+      "id": "cainiao",
+      "name": "Cainiao plugin and forked runtime script",
+      "repository": "xingjiu29/Cainiao",
+      "mode": "pinned_files",
+      "policy": "pinned_review_required",
+      "pinned_commit": "2f2c36acb7eed386c297def13919c312d67fa9b4",
+      "tracked_paths": [
+        "Cainiao.plugin",
+        "Cainiao.js"
+      ],
+      "local_files": {
+        "Cainiao.plugin": "sources/cainiao/Cainiao.plugin",
+        "Cainiao.js": "scripts/cainiao/Cainiao.js"
+      }
+    },
+    {
+      "id": "ali1688",
+      "name": "1688 plugin and forked runtime script",
+      "repository": "xingjiu29/1688",
+      "mode": "pinned_files",
+      "policy": "pinned_review_required",
+      "pinned_commit": "133d3ec0c3a1429f9aa2ae4d75cdd23f3b392eda",
+      "tracked_paths": [
+        "1688.plugin",
+        "1688.js"
+      ],
+      "local_files": {
+        "1688.plugin": "sources/1688/1688.plugin",
+        "1688.js": "scripts/1688/1688.js"
+      }
+    },
+    {
+      "id": "taobao",
+      "name": "Taobao plugin and forked runtime script",
+      "repository": "xingjiu29/Taobao",
+      "mode": "pinned_files",
+      "policy": "pinned_review_required",
+      "pinned_commit": "30226300662d820acf6ffe1f82534d8de9255844",
+      "tracked_paths": [
+        "Taobao.plugin",
+        "Taobao.js"
+      ],
+      "local_files": {
+        "Taobao.plugin": "sources/taobao/Taobao.plugin",
+        "Taobao.js": "scripts/taobao/TaobaoXingjiu.js"
+      }
+    },
+    {
       "id": "aoomee-legacy",
       "name": "AOOMEE legacy compatibility snapshots",
       "repository": "aoomee/Loon-Adblock-Plugins",

@@ -15,6 +15,7 @@
 | `integrate_spotify.py` | 集成 Spotify 插件及脚本依赖 |
 | `integrate_fliggy.py` | 替换旧飞猪规则并集成固定版本飞猪插件 |
 | `integrate_baidumap.py` | 替换旧百度地图规则并集成固定版本杏九百度地图插件（含底栏周边隐藏开关） |
+| `integrate_ali_trio.py` | 集成固定版本杏九淘宝/阿里巴巴/菜鸟插件（参数前缀、脚本 fork、重叠去重） |
 | `apply_local_overrides.py` | 应用仓库维护的插件本地覆盖 |
 | `meituan_splash_filter.py` | 在上游合并和本地优化后仅保留美团/外卖开屏广告规则 |
 | `optimize_splash_rules.py` | 合并经过核对的开屏广告重复请求规则，保留端点级拦截并对未知规则变化 fail-closed |

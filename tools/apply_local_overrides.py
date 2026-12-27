@@ -9536,6 +9536,26 @@ def apply(text: str) -> str:
             "https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/baidumap/BaiduMap.js",
             _meta["upstream_commit"],
         )
+        # Integrate the pinned xingjiu29 Taobao / 1688 / Cainiao plugins
+        # (tb_/ali1688_ argument prefixes, forked runtime scripts).
+        from integrate_ali_trio import integrate as _integrate_ali_trio
+        _layout = {
+            "taobao": ("sources/taobao/Taobao.plugin",
+                       "https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/taobao/TaobaoXingjiu.js",
+                       "sources/taobao/upstream.json"),
+            "1688": ("sources/1688/1688.plugin",
+                     "https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/1688/1688.js",
+                     "sources/1688/upstream.json"),
+            "cainiao": ("sources/cainiao/Cainiao.plugin",
+                        "https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/cainiao/Cainiao.js",
+                        "sources/cainiao/upstream.json"),
+        }
+        _sources = {}
+        for _app, (_plugin_path, _script_url, _meta_path) in _layout.items():
+            _app_meta = _json.loads((_root / _meta_path).read_text(encoding="utf-8"))
+            _sources[_app] = ((_root / _plugin_path).read_text(encoding="utf-8"),
+                              _script_url, _app_meta["upstream_commit"])
+        result = _integrate_ali_trio(result, _sources)
     return result + ("\n" if text.endswith("\n") and not result.endswith("\n") else "")
 
 
