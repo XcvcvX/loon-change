@@ -67,6 +67,10 @@ TELEMETRY_RULES = {
     # Forbidden by optimization_output_invariants.json (repo policy
     # removed this ByteDance config host from the aggregate).
     "DOMAIN,tnc3-alisc1.zijieapi.com,REJECT-NO-DROP",
+    # Repo already scopes ossgw ad creatives by path rewrite
+    # (scope_taobao_ossgw_ad_assets fail-closes on other ossgw rules);
+    # the upstream host-wide DIRECT is unnecessary under GEOIP-CN DIRECT.
+    "DOMAIN,ossgw.alicdn.com,DIRECT",
 }
 # Taobao IP-CIDR pair superseded by the 1688 superset.
 SUPERSEDED_RULES = {

@@ -5568,6 +5568,8 @@ def remove_more_duplicate_response_scripts(lines):
         is_target = (
             section == "Script"
             and action
+            # Xingjiu Cainiao fork is managed by integrate_ali_trio.py.
+            and "scripts/cainiao/Cainiao.js" not in line
             and (
                 "kuwo.cn" in normalized
                 or "napi.ithome.com" in normalized
