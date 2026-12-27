@@ -157,6 +157,12 @@ class BuildPersonalPluginTests(unittest.TestCase):
         self.assertIn("DOMAIN,tmeadcomm.y.qq.com,REJECT", personal)
         self.assertEqual(
             personal.count("DOMAIN,ad.tencentmusic.com,REJECT"), 1)
+        # 美团遥测子域注入 REJECT（精确域名，不碰业务域）
+        for host in ("metrics-picture.d.meituan.net",
+                     "maplocatesdksnapshot.d.meituan.net",
+                     "route-stats.d.meituan.net"):
+            self.assertEqual(
+                personal.count(f"DOMAIN,{host},REJECT"), 1)
         self.assertNotIn("DOMAIN,music.y.qq.com,REJECT", personal)
 
     def test_pdd_homepage_keeps_cards_blocks_icon_row_and_tabs(self):

@@ -278,10 +278,19 @@ PROTECT = ['amdc',
  'tmead.y.qq.com',
  'tmeadcomm.y.qq.com']
 
-# Extra rules injected into the personal variant only (confirmed
-# 2026-12-26): Tencent Music ad material host seen on Bodian cold start,
-# absent from the aggregate. DOMAIN (exact) so no business host is hit.
-EXTRA_RULES = ["DOMAIN,ad.tencentmusic.com,REJECT"]
+# Extra rules injected into the personal variant only. DOMAIN (exact)
+# so no business host is hit.
+# - ad.tencentmusic.com (confirmed 2026-12-26): Tencent Music ad
+#   material host seen on Bodian cold start, absent from aggregate.
+# - Meituan telemetry hosts (confirmed 2026-12-27): DNS empty-answer
+#   61x in ~3h log window, then wasted FINAL proxy attempts. Exact
+#   telemetry subdomains only; Meituan business hosts untouched.
+EXTRA_RULES = [
+    "DOMAIN,ad.tencentmusic.com,REJECT",
+    "DOMAIN,metrics-picture.d.meituan.net,REJECT",
+    "DOMAIN,maplocatesdksnapshot.d.meituan.net,REJECT",
+    "DOMAIN,route-stats.d.meituan.net,REJECT",
+]
 
 # Real-hit whitelist (2026-12-25 device sample): never remove matching lines.
 HIT_WHITELIST = ["amdc", "sginput", "sogou", "amap", "mp.weixin", "pinduoduo",
