@@ -65,6 +65,14 @@ hostname = example.com, newclient.map.baidu.com, dss0.bdstatic.com
         twice = integrate(once, SOURCE, SCRIPT_URL, UPSTREAM_COMMIT)
         self.assertEqual(once, twice)
 
+    def test_entries_appended_after_managed_block_survive_reintegration(self):
+        once = integrate(self.base, SOURCE, SCRIPT_URL, UPSTREAM_COMMIT)
+        appended = once.replace(
+            "[MITM]", "http-response ^https?:\\/\\/appended\\.example\\.com script-path=https://example.com/a.js,tag=APPENDED\n\n[MITM]")
+        twice = integrate(appended, SOURCE, SCRIPT_URL, UPSTREAM_COMMIT)
+        self.assertIn("tag=APPENDED", twice)
+        self.assertEqual(twice.count(SCRIPT_URL), 6)
+
     def test_forked_script_hides_surrounding_tab(self):
         script = (ROOT / "scripts" / "baidumap" / "BaiduMap.js").read_text(encoding="utf-8")
         self.assertIn("bdmap_tab_hide_surrounding:!0", script)

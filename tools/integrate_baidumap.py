@@ -127,11 +127,18 @@ def source_sections(text, script_url):
     return result
 
 
-def strip_managed(lines):
-    for index, line in enumerate(lines):
-        if line.strip().startswith(MANAGED_MARKER):
-            return lines[:index]
-    return list(lines)
+def strip_managed(lines, managed_lines):
+    """Remove the marker and our own previously integrated lines only.
+
+    Other pipeline optimizers may append entries after the managed block
+    between apply_local_overrides runs; truncating at the marker would
+    delete those, so removal is by exact line identity.
+    """
+    managed = {line.strip() for line in managed_lines}
+    return [line for line in lines
+            if not line.strip().startswith(MANAGED_MARKER)
+            and line.strip() not in managed
+            and _normalize_rule(line) not in {_normalize_rule(item) for item in managed_lines}]
 
 
 def _normalize_rule(line):
@@ -168,7 +175,7 @@ def integrate(plugin_text, source_text, script_url, upstream_commit):
 
     marker = MANAGED_MARKER + " (xingjiu29/BaiduMap@" + upstream_commit + ")"
     for name in SECTIONS:
-        current = strip_managed(sections[name])
+        current = strip_managed(sections[name], additions[name])
         current = [line for line in current if not is_legacy(name, line)]
         if name == "Rule":
             existing = {_normalize_rule(line) for line in current}

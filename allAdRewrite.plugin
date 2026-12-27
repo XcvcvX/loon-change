@@ -162,9 +162,7 @@ DOMAIN,ad.maoyan.com,REJECT
 DOMAIN,iisp-oidea.mbs.boc.cn,REJECT
 DOMAIN,iisp.mbs.boc.cn,REJECT
 DOMAIN,ad.chelaile.net.cn,REJECT
-DOMAIN-SUFFIX,pangolin-sdk-toutiao.com,REJECT
 DOMAIN-SUFFIX,pangolin-sdk-toutiao1.com,REJECT
-DOMAIN-SUFFIX,pangolin-sdk-toutiao-b.com,REJECT
 DOMAIN-SUFFIX,yg84.com,REJECT
 DOMAIN-SUFFIX,mobads.baidu.com,REJECT
 DOMAIN-SUFFIX,pos.baidu.com,REJECT
@@ -236,7 +234,6 @@ DOMAIN-SUFFIX,ubixioe.com,REJECT
 DOMAIN,v.adintl.cn,REJECT
 DOMAIN,ad-api.adn-plus.com.cn,REJECT
 DOMAIN,res1.hubcloud.com.cn,REJECT
-DOMAIN-SUFFIX,zhangyuyidong.cn,REJECT
 DOMAIN,opehs.tanx.com,REJECT
 DOMAIN,dsp.ads.umeng.com,REJECT
 DOMAIN,sdk-config.tanx.com,REJECT
@@ -430,8 +427,6 @@ DOMAIN,smartop-sdkapi.jiguang.cn,DIRECT
 DOMAIN,sdk.verification.jiguang.cn,DIRECT
 DOMAIN,als.baidu.com,REJECT
 DOMAIN,bgg.baidu.com,REJECT
-DOMAIN,cpro.baidustatic.com,REJECT
-DOMAIN,mobads-pre-config.cdn.bcebos.com,REJECT
 DOMAIN,miniapp-ad.cdn.bcebos.com,REJECT
 DOMAIN,dlswbr.baidu.com,REJECT
 DOMAIN,miao.baidu.com,REJECT
@@ -616,19 +611,23 @@ DOMAIN,open-pixon.ads-pixiv.net,REJECT
 DOMAIN,aet.spotify.com,REJECT
 # Fliggy integration managed by tools/integrate_fliggy.py (xingjiu29/Fliggy@b070bea699bd9e95ee8f6c23fa56fbfc1830a396)
 DOMAIN-SUFFIX,h-adashx.ut.fliggy.com,REJECT
-DOMAIN,afdconf.baidu.com,REJECT
-DOMAIN,httpdns.baidubce.com,REJECT
 DOMAIN-SUFFIX,dh-adtech.net,REJECT
 DOMAIN,at-display-as.deliveryhero.io,REJECT
 
 # BaiduMap integration managed by tools/integrate_baidumap.py (xingjiu29/BaiduMap@a127ffee2471352339469977f86c268211685718)
+DOMAIN, httpdns.baidubce.com, REJECT
 DOMAIN, httpsdns.baidu.com, REJECT
 AND,((DOMAIN-SUFFIX,map.baidu.com),(PROTOCOL,QUIC)),REJECT
 AND,((DOMAIN,yongche.baidu.com),(PROTOCOL,QUIC)),REJECT
 DOMAIN, ecom.map.baidu.com, REJECT
+DOMAIN, afdconf.baidu.com, REJECT
 DOMAIN, bz-ipdx.baidu.com, REJECT
 DOMAIN, integralwall.baidu.com, REJECT
 DOMAIN, mobads-logs.baidu.com, REJECT
+DOMAIN, mobads-pre-config.cdn.bcebos.com, REJECT
+DOMAIN, cpro.baidustatic.com, REJECT
+DOMAIN-SUFFIX, pangolin-sdk-toutiao.com, REJECT
+DOMAIN-SUFFIX, pangolin-sdk-toutiao-b.com, REJECT
 DOMAIN-SUFFIX, ad.zijieapi.com, REJECT
 DOMAIN-SUFFIX, open.e.kuaishou.com, REJECT
 DOMAIN-SUFFIX, adapi.izuiyou.com, REJECT
@@ -640,6 +639,7 @@ DOMAIN-SUFFIX, api.ad.xiaomi.com, REJECT
 DOMAIN-SUFFIX, sdk.meishu.cn, REJECT
 DOMAIN-SUFFIX, ad.qumeng.com, REJECT
 DOMAIN, cpc-service-square.58iclick.com, REJECT
+DOMAIN-SUFFIX, zhangyuyidong.cn, REJECT
 DOMAIN-SUFFIX, api.wangmai.cn, REJECT
 
 [Rewrite]
