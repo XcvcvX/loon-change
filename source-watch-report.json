@@ -95,8 +95,8 @@
       "name": "wool_scripts CNFTP and Xiaohongshu scripts",
       "repository": "fmz200/wool_scripts",
       "default_branch": "main",
-      "head_commit": "4eb469822dfe038ce18999ac90df42bb7e0efb6f",
-      "head_commit_url": "https://github.com/fmz200/wool_scripts/commit/4eb469822dfe038ce18999ac90df42bb7e0efb6f",
+      "head_commit": "d9154b4564681bb5de175adf5b9b87dcb18362fe",
+      "head_commit_url": "https://github.com/fmz200/wool_scripts/commit/d9154b4564681bb5de175adf5b9b87dcb18362fe",
       "tree_truncated": false,
       "pinned_commit": null,
       "policy": "production_sync_tracks_default_branch",
@@ -122,8 +122,8 @@
       "name": "Romeo Jacob blocks and runtime dependencies",
       "repository": "ifflagged/Romeo",
       "default_branch": "main",
-      "head_commit": "d4383fb60ea4ea38f96fb182c2720e9d29c013e0",
-      "head_commit_url": "https://github.com/ifflagged/Romeo/commit/d4383fb60ea4ea38f96fb182c2720e9d29c013e0",
+      "head_commit": "78c39008fdef47d2c6cad8c3f57c6458b51319f5",
+      "head_commit_url": "https://github.com/ifflagged/Romeo/commit/78c39008fdef47d2c6cad8c3f57c6458b51319f5",
       "tree_truncated": false,
       "pinned_commit": null,
       "policy": "one_commit_per_production_sync; frozen snapshots replace plugins removed in 2026-12-25 restructure",
@@ -153,8 +153,8 @@
         },
         {
           "path": "Modules/Loon/Jacob.lpx",
-          "git_blob_sha1": "a9c9306e18af6fed71197d89db302381f2863413",
-          "bytes": 210711
+          "git_blob_sha1": "db4ff41ec2103295b22a0f127c1ba9a66f0363fe",
+          "bytes": 220107
         }
       ],
       "missing_paths": []
@@ -298,13 +298,13 @@
       "name": "BaiduMap plugin and forked runtime script",
       "repository": "xingjiu29/BaiduMap",
       "default_branch": "main",
-      "head_commit": "a127ffee2471352339469977f86c268211685718",
-      "head_commit_url": "https://github.com/xingjiu29/BaiduMap/commit/a127ffee2471352339469977f86c268211685718",
+      "head_commit": "45b3980691c3b7f77135f0854796947b2b3811cf",
+      "head_commit_url": "https://github.com/xingjiu29/BaiduMap/commit/45b3980691c3b7f77135f0854796947b2b3811cf",
       "tree_truncated": false,
       "pinned_commit": "a127ffee2471352339469977f86c268211685718",
       "policy": "pinned_review_required",
       "automatic_update": false,
-      "state": "pinned_current",
+      "state": "upstream_drift_review_required",
       "files": [
         {
           "path": "BaiduMap.plugin",
@@ -323,8 +323,8 @@
         {
           "path": "BaiduMap.js",
           "exists_upstream": true,
-          "git_blob_sha1": "0dc693926c3ad4da7b161eb44ddf40d40706a5a8",
-          "bytes": 37900,
+          "git_blob_sha1": "de7389683364b513328ff667e2e49314f878fed9",
+          "bytes": 38698,
           "local_file": {
             "path": "scripts/baidumap/BaiduMap.js",
             "exists": true,
@@ -384,19 +384,19 @@
       "name": "1688 plugin and forked runtime script",
       "repository": "xingjiu29/1688",
       "default_branch": "main",
-      "head_commit": "133d3ec0c3a1429f9aa2ae4d75cdd23f3b392eda",
-      "head_commit_url": "https://github.com/xingjiu29/1688/commit/133d3ec0c3a1429f9aa2ae4d75cdd23f3b392eda",
+      "head_commit": "7274dec18b2a7e9b17691e8f06be147d8c835b53",
+      "head_commit_url": "https://github.com/xingjiu29/1688/commit/7274dec18b2a7e9b17691e8f06be147d8c835b53",
       "tree_truncated": false,
       "pinned_commit": "133d3ec0c3a1429f9aa2ae4d75cdd23f3b392eda",
       "policy": "pinned_review_required",
       "automatic_update": false,
-      "state": "pinned_current",
+      "state": "upstream_drift_review_required",
       "files": [
         {
           "path": "1688.plugin",
           "exists_upstream": true,
-          "git_blob_sha1": "eed12a6875b21f117e8e52c6401de086bcffee4e",
-          "bytes": 8069,
+          "git_blob_sha1": "ebfc21f5bbb38b7924e2548575c71e5f27c45e75",
+          "bytes": 7682,
           "local_file": {
             "path": "sources/1688/1688.plugin",
             "exists": true,
@@ -404,7 +404,7 @@
             "sha256": "6f1c0edc39db2fd1f0c02ff3c79551e234f67feae3b6d024e91fe6a7445b9ce7",
             "git_blob_sha1": "eed12a6875b21f117e8e52c6401de086bcffee4e"
           },
-          "byte_identical": true
+          "byte_identical": false
         },
         {
           "path": "1688.js",
@@ -427,19 +427,19 @@
       "name": "Taobao plugin and forked runtime script",
       "repository": "xingjiu29/Taobao",
       "default_branch": "main",
-      "head_commit": "30226300662d820acf6ffe1f82534d8de9255844",
-      "head_commit_url": "https://github.com/xingjiu29/Taobao/commit/30226300662d820acf6ffe1f82534d8de9255844",
+      "head_commit": "0dfd25345f264a68318912ebc7696ea6da1bf080",
+      "head_commit_url": "https://github.com/xingjiu29/Taobao/commit/0dfd25345f264a68318912ebc7696ea6da1bf080",
       "tree_truncated": false,
       "pinned_commit": "30226300662d820acf6ffe1f82534d8de9255844",
       "policy": "pinned_review_required",
       "automatic_update": false,
-      "state": "pinned_current",
+      "state": "upstream_drift_review_required",
       "files": [
         {
           "path": "Taobao.plugin",
           "exists_upstream": true,
-          "git_blob_sha1": "85e471b6ca46739dc4500c0bcaf59ce076796120",
-          "bytes": 11732,
+          "git_blob_sha1": "b47d49f54ac26e285cb7637f33b0ac5c6ed6dad7",
+          "bytes": 10851,
           "local_file": {
             "path": "sources/taobao/Taobao.plugin",
             "exists": true,
@@ -447,7 +447,7 @@
             "sha256": "7bfeb1f90e00f6b05e2bc4b9c88897821c794f4a2b7df975eabcaf292003f3be",
             "git_blob_sha1": "85e471b6ca46739dc4500c0bcaf59ce076796120"
           },
-          "byte_identical": true
+          "byte_identical": false
         },
         {
           "path": "Taobao.js",
