@@ -337,6 +337,135 @@
       ]
     },
     {
+      "id": "cainiao",
+      "name": "Cainiao plugin and forked runtime script",
+      "repository": "xingjiu29/Cainiao",
+      "default_branch": "main",
+      "head_commit": "2f2c36acb7eed386c297def13919c312d67fa9b4",
+      "head_commit_url": "https://github.com/xingjiu29/Cainiao/commit/2f2c36acb7eed386c297def13919c312d67fa9b4",
+      "tree_truncated": false,
+      "pinned_commit": "2f2c36acb7eed386c297def13919c312d67fa9b4",
+      "policy": "pinned_review_required",
+      "automatic_update": false,
+      "state": "pinned_current",
+      "files": [
+        {
+          "path": "Cainiao.plugin",
+          "exists_upstream": true,
+          "git_blob_sha1": "955101e33b63875584e5c521de776e8699dd85d7",
+          "bytes": 15232,
+          "local_file": {
+            "path": "sources/cainiao/Cainiao.plugin",
+            "exists": true,
+            "bytes": 15232,
+            "sha256": "df404722a4835ce13cfa6aa97a6db40359f9a4994b3fbaf725cead345344a167",
+            "git_blob_sha1": "955101e33b63875584e5c521de776e8699dd85d7"
+          },
+          "byte_identical": true
+        },
+        {
+          "path": "Cainiao.js",
+          "exists_upstream": true,
+          "git_blob_sha1": "d16f60a2b72efd782e84368856844699c017f516",
+          "bytes": 34731,
+          "local_file": {
+            "path": "scripts/cainiao/Cainiao.js",
+            "exists": true,
+            "bytes": 34731,
+            "sha256": "ea3245a742f97b077a2f460ce3b1d30b410e0d0dd19dd0d0468e494f6f9846ce",
+            "git_blob_sha1": "d16f60a2b72efd782e84368856844699c017f516"
+          },
+          "byte_identical": true
+        }
+      ]
+    },
+    {
+      "id": "ali1688",
+      "name": "1688 plugin and forked runtime script",
+      "repository": "xingjiu29/1688",
+      "default_branch": "main",
+      "head_commit": "133d3ec0c3a1429f9aa2ae4d75cdd23f3b392eda",
+      "head_commit_url": "https://github.com/xingjiu29/1688/commit/133d3ec0c3a1429f9aa2ae4d75cdd23f3b392eda",
+      "tree_truncated": false,
+      "pinned_commit": "133d3ec0c3a1429f9aa2ae4d75cdd23f3b392eda",
+      "policy": "pinned_review_required",
+      "automatic_update": false,
+      "state": "pinned_current",
+      "files": [
+        {
+          "path": "1688.plugin",
+          "exists_upstream": true,
+          "git_blob_sha1": "eed12a6875b21f117e8e52c6401de086bcffee4e",
+          "bytes": 8069,
+          "local_file": {
+            "path": "sources/1688/1688.plugin",
+            "exists": true,
+            "bytes": 8069,
+            "sha256": "6f1c0edc39db2fd1f0c02ff3c79551e234f67feae3b6d024e91fe6a7445b9ce7",
+            "git_blob_sha1": "eed12a6875b21f117e8e52c6401de086bcffee4e"
+          },
+          "byte_identical": true
+        },
+        {
+          "path": "1688.js",
+          "exists_upstream": true,
+          "git_blob_sha1": "df99f5e57b568833dcfc29520a265f70240c72bc",
+          "bytes": 28369,
+          "local_file": {
+            "path": "scripts/1688/1688.js",
+            "exists": true,
+            "bytes": 29001,
+            "sha256": "4a4c82186a4364cec01ba5a08cc0cd29de66bf053ebebded9c6b087be438e42d",
+            "git_blob_sha1": "fc8063b5552a872d5828a0b50947cca143a57afe"
+          },
+          "byte_identical": false
+        }
+      ]
+    },
+    {
+      "id": "taobao",
+      "name": "Taobao plugin and forked runtime script",
+      "repository": "xingjiu29/Taobao",
+      "default_branch": "main",
+      "head_commit": "30226300662d820acf6ffe1f82534d8de9255844",
+      "head_commit_url": "https://github.com/xingjiu29/Taobao/commit/30226300662d820acf6ffe1f82534d8de9255844",
+      "tree_truncated": false,
+      "pinned_commit": "30226300662d820acf6ffe1f82534d8de9255844",
+      "policy": "pinned_review_required",
+      "automatic_update": false,
+      "state": "pinned_current",
+      "files": [
+        {
+          "path": "Taobao.plugin",
+          "exists_upstream": true,
+          "git_blob_sha1": "85e471b6ca46739dc4500c0bcaf59ce076796120",
+          "bytes": 11732,
+          "local_file": {
+            "path": "sources/taobao/Taobao.plugin",
+            "exists": true,
+            "bytes": 11732,
+            "sha256": "7bfeb1f90e00f6b05e2bc4b9c88897821c794f4a2b7df975eabcaf292003f3be",
+            "git_blob_sha1": "85e471b6ca46739dc4500c0bcaf59ce076796120"
+          },
+          "byte_identical": true
+        },
+        {
+          "path": "Taobao.js",
+          "exists_upstream": true,
+          "git_blob_sha1": "671d6a0d99862f43d136a40d854c013b767025aa",
+          "bytes": 42154,
+          "local_file": {
+            "path": "scripts/taobao/TaobaoXingjiu.js",
+            "exists": true,
+            "bytes": 42316,
+            "sha256": "d97345a365acbed3e200f16520a914c36b00ab8a9632e0c23676e412bf300711",
+            "git_blob_sha1": "c1422621e4bb70faf6f5f25624104d62b059f137"
+          },
+          "byte_identical": false
+        }
+      ]
+    },
+    {
       "id": "aoomee-legacy",
       "name": "AOOMEE legacy compatibility snapshots",
       "repository": "aoomee/Loon-Adblock-Plugins",
