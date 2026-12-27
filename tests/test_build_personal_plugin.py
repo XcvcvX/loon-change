@@ -193,76 +193,21 @@ class BuildPersonalPluginTests(unittest.TestCase):
         proc, out = build(source)
         self.assertEqual(proc.returncode, 0, proc.stderr)
         personal = out.read_text(encoding="utf-8")
-        # 百亿补贴图标保留（标题含百亿或 link 含 billion/subsidy/bybt）、
-        # 其余图标仍删；多多买菜底部标签放行（标题含买菜或 link 含
-        # grocery/maicai/duoduo，不再精确匹配标题）
-        self.assertIn('test(\\"百亿|billion|subsidy|bybt\\"; \\"i\\")',
-                      personal)
-        self.assertNotIn("del(.result.dy_module.irregular_banner_dy, "
-                         ".result.icon_set,", personal)
-        self.assertEqual(personal.count('contains(\\"买菜\\")'), 2)
-        self.assertEqual(
-            personal.count('test(\\"grocery|maicai|duoduo\\"; \\"i\\")'), 2)
-        # 顶部频道清空、横幅/热词删除保留；module_order 不再排除 icon_set
-        self.assertIn(".result.all_top_opts? |= (if type == "
-                      '\\"array\\" then []', personal)
-        self.assertIn("del(.result.dy_module.irregular_banner_dy, "
-                      ".result.search_bar_hot_query)", personal)
-        self.assertNotIn('\\"ad_module\\", \\"icon_set\\"', personal)
+        # 2026-12-27 验证开关：整条 hub 重写在个人版停用
+        self.assertNotIn("alexa\\/homepage\\/hub", personal)
+        self.assertNotIn("icon_set", personal)
 
-    @unittest.skipUnless(shutil.which("jq"), "jq not available")
-    def test_pdd_homepage_jq_widened_matching_on_sample(self):
-        # 用真实产物中的 hub jq 跑样例：图标无字面标题、靠 link 关键词；
-        # 底部标签标题为「买菜」或靠 link 关键词，均应放行
+    def test_pdd_hub_rewrite_absent_in_real_build(self):
+        # 真实聚合版构建后个人版不应含 hub 重写行（验证停用）
         aggregate = (ROOT / "allAdRewrite.plugin").read_text(encoding="utf-8")
+        self.assertIn("alexa", aggregate)
         proc, out = build(aggregate)
         self.assertEqual(proc.returncode, 0, proc.stderr)
-        hub = [l for l in out.read_text(encoding="utf-8").splitlines()
-               if "alexa" in l and "homepage" in l
-               and "response.json.jq(" in l][0]
-        expr = hub.split('response.json.jq("', 1)[1].rsplit('")', 1)[0]
-        expr = expr.replace('\\"', '"')
-        sample = {"result": {
-            "dy_module": {"irregular_banner_dy": {"x": 1}},
-            "search_bar_hot_query": ["热词"],
-            "icon_set": [
-                {"title": "", "link": "https://x/billion_subsidy?id=1"},
-                {"title": "百亿补贴", "link": "https://x/a"},
-                {"title": "限时秒杀", "link": "https://x/seckill"},
-            ],
-            "bottom_tabs": [
-                {"title": "首页", "link": "index.html"},
-                {"title": "买菜", "link": "grocery.html"},
-                {"title": "", "link": "duoduo_maicai.html"},
-                {"title": "聊天", "link": "chat_list.html"},
-                {"title": "个人中心", "link": "personal.html"},
-                {"title": "视频", "link": "video.html"},
-            ],
-            "buffer_bottom_tabs": [
-                {"title": "首页", "link": "index.html"},
-                {"title": "多多买菜", "link": "mc.html"},
-                {"title": "直播", "link": "live.html"},
-            ],
-            "all_top_opts": [{"title": "推荐"}],
-            "module_order": [{"module_name": "icon_set"},
-                             {"module_name": "ad_module"}],
-        }}
-        run = subprocess.run(["jq", "-c", expr], input=json.dumps(sample),
-                             capture_output=True, text=True)
-        self.assertEqual(run.returncode, 0, run.stderr)
-        result = json.loads(run.stdout)["result"]
-        self.assertEqual(len(result["icon_set"]), 2)
-        self.assertEqual(
-            [t["title"] for t in result["bottom_tabs"]],
-            ["首页", "买菜", "", "聊天", "个人中心"])
-        self.assertEqual(
-            [t["title"] for t in result["buffer_bottom_tabs"]],
-            ["首页", "多多买菜"])
-        self.assertEqual(result["all_top_opts"], [])
-        self.assertNotIn("search_bar_hot_query", result)
-        self.assertEqual(
-            [m["module_name"] for m in result["module_order"]],
-            ["icon_set"])
+        personal = out.read_text(encoding="utf-8")
+        hub_lines = [l for l in personal.splitlines()
+                     if "alexa" in l and "homepage" in l
+                     and "response.json.jq(" in l]
+        self.assertEqual(hub_lines, [])
 
     def test_undefined_argument_reference_fails_closed(self):
         source = (

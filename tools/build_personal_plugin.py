@@ -633,6 +633,13 @@ def dedup_sections(kept, removed):
 # longer excludes icon_set (otherwise the icon area stays hidden), while
 # all_top_opts clearing, banner/hot-query deletion stay untouched.
 PDD_HUB_MARKER = "api\\.pinduoduo\\.com\\/api\\/alexa\\/homepage\\/hub"
+# 2026-12-27 verification switch: two rounds of entrance-restore matching
+# (exact titles, then widened keywords) still did not bring 百亿补贴 /
+# 多多买菜 back on device, although capture proved the hub rewrite hits.
+# Cameron confirmed disabling the whole hub rewrite in the personal
+# variant to verify it is the culprit. Flip back to False to restore the
+# precise entrance-restore jq below (banner/hot-query/top clearing).
+PDD_HUB_DISABLED = True
 _PDD_ICON_KEEP = (
     'del(.result.dy_module.irregular_banner_dy, '
     '.result.search_bar_hot_query) | '
@@ -668,10 +675,24 @@ _PDD_REPLACEMENTS = (
 
 
 def adjust_pdd_homepage(lines):
-    """Restore 百亿补贴/多多买菜 entrances in the PDD homepage jq rule."""
+    """Restore 百亿补贴/多多买菜 entrances in the PDD homepage jq rule.
+
+    While PDD_HUB_DISABLED is on, the whole hub rewrite is dropped from
+    the personal variant instead (verification step, 2026-12-27).
+    """
     out = []
     for line in lines:
         if PDD_HUB_MARKER in line and "response.json.jq(" in line:
+            if PDD_HUB_DISABLED:
+                # Still fail closed if upstream jq changed shape, so the
+                # precise restore path cannot silently rot while disabled.
+                for old, _new in _PDD_REPLACEMENTS:
+                    if old not in line:
+                        raise ValueError(
+                            "Pinduoduo homepage jq changed upstream; "
+                            "refusing unreviewed personal adjustment, "
+                            "missing: " + old)
+                continue
             for old, new in _PDD_REPLACEMENTS:
                 if old not in line:
                     raise ValueError(
