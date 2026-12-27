@@ -7,7 +7,7 @@
 1. 在 Loon 的插件页面添加以下订阅地址，或直接导入仓库中的 [allAdRewrite.plugin](https://raw.githubusercontent.com/XcvcvX/loon-change/main/allAdRewrite.plugin)：
 
    `https://raw.githubusercontent.com/XcvcvX/loon-change/main/allAdRewrite.plugin`
-2. **只启用这一份综合插件。** 已整合的京东纯净、飞猪、Spotify、高德等功能不要再与旧的独立试用插件重复启用。
+2. **只启用这一份综合插件。** 已整合的京东纯净、飞猪、百度地图、Spotify、高德等功能不要再与旧的独立试用插件重复启用。
    JDPure 已整合进 `allAdRewrite.plugin`；详细说明见 [京东纯净规则说明](docs/jdpure-loon.md)。
 3. 通过 Loon 更新插件。遇到 App 登录、图片、支付、导航或播放异常时，先停用定位问题，不要叠加整域拦截规则。
 
