@@ -122,8 +122,8 @@
       "name": "Romeo Jacob blocks and runtime dependencies",
       "repository": "ifflagged/Romeo",
       "default_branch": "main",
-      "head_commit": "059a5d8963367c1274953e09b470dc7cf3b587f3",
-      "head_commit_url": "https://github.com/ifflagged/Romeo/commit/059a5d8963367c1274953e09b470dc7cf3b587f3",
+      "head_commit": "d4383fb60ea4ea38f96fb182c2720e9d29c013e0",
+      "head_commit_url": "https://github.com/ifflagged/Romeo/commit/d4383fb60ea4ea38f96fb182c2720e9d29c013e0",
       "tree_truncated": false,
       "pinned_commit": null,
       "policy": "one_commit_per_production_sync; frozen snapshots replace plugins removed in 2026-12-25 restructure",
@@ -153,8 +153,8 @@
         },
         {
           "path": "Modules/Loon/Jacob.lpx",
-          "git_blob_sha1": "7f9320bd5e716155167182c3253b8183f32e944c",
-          "bytes": 209209
+          "git_blob_sha1": "a9c9306e18af6fed71197d89db302381f2863413",
+          "bytes": 210711
         }
       ],
       "missing_paths": []
@@ -206,8 +206,8 @@
       "name": "JDPure upstream script",
       "repository": "Hey-sayiwanna/Surge-Modules",
       "default_branch": "main",
-      "head_commit": "d19d296b8440d337d6b010268e6f846cd5922d06",
-      "head_commit_url": "https://github.com/Hey-sayiwanna/Surge-Modules/commit/d19d296b8440d337d6b010268e6f846cd5922d06",
+      "head_commit": "5961a6527609f55d75858fa5eab62b2459f58261",
+      "head_commit_url": "https://github.com/Hey-sayiwanna/Surge-Modules/commit/5961a6527609f55d75858fa5eab62b2459f58261",
       "tree_truncated": false,
       "pinned_commit": "d52745fc8135d07a3dab28f841ac8820047195ca",
       "policy": "pinned_review_required_performance_and_trigger_audit",
@@ -294,6 +294,49 @@
       ]
     },
     {
+      "id": "baidumap",
+      "name": "BaiduMap plugin and forked runtime script",
+      "repository": "xingjiu29/BaiduMap",
+      "default_branch": "main",
+      "head_commit": "a127ffee2471352339469977f86c268211685718",
+      "head_commit_url": "https://github.com/xingjiu29/BaiduMap/commit/a127ffee2471352339469977f86c268211685718",
+      "tree_truncated": false,
+      "pinned_commit": "a127ffee2471352339469977f86c268211685718",
+      "policy": "pinned_review_required",
+      "automatic_update": false,
+      "state": "pinned_current",
+      "files": [
+        {
+          "path": "BaiduMap.plugin",
+          "exists_upstream": true,
+          "git_blob_sha1": "cc1af342c0231941c7b9292507a52509c8b895b3",
+          "bytes": 8535,
+          "local_file": {
+            "path": "sources/baidumap/BaiduMap.plugin",
+            "exists": true,
+            "bytes": 8535,
+            "sha256": "fb9ea5cd76958139752453b2da78981d6a0c76b96822dce3ec052cf9740853f8",
+            "git_blob_sha1": "cc1af342c0231941c7b9292507a52509c8b895b3"
+          },
+          "byte_identical": true
+        },
+        {
+          "path": "BaiduMap.js",
+          "exists_upstream": true,
+          "git_blob_sha1": "0dc693926c3ad4da7b161eb44ddf40d40706a5a8",
+          "bytes": 37900,
+          "local_file": {
+            "path": "scripts/baidumap/BaiduMap.js",
+            "exists": true,
+            "bytes": 38647,
+            "sha256": "368696634b30a526aff24907fe87e90f082ef0624e22a8522253a00b6d0a1d14",
+            "git_blob_sha1": "d3e1c4bdf66ac7c71c81e8f1569bf331a5ad13f2"
+          },
+          "byte_identical": false
+        }
+      ]
+    },
+    {
       "id": "aoomee-legacy",
       "name": "AOOMEE legacy compatibility snapshots",
       "repository": "aoomee/Loon-Adblock-Plugins",
@@ -366,8 +409,8 @@
       "name": "CheLaiLe newer public source candidate",
       "repository": "CaoXiaoMann/XiaoMan",
       "default_branch": "main",
-      "head_commit": "de2676397d6d1e5e2ba80aa1ba1b3cba49c994ba",
-      "head_commit_url": "https://github.com/CaoXiaoMann/XiaoMan/commit/de2676397d6d1e5e2ba80aa1ba1b3cba49c994ba",
+      "head_commit": "db4fc7ed96a86b76178001982793897923f2c965",
+      "head_commit_url": "https://github.com/CaoXiaoMann/XiaoMan/commit/db4fc7ed96a86b76178001982793897923f2c965",
       "tree_truncated": false,
       "pinned_commit": null,
       "policy": "surge_to_loon_conversion_and_app_compatibility_review",
