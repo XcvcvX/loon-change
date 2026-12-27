@@ -893,10 +893,6 @@ request if ${url} ~= /^https?:\/\/www\.zhihu\.com\/api\/v\d\/(questions|anwsers)
 request if ${url} ~= /^https?:\/\/www\.zhihu\.com\/commercial_api\/banners_v\d\/mobile_banner/ then reject(404)
 request if ${url} ~= /^https?:\/\/zhuanlan\.zhihu\.com\/api\/articles\/\d+\/recommendation/ then reject(404)
 request if ${url} ~= /^https?:\/\/zhstatic\.zhihu\.com\/brand-ad/ then reject(404)
-^https?:\/\/mbs\.boc\.cn\/ubas-mgateway-static\/images\/theme\/ reject-200
-^https?:\/\/mbs\.boc\.cn\/ubas-mgateway-static\/images\/advertType\/.+.jpg reject-200
-^https?:\/\/cdn1\.mbs\.boc\.cn\/ubas-mgateway-static\/images\/theme\/ reject-200
-^https?:\/\/cdn1\.mbs\.boc\.cn\/ubas-mgateway-static\/images\/advertType\/\.+\.jpg reject-200
 ^https?:\/\/cdn-xyk-app\.bankofbeijing\.com\.cn\/cdn\/resource\/image\/advertise reject-200
 ^https?:\/\/ih2\.ireader\.com\/zyapi\/bookstore\/ad\/ reject-200
 ^https?:\/\/ih2\.ireader\.com\/zyapi\/self\/screen\/ad reject-200

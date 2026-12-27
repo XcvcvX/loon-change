@@ -386,6 +386,24 @@ REVIEWED_REWRITE_OVERLAP_PAIRS = [[["request if ${url} ~= /^https?:\\/\\/amap-ao
 
 
 
+# Bank of China splash images: the v2 response.body.mock rows supersede the
+# legacy reject-200 (and mock-response-body) rows with the same matchers.
+# Keep the v2 rows; delete the legacy duplicates only when v2 is present.
+REVIEWED_REWRITE_OVERLAP_PAIRS.extend([
+    ([r'response if ${url} ~= /^https?:\/\/mbs\.boc\.cn\/ubas-mgateway-static\/images\/theme\//i then response.body.mock("text", "", 200)'],
+     [r"^https?:\/\/mbs\.boc\.cn\/ubas-mgateway-static\/images\/theme\/ reject-200",
+      r"^https?:\/\/mbs\.boc\.cn\/ubas-mgateway-static\/images\/theme\/ mock-response-body data-type=text status-code=200"]),
+    ([r'response if ${url} ~= /^https?:\/\/mbs\.boc\.cn\/ubas-mgateway-static\/images\/advertType\/.+.jpg/i then response.body.mock("text", "", 200)'],
+     [r"^https?:\/\/mbs\.boc\.cn\/ubas-mgateway-static\/images\/advertType\/.+.jpg reject-200",
+      r"^https?:\/\/mbs\.boc\.cn\/ubas-mgateway-static\/images\/advertType\/.+.jpg mock-response-body data-type=text status-code=200"]),
+    ([r'response if ${url} ~= /^https?:\/\/cdn1\.mbs\.boc\.cn\/ubas-mgateway-static\/images\/theme\//i then response.body.mock("text", "", 200)'],
+     [r"^https?:\/\/cdn1\.mbs\.boc\.cn\/ubas-mgateway-static\/images\/theme\/ reject-200",
+      r"^https?:\/\/cdn1\.mbs\.boc\.cn\/ubas-mgateway-static\/images\/theme\/ mock-response-body data-type=text status-code=200"]),
+    ([r'response if ${url} ~= /^https?:\/\/cdn1\.mbs\.boc\.cn\/ubas-mgateway-static\/images\/advertType\/\.+\.jpg/i then response.body.mock("text", "", 200)'],
+     [r"^https?:\/\/cdn1\.mbs\.boc\.cn\/ubas-mgateway-static\/images\/advertType\/\.+\.jpg reject-200",
+      r"^https?:\/\/cdn1\.mbs\.boc\.cn\/ubas-mgateway-static\/images\/advertType\/\.+\.jpg mock-response-body data-type=text status-code=200"]),
+])
+
 # Confirmed overlaps from the 2026-12-21 full generated-plugin audit.
 # Each deletion is conditional on its exact canonical covering rule being present.
 REVIEWED_REWRITE_OVERLAP_PAIRS.extend([

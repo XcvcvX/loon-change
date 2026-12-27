@@ -938,6 +938,27 @@ hostname = creditcard.bankcomm.cn, creditcard.bankcomm.com, creditcardapp.bankco
         narrow = r"^https?:\\/\\/l[0-9]{1}\\.51fanli\\.net\\/app\\/images\\/splash\\/2022\\/0[4-9]{1}\\/.*\\.jpg reject-200"
         self.assertEqual(remove_reviewed_rewrite_overlap_rules([narrow]), ([narrow], 0))
 
+    def test_boc_v2_mock_supersedes_legacy_reject200_duplicates(self):
+        from apply_local_overrides import remove_reviewed_rewrite_overlap_rules
+        legacy = [
+            r"^https?:\/\/mbs\.boc\.cn\/ubas-mgateway-static\/images\/theme\/ reject-200",
+            r"^https?:\/\/mbs\.boc\.cn\/ubas-mgateway-static\/images\/advertType\/.+.jpg reject-200",
+            r"^https?:\/\/cdn1\.mbs\.boc\.cn\/ubas-mgateway-static\/images\/theme\/ reject-200",
+            r"^https?:\/\/cdn1\.mbs\.boc\.cn\/ubas-mgateway-static\/images\/advertType\/\.+\.jpg reject-200",
+        ]
+        v2 = [
+            r'response if ${url} ~= /^https?:\/\/mbs\.boc\.cn\/ubas-mgateway-static\/images\/theme\//i then response.body.mock("text", "", 200)',
+            r'response if ${url} ~= /^https?:\/\/mbs\.boc\.cn\/ubas-mgateway-static\/images\/advertType\/.+.jpg/i then response.body.mock("text", "", 200)',
+            r'response if ${url} ~= /^https?:\/\/cdn1\.mbs\.boc\.cn\/ubas-mgateway-static\/images\/theme\//i then response.body.mock("text", "", 200)',
+            r'response if ${url} ~= /^https?:\/\/cdn1\.mbs\.boc\.cn\/ubas-mgateway-static\/images\/advertType\/\.+\.jpg/i then response.body.mock("text", "", 200)',
+        ]
+        cleaned, removed = remove_reviewed_rewrite_overlap_rules(legacy + v2)
+        self.assertEqual(removed, 4)
+        self.assertEqual(cleaned, v2)
+        self.assertEqual(remove_reviewed_rewrite_overlap_rules(cleaned), (cleaned, 0))
+        # Without the v2 rows the legacy rows are preserved.
+        self.assertEqual(remove_reviewed_rewrite_overlap_rules(legacy), (legacy, 0))
+
     def test_removes_legacy_image_only_rules_covered_by_request_reject(self):
         from apply_local_overrides import remove_reviewed_rewrite_overlap_rules
         rules = [
