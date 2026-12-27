@@ -625,9 +625,11 @@ def dedup_sections(kept, removed):
 # upstream purification deletes the whole icon_set (百亿补贴 lives there)
 # and filters bottom_tabs to 首页/聊天/个人中心 (多多买菜 dropped).
 # Cameron wants exactly those two entrances back, every other filter kept:
-# icon_set keeps only entries mentioning 百亿补贴 (other icon entrances
-# still removed), bottom/buffer tabs also pass 多多买菜 by title (its
-# link value is unknown, so title is the identifier), module_order no
+# icon_set keeps only entries mentioning 百亿 or billion/subsidy/bybt
+# (the real entry may carry no literal 百亿补贴 title; other icon
+# entrances still removed), bottom/buffer tabs also pass titles
+# containing 买菜 or links containing grocery/maicai/duoduo (exact
+# 多多买菜 title matching missed the real tab), module_order no
 # longer excludes icon_set (otherwise the icon area stays hidden), while
 # all_top_opts clearing, banner/hot-query deletion stay untouched.
 PDD_HUB_MARKER = "api\\.pinduoduo\\.com\\/api\\/alexa\\/homepage\\/hub"
@@ -635,10 +637,11 @@ _PDD_ICON_KEEP = (
     'del(.result.dy_module.irregular_banner_dy, '
     '.result.search_bar_hot_query) | '
     '.result.icon_set? |= (if type == \\"array\\" then '
-    'map(select(tostring | contains(\\"百亿补贴\\"))) '
+    'map(select(tostring | test(\\"百亿|billion|subsidy|bybt\\"; \\"i\\"))) '
     'elif type == \\"object\\" then '
     'with_entries(.value |= (if type == \\"array\\" then '
-    'map(select(tostring | contains(\\"百亿补贴\\"))) else . end)) '
+    'map(select(tostring | test(\\"百亿|billion|subsidy|bybt\\"; \\"i\\"))) '
+    'else . end)) '
     'else . end)')
 _PDD_REPLACEMENTS = (
     ('del(.result.dy_module.irregular_banner_dy, .result.icon_set, '
@@ -649,12 +652,16 @@ _PDD_REPLACEMENTS = (
      '(((.title | IN(\\"首页\\", \\"聊天\\", \\"个人中心\\")) and '
      '((.link // \\"\\") | tostring | IN(\\"index.html\\", '
      '\\"chat_list.html\\", \\"personal.html\\"))) or '
-     '(.title == \\"多多买菜\\"))'),
+     '(((.title // \\"\\") | tostring | contains(\\"买菜\\")) or '
+     '((.link // \\"\\") | tostring | '
+     'test(\\"grocery|maicai|duoduo\\"; \\"i\\"))))'),
     ('map(select(. != null and ((.link // \\"\\") | tostring | '
      'IN(\\"index.html\\", \\"chat_list.html\\", \\"personal.html\\"))))',
      'map(select(. != null and (((.link // \\"\\") | tostring | '
      'IN(\\"index.html\\", \\"chat_list.html\\", \\"personal.html\\")) or '
-     '((.title // \\"\\") == \\"多多买菜\\"))))'),
+     '(((.title // \\"\\") | tostring | contains(\\"买菜\\")) or '
+     '((.link // \\"\\") | tostring | '
+     'test(\\"grocery|maicai|duoduo\\"; \\"i\\"))))))'),
     ('\\"ad_module\\", \\"icon_set\\", \\"recommend_fresh_info\\"',
      '\\"ad_module\\", \\"recommend_fresh_info\\"'),
 )
