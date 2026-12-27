@@ -622,60 +622,30 @@ def dedup_sections(kept, removed):
 
 
 # Pinduoduo homepage hub jq (personal variant only, confirmed 2026-12-27):
-# upstream purification deletes the whole icon_set (百亿补贴 lives there)
-# and filters bottom_tabs to 首页/聊天/个人中心 (多多买菜 dropped).
-# Cameron wants exactly those two entrances back, every other filter kept:
-# icon_set keeps only entries mentioning 百亿 or billion/subsidy/bybt
-# (the real entry may carry no literal 百亿补贴 title; other icon
-# entrances still removed), bottom/buffer tabs also pass titles
-# containing 买菜 or links containing grocery/maicai/duoduo (exact
-# 多多买菜 title matching missed the real tab), module_order no
-# longer excludes icon_set (otherwise the icon area stays hidden), while
-# all_top_opts clearing, banner/hot-query deletion stay untouched.
+# 百亿补贴/多多买菜 are homepage cards, not icon_set entries or bottom
+# tabs. Two rounds of icon/bottom restore matching did not bring them
+# back; disabling the whole hub rewrite did (screenshot 2026-12-27).
+# Segment analysis: del(icon_set) removes the icon row, bottom_tabs
+# filtering removes 多多视频/元旦领券, all_top_opts=[] clears top
+# channels, banner/hot-query deletion is purification -- all kept.
+# The cards are removed by the module_order exclusion of ad_module /
+# recommend_fresh_info / timeline (repo-added consolidation; original
+# Kelee rules had no module_order filter), so the personal variant
+# stops excluding those three modules while irregular banners and
+# icon_set stay excluded.
 PDD_HUB_MARKER = "api\\.pinduoduo\\.com\\/api\\/alexa\\/homepage\\/hub"
-# 2026-12-27 verification switch: two rounds of entrance-restore matching
-# (exact titles, then widened keywords) still did not bring 百亿补贴 /
-# 多多买菜 back on device, although capture proved the hub rewrite hits.
-# Cameron confirmed disabling the whole hub rewrite in the personal
-# variant to verify it is the culprit. Flip back to False to restore the
-# precise entrance-restore jq below (banner/hot-query/top clearing).
-PDD_HUB_DISABLED = True
-_PDD_ICON_KEEP = (
-    'del(.result.dy_module.irregular_banner_dy, '
-    '.result.search_bar_hot_query) | '
-    '.result.icon_set? |= (if type == \\"array\\" then '
-    'map(select(tostring | test(\\"百亿|billion|subsidy|bybt\\"; \\"i\\"))) '
-    'elif type == \\"object\\" then '
-    'with_entries(.value |= (if type == \\"array\\" then '
-    'map(select(tostring | test(\\"百亿|billion|subsidy|bybt\\"; \\"i\\"))) '
-    'else . end)) '
-    'else . end)')
+PDD_HUB_DISABLED = False
 _PDD_REPLACEMENTS = (
-    ('del(.result.dy_module.irregular_banner_dy, .result.icon_set, '
-     '.result.search_bar_hot_query)', _PDD_ICON_KEEP),
-    ('(.title | IN(\\"首页\\", \\"聊天\\", \\"个人中心\\")) and '
-     '((.link // \\"\\") | tostring | IN(\\"index.html\\", '
-     '\\"chat_list.html\\", \\"personal.html\\"))',
-     '(((.title | IN(\\"首页\\", \\"聊天\\", \\"个人中心\\")) and '
-     '((.link // \\"\\") | tostring | IN(\\"index.html\\", '
-     '\\"chat_list.html\\", \\"personal.html\\"))) or '
-     '(((.title // \\"\\") | tostring | contains(\\"买菜\\")) or '
-     '((.link // \\"\\") | tostring | '
-     'test(\\"grocery|maicai|duoduo\\"; \\"i\\"))))'),
-    ('map(select(. != null and ((.link // \\"\\") | tostring | '
-     'IN(\\"index.html\\", \\"chat_list.html\\", \\"personal.html\\"))))',
-     'map(select(. != null and (((.link // \\"\\") | tostring | '
-     'IN(\\"index.html\\", \\"chat_list.html\\", \\"personal.html\\")) or '
-     '(((.title // \\"\\") | tostring | contains(\\"买菜\\")) or '
-     '((.link // \\"\\") | tostring | '
-     'test(\\"grocery|maicai|duoduo\\"; \\"i\\"))))))'),
-    ('\\"ad_module\\", \\"icon_set\\", \\"recommend_fresh_info\\"',
-     '\\"ad_module\\", \\"recommend_fresh_info\\"'),
+    ('\\"irregular_banner_dy\\", \\"irregular_banner\\", '
+     '\\"ad_module\\", \\"icon_set\\", \\"recommend_fresh_info\\", '
+     '\\"timeline\\"',
+     '\\"irregular_banner_dy\\", \\"irregular_banner\\", '
+     '\\"icon_set\\"'),
 )
 
 
 def adjust_pdd_homepage(lines):
-    """Restore 百亿补贴/多多买菜 entrances in the PDD homepage jq rule.
+    """Keep 百亿补贴/多多买菜 cards in the PDD homepage jq rule.
 
     While PDD_HUB_DISABLED is on, the whole hub rewrite is dropped from
     the personal variant instead (verification step, 2026-12-27).

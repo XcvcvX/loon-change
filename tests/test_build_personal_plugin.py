@@ -159,7 +159,7 @@ class BuildPersonalPluginTests(unittest.TestCase):
             personal.count("DOMAIN,ad.tencentmusic.com,REJECT"), 1)
         self.assertNotIn("DOMAIN,music.y.qq.com,REJECT", personal)
 
-    def test_pdd_homepage_keeps_baiyi_and_maicai_only(self):
+    def test_pdd_homepage_keeps_cards_blocks_icon_row_and_tabs(self):
         hub = (
             'response if ${url} ~= /^https:\\/\\/api\\.pinduoduo\\.com'
             '\\/api\\/alexa\\/homepage\\/hub\\?/i then response.json.jq('
@@ -193,12 +193,65 @@ class BuildPersonalPluginTests(unittest.TestCase):
         proc, out = build(source)
         self.assertEqual(proc.returncode, 0, proc.stderr)
         personal = out.read_text(encoding="utf-8")
-        # 2026-12-27 验证开关：整条 hub 重写在个人版停用
-        self.assertNotIn("alexa\\/homepage\\/hub", personal)
-        self.assertNotIn("icon_set", personal)
+        # hub 净化恢复：图标行/底部/顶部/横幅过滤保留，
+        # module_order 不再排除卡片模块（百亿补贴/多多买菜卡片）
+        self.assertIn("alexa\\/homepage\\/hub", personal)
+        self.assertIn("del(.result.dy_module.irregular_banner_dy, "
+                      ".result.icon_set", personal)
+        self.assertIn('IN(\\"irregular_banner_dy\\", '
+                      '\\"irregular_banner\\", \\"icon_set\\")', personal)
+        self.assertNotIn("recommend_fresh_info", personal)
+        self.assertNotIn("ad_module", personal)
+        self.assertNotIn("timeline", personal)
+        # 样例 JSON 实测 jq 语义
+        import json
+        import shutil
+        import subprocess
+        if shutil.which("jq"):
+            hub_line = [l for l in personal.splitlines()
+                        if "alexa" in l and "homepage" in l][0]
+            expr = hub_line.split('response.json.jq("', 1)[1].rsplit('")', 1)[0]
+            expr = expr.replace(chr(92) + '"', '"')
+            sample = {"result": {
+                "dy_module": {"irregular_banner_dy": {}, "keep": True},
+                "icon_set": [{"title": "限时秒杀"}],
+                "search_bar_hot_query": ["热词"],
+                "bottom_tabs": [
+                    {"title": "首页", "link": "index.html"},
+                    {"title": "多多视频", "link": "video.html"},
+                    {"title": "元旦", "link": "yuandan.html"},
+                    {"title": "聊天", "link": "chat_list.html"},
+                    {"title": "个人中心", "link": "personal.html"},
+                ],
+                "buffer_bottom_tabs": [
+                    {"link": "index.html"}, {"link": "video.html"},
+                    {"link": "personal.html"},
+                ],
+                "all_top_opts": [{"title": "推荐"}],
+                "module_order": [
+                    {"module_name": "icon_set"},
+                    {"module_name": "irregular_banner"},
+                    {"module_name": "ad_module"},
+                    {"module_name": "recommend_fresh_info"},
+                    {"module_name": "timeline"},
+                    {"module_name": "goods"},
+                ],
+            }}
+            result = subprocess.run(
+                ["jq", expr], input=json.dumps(sample, ensure_ascii=False),
+                capture_output=True, text=True, check=False)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            data = json.loads(result.stdout)["result"]
+            self.assertNotIn("icon_set", data)
+            self.assertNotIn("search_bar_hot_query", data)
+            self.assertEqual([x["title"] for x in data["bottom_tabs"]],
+                             ["首页", "聊天", "个人中心"])
+            self.assertEqual(data["all_top_opts"], [])
+            self.assertEqual(
+                [x["module_name"] for x in data["module_order"]],
+                ["ad_module", "recommend_fresh_info", "timeline", "goods"])
 
-    def test_pdd_hub_rewrite_absent_in_real_build(self):
-        # 真实聚合版构建后个人版不应含 hub 重写行（验证停用）
+    def test_pdd_hub_rewrite_present_in_real_build(self):
         aggregate = (ROOT / "allAdRewrite.plugin").read_text(encoding="utf-8")
         self.assertIn("alexa", aggregate)
         proc, out = build(aggregate)
@@ -207,7 +260,8 @@ class BuildPersonalPluginTests(unittest.TestCase):
         hub_lines = [l for l in personal.splitlines()
                      if "alexa" in l and "homepage" in l
                      and "response.json.jq(" in l]
-        self.assertEqual(hub_lines, [])
+        self.assertEqual(len(hub_lines), 1)
+        self.assertNotIn("recommend_fresh_info", hub_lines[0])
 
     def test_undefined_argument_reference_fails_closed(self):
         source = (
