@@ -37,7 +37,7 @@ REQUIRED_CROSS_APP_ASSETS = (
     "scripts/rrtv/rrtv.js", "scripts/smzdm/smzdm.js", "scripts/soul/soul.js",
     "scripts/spotify/spot-NoHomeAd.js", "scripts/spotify/spot-NoScrollAd.js",
     "scripts/spotify/spot-NoSearchAd.js", "scripts/spotify/spot-gabo.js",
-    "scripts/taobao/taobao.js", "scripts/weibo/weibo-rstore.js",
+    "scripts/weibo/weibo-rstore.js",
     "scripts/xianyu/goofish.js", "scripts/xiaohongshu/xiaohongshu-rstore.js",
     "scripts/xingjiu/app-response.js", "scripts/xingjiu/dianping-response.js",
     "scripts/xingjiu/ten-app-response.js", "scripts/xingjiu/umetrip-response.js",
