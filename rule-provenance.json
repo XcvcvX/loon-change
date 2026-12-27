@@ -1984,74 +1984,6 @@
       "trace_status": "mapped"
     },
     {
-      "canonical_key": "('guarded', '^https?://mbs\\\\.boc\\\\.cn/ubas-mgateway-static/images/theme/', ('REJECT', 'reject', 'reject(200)'))",
-      "output_entry_index": 108,
-      "output_line": "^https?:\\/\\/mbs\\.boc\\.cn\\/ubas-mgateway-static\\/images\\/theme\\/ reject-200",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "^https?:\\/\\/mbs\\.boc\\.cn\\/ubas-mgateway-static\\/images\\/theme\\/ reject-200",
-          "input_section": "Rewrite",
-          "priority": 4,
-          "source": "base",
-          "source_entry_index": 107
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https?://mbs\\\\.boc\\\\.cn/ubas-mgateway-static/images/advertType/.+.jpg', ('REJECT', 'reject', 'reject(200)'))",
-      "output_entry_index": 109,
-      "output_line": "^https?:\\/\\/mbs\\.boc\\.cn\\/ubas-mgateway-static\\/images\\/advertType\\/.+.jpg reject-200",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "^https?:\\/\\/mbs\\.boc\\.cn\\/ubas-mgateway-static\\/images\\/advertType\\/.+.jpg reject-200",
-          "input_section": "Rewrite",
-          "priority": 4,
-          "source": "base",
-          "source_entry_index": 108
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https?://cdn1\\\\.mbs\\\\.boc\\\\.cn/ubas-mgateway-static/images/theme/', ('REJECT', 'reject', 'reject(200)'))",
-      "output_entry_index": 110,
-      "output_line": "^https?:\\/\\/cdn1\\.mbs\\.boc\\.cn\\/ubas-mgateway-static\\/images\\/theme\\/ reject-200",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "^https?:\\/\\/cdn1\\.mbs\\.boc\\.cn\\/ubas-mgateway-static\\/images\\/theme\\/ reject-200",
-          "input_section": "Rewrite",
-          "priority": 4,
-          "source": "base",
-          "source_entry_index": 109
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
-      "canonical_key": "('guarded', '^https?://cdn1\\\\.mbs\\\\.boc\\\\.cn/ubas-mgateway-static/images/advertType/\\\\.+\\\\.jpg', ('REJECT', 'reject', 'reject(200)'))",
-      "output_entry_index": 111,
-      "output_line": "^https?:\\/\\/cdn1\\.mbs\\.boc\\.cn\\/ubas-mgateway-static\\/images\\/advertType\\/\\.+\\.jpg reject-200",
-      "section": "Rewrite",
-      "sources": [
-        {
-          "disposition": "selected",
-          "input_line": "^https?:\\/\\/cdn1\\.mbs\\.boc\\.cn\\/ubas-mgateway-static\\/images\\/advertType\\/\\.+\\.jpg reject-200",
-          "input_section": "Rewrite",
-          "priority": 4,
-          "source": "base",
-          "source_entry_index": 110
-        }
-      ],
-      "trace_status": "mapped"
-    },
-    {
       "canonical_key": "('guarded', '^https?://cdn-xyk-app\\\\.bankofbeijing\\\\.com\\\\.cn/cdn/resource/image/advertise', ('REJECT', 'reject', 'reject(200)'))",
       "output_entry_index": 112,
       "output_line": "^https?:\\/\\/cdn-xyk-app\\.bankofbeijing\\.com\\.cn\\/cdn\\/resource\\/image\\/advertise reject-200",
@@ -59158,14 +59090,14 @@
       "trace_status": "mapped"
     },
     {
-      "canonical_key": "('guarded', '^https?://ad\\\\.12306\\\\.cn/ad/ser/getAdList', ('^https?:\\\\/\\\\/ad\\\\.12306\\\\.cn\\\\/ad\\\\/ser\\\\/getadlist', '^https?:\\\\/\\\\/ad\\\\.12306\\\\.cn\\\\/ad\\\\/ser\\\\/getAdList script-path=https://raw.githubusercontent.com/ifflagged/Romeo/de6ac14298a0ce029af91cb301a925189d3ebd30/Modules/JavaScript/sooyaaabo/Railway12306/kokoryh_12306.js, requires-body=true, timeout=60, tag=12306, enable={12306_enable}'))",
+      "canonical_key": "('guarded', '^https?://ad\\\\.12306\\\\.cn/ad/ser/getAdList', ('^https?:\\\\/\\\\/ad\\\\.12306\\\\.cn\\\\/ad\\\\/ser\\\\/getadlist', '^https?:\\\\/\\\\/ad\\\\.12306\\\\.cn\\\\/ad\\\\/ser\\\\/getAdList script-path=https://raw.githubusercontent.com/ifflagged/Romeo/a6e4b28f133f6cb3b4c427aba0de7c1eb6d5a5ea/Modules/JavaScript/sooyaaabo/Railway12306/kokoryh_12306.js, requires-body=true, timeout=60, tag=12306, enable={12306_enable}'))",
       "output_entry_index": 310,
-      "output_line": "http-request ^https?:\\/\\/ad\\.12306\\.cn\\/ad\\/ser\\/getAdList script-path=https://raw.githubusercontent.com/ifflagged/Romeo/de6ac14298a0ce029af91cb301a925189d3ebd30/Modules/JavaScript/sooyaaabo/Railway12306/kokoryh_12306.js, requires-body=true, timeout=60, tag=12306, enable={12306_enable}",
+      "output_line": "http-request ^https?:\\/\\/ad\\.12306\\.cn\\/ad\\/ser\\/getAdList script-path=https://raw.githubusercontent.com/ifflagged/Romeo/a6e4b28f133f6cb3b4c427aba0de7c1eb6d5a5ea/Modules/JavaScript/sooyaaabo/Railway12306/kokoryh_12306.js, requires-body=true, timeout=60, tag=12306, enable={12306_enable}",
       "section": "Script",
       "sources": [
         {
           "disposition": "selected",
-          "input_line": "http-request ^https?:\\/\\/ad\\.12306\\.cn\\/ad\\/ser\\/getAdList script-path=https://raw.githubusercontent.com/ifflagged/Romeo/de6ac14298a0ce029af91cb301a925189d3ebd30/Modules/JavaScript/sooyaaabo/Railway12306/kokoryh_12306.js, requires-body=true, timeout=60, tag=12306, enable={12306_enable}",
+          "input_line": "http-request ^https?:\\/\\/ad\\.12306\\.cn\\/ad\\/ser\\/getAdList script-path=https://raw.githubusercontent.com/ifflagged/Romeo/a6e4b28f133f6cb3b4c427aba0de7c1eb6d5a5ea/Modules/JavaScript/sooyaaabo/Railway12306/kokoryh_12306.js, requires-body=true, timeout=60, tag=12306, enable={12306_enable}",
           "input_section": "Script",
           "priority": 2,
           "source": "aoomee",
@@ -59458,14 +59390,14 @@
       "trace_status": "mapped"
     },
     {
-      "canonical_key": "('guarded', '^https://slugger\\\\.qunar\\\\.com/slugger-proxy\\\\?(?:[^#]*&)?qrt=(?:p_homeRecommend|p_homeSwitch_migration|qpub_animateSloganView|p_secondScreen_cards|pp_gw_u_myMainCard|pp_gw_u_myHeadInfo|pp_gw_u_myOrderBanner|m_gw_myPage_doAppDelivery|suggestion_operation_app|innovation_popular_recommend|innovation_rankinglist_head|innovation_single_rankinglist|content_api_common_desert_damo_getPostList|content_api_common_feed_open_postList|content_flight_common_getFeedFallbackResult|f_flight_homecard_sort_item|f_flight_home_head|f_flight_home_marketing|f_flight_home_carousel|f_flight_homecard_secondFloor|h_hotelAdRecommend|h_homePageHotelFeed|h_hhotdog_dest_recommend|h_homeresource|h_uranus_SearchNavigation)(?:&[^#]*)?$', ('script', 'script(\"https://raw.githubusercontent.com/ifflagged/Romeo/de6ac14298a0ce029af91cb301a925189d3ebd30/Modules/JavaScript/ccyykk666/qunar_ad/ccyykk666_qunar_ad_filter.js\") with tag=\"去哪儿旅行去广告\", timeout=10, requires_body=true, binary_body_mode=true'))",
+      "canonical_key": "('guarded', '^https://slugger\\\\.qunar\\\\.com/slugger-proxy\\\\?(?:[^#]*&)?qrt=(?:p_homeRecommend|p_homeSwitch_migration|qpub_animateSloganView|p_secondScreen_cards|pp_gw_u_myMainCard|pp_gw_u_myHeadInfo|pp_gw_u_myOrderBanner|m_gw_myPage_doAppDelivery|suggestion_operation_app|innovation_popular_recommend|innovation_rankinglist_head|innovation_single_rankinglist|content_api_common_desert_damo_getPostList|content_api_common_feed_open_postList|content_flight_common_getFeedFallbackResult|f_flight_homecard_sort_item|f_flight_home_head|f_flight_home_marketing|f_flight_home_carousel|f_flight_homecard_secondFloor|h_hotelAdRecommend|h_homePageHotelFeed|h_hhotdog_dest_recommend|h_homeresource|h_uranus_SearchNavigation)(?:&[^#]*)?$', ('script', 'script(\"https://raw.githubusercontent.com/ifflagged/Romeo/a6e4b28f133f6cb3b4c427aba0de7c1eb6d5a5ea/Modules/JavaScript/ccyykk666/qunar_ad/ccyykk666_qunar_ad_filter.js\") with tag=\"去哪儿旅行去广告\", timeout=10, requires_body=true, binary_body_mode=true'))",
       "output_entry_index": 336,
-      "output_line": "response if ${url} ~= /^https:\\/\\/slugger\\.qunar\\.com\\/slugger-proxy\\?(?:[^#]*&)?qrt=(?:p_homeRecommend|p_homeSwitch_migration|qpub_animateSloganView|p_secondScreen_cards|pp_gw_u_myMainCard|pp_gw_u_myHeadInfo|pp_gw_u_myOrderBanner|m_gw_myPage_doAppDelivery|suggestion_operation_app|innovation_popular_recommend|innovation_rankinglist_head|innovation_single_rankinglist|content_api_common_desert_damo_getPostList|content_api_common_feed_open_postList|content_flight_common_getFeedFallbackResult|f_flight_homecard_sort_item|f_flight_home_head|f_flight_home_marketing|f_flight_home_carousel|f_flight_homecard_secondFloor|h_hotelAdRecommend|h_homePageHotelFeed|h_hhotdog_dest_recommend|h_homeresource|h_uranus_SearchNavigation)(?:&[^#]*)?$/ && ${request.method} == \"POST\" && ${response.status} == 200 then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/de6ac14298a0ce029af91cb301a925189d3ebd30/Modules/JavaScript/ccyykk666/qunar_ad/ccyykk666_qunar_ad_filter.js\") with tag=\"去哪儿旅行去广告\", timeout=10, requires_body=true, binary_body_mode=true",
+      "output_line": "response if ${url} ~= /^https:\\/\\/slugger\\.qunar\\.com\\/slugger-proxy\\?(?:[^#]*&)?qrt=(?:p_homeRecommend|p_homeSwitch_migration|qpub_animateSloganView|p_secondScreen_cards|pp_gw_u_myMainCard|pp_gw_u_myHeadInfo|pp_gw_u_myOrderBanner|m_gw_myPage_doAppDelivery|suggestion_operation_app|innovation_popular_recommend|innovation_rankinglist_head|innovation_single_rankinglist|content_api_common_desert_damo_getPostList|content_api_common_feed_open_postList|content_flight_common_getFeedFallbackResult|f_flight_homecard_sort_item|f_flight_home_head|f_flight_home_marketing|f_flight_home_carousel|f_flight_homecard_secondFloor|h_hotelAdRecommend|h_homePageHotelFeed|h_hhotdog_dest_recommend|h_homeresource|h_uranus_SearchNavigation)(?:&[^#]*)?$/ && ${request.method} == \"POST\" && ${response.status} == 200 then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/a6e4b28f133f6cb3b4c427aba0de7c1eb6d5a5ea/Modules/JavaScript/ccyykk666/qunar_ad/ccyykk666_qunar_ad_filter.js\") with tag=\"去哪儿旅行去广告\", timeout=10, requires_body=true, binary_body_mode=true",
       "section": "Script",
       "sources": [
         {
           "disposition": "selected",
-          "input_line": "response if ${url} ~= /^https:\\/\\/slugger\\.qunar\\.com\\/slugger-proxy\\?(?:[^#]*&)?qrt=(?:p_homeRecommend|p_homeSwitch_migration|qpub_animateSloganView|p_secondScreen_cards|pp_gw_u_myMainCard|pp_gw_u_myHeadInfo|pp_gw_u_myOrderBanner|m_gw_myPage_doAppDelivery|suggestion_operation_app|innovation_popular_recommend|innovation_rankinglist_head|innovation_single_rankinglist|content_api_common_desert_damo_getPostList|content_api_common_feed_open_postList|content_flight_common_getFeedFallbackResult|f_flight_homecard_sort_item|f_flight_home_head|f_flight_home_marketing|f_flight_home_carousel|f_flight_homecard_secondFloor|h_hotelAdRecommend|h_homePageHotelFeed|h_hhotdog_dest_recommend|h_homeresource|h_uranus_SearchNavigation)(?:&[^#]*)?$/ && ${request.method} == \"POST\" && ${response.status} == 200 then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/de6ac14298a0ce029af91cb301a925189d3ebd30/Modules/JavaScript/ccyykk666/qunar_ad/ccyykk666_qunar_ad_filter.js\") with tag=\"去哪儿旅行去广告\", timeout=10, requires_body=true, binary_body_mode=true",
+          "input_line": "response if ${url} ~= /^https:\\/\\/slugger\\.qunar\\.com\\/slugger-proxy\\?(?:[^#]*&)?qrt=(?:p_homeRecommend|p_homeSwitch_migration|qpub_animateSloganView|p_secondScreen_cards|pp_gw_u_myMainCard|pp_gw_u_myHeadInfo|pp_gw_u_myOrderBanner|m_gw_myPage_doAppDelivery|suggestion_operation_app|innovation_popular_recommend|innovation_rankinglist_head|innovation_single_rankinglist|content_api_common_desert_damo_getPostList|content_api_common_feed_open_postList|content_flight_common_getFeedFallbackResult|f_flight_homecard_sort_item|f_flight_home_head|f_flight_home_marketing|f_flight_home_carousel|f_flight_homecard_secondFloor|h_hotelAdRecommend|h_homePageHotelFeed|h_hhotdog_dest_recommend|h_homeresource|h_uranus_SearchNavigation)(?:&[^#]*)?$/ && ${request.method} == \"POST\" && ${response.status} == 200 then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/a6e4b28f133f6cb3b4c427aba0de7c1eb6d5a5ea/Modules/JavaScript/ccyykk666/qunar_ad/ccyykk666_qunar_ad_filter.js\") with tag=\"去哪儿旅行去广告\", timeout=10, requires_body=true, binary_body_mode=true",
           "input_section": "Script",
           "priority": 2,
           "source": "aoomee",
@@ -59492,14 +59424,14 @@
       "trace_status": "mapped"
     },
     {
-      "canonical_key": "('guarded', '^https?://(bkclient|umerp|home|umehome|sns|appmsg)\\\\.umetrip\\\\.com(\\\\.cn)?/gateway/api/umetrip/native(?:\\\\?.*)?$', ('script', 'script(\"https://raw.githubusercontent.com/ifflagged/Romeo/de6ac14298a0ce029af91cb301a925189d3ebd30/Modules/JavaScript/xingjiu29/umetrip/xingjiu29_umetrip.js\") with timeout=30, requires_body=true, binary_body_mode=true'))",
+      "canonical_key": "('guarded', '^https?://(bkclient|umerp|home|umehome|sns|appmsg)\\\\.umetrip\\\\.com(\\\\.cn)?/gateway/api/umetrip/native(?:\\\\?.*)?$', ('script', 'script(\"https://raw.githubusercontent.com/ifflagged/Romeo/a6e4b28f133f6cb3b4c427aba0de7c1eb6d5a5ea/Modules/JavaScript/xingjiu29/umetrip/xingjiu29_umetrip.js\") with timeout=30, requires_body=true, binary_body_mode=true'))",
       "output_entry_index": 338,
-      "output_line": "response if ${url} ~= /^https?:\\/\\/(bkclient|umerp|home|umehome|sns|appmsg)\\.umetrip\\.com(\\.cn)?\\/gateway\\/api\\/umetrip\\/native(?:\\?.*)?$/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/de6ac14298a0ce029af91cb301a925189d3ebd30/Modules/JavaScript/xingjiu29/umetrip/xingjiu29_umetrip.js\") with timeout=30, requires_body=true, binary_body_mode=true",
+      "output_line": "response if ${url} ~= /^https?:\\/\\/(bkclient|umerp|home|umehome|sns|appmsg)\\.umetrip\\.com(\\.cn)?\\/gateway\\/api\\/umetrip\\/native(?:\\?.*)?$/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/a6e4b28f133f6cb3b4c427aba0de7c1eb6d5a5ea/Modules/JavaScript/xingjiu29/umetrip/xingjiu29_umetrip.js\") with timeout=30, requires_body=true, binary_body_mode=true",
       "section": "Script",
       "sources": [
         {
           "disposition": "selected",
-          "input_line": "response if ${url} ~= /^https?:\\/\\/(bkclient|umerp|home|umehome|sns|appmsg)\\.umetrip\\.com(\\.cn)?\\/gateway\\/api\\/umetrip\\/native(?:\\?.*)?$/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/de6ac14298a0ce029af91cb301a925189d3ebd30/Modules/JavaScript/xingjiu29/umetrip/xingjiu29_umetrip.js\") with timeout=30, requires_body=true, binary_body_mode=true",
+          "input_line": "response if ${url} ~= /^https?:\\/\\/(bkclient|umerp|home|umehome|sns|appmsg)\\.umetrip\\.com(\\.cn)?\\/gateway\\/api\\/umetrip\\/native(?:\\?.*)?$/i then script(\"https://raw.githubusercontent.com/ifflagged/Romeo/a6e4b28f133f6cb3b4c427aba0de7c1eb6d5a5ea/Modules/JavaScript/xingjiu29/umetrip/xingjiu29_umetrip.js\") with timeout=30, requires_body=true, binary_body_mode=true",
           "input_section": "Script",
           "priority": 2,
           "source": "aoomee",
@@ -60629,7 +60561,7 @@
     },
     "post_transform_reconciled": true,
     "restored_local_rule_entries": 0,
-    "rewrite_output_entries": 2246,
+    "rewrite_output_entries": 2242,
     "rewrite_priority_overlap_exclusions": 166,
     "rewrite_priority_overlap_source_rows_changed": 166,
     "rule_covered_or_duplicate_events": 118,
@@ -60662,7 +60594,7 @@
         "Rule": 4,
         "Script": 1
       },
-      "upstream_commit": "de6ac14298a0ce029af91cb301a925189d3ebd30",
+      "upstream_commit": "a6e4b28f133f6cb3b4c427aba0de7c1eb6d5a5ea",
       "upstream_path": "sources/alipayAdBlock/alipayAdBlock.lpx",
       "upstream_repository": "frozen local cache (former ifflagged/Romeo)"
     },
@@ -60727,7 +60659,7 @@
     "GuaZiVideoAds": {
       "bytes": 2634,
       "entries": 6,
-      "upstream_commit": "de6ac14298a0ce029af91cb301a925189d3ebd30",
+      "upstream_commit": "a6e4b28f133f6cb3b4c427aba0de7c1eb6d5a5ea",
       "upstream_path": "sources/guazi/GuaZiVideoAds.conf",
       "upstream_repository": "frozen local reconstruction (former ifflagged/Romeo)"
     },
@@ -60862,7 +60794,7 @@
       "upstream_repository": "https://github.com/zirawell/R-Store"
     },
     "aoomee": {
-      "commit": "de6ac14298a0ce029af91cb301a925189d3ebd30",
+      "commit": "a6e4b28f133f6cb3b4c427aba0de7c1eb6d5a5ea",
       "compatibility_key": "aoomee (retained only to preserve historical provenance continuity)",
       "legacy_snapshot_details": {
         "51cg.plugin": {
@@ -60967,7 +60899,7 @@
       ],
       "rule_lines": 619,
       "source_mode": "Frozen snapshots + Romeo Jacob blocks + zmjde Kelee mirror + watched AOOMEE compatibility snapshots",
-      "upstream_commit": "de6ac14298a0ce029af91cb301a925189d3ebd30",
+      "upstream_commit": "a6e4b28f133f6cb3b4c427aba0de7c1eb6d5a5ea",
       "upstream_repository": "https://github.com/ifflagged/Romeo"
     },
     "retired_rule_sources": [
@@ -60994,18 +60926,18 @@
       "runtime_assets": [
         {
           "local_bytes": 31277,
-          "local_git_blob_sha1": "325881b145e4684be153606a9641719bfa77620a",
+          "local_git_blob_sha1": "ecf0917cf5cb2947f43e6bd196fe231b1e970336",
           "local_path": "scripts/cnftp/cnftp.js",
-          "local_sha256": "588943a11c0b1dd5567bfeaf4384ae01897ea06aff676c35a8e471e9608839b0",
+          "local_sha256": "672facfbaceb82810b58ef4db2dcd3e448331ea2b164ac8dc34314b94bf8c055",
           "upstream_bytes": 31606,
           "upstream_git_blob_sha1": "9f836265c7a1bad92b83275438bbd35f947ede22",
           "upstream_path": "Scripts/cnftp.js"
         },
         {
           "local_bytes": 34347,
-          "local_git_blob_sha1": "c98dd7f5742ffcb0c945ebb1cb2b7e51a558edac",
+          "local_git_blob_sha1": "2d83ef435b704235980cebb23ca53ba2bd706926",
           "local_path": "scripts/xiaohongshu/xiaohongshu.js",
-          "local_sha256": "e054e34dcb4eae3822418de6008f03e0784c5519135a0d0884f8ed37529c1ead",
+          "local_sha256": "0b776bd7fa6dbeb7f7a404d07625f589da3ce6e526f653be25bfb92d6f345724",
           "upstream_bytes": 28643,
           "upstream_git_blob_sha1": "8b3e6927bc6ad6a8efb52e685284c683e09578d0",
           "upstream_path": "Scripts/xiaohongshu/xiaohongshu.js"
@@ -61014,7 +60946,7 @@
       "source_file_count": 2,
       "source_files": [],
       "update_policy": "clone current default branch and record exact commit for every production build",
-      "upstream_commit": "4eb469822dfe038ce18999ac90df42bb7e0efb6f",
+      "upstream_commit": "d9154b4564681bb5de175adf5b9b87dcb18362fe",
       "upstream_default_branch": "main",
       "upstream_repository": "https://github.com/fmz200/wool_scripts"
     },

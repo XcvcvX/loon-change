@@ -48,11 +48,11 @@
     }
   },
   "aoomee": {
-    "commit": "de6ac14298a0ce029af91cb301a925189d3ebd30",
+    "commit": "a6e4b28f133f6cb3b4c427aba0de7c1eb6d5a5ea",
     "plugin_files": 31,
     "rule_lines": 619,
     "upstream_repository": "https://github.com/ifflagged/Romeo",
-    "upstream_commit": "de6ac14298a0ce029af91cb301a925189d3ebd30",
+    "upstream_commit": "a6e4b28f133f6cb3b4c427aba0de7c1eb6d5a5ea",
     "source_mode": "Frozen snapshots + Romeo Jacob blocks + zmjde Kelee mirror + watched AOOMEE compatibility snapshots",
     "legacy_snapshot_files": [
       "51cg.plugin",
@@ -324,7 +324,7 @@
     "bytes": 2634,
     "entries": 6,
     "upstream_repository": "frozen local reconstruction (former ifflagged/Romeo)",
-    "upstream_commit": "de6ac14298a0ce029af91cb301a925189d3ebd30",
+    "upstream_commit": "a6e4b28f133f6cb3b4c427aba0de7c1eb6d5a5ea",
     "upstream_path": "sources/guazi/GuaZiVideoAds.conf"
   },
   "R-Store": {
@@ -459,7 +459,7 @@
   },
   "wool_scripts": {
     "upstream_repository": "https://github.com/fmz200/wool_scripts",
-    "upstream_commit": "4eb469822dfe038ce18999ac90df42bb7e0efb6f",
+    "upstream_commit": "d9154b4564681bb5de175adf5b9b87dcb18362fe",
     "upstream_default_branch": "main",
     "update_policy": "clone current default branch and record exact commit for every production build",
     "source_file_count": 2,
@@ -472,8 +472,8 @@
         "upstream_bytes": 31606,
         "local_path": "scripts/cnftp/cnftp.js",
         "local_bytes": 31277,
-        "local_sha256": "588943a11c0b1dd5567bfeaf4384ae01897ea06aff676c35a8e471e9608839b0",
-        "local_git_blob_sha1": "325881b145e4684be153606a9641719bfa77620a"
+        "local_sha256": "672facfbaceb82810b58ef4db2dcd3e448331ea2b164ac8dc34314b94bf8c055",
+        "local_git_blob_sha1": "ecf0917cf5cb2947f43e6bd196fe231b1e970336"
       },
       {
         "upstream_path": "Scripts/xiaohongshu/xiaohongshu.js",
@@ -481,8 +481,8 @@
         "upstream_bytes": 28643,
         "local_path": "scripts/xiaohongshu/xiaohongshu.js",
         "local_bytes": 34347,
-        "local_sha256": "e054e34dcb4eae3822418de6008f03e0784c5519135a0d0884f8ed37529c1ead",
-        "local_git_blob_sha1": "c98dd7f5742ffcb0c945ebb1cb2b7e51a558edac"
+        "local_sha256": "0b776bd7fa6dbeb7f7a404d07625f589da3ce6e526f653be25bfb92d6f345724",
+        "local_git_blob_sha1": "2d83ef435b704235980cebb23ca53ba2bd706926"
       }
     ]
   },
@@ -506,7 +506,7 @@
       "m5-zb.amap.com"
     ],
     "upstream_repository": "frozen local cache (former ifflagged/Romeo)",
-    "upstream_commit": "de6ac14298a0ce029af91cb301a925189d3ebd30",
+    "upstream_commit": "a6e4b28f133f6cb3b4c427aba0de7c1eb6d5a5ea",
     "upstream_path": "sources/alipayAdBlock/alipayAdBlock.lpx"
   },
   "Fliggy": {
