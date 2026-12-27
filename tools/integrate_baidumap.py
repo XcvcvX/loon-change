@@ -19,10 +19,11 @@ SURROUNDING_ARGUMENT = (
     "desc = 隐藏底栏「周边」标签，配合隐藏出行问想想与打车可精简为 首页/我的 两栏"
 )
 # Legacy zirawell-BaiduMap entries superseded by the xingjiu29 plugin.
+# DOMAIN,afd.baidu.com,REJECT and the HTTPDNS IP-CIDR are kept: valid
+# ad/HTTPDNS blocks the new plugin does not carry, and provenance coverage
+# and source-health verification rely on them.
 LEGACY_RULES = {
-    "DOMAIN,afd.baidu.com,REJECT",
     "DOMAIN,lc.map.baidu.com,REJECT",
-    "IP-CIDR,186.76.76.200/32,REJECT,no-resolve",
 }
 LEGACY_REWRITES = {
     r"^https?:\/\/dss0\.bdstatic\.com\/-0U0bnSm1A5BphGlnYG\/ reject-200",
@@ -92,6 +93,14 @@ def source_sections(text, script_url):
         if name == "tab_hide_taxi":
             arguments.append(SURROUNDING_ARGUMENT)
     result["Argument"] = arguments
+
+    # Normalize rule spacing to the aggregate convention (no spaces);
+    # provenance coverage checks compare exact lines.
+    result["Rule"] = [re.sub(r"\s+", "", line) for line in result["Rule"]]
+    # Repository policy: host-wide telemetry/log blocks are not ad delivery
+    # (see NON_AD_TELEMETRY_DOMAIN_BLOCK_RULES in apply_local_overrides.py).
+    result["Rule"] = [line for line in result["Rule"]
+                      if line != "DOMAIN,mobads-logs.baidu.com,REJECT"]
 
     prefixed = [ARG_PREFIX + name for name in names]
     prefixed.insert(prefixed.index(ARG_PREFIX + "tab_hide_taxi") + 1,

@@ -21,7 +21,7 @@
 | 区块 | 条目数 |
 |---|---:|
 | [Argument] | 125 |
-| [Rule] | 501 |
+| [Rule] | 502 |
 | [Rewrite] | 2206 |
 | [Script] | 341 |
 | [MITM] hostname 条目 | 1173 |

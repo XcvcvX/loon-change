@@ -339,6 +339,7 @@ DOMAIN,doh.ptqy.gitv.tv,REJECT
 DOMAIN,dns.iqiyi.com,REJECT
 DOMAIN,doh.iqiyi.com,REJECT
 DOMAIN,dns.qiyipic.iqiyi.com,REJECT
+IP-CIDR,186.76.76.200/32,REJECT,no-resolve
 DOMAIN,dns.jd.com,REJECT
 IP-CIDR,101.124.19.122/32,REJECT,no-resolve
 IP-CIDR,103.224.222.208/32,REJECT,no-resolve
@@ -425,6 +426,7 @@ DOMAIN,sdkapi.sms.mob.com,DIRECT
 DOMAIN,code.sms.mob.com,DIRECT
 DOMAIN,smartop-sdkapi.jiguang.cn,DIRECT
 DOMAIN,sdk.verification.jiguang.cn,DIRECT
+DOMAIN,afd.baidu.com,REJECT
 DOMAIN,als.baidu.com,REJECT
 DOMAIN,bgg.baidu.com,REJECT
 DOMAIN,miniapp-ad.cdn.bcebos.com,REJECT
@@ -615,32 +617,31 @@ DOMAIN-SUFFIX,dh-adtech.net,REJECT
 DOMAIN,at-display-as.deliveryhero.io,REJECT
 
 # BaiduMap integration managed by tools/integrate_baidumap.py (xingjiu29/BaiduMap@a127ffee2471352339469977f86c268211685718)
-DOMAIN, httpdns.baidubce.com, REJECT
-DOMAIN, httpsdns.baidu.com, REJECT
+DOMAIN,httpdns.baidubce.com,REJECT
+DOMAIN,httpsdns.baidu.com,REJECT
 AND,((DOMAIN-SUFFIX,map.baidu.com),(PROTOCOL,QUIC)),REJECT
 AND,((DOMAIN,yongche.baidu.com),(PROTOCOL,QUIC)),REJECT
-DOMAIN, ecom.map.baidu.com, REJECT
-DOMAIN, afdconf.baidu.com, REJECT
-DOMAIN, bz-ipdx.baidu.com, REJECT
-DOMAIN, integralwall.baidu.com, REJECT
-DOMAIN, mobads-logs.baidu.com, REJECT
-DOMAIN, mobads-pre-config.cdn.bcebos.com, REJECT
-DOMAIN, cpro.baidustatic.com, REJECT
-DOMAIN-SUFFIX, pangolin-sdk-toutiao.com, REJECT
-DOMAIN-SUFFIX, pangolin-sdk-toutiao-b.com, REJECT
-DOMAIN-SUFFIX, ad.zijieapi.com, REJECT
-DOMAIN-SUFFIX, open.e.kuaishou.com, REJECT
-DOMAIN-SUFFIX, adapi.izuiyou.com, REJECT
-DOMAIN-SUFFIX, api.htp.hubcloud.com.cn, REJECT
-DOMAIN-SUFFIX, sdk.beizi.biz, REJECT
-DOMAIN-SUFFIX, api-htp.beizi.biz, REJECT
-DOMAIN-SUFFIX, adx-os.anythinktech.com, REJECT
-DOMAIN-SUFFIX, api.ad.xiaomi.com, REJECT
-DOMAIN-SUFFIX, sdk.meishu.cn, REJECT
-DOMAIN-SUFFIX, ad.qumeng.com, REJECT
-DOMAIN, cpc-service-square.58iclick.com, REJECT
-DOMAIN-SUFFIX, zhangyuyidong.cn, REJECT
-DOMAIN-SUFFIX, api.wangmai.cn, REJECT
+DOMAIN,ecom.map.baidu.com,REJECT
+DOMAIN,afdconf.baidu.com,REJECT
+DOMAIN,bz-ipdx.baidu.com,REJECT
+DOMAIN,integralwall.baidu.com,REJECT
+DOMAIN,mobads-pre-config.cdn.bcebos.com,REJECT
+DOMAIN,cpro.baidustatic.com,REJECT
+DOMAIN-SUFFIX,pangolin-sdk-toutiao.com,REJECT
+DOMAIN-SUFFIX,pangolin-sdk-toutiao-b.com,REJECT
+DOMAIN-SUFFIX,ad.zijieapi.com,REJECT
+DOMAIN-SUFFIX,open.e.kuaishou.com,REJECT
+DOMAIN-SUFFIX,adapi.izuiyou.com,REJECT
+DOMAIN-SUFFIX,api.htp.hubcloud.com.cn,REJECT
+DOMAIN-SUFFIX,sdk.beizi.biz,REJECT
+DOMAIN-SUFFIX,api-htp.beizi.biz,REJECT
+DOMAIN-SUFFIX,adx-os.anythinktech.com,REJECT
+DOMAIN-SUFFIX,api.ad.xiaomi.com,REJECT
+DOMAIN-SUFFIX,sdk.meishu.cn,REJECT
+DOMAIN-SUFFIX,ad.qumeng.com,REJECT
+DOMAIN,cpc-service-square.58iclick.com,REJECT
+DOMAIN-SUFFIX,zhangyuyidong.cn,REJECT
+DOMAIN-SUFFIX,api.wangmai.cn,REJECT
 
 [Rewrite]
 # Meituan Waimai: path-scoped splash filters; source fmz200/wool_scripts @ 0cf9c3c5167584d3a4103acc715d7d17963e7abb

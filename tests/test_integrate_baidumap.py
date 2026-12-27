@@ -41,15 +41,16 @@ hostname = example.com, newclient.map.baidu.com, dss0.bdstatic.com
         output = integrate(self.base, SOURCE, SCRIPT_URL, UPSTREAM_COMMIT)
         self.assertIn("xingjiu29-BaiduMap", output)
         self.assertNotIn("zirawell-BaiduMap", output)
-        self.assertNotIn("DOMAIN,afd.baidu.com,REJECT", output)
+        self.assertIn("DOMAIN,afd.baidu.com,REJECT", output)
         self.assertNotIn("lc.map.baidu.com", output)
-        self.assertNotIn("186.76.76.200", output)
+        self.assertIn("186.76.76.200", output)
         self.assertNotIn("rich_content reject-dict", output)
         self.assertNotIn("example.invalid/legacy.js", output)
         self.assertNotIn("dss0.bdstatic.com", output)
         # Existing exact / suffix-covered rules are not duplicated.
         self.assertEqual(output.count("afdconf.baidu.com"), 1)
         self.assertEqual(output.count("mobads.baidu.com"), 1)
+        self.assertNotIn("mobads-logs.baidu.com", output)
         # Arguments are prefixed; the Dianping collision stays separate.
         self.assertIn("home_hide_feed = switch,true,false,tag=点评-移除首页信息流", output)
         self.assertIn("bdmap_home_hide_feed = switch", output)
