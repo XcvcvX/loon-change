@@ -2074,86 +2074,27 @@ def remove_redundant_dianping_scripts(lines):
 
 
 
-BAIDUMAP_RULE_ENTRIES = (
-    "DOMAIN,afd.baidu.com,REJECT",
-    "DOMAIN,afdconf.baidu.com,REJECT",
-    "DOMAIN,httpdns.baidubce.com,REJECT",
-    "DOMAIN,lc.map.baidu.com,REJECT",
-    "IP-CIDR,186.76.76.200/32,REJECT,no-resolve",
-)
-BAIDUMAP_REWRITE_ENTRIES = (
-    r"^https?:\/\/dss0\.bdstatic\.com\/-0U0bnSm1A5BphGlnYG\/ reject-200",
-    r"request if ${url} ~= /^https?:\/\/dss0\.bdstatic\.com\/.+\/tam-ogel\/.+\.(?:jpg|mp4)/ then reject(404)",
-    r"request if ${url} ~= /^https?:\/\/tb1\.bdstatic\.com\/tb\/cms\/ngmis\/adsense\/*.jpg/ then reject(404)",
-    r"^https?:\/\/tb2\.bdstatic\.com\/tb\/mobile\/spb\/widget\/jump reject-img",
-    r"^https?:\/\/ss0\.bdstatic\.com/.+?_\d{3}_\d{4}\.jpg reject-200",
-    r"^https?:\/\/gss0\.bdstatic\.com\/.+?\/static\/wiseindex\/img\/bd_red_packet\.png reject-img",
-    r"^https?:\/\/newclient\.map\.baidu\.com\/feed\/govui\/rich_content reject-dict",
-)
-BAIDUMAP_MITM_HOSTS = (
-    "dss0.bdstatic.com", "tb1.bdstatic.com", "tb2.bdstatic.com",
-    "ss0.bdstatic.com", "gss0.bdstatic.com", "newclient.map.baidu.com",
-)
-
-
 def apply_baidumap_native_integration(lines):
-    """Keep BaiduMap's standalone ad rules and assets; remove its ineffective response script."""
-    output = list(lines)
+    """Remove the ineffective legacy BaiduMap qt=ads handler.
 
-    # Avoid modifying tiny unrelated fixtures that do not represent a full plugin.
-    if not all(any(row.strip() == "[" + name + "]" for row in output)
-               for name in ("Rule", "Rewrite", "MITM")):
-        return output, 0
-
-    def bounds(name):
-        start = next(i for i, row in enumerate(output) if row.strip() == "[" + name + "]")
-        end = next((i for i in range(start + 1, len(output))
-                    if output[i].startswith("[") and output[i].endswith("]")), len(output))
-        return start, end
-
-    changed = False
-    for name, entries in (("Rule", BAIDUMAP_RULE_ENTRIES), ("Rewrite", BAIDUMAP_REWRITE_ENTRIES)):
-        start, end = bounds(name)
-        present = {row.strip() for row in output[start + 1:end]}
-        missing = [entry for entry in entries if entry not in present]
-        if missing:
-            output[end:end] = missing
-            changed = True
-
-    # Remove any BaiduMap qt=ads response handler, regardless of source URL or syntax.
-    rebuilt = []
+    The xingjiu29 BaiduMap plugin itself is integrated by
+    tools/integrate_baidumap.py at the end of apply(); its forked script
+    (scripts/baidumap/BaiduMap.js) must survive this cleanup.
+    """
+    output = []
     section = ""
-    for row in output:
+    changed = False
+    for row in lines:
         if row.startswith("[") and row.endswith("]"):
             section = row[1:-1]
-            rebuilt.append(row)
+            output.append(row)
             continue
-        if section == "Script" and "newclient" in row.lower() and "qt=ads" in row.lower():
+        if (section == "Script" and "newclient" in row.lower()
+                and "qt=ads" in row.lower()
+                and "scripts/baidumap/baidumap.js" not in row.lower()):
             changed = True
             continue
-        rebuilt.append(row)
-    output = rebuilt
-
-    for i, row in enumerate(output):
-        if row.startswith("#!sources="):
-            sources = row[len("#!sources="):].split("+")
-            if "zirawell-BaiduMap" not in sources:
-                output[i] = row + "+zirawell-BaiduMap"
-                changed = True
-            break
-
-    mitm_start, mitm_end = bounds("MITM")
-    host_i = next((i for i in range(mitm_start + 1, mitm_end)
-                   if output[i].strip().lower().startswith("hostname") and "=" in output[i]), None)
-    if host_i is None:
-        raise ValueError("BaiduMap integration requires a MITM hostname list")
-    key, value = output[host_i].split("=", 1)
-    hosts = [host.strip() for host in value.split(",") if host.strip()]
-    for host in BAIDUMAP_MITM_HOSTS:
-        if host not in hosts:
-            hosts.append(host)
-            changed = True
-    output[host_i] = key + "= " + ", ".join(hosts)
+        output.append(row)
     return output, int(changed)
 
 
@@ -9581,6 +9522,20 @@ def apply(text: str) -> str:
     if RULE not in result:
         pos = result.index("[MITM]")
         result = result[:pos].rstrip() + "\n" + RULE + "\n\n" + result[pos:]
+    # Integrate the pinned xingjiu29 BaiduMap plugin (with the local
+    # surrounding-tab hiding switch) into the aggregate on every sync.
+    # Guarded to the real aggregate so unit fixtures stay untouched.
+    if "#!sources=" in result and "R-Store-base" in result:
+        import json as _json
+        from integrate_baidumap import integrate as _integrate_baidumap
+        _root = Path(__file__).resolve().parent.parent
+        _meta = _json.loads((_root / "sources" / "baidumap" / "upstream.json").read_text(encoding="utf-8"))
+        result = _integrate_baidumap(
+            result,
+            (_root / "sources" / "baidumap" / "BaiduMap.plugin").read_text(encoding="utf-8"),
+            "https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/baidumap/BaiduMap.js",
+            _meta["upstream_commit"],
+        )
     return result + ("\n" if text.endswith("\n") and not result.endswith("\n") else "")
 
 

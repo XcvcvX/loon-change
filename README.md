@@ -20,12 +20,12 @@
 
 | 区块 | 条目数 |
 |---|---:|
-| [Argument] | 107 |
-| [Rule] | 485 |
-| [Rewrite] | 2210 |
-| [Script] | 335 |
-| [MITM] hostname 条目 | 1174 |
-| 唯一远程脚本 URL | 136 |
+| [Argument] | 125 |
+| [Rule] | 501 |
+| [Rewrite] | 2206 |
+| [Script] | 341 |
+| [MITM] hostname 条目 | 1173 |
+| 唯一远程脚本 URL | 137 |
 <!-- AUTO_PLUGIN_STATS:END -->
 
 ## 项目特点

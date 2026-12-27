@@ -1911,22 +1911,16 @@ hostname = creditcard.bankcomm.cn, creditcard.bankcomm.com, creditcardapp.bankco
         self.assertIn("sources/amap/rucu6_amap.js", "\n".join(result))
         self.assertIn("marketingOperationStructured", "\n".join(result))
 
-    def test_baidumap_native_rules_are_integrated_and_qt_ads_script_is_removed(self):
-        from apply_local_overrides import BAIDUMAP_MITM_HOSTS, BAIDUMAP_REWRITE_ENTRIES, BAIDUMAP_RULE_ENTRIES, apply_baidumap_native_integration
+    def test_baidumap_legacy_qt_ads_script_is_removed_but_fork_is_kept(self):
+        from apply_local_overrides import apply_baidumap_native_integration
         obsolete = 'response if ${url} ~= /^https?:\\/\\/newclient\\.map\\.baidu\\.com\\/client\\/phpui2\\/\\?qt=ads/i then script("https://example.invalid/baidu.js") with tag="baidumap", requires_body=true'
-        fixture = ["#!sources=base", "[Rule]", "DOMAIN,afd.baidu.com,REJECT", "[Rewrite]", BAIDUMAP_REWRITE_ENTRIES[0], "[Script]", obsolete, 'response https://example.invalid/other.js', "[MITM]", "hostname = existing.example.com"]
+        fork = 'http-response ^https?:\\/\\/newclient\\.map\\.baidu\\.com\\/client\\/phpui2\\/\\?.*qt=(?:ads|hw|s)(?:&|$) script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/baidumap/BaiduMap.js, tag=百度地图-搜索与详情二进制净化'
+        fixture = ["[Script]", obsolete, fork, 'response https://example.invalid/other.js']
         result, changed = apply_baidumap_native_integration(fixture)
         self.assertEqual(changed, 1)
         joined = "\n".join(result)
-        for entry in BAIDUMAP_RULE_ENTRIES:
-            self.assertIn(entry, joined)
-        for entry in BAIDUMAP_REWRITE_ENTRIES:
-            self.assertIn(entry, joined)
-        self.assertIn("zirawell-BaiduMap", joined)
-        for host in BAIDUMAP_MITM_HOSTS:
-            self.assertIn(host, joined)
-        self.assertNotIn("qt=ads", joined)
-        self.assertIn('response https://example.invalid/other.js', joined)
+        self.assertNotIn("example.invalid/baidu.js", joined)
+        self.assertIn("scripts/baidumap/BaiduMap.js", joined)
         again, second_changed = apply_baidumap_native_integration(result)
         self.assertEqual((again, second_changed), (result, 0))
 
@@ -6716,25 +6710,17 @@ class DidiLocalJsonScriptMigrationTests(unittest.TestCase):
 
 
 class BaiduMapNativePluginIntegrationTests(unittest.TestCase):
-    def test_generated_plugin_has_no_qt_ads_script_but_keeps_native_rules(self):
+    def test_generated_plugin_integrates_xingjiu_baidumap_with_surrounding_switch(self):
         from pathlib import Path
-        from apply_local_overrides import (
-            BAIDUMAP_MITM_HOSTS, BAIDUMAP_REWRITE_ENTRIES, BAIDUMAP_RULE_ENTRIES,
-        )
+
         plugin = Path(__file__).with_name("allAdRewrite.plugin")
         result = apply(plugin.read_text(encoding="utf-8"))
+        self.assertIn("xingjiu29-BaiduMap", result)
+        self.assertNotIn("zirawell-BaiduMap", result)
+        self.assertIn("bdmap_tab_hide_surrounding", result)
+        self.assertEqual(result.count("scripts/baidumap/BaiduMap.js"), 6)
         self.assertNotIn("zirawell_baiduMap.js", result)
         self.assertNotIn("baidu-map-protobuf.js", result)
-        self.assertNotIn("qt=ads", "\n".join(
-            line for line in result.splitlines()
-            if "newclient" in line.lower()
-        ))
-        for entry in BAIDUMAP_RULE_ENTRIES:
-            self.assertIn(entry, result)
-        for entry in BAIDUMAP_REWRITE_ENTRIES:
-            self.assertIn(entry, result)
-        for host in BAIDUMAP_MITM_HOSTS:
-            self.assertIn(host, result)
 
     def test_deleted_local_baidumap_script_is_not_required_by_build(self):
         from pathlib import Path

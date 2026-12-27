@@ -98,6 +98,22 @@
       }
     },
     {
+      "id": "baidumap",
+      "name": "BaiduMap plugin and forked runtime script",
+      "repository": "xingjiu29/BaiduMap",
+      "mode": "pinned_files",
+      "policy": "pinned_review_required",
+      "pinned_commit": "a127ffee2471352339469977f86c268211685718",
+      "tracked_paths": [
+        "BaiduMap.plugin",
+        "BaiduMap.js"
+      ],
+      "local_files": {
+        "BaiduMap.plugin": "sources/baidumap/BaiduMap.plugin",
+        "BaiduMap.js": "scripts/baidumap/BaiduMap.js"
+      }
+    },
+    {
       "id": "aoomee-legacy",
       "name": "AOOMEE legacy compatibility snapshots",
       "repository": "aoomee/Loon-Adblock-Plugins",
