@@ -157,6 +157,52 @@ class BuildPersonalPluginTests(unittest.TestCase):
             personal.count("DOMAIN,ad.tencentmusic.com,REJECT"), 1)
         self.assertNotIn("DOMAIN,music.y.qq.com,REJECT", personal)
 
+    def test_pdd_homepage_keeps_baiyi_and_maicai_only(self):
+        hub = (
+            'response if ${url} ~= /^https:\\/\\/api\\.pinduoduo\\.com'
+            '\\/api\\/alexa\\/homepage\\/hub\\?/i then response.json.jq('
+            '"if (.result | type) == \\"object\\" then '
+            'del(.result.dy_module.irregular_banner_dy, .result.icon_set, '
+            '.result.search_bar_hot_query) | '
+            '.result.bottom_tabs? |= (if type == \\"array\\" then '
+            'map(select(. != null and (.title | IN(\\"首页\\", \\"聊天\\", '
+            '\\"个人中心\\")) and ((.link // \\"\\") | tostring | '
+            'IN(\\"index.html\\", \\"chat_list.html\\", '
+            '\\"personal.html\\")))) else . end) | '
+            '.result.buffer_bottom_tabs? |= (if type == \\"array\\" then '
+            'map(select(. != null and ((.link // \\"\\") | tostring | '
+            'IN(\\"index.html\\", \\"chat_list.html\\", '
+            '\\"personal.html\\")))) else . end) | '
+            '.result.all_top_opts? |= (if type == \\"array\\" then [] '
+            'else . end) | '
+            '.result.module_order? |= (if type == \\"array\\" then '
+            'map(select(. != null and . != false and . != 0 and '
+            '. != \\"\\" and ((.module_name // \\"\\") | '
+            'IN(\\"irregular_banner_dy\\", \\"irregular_banner\\", '
+            '\\"ad_module\\", \\"icon_set\\", \\"recommend_fresh_info\\", '
+            '\\"timeline\\") | not))) else . end) else . end")'
+        )
+        source = (
+            "#!name=R-Store base × 独立 App 去广告净化合集\n"
+            "[Rewrite]\n" + hub + "\n"
+            "[MITM]\n"
+            "hostname = api.pinduoduo.com\n"
+        )
+        proc, out = build(source)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        personal = out.read_text(encoding="utf-8")
+        # 百亿补贴图标保留、其余图标仍删；多多买菜底部标签放行
+        self.assertIn('contains(\\"百亿补贴\\")', personal)
+        self.assertNotIn("del(.result.dy_module.irregular_banner_dy, "
+                         ".result.icon_set,", personal)
+        self.assertEqual(personal.count('\\"多多买菜\\"'), 2)
+        # 顶部频道清空、横幅/热词删除保留；module_order 不再排除 icon_set
+        self.assertIn(".result.all_top_opts? |= (if type == "
+                      '\\"array\\" then []', personal)
+        self.assertIn("del(.result.dy_module.irregular_banner_dy, "
+                      ".result.search_bar_hot_query)", personal)
+        self.assertNotIn('\\"ad_module\\", \\"icon_set\\"', personal)
+
     def test_undefined_argument_reference_fails_closed(self):
         source = (
             "#!name=R-Store base × 独立 App 去广告净化合集\n"

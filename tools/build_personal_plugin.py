@@ -621,6 +621,60 @@ def dedup_sections(kept, removed):
     return out
 
 
+# Pinduoduo homepage hub jq (personal variant only, confirmed 2026-12-27):
+# upstream purification deletes the whole icon_set (百亿补贴 lives there)
+# and filters bottom_tabs to 首页/聊天/个人中心 (多多买菜 dropped).
+# Cameron wants exactly those two entrances back, every other filter kept:
+# icon_set keeps only entries mentioning 百亿补贴 (other icon entrances
+# still removed), bottom/buffer tabs also pass 多多买菜 by title (its
+# link value is unknown, so title is the identifier), module_order no
+# longer excludes icon_set (otherwise the icon area stays hidden), while
+# all_top_opts clearing, banner/hot-query deletion stay untouched.
+PDD_HUB_MARKER = "api\\.pinduoduo\\.com\\/api\\/alexa\\/homepage\\/hub"
+_PDD_ICON_KEEP = (
+    'del(.result.dy_module.irregular_banner_dy, '
+    '.result.search_bar_hot_query) | '
+    '.result.icon_set? |= (if type == \\"array\\" then '
+    'map(select(tostring | contains(\\"百亿补贴\\"))) '
+    'elif type == \\"object\\" then '
+    'with_entries(.value |= (if type == \\"array\\" then '
+    'map(select(tostring | contains(\\"百亿补贴\\"))) else . end)) '
+    'else . end)')
+_PDD_REPLACEMENTS = (
+    ('del(.result.dy_module.irregular_banner_dy, .result.icon_set, '
+     '.result.search_bar_hot_query)', _PDD_ICON_KEEP),
+    ('(.title | IN(\\"首页\\", \\"聊天\\", \\"个人中心\\")) and '
+     '((.link // \\"\\") | tostring | IN(\\"index.html\\", '
+     '\\"chat_list.html\\", \\"personal.html\\"))',
+     '(((.title | IN(\\"首页\\", \\"聊天\\", \\"个人中心\\")) and '
+     '((.link // \\"\\") | tostring | IN(\\"index.html\\", '
+     '\\"chat_list.html\\", \\"personal.html\\"))) or '
+     '(.title == \\"多多买菜\\"))'),
+    ('map(select(. != null and ((.link // \\"\\") | tostring | '
+     'IN(\\"index.html\\", \\"chat_list.html\\", \\"personal.html\\"))))',
+     'map(select(. != null and (((.link // \\"\\") | tostring | '
+     'IN(\\"index.html\\", \\"chat_list.html\\", \\"personal.html\\")) or '
+     '((.title // \\"\\") == \\"多多买菜\\"))))'),
+    ('\\"ad_module\\", \\"icon_set\\", \\"recommend_fresh_info\\"',
+     '\\"ad_module\\", \\"recommend_fresh_info\\"'),
+)
+
+
+def adjust_pdd_homepage(lines):
+    """Restore 百亿补贴/多多买菜 entrances in the PDD homepage jq rule."""
+    out = []
+    for line in lines:
+        if PDD_HUB_MARKER in line and "response.json.jq(" in line:
+            for old, new in _PDD_REPLACEMENTS:
+                if old not in line:
+                    raise ValueError(
+                        "Pinduoduo homepage jq changed upstream; refusing "
+                        "unreviewed personal adjustment, missing: " + old)
+                line = line.replace(old, new, 1)
+        out.append(line)
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--in", dest="inp", default="allAdRewrite.plugin")
@@ -682,6 +736,9 @@ def main():
     # same-action rewrites (see dedup_sections). Runs before the orphan
     # Argument check so arguments only referenced by dead lines are freed.
     kept = dedup_sections(kept, removed)
+
+    # Personal-only Pinduoduo entrance restore (百亿补贴/多多买菜).
+    kept = adjust_pdd_homepage(kept)
 
     # Orphan Argument check: drop arguments no longer referenced anywhere.
     body = "\n".join(kept)
