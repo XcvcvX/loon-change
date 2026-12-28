@@ -122,8 +122,8 @@
       "name": "Romeo Jacob blocks and runtime dependencies",
       "repository": "ifflagged/Romeo",
       "default_branch": "main",
-      "head_commit": "78c39008fdef47d2c6cad8c3f57c6458b51319f5",
-      "head_commit_url": "https://github.com/ifflagged/Romeo/commit/78c39008fdef47d2c6cad8c3f57c6458b51319f5",
+      "head_commit": "b6c8da76cbc18a14e5e8f29040c836a8c3fae5d0",
+      "head_commit_url": "https://github.com/ifflagged/Romeo/commit/b6c8da76cbc18a14e5e8f29040c836a8c3fae5d0",
       "tree_truncated": false,
       "pinned_commit": null,
       "policy": "one_commit_per_production_sync; frozen snapshots replace plugins removed in 2026-12-25 restructure",
@@ -153,8 +153,8 @@
         },
         {
           "path": "Modules/Loon/Jacob.lpx",
-          "git_blob_sha1": "db4ff41ec2103295b22a0f127c1ba9a66f0363fe",
-          "bytes": 220107
+          "git_blob_sha1": "36dfa4be7521051396c56fb19779b531c8395e4d",
+          "bytes": 221241
         }
       ],
       "missing_paths": []
@@ -538,8 +538,8 @@
       "name": "CheLaiLe newer public source candidate",
       "repository": "CaoXiaoMann/XiaoMan",
       "default_branch": "main",
-      "head_commit": "db4fc7ed96a86b76178001982793897923f2c965",
-      "head_commit_url": "https://github.com/CaoXiaoMann/XiaoMan/commit/db4fc7ed96a86b76178001982793897923f2c965",
+      "head_commit": "2bad28316b022f8ea1ecb95c6323034ab7f66fdd",
+      "head_commit_url": "https://github.com/CaoXiaoMann/XiaoMan/commit/2bad28316b022f8ea1ecb95c6323034ab7f66fdd",
       "tree_truncated": false,
       "pinned_commit": null,
       "policy": "surge_to_loon_conversion_and_app_compatibility_review",
