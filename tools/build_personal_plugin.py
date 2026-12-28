@@ -285,11 +285,13 @@ PROTECT = ['amdc',
 # - Meituan telemetry hosts (confirmed 2026-12-27): DNS empty-answer
 #   61x in ~3h log window, then wasted FINAL proxy attempts. Exact
 #   telemetry subdomains only; Meituan business hosts untouched.
+#   al-log added 2026-12-28, same empty-answer pattern in log tail.
 EXTRA_RULES = [
     "DOMAIN,ad.tencentmusic.com,REJECT",
     "DOMAIN,metrics-picture.d.meituan.net,REJECT",
     "DOMAIN,maplocatesdksnapshot.d.meituan.net,REJECT",
     "DOMAIN,route-stats.d.meituan.net,REJECT",
+    "DOMAIN,al-log.d.meituan.net,REJECT",
 ]
 
 # Real-hit whitelist (2026-12-25 device sample): never remove matching lines.

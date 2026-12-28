@@ -160,7 +160,8 @@ class BuildPersonalPluginTests(unittest.TestCase):
         # 美团遥测子域注入 REJECT（精确域名，不碰业务域）
         for host in ("metrics-picture.d.meituan.net",
                      "maplocatesdksnapshot.d.meituan.net",
-                     "route-stats.d.meituan.net"):
+                     "route-stats.d.meituan.net",
+                     "al-log.d.meituan.net"):
             self.assertEqual(
                 personal.count(f"DOMAIN,{host},REJECT"), 1)
         self.assertNotIn("DOMAIN,music.y.qq.com,REJECT", personal)
