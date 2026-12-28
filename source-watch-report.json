@@ -337,6 +337,35 @@
       ]
     },
     {
+      "id": "hellobike",
+      "name": "HelloBike cleanup script (api-host-only Loon fork)",
+      "repository": "ZenmoFeiShi/Qx",
+      "default_branch": "main",
+      "head_commit": "a3caac4523ef9afafb5c71205d79a23d73a75c4f",
+      "head_commit_url": "https://github.com/ZenmoFeiShi/Qx/commit/a3caac4523ef9afafb5c71205d79a23d73a75c4f",
+      "tree_truncated": false,
+      "pinned_commit": "a3caac4523ef9afafb5c71205d79a23d73a75c4f",
+      "policy": "pinned_review_required",
+      "automatic_update": false,
+      "state": "pinned_current",
+      "files": [
+        {
+          "path": "easybike-ad.js",
+          "exists_upstream": true,
+          "git_blob_sha1": "95c10f7cc3bd9ee8e5ef81039e5364fd2a71cd54",
+          "bytes": 120841,
+          "local_file": {
+            "path": "sources/hellobike/easybike-ad.js",
+            "exists": true,
+            "bytes": 120841,
+            "sha256": "48bd012c7a98c804c6a4d0608ffe00034bec7ed8c52921f96c451968fece53dd",
+            "git_blob_sha1": "95c10f7cc3bd9ee8e5ef81039e5364fd2a71cd54"
+          },
+          "byte_identical": true
+        }
+      ]
+    },
+    {
       "id": "cainiao",
       "name": "Cainiao plugin and forked runtime script",
       "repository": "xingjiu29/Cainiao",
