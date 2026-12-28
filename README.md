@@ -23,9 +23,9 @@
 | [Argument] | 176 |
 | [Rule] | 571 |
 | [Rewrite] | 2242 |
-| [Script] | 348 |
+| [Script] | 350 |
 | [MITM] hostname 条目 | 1184 |
-| 唯一远程脚本 URL | 138 |
+| 唯一远程脚本 URL | 139 |
 <!-- AUTO_PLUGIN_STATS:END -->
 
 ## 项目特点

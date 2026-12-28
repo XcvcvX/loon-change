@@ -60466,6 +60466,28 @@
           "transform_stage": "local_overrides"
         }
       ]
+    },
+    {
+      "output_line": "http-response ^https?:\\/\\/api\\.hellobike\\.com(?::443)?\\/api(?:\\?|$) script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/hellobike/HelloBike.js,tag=哈啰净化-接口,requires-body=true",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
+    },
+    {
+      "output_line": "http-response ^https?:\\/\\/api\\.hellobike\\.com(?::443)?\\/secretkey(?:\\?|$) script-path=https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/hellobike/HelloBike.js,tag=哈啰净化-密钥,requires-body=true",
+      "provenance_kind": "post_merge_transform",
+      "sources": [
+        {
+          "source": "local_overrides",
+          "source_file": "apply_local_overrides.py",
+          "transform_stage": "local_overrides"
+        }
+      ]
     }
   ],
   "script_exclusions": [
@@ -60570,7 +60592,7 @@
     "rule_safety_excluded_events": 5,
     "rule_scope_adjustments": 0,
     "rule_source_events": 820,
-    "script_output_entries": 348,
+    "script_output_entries": 350,
     "transformed_local_override_rule_entries": 0,
     "unclassified_removed_rule_entries": 3
   },
