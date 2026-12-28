@@ -114,6 +114,20 @@
       }
     },
     {
+      "id": "hellobike",
+      "name": "HelloBike cleanup script (api-host-only Loon fork)",
+      "repository": "ZenmoFeiShi/Qx",
+      "mode": "pinned_files",
+      "policy": "pinned_review_required",
+      "pinned_commit": "a3caac4523ef9afafb5c71205d79a23d73a75c4f",
+      "tracked_paths": [
+        "easybike-ad.js"
+      ],
+      "local_files": {
+        "easybike-ad.js": "sources/hellobike/easybike-ad.js"
+      }
+    },
+    {
       "id": "cainiao",
       "name": "Cainiao plugin and forked runtime script",
       "repository": "xingjiu29/Cainiao",

@@ -9576,6 +9576,16 @@ def apply(text: str) -> str:
             _sources[_app] = ((_root / _plugin_path).read_text(encoding="utf-8"),
                               _script_url, _app_meta["upstream_commit"])
         result = _integrate_ali_trio(result, _sources)
+        # Integrate the pinned ZenmoFeiShi HelloBike cleanup in its
+        # narrowed api-host-only, single-direction form (the legacy
+        # double-direction form stripped above stays stripped).
+        from integrate_hellobike import integrate as _integrate_hellobike
+        _hb_meta = _json.loads((_root / "sources" / "hellobike" / "upstream.json").read_text(encoding="utf-8"))
+        result = _integrate_hellobike(
+            result,
+            "https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/hellobike/HelloBike.js",
+            _hb_meta["upstream_commit"],
+        )
     return result + ("\n" if text.endswith("\n") and not result.endswith("\n") else "")
 
 
