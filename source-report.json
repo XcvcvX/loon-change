@@ -48,11 +48,11 @@
     }
   },
   "aoomee": {
-    "commit": "b6c8da76cbc18a14e5e8f29040c836a8c3fae5d0",
+    "commit": "32c338bdeb5397e65aa1fc3732cccd8b8b45f307",
     "plugin_files": 31,
     "rule_lines": 619,
     "upstream_repository": "https://github.com/ifflagged/Romeo",
-    "upstream_commit": "b6c8da76cbc18a14e5e8f29040c836a8c3fae5d0",
+    "upstream_commit": "32c338bdeb5397e65aa1fc3732cccd8b8b45f307",
     "source_mode": "Frozen snapshots + Romeo Jacob blocks + zmjde Kelee mirror + watched AOOMEE compatibility snapshots",
     "legacy_snapshot_files": [
       "51cg.plugin",
@@ -324,7 +324,7 @@
     "bytes": 2634,
     "entries": 6,
     "upstream_repository": "frozen local reconstruction (former ifflagged/Romeo)",
-    "upstream_commit": "b6c8da76cbc18a14e5e8f29040c836a8c3fae5d0",
+    "upstream_commit": "32c338bdeb5397e65aa1fc3732cccd8b8b45f307",
     "upstream_path": "sources/guazi/GuaZiVideoAds.conf"
   },
   "R-Store": {
@@ -506,7 +506,7 @@
       "m5-zb.amap.com"
     ],
     "upstream_repository": "frozen local cache (former ifflagged/Romeo)",
-    "upstream_commit": "b6c8da76cbc18a14e5e8f29040c836a8c3fae5d0",
+    "upstream_commit": "32c338bdeb5397e65aa1fc3732cccd8b8b45f307",
     "upstream_path": "sources/alipayAdBlock/alipayAdBlock.lpx"
   },
   "Fliggy": {
