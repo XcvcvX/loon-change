@@ -377,6 +377,55 @@ function hbeMyWalletMatches(hbeModule, hbeNumbers) {
     }
     return !!(hbeStyle && hbeStyle.md5 === "2c616bdaab8255dec1c8428d5b9c18b4" && hbeHas(hbeData, "walletUrl") && typeof hbeData.walletUrl === "string");
 }
+
+/* HBE-DEBUG-BEGIN temporary diagnostics, remove after localization.
+   Aggregates one cold-start window in $persistentStore and posts a single
+   short summary notification. Does not change purification behaviour. */
+var hbeDbg = null;
+function hbeDbgLoad() {
+    try {
+        var raw = $prefs.valueForKey("HelloBikeDebugV1");
+        var d = raw ? JSON.parse(raw) : null;
+        var now = Date.now();
+        if (!d || typeof d !== "object" || !d.t0 || now - d.t0 > 180000) {
+            d = { t0: now, n: 0, b0: 0, bmax: 0, kv: 0, fp: 0, ck: 0, meta: 0, chg: 0, rNull: 0, rFalse: 0, rResp: 0, rErr: 0, rNoChg: 0, sk: 0, sent: 0, acts: {} };
+        }
+        return d;
+    } catch (e) { return null; }
+}
+function hbeDbgSave() {
+    try { if (hbeDbg) $prefs.setValueForKey(JSON.stringify(hbeDbg), "HelloBikeDebugV1"); } catch (e) {}
+}
+function hbeDbgMaybeNotify() {
+    try {
+        if (!hbeDbg || hbeDbg.sent) return;
+        var age = Date.now() - hbeDbg.t0;
+        if (hbeDbg.n < 60 && age < 20000) return;
+        hbeDbg.sent = 1;
+        var acts = Object.keys(hbeDbg.acts).map(function (k) { return k + ":" + hbeDbg.acts[k]; }).join(",");
+        $notify("哈啰调试", "n" + hbeDbg.n + " body0:" + hbeDbg.b0 + " bmax:" + hbeDbg.bmax,
+            "kv:" + hbeDbg.kv + " fp:" + hbeDbg.fp + " cache:" + hbeDbg.ck + " sk:" + hbeDbg.sk +
+            " meta:" + hbeDbg.meta + " chg:" + hbeDbg.chg +
+            " rNull:" + hbeDbg.rNull + " rFalse:" + hbeDbg.rFalse + " rResp:" + hbeDbg.rResp +
+            " rErr:" + hbeDbg.rErr + " rNoChg:" + hbeDbg.rNoChg + (acts ? " acts:" + acts : ""));
+    } catch (e) {}
+}
+function hbeDbgStart(req) {
+    try {
+        hbeDbg = hbeDbgLoad();
+        if (!hbeDbg) return;
+        hbeDbg.n++;
+        var bl = typeof req.body === "string" ? req.body.length : 0;
+        if (!bl) hbeDbg.b0++;
+        if (bl > hbeDbg.bmax) hbeDbg.bmax = bl;
+        if (hbeHeader(req.headers, "key-version")) hbeDbg.kv++;
+        if (hbeHeader(req.headers, "fingerprint-hash")) hbeDbg.fp++;
+        var ck = hbeReadKeys().length;
+        if (ck > hbeDbg.ck) hbeDbg.ck = ck;
+    } catch (e) {}
+}
+function hbeDbgDone() { hbeDbgMaybeNotify(); hbeDbgSave(); }
+/* HBE-DEBUG-END */
 function hbeCleanResponse() {
     var hbeResult = {};
     try {
@@ -385,17 +434,24 @@ function hbeCleanResponse() {
         var hbeResponseStage = typeof $response === "object" && $response;
         if (!hbeResponseStage) return {};
         var hbeRes = $response;
-        if (/^https:\/\/api\.hellobike\.com(?::443)?\/secretkey(?:\?|$)/i.test(hbeURL)) return hbeCaptureKey(hbeReq, hbeRes);
+        if (/^https:\/\/api\.hellobike\.com(?::443)?\/secretkey(?:\?|$)/i.test(hbeURL)) { hbeDbg = hbeDbgLoad(); if (hbeDbg) { hbeDbg.sk++; hbeDbgSave(); } return hbeCaptureKey(hbeReq, hbeRes); }
         var hbeMatch = hbeAPIHost(hbeReq);
+        if (hbeMatch) hbeDbgStart(hbeReq);
         var hbeMeta = hbeRequestMeta(hbeReq);
         var hbeBody = hbeRes.body;
         if (!hbeMatch || typeof hbeBody !== "string" || !hbeBody || hbeBody.length > 4194304) {
+            if (hbeDbg) { hbeDbg.rResp++; hbeDbgDone(); }
             return {};
         }
         if ((hbeRes.statusCode || hbeRes.status) && Number(hbeRes.statusCode || hbeRes.status) !== 200) {
+            if (hbeDbg) { hbeDbg.rResp++; hbeDbgDone(); }
             return {};
         }
-        if (!hbeMeta || !hbeValidMeta(hbeMeta, hbeReq)) return {};
+        if (!hbeMeta || !hbeValidMeta(hbeMeta, hbeReq)) {
+            if (hbeDbg) { if (hbeMeta === null) hbeDbg.rNull++; else hbeDbg.rFalse++; hbeDbgDone(); }
+            return {};
+        }
+        if (hbeDbg) { hbeDbg.meta++; var hbeShort = hbeMeta.action.split(".").slice(-2).join("."); hbeDbg.acts[hbeShort] = (hbeDbg.acts[hbeShort] || 0) + 1; }
         var hbeOpened = hbeOpenBody(hbeBody, hbeResponseSecrets(hbeReq.headers));
         var hbeSource = hbeOpened.text;
         var hbeMode = hbeOpened.mode;
@@ -492,10 +548,13 @@ function hbeCleanResponse() {
                 if (hbeQuoted) hbeOutput = JSON.stringify(hbeOutput);
             }
             hbeResult = { body: hbeOutput };
-        }
+            if (hbeDbg) hbeDbg.chg++;
+        } else if (hbeDbg) hbeDbg.rNoChg++;
     } catch (hbeError) {
+        if (hbeDbg) hbeDbg.rErr++;
         hbeResult = {};
     }
+    if (hbeDbg) hbeDbgDone();
     return hbeResult;
 }
 
