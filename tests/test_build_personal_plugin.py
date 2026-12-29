@@ -108,9 +108,8 @@ class BuildPersonalPluginTests(unittest.TestCase):
         proc, out = build(source)
         self.assertEqual(proc.returncode, 0, proc.stderr)
         personal = out.read_text(encoding="utf-8")
-        # Soul：保规则强拦截，删复写 + MITM
-        self.assertIn("DOMAIN,ssp.soulapp.cn,REJECT", personal)
-        self.assertNotIn("ssp\\.soulapp\\.cn\\/api\\/q", personal)
+        # Soul：2026-12-29 第三轮反向排除，规则/复写/MITM 全裁
+        self.assertNotIn("ssp.soulapp.cn", personal)
         # 携程 https 复写无 MITM -> 删；有 MITM 的保留
         self.assertNotIn("tripAds", personal)
         self.assertIn("ma-adx", personal)
@@ -123,7 +122,8 @@ class BuildPersonalPluginTests(unittest.TestCase):
         self.assertNotIn("ssp.soulapp.cn", hostname)
         self.assertNotIn("raw.githubusercontent.com", hostname)
         self.assertNotIn("sf-express", hostname)
-        self.assertIn("show.maoyan.com", hostname)
+        # 猫眼同属第三轮排除，存疑孤儿主机一并裁
+        self.assertNotIn("show.maoyan.com", hostname)
         self.assertIn("ma-adx.ctrip.com", hostname)
 
     def test_bodian_bd_api_and_tencent_ad_hosts_survive_kuwo_qq_cuts(self):
@@ -269,6 +269,78 @@ class BuildPersonalPluginTests(unittest.TestCase):
                      and "response.json.jq(" in l]
         self.assertEqual(len(hub_lines), 1)
         self.assertNotIn("recommend_fresh_info", hub_lines[0])
+
+    def test_round3_reverse_exclusion_keeps_shared_hosts(self):
+        source = (
+            "#!name=R-Store base × 独立 App 去广告净化合集\n"
+            "[Argument]\n"
+            "ali1688_home_hide_zgc = switch, true, tag=1688开关\n"
+            "tb_tab_hide_jujia = switch, true, tag=淘宝居家\n"
+            "home_hide_feed = switch, true, tag=点评-移除首页信息流\n"
+            "bdmap_home_hide_feed = switch, true, tag=地图信息流\n"
+            "[Rule]\n"
+            "DOMAIN,dns.weixin.qq.com,REJECT\n"
+            "DOMAIN,dj.1688.com,REJECT\n"
+            "[Rewrite]\n"
+            "^https?:\\/\\/mp\\.weixin\\.qq\\.com\\/mp\\/ad_ "
+            "reject-dict\n"
+            "^https?:\\/\\/mapi\\.dianping\\.com\\/mapi\\/ad "
+            "reject-dict\n"
+            "^https?:\\/\\/manga\\.bilibili\\.com\\/twirp\\/ad "
+            "reject-dict\n"
+            "^https?:\\/\\/api\\.bilibili\\.com\\/x\\/ad "
+            "reject-dict\n"
+            "[Script]\n"
+            "http-response ^https?:\\/\\/acs\\.m\\.taobao\\.com"
+            "(?:\\.[A-Za-z0-9.-]+)?\\/gw\\/mtop\\.(?:taobao\\.upp"
+            "\\.service\\.gateway\\/2\\.0|alibaba\\.cbu\\.app"
+            "\\.homepage\\.protocol|relationrecommend\\.wireless"
+            "recommend\\.recommend\\/(?:1|2)\\.0)\\/ "
+            "script-path=https://raw.githubusercontent.com/XcvcvX/"
+            "loon-change/main/scripts/1688/1688.js, requires-body=true, "
+            "argument={ali1688_home_hide_zgc}, tag=1688净化\n"
+            "http-response ^https?:\\/\\/is.snssdk.com/api/ad/union/sdk "
+            "script-path=https://example.com/adsense.js,tag=BYTEDANCE-2\n"
+            "http-response ^https?:\\/\\/acs\\.m\\.taobao\\.com"
+            "\\/gw\\/mtop\\.taobao\\.home script-path=https://"
+            "example.com/tb.js, argument={tb_tab_hide_jujia,"
+            "bdmap_home_hide_feed}, tag=淘宝首页精简\n"
+            "http-response ^https?:\\/\\/api\\.iqiyi\\.com\\/ad "
+            "script-path=https://example.com/iqiyi.js,tag=IQIYI\n"
+            "response if ${url} ~= /^https:\\/\\/m\\.pinduoduo\\.net"
+            "\\/mdkd\\/package\\?from_app_scan/i then "
+            "script(\"https://example.com/pdd.js\") with "
+            "tag=\"移除扫码取件页面商品推荐及弹窗\", requires_body=true\n"
+            "[MITM]\n"
+            "hostname = mp.weixin.qq.com, mapi.dianping.com, "
+            "manga.bilibili.com, api.bilibili.com, acs.m.taobao.com, "
+            "m.pinduoduo.net\n"
+        )
+        proc, out = build(source)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        personal = out.read_text(encoding="utf-8")
+        # 第三轮目标全裁：1688 参数/规则、点评、漫画、爱奇艺、扫码取件
+        self.assertNotIn("ali1688_", personal)
+        self.assertNotIn("dj.1688.com", personal)
+        self.assertNotIn("dianping", personal)
+        self.assertNotIn("manga.bilibili", personal)
+        self.assertNotIn("iqiyi", personal)
+        self.assertNotIn("扫码取件", personal)
+        self.assertNotIn("m.pinduoduo.net", personal)
+        # 共用保留：淘宝参数/upp 分支、微信公众号、字节 SDK、B站本体、地图参数
+        self.assertIn("tb_tab_hide_jujia", personal)
+        self.assertIn("bdmap_home_hide_feed", personal)
+        self.assertIn("mp\\.weixin", personal)
+        self.assertIn("dns.weixin.qq.com", personal)
+        self.assertIn("BYTEDANCE-2", personal)
+        self.assertIn("api\\.bilibili", personal)
+        upp = [l for l in personal.splitlines() if "1688/1688.js" in l]
+        self.assertEqual(len(upp), 1)
+        self.assertIn("taobao\\.upp\\.service\\.gateway", upp[0])
+        self.assertNotIn("alibaba", upp[0])
+        self.assertNotIn("relationrecommend", upp[0])
+        self.assertIn("tag=淘宝UPP网关净化", upp[0])
+
 
     def test_undefined_argument_reference_fails_closed(self):
         source = (

@@ -19,6 +19,14 @@ entries are protected so cutting the Kuwo app does not take them along
 (capture-verified 2026-12-26). The Tencent Music ad hosts tmead*.y.qq.com
 are likewise protected from the QQ Music cut, and ad.tencentmusic.com is
 injected as an extra REJECT rule (EXTRA_RULES).
+Round 3 (2026-12-29): Cameron reverse-excluded the zero-hit groups he
+does not use (video/music/reading, travel/life, shopping, banking,
+WeChat mini-program, unattributed hosts); the ByteDance ad-SDK script
+is kept because Douyin shares that channel. Round-3 matching runs
+before the PROTECT list (which still guards round 2), with its own
+keep list for shared hosts: Taobao's upp gateway branch of the 1688
+script line is narrowed instead of cut, WeChat official-account
+rewrites, Baidu Map, Taobao arguments and the snssdk script survive.
 Output is a separate file; the aggregate release is untouched.
 """
 import argparse, json, re, sys
@@ -169,6 +177,70 @@ ROUND2_APPS = {'360': ['360.cn', '360cam'],
  '饿了么': ['ele.me', 'elemecdn', 'eleme'],
  '首汽/01专车': ['01zhuanche'],
  '马蜂窝': ['mafengwo']}
+# Round 3 (2026-12-29): zero-hit reverse exclusion confirmed by Cameron.
+# Keywords audited per section against the personal build: bare
+# 'dianping' would hit a JD functionId, so only dotted/tagged forms;
+# 'ems'/'ccb'/'sdb' likewise only in dotted or tagged form. The
+# ByteDance BYTEDANCE-2 script (is.snssdk.com ad SDK, shared with
+# Douyin) is deliberately kept.
+ROUND3_APPS = {
+    "爱奇艺": ["iqiyi"],
+    "Soul": ["soulapp", "soul_qx", "tag=soul"],
+    "微博": ["weibo", "sinaapp"],
+    "什么值得买": ["smzdm"],
+    "芒果TV": ["mgtv", "xmgtv"],
+    "优酷": ["youku"],
+    "喜马拉雅": ["ximalaya", "xmly", "xmcdn"],
+    "百度贴吧": ["tieba"],
+    "哔哩哔哩漫画": ["manga.bilibili", "bilibilimanga"],
+    "酷安": ["coolapk"],
+    "百度网盘": ["pan.baidu", "baidupcs", "baidupan"],
+    "夸克": ["quark"],
+    "BYBUTTER": ["bybutter"],
+    "盒马": ["freshippo", "shyhhema", "盒马"],
+    "大众点评": ["dianping.com", "dianping.js", "tag=dianping",
+                 "点评-", "大众点评"],
+    "12306": ["12306"],
+    "猫眼": ["maoyan", "猫眼", "pipi.cn"],
+    "瑞幸": ["lkcoffee", "瑞幸"],
+    "肯德基": ["kfc", "肯德基", "yumchina"],
+    "得物": ["dewu", "poizon"],
+    "企迈点单": ["qmai", "企迈"],
+    "扫码取件推荐": ["扫码取件"],
+    "台风路径": ["tflj"],
+    "上海公共交通卡": ["sptcc"],
+    "掌上公交": ["mygolbs"],
+    "EMS/中国邮政": ["ems.com.cn", "tag=ems", "中国邮政"],
+    "韵达": ["yunda"],
+    "1688": ["ali1688_", "1688.com", "1688-onerror", "mtop.(?:1688",
+             "1688净化"],
+    "阿里巴巴": ["tag=alibaba-2"],
+    "小米商城": ["mishop", "api.m.mi.com", "shop-api.retail.mi.com",
+                 "shopapi.io.mi.com"],
+    "交通银行/买单吧": ["bankcomm", "maidanba", "买单吧"],
+    "建行/建行生活": ["ccb.com", "ccbhome", "ccblife", "tag=ccb"],
+    "广发信用卡": ["95508"],
+    "InMotion": ["cncbinternational", "inmotion"],
+    "人保": ["picc"],
+    "数字人民币": ["ecny", "pbcdci"],
+    "SDB": ["sdb.com", "tag=sdb"],
+    "微信": ["weixin110", "security.wechat", "wechat_unblock",
+             "tag=wechat,"],
+    "微信小程序通用": ["wechatappletgeneral"],
+    "MCLOUD": ["cmpassport", "mcloud"],
+    "QUDA": ["8quan", "quda"],
+    "SQKB": ["17gwx", "sqkb"],
+}
+
+# Shared hosts/lines round 3 must not take along: the 1688 script line
+# also carries Taobao's upp gateway branch (narrowed in
+# adjust_1688_shared), WeChat official-account ad rewrites and DNS
+# rejects stay, Baidu Map hosts/arguments stay, Taobao arguments stay,
+# and the snssdk ad-SDK script stays for Douyin.
+ROUND3_KEEP = ["scripts/1688/1688.js", "mp.weixin", "dns.weixin",
+               "map.baidu", "bdmap_", "tb_", "snssdk", "bytedance"]
+
+
 PROTECT = ['amdc',
  'sginput',
  'sogou',
@@ -323,11 +395,20 @@ DROP_SCRIPT_TAGS = ('tag="YouTube 完整媒体开发采样"',)
 
 def app_of(line):
     low = line.lower().replace("\\", "")
+    # Round-3 explicit cut: the Pinduoduo scan-pickup recommendation
+    # script Cameron listed as not needed; the pinduoduo hit whitelist
+    # would otherwise protect it. Other Pinduoduo entries stay.
+    if "扫码取件" in low or low == "m.pinduoduo.net":
+        return "扫码取件推荐"
     if any(w in low for w in HIT_WHITELIST):
         return None
     for app, kws in EXCLUDED_APPS.items():
         if any(k in low for k in kws):
             return app
+    if not any(w in low for w in ROUND3_KEEP):
+        for app, kws in ROUND3_APPS.items():
+            if any(k in low for k in kws):
+                return app
     if any(w in low for w in PROTECT):
         return None
     for app, kws in ROUND2_APPS.items():
@@ -694,6 +775,32 @@ def adjust_pdd_homepage(lines):
     return out
 
 
+
+def adjust_1688_shared(lines):
+    """Narrow the shared 1688 script line to Taobao's upp branch.
+
+    The integrated 1688 script trigger also matches
+    mtop.taobao.upp.service.gateway (policies/globalControlPolicies
+    cleanup Taobao relies on) and relationrecommend (already covered
+    by the Taobao full-site script). Round 3 cuts 1688, so keep only
+    the upp branch, drop the ali1688_* argument clause (those
+    arguments are cut) and retag. Lines without the upp branch are
+    left untouched (fail closed)."""
+    out = []
+    for line in lines:
+        if "scripts/1688/1688.js" in line and "taobao\\.upp" in line \
+                and "script-path=" in line:
+            suffix = line.split("script-path=", 1)[1]
+            suffix = re.sub(r", argument=\{[^}]*\}", "", suffix)
+            suffix = suffix.replace("tag=1688净化", "tag=淘宝UPP网关净化")
+            line = ("http-response ^https?:\\/\\/acs\\.m\\.taobao"
+                    "\\.com(?:\\.[A-Za-z0-9.-]+)?\\/gw\\/mtop"
+                    "\\.taobao\\.upp\\.service\\.gateway\\/2"
+                    "\\.0\\/ script-path=" + suffix)
+        out.append(line)
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--in", dest="inp", default="allAdRewrite.plugin")
@@ -758,6 +865,7 @@ def main():
 
     # Personal-only Pinduoduo entrance restore (百亿补贴/多多买菜).
     kept = adjust_pdd_homepage(kept)
+    kept = adjust_1688_shared(kept)
 
     # Orphan Argument check: drop arguments no longer referenced anywhere.
     body = "\n".join(kept)
