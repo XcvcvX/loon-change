@@ -8,8 +8,8 @@
       "name": "R-Store base and response scripts",
       "repository": "zirawell/R-Store",
       "default_branch": "main",
-      "head_commit": "6e73cf7267a0823f5378080ba99626bcdb910312",
-      "head_commit_url": "https://github.com/zirawell/R-Store/commit/6e73cf7267a0823f5378080ba99626bcdb910312",
+      "head_commit": "a6f1e934a74e67eeb3d45bb2695c9e2b9c042c35",
+      "head_commit_url": "https://github.com/zirawell/R-Store/commit/a6f1e934a74e67eeb3d45bb2695c9e2b9c042c35",
       "tree_truncated": false,
       "pinned_commit": null,
       "policy": "production_sync_tracks_default_branch",
@@ -24,8 +24,8 @@
         },
         {
           "path": "Rule/QuanX/Adblock/All/rewrite/allAdRewrite.conf",
-          "git_blob_sha1": "8932674fab60da5f5a35dccd4a0588b2f0fecf1e",
-          "bytes": 256104
+          "git_blob_sha1": "89ba8d39b8231fd53ffeb473e07ae81f02e5e64f",
+          "bytes": 256321
         },
         {
           "path": "Res/Scripts/AntiAd/zhihu.js",
@@ -122,8 +122,8 @@
       "name": "Romeo Jacob blocks and runtime dependencies",
       "repository": "ifflagged/Romeo",
       "default_branch": "main",
-      "head_commit": "b6c8da76cbc18a14e5e8f29040c836a8c3fae5d0",
-      "head_commit_url": "https://github.com/ifflagged/Romeo/commit/b6c8da76cbc18a14e5e8f29040c836a8c3fae5d0",
+      "head_commit": "496c8373616a17d77b9dcae8b04196337adce491",
+      "head_commit_url": "https://github.com/ifflagged/Romeo/commit/496c8373616a17d77b9dcae8b04196337adce491",
       "tree_truncated": false,
       "pinned_commit": null,
       "policy": "one_commit_per_production_sync; frozen snapshots replace plugins removed in 2026-12-25 restructure",
@@ -138,8 +138,8 @@
         },
         {
           "path": "Modules/JavaScript/ccyykk666/qunar_ad/ccyykk666_qunar_ad_filter.js",
-          "git_blob_sha1": "34bbd13c51eec09bc0c22ea105887001e63b8555",
-          "bytes": 122858
+          "git_blob_sha1": "27e3985261225bee802d9d5de05d07e65f2acc52",
+          "bytes": 125866
         },
         {
           "path": "Modules/JavaScript/sooyaaabo/Railway12306/kokoryh_12306.js",
@@ -153,8 +153,8 @@
         },
         {
           "path": "Modules/Loon/Jacob.lpx",
-          "git_blob_sha1": "36dfa4be7521051396c56fb19779b531c8395e4d",
-          "bytes": 221241
+          "git_blob_sha1": "d6d0b62f3b1424b045888616b3274a9dadf56ab5",
+          "bytes": 221814
         }
       ],
       "missing_paths": []
@@ -206,8 +206,8 @@
       "name": "JDPure upstream script",
       "repository": "Hey-sayiwanna/Surge-Modules",
       "default_branch": "main",
-      "head_commit": "5961a6527609f55d75858fa5eab62b2459f58261",
-      "head_commit_url": "https://github.com/Hey-sayiwanna/Surge-Modules/commit/5961a6527609f55d75858fa5eab62b2459f58261",
+      "head_commit": "29c6c7ca1b7fe1f349aa9ce7368b6067bf4b78e9",
+      "head_commit_url": "https://github.com/Hey-sayiwanna/Surge-Modules/commit/29c6c7ca1b7fe1f349aa9ce7368b6067bf4b78e9",
       "tree_truncated": false,
       "pinned_commit": "d52745fc8135d07a3dab28f841ac8820047195ca",
       "policy": "pinned_review_required_performance_and_trigger_audit",
@@ -215,12 +215,12 @@
       "state": "newer_version_available_review_required",
       "pinned_path": "JD/JDPure.v18.js",
       "pinned_version": 18,
-      "latest_version": 23,
+      "latest_version": 24,
       "latest_candidate": {
-        "path": "JD/JDPure.v23.js",
-        "version": 23,
-        "git_blob_sha1": "8e67a22aaee744a4f41327c66ffc8f3c8831932d",
-        "bytes": 59284
+        "path": "JD/JDPure.v24.js",
+        "version": 24,
+        "git_blob_sha1": "4d4b2105ee2bbfac326228c4c1c0dff08c764df1",
+        "bytes": 57789
       },
       "versioned_candidates": [
         {
@@ -246,6 +246,12 @@
           "version": 23,
           "git_blob_sha1": "8e67a22aaee744a4f41327c66ffc8f3c8831932d",
           "bytes": 59284
+        },
+        {
+          "path": "JD/JDPure.v24.js",
+          "version": 24,
+          "git_blob_sha1": "4d4b2105ee2bbfac326228c4c1c0dff08c764df1",
+          "bytes": 57789
         }
       ],
       "local_reference": "tools/apply_local_overrides.py"
@@ -341,13 +347,13 @@
       "name": "HelloBike cleanup script (api-host-only Loon fork)",
       "repository": "ZenmoFeiShi/Qx",
       "default_branch": "main",
-      "head_commit": "a3caac4523ef9afafb5c71205d79a23d73a75c4f",
-      "head_commit_url": "https://github.com/ZenmoFeiShi/Qx/commit/a3caac4523ef9afafb5c71205d79a23d73a75c4f",
+      "head_commit": "600f6732302cfcb78cefb1a687e7f97fd83ab933",
+      "head_commit_url": "https://github.com/ZenmoFeiShi/Qx/commit/600f6732302cfcb78cefb1a687e7f97fd83ab933",
       "tree_truncated": false,
       "pinned_commit": "a3caac4523ef9afafb5c71205d79a23d73a75c4f",
       "policy": "pinned_review_required",
       "automatic_update": false,
-      "state": "pinned_current",
+      "state": "upstream_drift_review_required",
       "files": [
         {
           "path": "easybike-ad.js",
@@ -456,8 +462,8 @@
       "name": "Taobao plugin and forked runtime script",
       "repository": "xingjiu29/Taobao",
       "default_branch": "main",
-      "head_commit": "0dfd25345f264a68318912ebc7696ea6da1bf080",
-      "head_commit_url": "https://github.com/xingjiu29/Taobao/commit/0dfd25345f264a68318912ebc7696ea6da1bf080",
+      "head_commit": "d6a9bee6470b0633caca23569b4c1238858af45d",
+      "head_commit_url": "https://github.com/xingjiu29/Taobao/commit/d6a9bee6470b0633caca23569b4c1238858af45d",
       "tree_truncated": false,
       "pinned_commit": "30226300662d820acf6ffe1f82534d8de9255844",
       "policy": "pinned_review_required",
@@ -467,8 +473,8 @@
         {
           "path": "Taobao.plugin",
           "exists_upstream": true,
-          "git_blob_sha1": "b47d49f54ac26e285cb7637f33b0ac5c6ed6dad7",
-          "bytes": 10851,
+          "git_blob_sha1": "85e471b6ca46739dc4500c0bcaf59ce076796120",
+          "bytes": 11732,
           "local_file": {
             "path": "sources/taobao/Taobao.plugin",
             "exists": true,
@@ -476,7 +482,7 @@
             "sha256": "7bfeb1f90e00f6b05e2bc4b9c88897821c794f4a2b7df975eabcaf292003f3be",
             "git_blob_sha1": "85e471b6ca46739dc4500c0bcaf59ce076796120"
           },
-          "byte_identical": false
+          "byte_identical": true
         },
         {
           "path": "Taobao.js",
