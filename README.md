@@ -22,7 +22,7 @@
 |---|---:|
 | [Argument] | 176 |
 | [Rule] | 571 |
-| [Rewrite] | 2242 |
+| [Rewrite] | 2243 |
 | [Script] | 350 |
 | [MITM] hostname 条目 | 1184 |
 | 唯一远程脚本 URL | 139 |
