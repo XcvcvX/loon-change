@@ -307,6 +307,8 @@ class BuildPersonalPluginTests(unittest.TestCase):
             "bdmap_home_hide_feed}, tag=淘宝首页精简\n"
             "http-response ^https?:\\/\\/api\\.iqiyi\\.com\\/ad "
             "script-path=https://example.com/iqiyi.js,tag=IQIYI\n"
+            "http-response ^https?:\\/\\/sec\\.sginput\\.qq\\.com"
+            "\\/q script-path=https://example.com/sougou.js,tag=SOGOU\n"
             "response if ${url} ~= /^https:\\/\\/m\\.pinduoduo\\.net"
             "\\/mdkd\\/package\\?from_app_scan/i then "
             "script(\"https://example.com/pdd.js\") with "
@@ -314,7 +316,7 @@ class BuildPersonalPluginTests(unittest.TestCase):
             "[MITM]\n"
             "hostname = mp.weixin.qq.com, mapi.dianping.com, "
             "manga.bilibili.com, api.bilibili.com, acs.m.taobao.com, "
-            "m.pinduoduo.net\n"
+            "m.pinduoduo.net, sec.sginput.qq.com, ios.sogou.com\n"
         )
         proc, out = build(source)
         self.assertEqual(proc.returncode, 0, proc.stderr)
@@ -327,6 +329,8 @@ class BuildPersonalPluginTests(unittest.TestCase):
         self.assertNotIn("iqiyi", personal)
         self.assertNotIn("扫码取件", personal)
         self.assertNotIn("m.pinduoduo.net", personal)
+        self.assertNotIn("sginput", personal)
+        self.assertNotIn("sogou", personal)
         # 共用保留：淘宝参数/upp 分支、微信公众号、字节 SDK、B站本体、地图参数
         self.assertIn("tb_tab_hide_jujia", personal)
         self.assertIn("bdmap_home_hide_feed", personal)

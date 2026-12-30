@@ -230,6 +230,11 @@ ROUND3_APPS = {
     "MCLOUD": ["cmpassport", "mcloud"],
     "QUDA": ["8quan", "quda"],
     "SQKB": ["17gwx", "sqkb"],
+    # Sogou Input (2026-12-30): script executed on every typing
+    # burst but records showed 17/17 HTTP 200, zero 404s -- the
+    # octet-stream condition no longer matches, so Cameron
+    # confirmed removing the whole group incl. its MITM hosts.
+    "搜狗输入法": ["sginput", "sogou.com", "tag=sogou"],
 }
 
 # Shared hosts/lines round 3 must not take along: the 1688 script line
@@ -242,8 +247,6 @@ ROUND3_KEEP = ["scripts/1688/1688.js", "mp.weixin", "dns.weixin",
 
 
 PROTECT = ['amdc',
- 'sginput',
- 'sogou',
  'amap',
  'mp.weixin',
  'pinduoduo',
@@ -367,7 +370,7 @@ EXTRA_RULES = [
 ]
 
 # Real-hit whitelist (2026-12-25 device sample): never remove matching lines.
-HIT_WHITELIST = ["amdc", "sginput", "sogou", "amap", "mp.weixin", "pinduoduo",
+HIT_WHITELIST = ["amdc", "amap", "mp.weixin", "pinduoduo",
                  "byteimg", "swiftgram", "snssdk"]
 
 
