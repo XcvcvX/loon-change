@@ -95,8 +95,8 @@
       "name": "wool_scripts CNFTP and Xiaohongshu scripts",
       "repository": "fmz200/wool_scripts",
       "default_branch": "main",
-      "head_commit": "d9154b4564681bb5de175adf5b9b87dcb18362fe",
-      "head_commit_url": "https://github.com/fmz200/wool_scripts/commit/d9154b4564681bb5de175adf5b9b87dcb18362fe",
+      "head_commit": "20ffaf000b6b452db93423a4ae25b9aea929d5d5",
+      "head_commit_url": "https://github.com/fmz200/wool_scripts/commit/20ffaf000b6b452db93423a4ae25b9aea929d5d5",
       "tree_truncated": false,
       "pinned_commit": null,
       "policy": "production_sync_tracks_default_branch",
@@ -122,8 +122,8 @@
       "name": "Romeo Jacob blocks and runtime dependencies",
       "repository": "ifflagged/Romeo",
       "default_branch": "main",
-      "head_commit": "496c8373616a17d77b9dcae8b04196337adce491",
-      "head_commit_url": "https://github.com/ifflagged/Romeo/commit/496c8373616a17d77b9dcae8b04196337adce491",
+      "head_commit": "6b99070b98d18126a5f349bc64736d7851150b99",
+      "head_commit_url": "https://github.com/ifflagged/Romeo/commit/6b99070b98d18126a5f349bc64736d7851150b99",
       "tree_truncated": false,
       "pinned_commit": null,
       "policy": "one_commit_per_production_sync; frozen snapshots replace plugins removed in 2026-12-25 restructure",
@@ -153,8 +153,8 @@
         },
         {
           "path": "Modules/Loon/Jacob.lpx",
-          "git_blob_sha1": "d6d0b62f3b1424b045888616b3274a9dadf56ab5",
-          "bytes": 221814
+          "git_blob_sha1": "92b9e7ef7e36a540a61b73aa557c92687441f067",
+          "bytes": 204386
         }
       ],
       "missing_paths": []
@@ -347,8 +347,8 @@
       "name": "HelloBike cleanup script (api-host-only Loon fork)",
       "repository": "ZenmoFeiShi/Qx",
       "default_branch": "main",
-      "head_commit": "600f6732302cfcb78cefb1a687e7f97fd83ab933",
-      "head_commit_url": "https://github.com/ZenmoFeiShi/Qx/commit/600f6732302cfcb78cefb1a687e7f97fd83ab933",
+      "head_commit": "d737ac8c3f3311cdd3d74e3b25aed5ee1ea0da53",
+      "head_commit_url": "https://github.com/ZenmoFeiShi/Qx/commit/d737ac8c3f3311cdd3d74e3b25aed5ee1ea0da53",
       "tree_truncated": false,
       "pinned_commit": "a3caac4523ef9afafb5c71205d79a23d73a75c4f",
       "policy": "pinned_review_required",
