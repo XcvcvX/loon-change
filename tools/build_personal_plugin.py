@@ -235,6 +235,13 @@ ROUND3_APPS = {
     # octet-stream condition no longer matches, so Cameron
     # confirmed removing the whole group incl. its MITM hosts.
     "搜狗输入法": ["sginput", "sogou.com", "tag=sogou"],
+    # Baicizhan (2026-12-30): Cameron confirmed removing the group.
+    # Its only true entries are the 7n.bczcdn.com launch-ad rewrite
+    # and MITM host. The 13 tag=BAICIZHAN* scripts are Bilibili
+    # purification (app/api/live.bilibili.com triggers, bilibili
+    # script paths) mis-tagged upstream, so keywords must stay in
+    # dotted-domain form -- bare 'baicizhan' would cut Bilibili.
+    "百词斩": ["bczcdn.com", "baicizhan.com"],
 }
 
 # Shared hosts/lines round 3 must not take along: the 1688 script line

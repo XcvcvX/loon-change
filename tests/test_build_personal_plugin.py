@@ -290,7 +290,12 @@ class BuildPersonalPluginTests(unittest.TestCase):
             "reject-dict\n"
             "^https?:\\/\\/api\\.bilibili\\.com\\/x\\/ad "
             "reject-dict\n"
+            "^https?:\\/\\/7n\\.bczcdn\\.com\\/launchad\\/ "
+            "reject-200\n"
             "[Script]\n"
+            "http-response ^https?:\\/\\/app\\.bilibili\\.com\\/x\\/"
+            "v\\d\\/splash\\/list\\? script-path=https://example.com/"
+            "bilibili-json.js,tag=BAICIZHAN-11,requires-body=true\n"
             "http-response ^https?:\\/\\/acs\\.m\\.taobao\\.com"
             "(?:\\.[A-Za-z0-9.-]+)?\\/gw\\/mtop\\.(?:taobao\\.upp"
             "\\.service\\.gateway\\/2\\.0|alibaba\\.cbu\\.app"
@@ -316,7 +321,8 @@ class BuildPersonalPluginTests(unittest.TestCase):
             "[MITM]\n"
             "hostname = mp.weixin.qq.com, mapi.dianping.com, "
             "manga.bilibili.com, api.bilibili.com, acs.m.taobao.com, "
-            "m.pinduoduo.net, sec.sginput.qq.com, ios.sogou.com\n"
+            "m.pinduoduo.net, sec.sginput.qq.com, ios.sogou.com, "
+            "7n.bczcdn.com, app.bilibili.com\n"
         )
         proc, out = build(source)
         self.assertEqual(proc.returncode, 0, proc.stderr)
@@ -331,6 +337,10 @@ class BuildPersonalPluginTests(unittest.TestCase):
         self.assertNotIn("m.pinduoduo.net", personal)
         self.assertNotIn("sginput", personal)
         self.assertNotIn("sogou", personal)
+        self.assertNotIn("bczcdn", personal)
+        # tag=BAICIZHAN* 实为B站净化脚本，删百词斩不得误伤
+        self.assertIn("tag=BAICIZHAN-11", personal)
+        self.assertIn("app.bilibili.com", personal)
         # 共用保留：淘宝参数/upp 分支、微信公众号、字节 SDK、B站本体、地图参数
         self.assertIn("tb_tab_hide_jujia", personal)
         self.assertIn("bdmap_home_hide_feed", personal)
