@@ -5,43 +5,6 @@
     {
       "change_counts": {
         "rewrite": {
-          "action_changed": 0,
-          "added": 0,
-          "removed": 0
-        },
-        "rule": {
-          "action_changed": 0,
-          "added": 0,
-          "removed": 0
-        },
-        "script": {
-          "action_changed": 0,
-          "added": 0,
-          "removed": 0
-        }
-      },
-      "risk_counts": {
-        "high": 0,
-        "low": 0,
-        "medium": 0
-      },
-      "run_id": "51361111922",
-      "source_changes": {},
-      "upstream_revisions": {
-        "AlipayAdBlock": "3d93fecf109cd8da24bec5cae7b1fcfec9c759cf",
-        "Amap": "3d93fecf109cd8da24bec5cae7b1fcfec9c759cf",
-        "Fliggy": "b070bea699bd9e95ee8f6c23fa56fbfc1830a396",
-        "GuaZiVideoAds": "3d93fecf109cd8da24bec5cae7b1fcfec9c759cf",
-        "R-Store": "6e73cf7267a0823f5378080ba99626bcdb910312",
-        "aoomee": "3d93fecf109cd8da24bec5cae7b1fcfec9c759cf",
-        "source_migrations": "",
-        "wool_scripts": "4eb469822dfe038ce18999ac90df42bb7e0efb6f",
-        "zmjde": "3d93fecf109cd8da24bec5cae7b1fcfec9c759cf"
-      }
-    },
-    {
-      "change_counts": {
-        "rewrite": {
           "action_changed": 1,
           "added": 0,
           "removed": 0
@@ -1252,6 +1215,43 @@
           "removed": 0
         }
       },
+      "upstream_revisions": {
+        "AlipayAdBlock": "6b99070b98d18126a5f349bc64736d7851150b99",
+        "Amap": "6c4fa14df0e7d981a9aa7eedcb8ac5ae406e598e",
+        "Fliggy": "b070bea699bd9e95ee8f6c23fa56fbfc1830a396",
+        "GuaZiVideoAds": "6b99070b98d18126a5f349bc64736d7851150b99",
+        "R-Store": "a6f1e934a74e67eeb3d45bb2695c9e2b9c042c35",
+        "aoomee": "6b99070b98d18126a5f349bc64736d7851150b99",
+        "source_migrations": "",
+        "wool_scripts": "d9154b4564681bb5de175adf5b9b87dcb18362fe",
+        "zmjde": "6d49065c2c6f1faa21bdd6fa0155e9b50eed7229"
+      }
+    },
+    {
+      "change_counts": {
+        "rewrite": {
+          "action_changed": 0,
+          "added": 0,
+          "removed": 0
+        },
+        "rule": {
+          "action_changed": 0,
+          "added": 0,
+          "removed": 0
+        },
+        "script": {
+          "action_changed": 0,
+          "added": 0,
+          "removed": 0
+        }
+      },
+      "risk_counts": {
+        "high": 0,
+        "low": 0,
+        "medium": 0
+      },
+      "run_id": "52716901606",
+      "source_changes": {},
       "upstream_revisions": {
         "AlipayAdBlock": "6b99070b98d18126a5f349bc64736d7851150b99",
         "Amap": "6c4fa14df0e7d981a9aa7eedcb8ac5ae406e598e",
