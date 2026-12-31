@@ -61,8 +61,14 @@ hostname = example.com, img.meituan.net, wmapi.meituan.com
         self.assertEqual(output.count(MANAGED_MARKER), 4)
         # MITM hosts added, existing kept.
         for host in ("scapi.waimai.meituan.com", "sqt.meituan.com",
-                     "httpdns.meituan.com", "img.meituan.net"):
+                     "img.meituan.net"):
             self.assertIn(host, output)
+        # HTTPDNS block group dropped (2026-12-31 order-submission A/B);
+        # QUIC downgrade + shark/mads kept.
+        self.assertNotIn("httpdns.meituan.com", output)
+        self.assertNotIn("IP-CIDR,103.63.160.60/32", output)
+        self.assertIn("AND,((DOMAIN-SUFFIX,meituan.com),(PROTOCOL,QUIC)),REJECT", output)
+        self.assertIn("DOMAIN,mads.meituan.com,REJECT", output)
 
     def test_integration_is_idempotent(self):
         once = integrate(self.base, SOURCE, SCRIPT_URL, UPSTREAM_COMMIT)

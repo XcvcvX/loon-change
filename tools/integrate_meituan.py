@@ -18,6 +18,14 @@ Legacy entries superseded by this integration:
 - ``DOMAIN,shark-wm.sankuai.com,REJECT`` already exists in the aggregate;
   the upstream copy is deduped, keeping one.
 
+Dropped versus upstream (2026-12-31, user A/B: order submission failed
+with the plugin on, worked with it off): the HTTPDNS block group
+(httpdns domain REJECTs, HTTPDNS server IP-CIDR/IP-CIDR6 REJECTs, and
+the httpdns rewrites). Device records showed ~180 HTTPDNS retries/min
+against those REJECTs during checkout. QUIC downgrade rules, shark/mads
+REJECTs, and the purification scripts are kept, so wmapi still falls
+back to decryptable HTTPS; splash/order retest on device decides.
+
 Kept as defence in depth: the bizad splash-image rewrite and its
 img.meituan.net MITM host (upstream does not cover the material image),
 the impdsp.meituan.com REJECT, and the personal-variant telemetry REJECTs.
@@ -64,6 +72,21 @@ def _argument_names(lines):
     return names
 
 
+HTTPDNS_RULE_RE = re.compile(
+    r"^DOMAIN,(?:httpdns\w*\.meituan\.com|dnspod\.meituan\.httpdns\.[\w.]+),REJECT$")
+HTTPDNS_REWRITE_MARKERS = ("httpdns", "103\\.37\\.155\\.60")
+
+
+def _is_httpdns_rule(line):
+    normalized = re.sub(r"\s+", "", line.strip())
+    return bool(HTTPDNS_RULE_RE.match(normalized)) or normalized.startswith(
+        ("IP-CIDR,", "IP-CIDR6,"))
+
+
+def _is_httpdns_rewrite(line):
+    return any(marker in line for marker in HTTPDNS_REWRITE_MARKERS)
+
+
 def source_sections(text, script_url):
     _, _, parsed = parse_sections(text)
     missing = [name for name in SECTIONS + ("MITM",) if name not in parsed]
@@ -87,6 +110,15 @@ def source_sections(text, script_url):
     # Normalize rule spacing to the aggregate convention (no spaces);
     # provenance coverage checks compare exact lines.
     result["Rule"] = [re.sub(r"\s+", "", line) for line in result["Rule"]]
+    # Drop HTTPDNS block group (see module docstring); upstream counts
+    # above stay fail-closed on the unfiltered source.
+    dropped = {"Rule": [l for l in result["Rule"] if _is_httpdns_rule(l)],
+               "Rewrite": [l for l in result["Rewrite"]
+                           if _is_httpdns_rewrite(l)]}
+    result["Rule"] = [l for l in result["Rule"] if not _is_httpdns_rule(l)]
+    result["Rewrite"] = [l for l in result["Rewrite"]
+                         if not _is_httpdns_rewrite(l)]
+    result["_dropped"] = dropped
 
     scripts = []
     for line in result["Script"]:
@@ -114,7 +146,8 @@ def source_sections(text, script_url):
                      if item.strip()]
     if "wmapi.meituan.com" not in hosts or len(hosts) != 12:
         raise ValueError("MeituanWaimai source must declare 12 MITM hosts incl. wmapi")
-    result["MITM"] = hosts
+    result["MITM"] = [h for h in hosts
+                      if not re.match(r"httpdns\w*\.meituan\.com$", h)]
     return result
 
 
@@ -148,6 +181,7 @@ def integrate(plugin_text, source_text, script_url, upstream_commit):
         raise ValueError("upstream_commit must be a 40-character Git SHA")
 
     additions = source_sections(source_text, script_url)
+    dropped = additions.pop("_dropped")
     header, order, sections = parse_sections(plugin_text)
     for required in SECTIONS + ("MITM",):
         if required not in sections:
@@ -155,7 +189,8 @@ def integrate(plugin_text, source_text, script_url, upstream_commit):
 
     marker = MANAGED_MARKER + " (xingjiu29/Meituan-Waimai@" + upstream_commit + ")"
     for name in SECTIONS:
-        current = strip_managed(sections[name], additions[name])
+        current = strip_managed(
+            sections[name], additions[name] + dropped.get(name, []))
         current = [line for line in current if not is_legacy(name, line)]
         if name == "Rule":
             existing = {_normalize_rule(line) for line in current}
@@ -188,7 +223,9 @@ def integrate(plugin_text, source_text, script_url, upstream_commit):
     for line in sections["MITM"]:
         if re.match(r"^\s*hostname\s*=", line, re.I):
             prefix, values = line.split("=", 1)
-            hosts = [item.strip() for item in values.split(",") if item.strip()]
+            hosts = [item.strip() for item in values.split(",") if item.strip()
+                     and not re.match(r"httpdns\w*\.meituan\.com$",
+                                      item.strip())]
             for host in additions["MITM"]:
                 if host not in hosts:
                     hosts.append(host)
