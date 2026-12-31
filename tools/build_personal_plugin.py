@@ -520,7 +520,20 @@ DROP_HOSTS = {"c.zhangle.com", "live.inst-service.htsc.com",
 # Duplicate YouTube googlevideo sampling: same script/trigger as the
 # no-body "YouTube 媒体响应日志" line, which is kept. Drop the with-body
 # full-capture variant (confirmed 2026-12-25).
-DROP_SCRIPT_TAGS = ('tag="YouTube 完整媒体开发采样"',)
+# YouTube three-set dedupe (2026-12-31, Cameron confirmed): the R-Store
+# tag=YOUTUBE line runs an older Maasea youtube.response.js build on
+# youtubei v[2-9] browse/next/player/search/reel/get_watch, duplicating
+# the devchristian feed/player response purification (v1, hit-verified
+# 2026-12-30) with zero hits of its own. The Maasea youtube.request.init
+# line only injects captionLang (default off) into initplayback, which
+# the devchristian timedtext subtitle entry covers; initplayback itself
+# is already rejected by rewrite. Kept: the full devchristian set
+# (feed/player/subtitle/background-playback/onesie) plus the Maasea
+# youtube.response guide/account line, whose upload/immersive-button
+# hiding is unique and hit-verified.
+DROP_SCRIPT_TAGS = ('tag="YouTube 完整媒体开发采样"',
+                    'tag=YOUTUBE,',
+                    'tag=youtube.request.init')
 
 
 # Dead ByteDance entries (2026-12-31, Cameron confirmed): the

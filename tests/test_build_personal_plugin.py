@@ -431,6 +431,52 @@ class BuildPersonalPluginTests(unittest.TestCase):
             self.assertIn(kept, personal)
 
 
+    def test_youtube_three_set_dedupe_keeps_dev_and_guide(self):
+        # 2026-12-31: YouTube 三套去重。R-Store tag=YOUTUBE 是 Maasea
+        # response 旧构建，与 devchristian 信息流/播放净化重叠且零命中；
+        # Maasea youtube.request.init 只注入默认关闭的 captionLang，
+        # devchristian 字幕条目已覆盖。保留 devchristian 全套与
+        # Maasea youtube.response（guide 上传/选段按钮隐藏独有）。
+        source = (
+            "#!name=R-Store base × 独立 App 去广告净化合集\n"
+            "[Argument]\n"
+            "captionLang=input,off,tag=字幕翻译语言\n"
+            "blockUpload=switch,true,false,tag=屏蔽上传按钮\n"
+            "[Script]\n"
+            "http-response ^https?:\\/\\/youtubei\\.googleapis\\.com\\/"
+            "(youtubei\\/v[2-9]\\/(browse|player)) script-path="
+            "https://example.com/youtube.js,tag=YOUTUBE,requires-body=true\n"
+            "http-request ^https?:\\/[\\w-]+\\.googlevideo\\.com\\/"
+            "initplayback.+&ack.* script-path=https://example.com/"
+            "youtube.request.js,tag=youtube.request.init,"
+            "argument={captionLang}\n"
+            "http-response ^https?:\\/\\/youtubei\\.googleapis\\.com\\/"
+            "(youtubei\\/v1\\/(guide|account\\/get_setting)) script-path="
+            "https://example.com/youtube.response.js,tag=youtube.response,"
+            "argument={captionLang,blockUpload}\n"
+            "http-response ^https:\\/\\/youtubei\\.googleapis\\.com\\/"
+            "youtubei\\/v1\\/(browse|next|search) script-path="
+            "https://example.com/response.min.js,"
+            "tag=YouTube 信息流广告与首页 Shorts 处理\n"
+            "http-request ^https:\\/\\/(?:www\\.)?youtube\\.com\\/api\\/"
+            "timedtext script-path=https://example.com/request.min.js,"
+            "tag=YouTube 字幕目标语言\n"
+            "[MITM]\n"
+            "hostname = youtubei.googleapis.com, rr*.googlevideo.com\n"
+        )
+        proc, out = build(source)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        personal = out.read_text(encoding="utf-8")
+        for gone in ("tag=YOUTUBE,", "youtube.request.init"):
+            self.assertNotIn(gone, personal)
+        for kept in ("tag=youtube.response",
+                     "YouTube 信息流广告与首页 Shorts 处理",
+                     "YouTube 字幕目标语言",
+                     "captionLang", "blockUpload",
+                     "youtubei.googleapis.com"):
+            self.assertIn(kept, personal)
+
+
     def test_undefined_argument_reference_fails_closed(self):
         source = (
             "#!name=R-Store base × 独立 App 去广告净化合集\n"
