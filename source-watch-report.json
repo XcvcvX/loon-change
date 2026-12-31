@@ -122,8 +122,8 @@
       "name": "Romeo Jacob blocks and runtime dependencies",
       "repository": "ifflagged/Romeo",
       "default_branch": "main",
-      "head_commit": "6b99070b98d18126a5f349bc64736d7851150b99",
-      "head_commit_url": "https://github.com/ifflagged/Romeo/commit/6b99070b98d18126a5f349bc64736d7851150b99",
+      "head_commit": "698eae4a3aa84e519632370a8c9e3eec973ec586",
+      "head_commit_url": "https://github.com/ifflagged/Romeo/commit/698eae4a3aa84e519632370a8c9e3eec973ec586",
       "tree_truncated": false,
       "pinned_commit": null,
       "policy": "one_commit_per_production_sync; frozen snapshots replace plugins removed in 2026-12-25 restructure",
@@ -153,8 +153,8 @@
         },
         {
           "path": "Modules/Loon/Jacob.lpx",
-          "git_blob_sha1": "92b9e7ef7e36a540a61b73aa557c92687441f067",
-          "bytes": 204386
+          "git_blob_sha1": "ee253ed90cab94ca3a89463dde1ee1a99277bcd0",
+          "bytes": 201081
         }
       ],
       "missing_paths": []
@@ -206,8 +206,8 @@
       "name": "JDPure upstream script",
       "repository": "Hey-sayiwanna/Surge-Modules",
       "default_branch": "main",
-      "head_commit": "29c6c7ca1b7fe1f349aa9ce7368b6067bf4b78e9",
-      "head_commit_url": "https://github.com/Hey-sayiwanna/Surge-Modules/commit/29c6c7ca1b7fe1f349aa9ce7368b6067bf4b78e9",
+      "head_commit": "3a2db22e08e5d15a87180b59689ecc81981f771c",
+      "head_commit_url": "https://github.com/Hey-sayiwanna/Surge-Modules/commit/3a2db22e08e5d15a87180b59689ecc81981f771c",
       "tree_truncated": false,
       "pinned_commit": "d52745fc8135d07a3dab28f841ac8820047195ca",
       "policy": "pinned_review_required_performance_and_trigger_audit",
@@ -215,12 +215,12 @@
       "state": "newer_version_available_review_required",
       "pinned_path": "JD/JDPure.v18.js",
       "pinned_version": 18,
-      "latest_version": 24,
+      "latest_version": 31,
       "latest_candidate": {
-        "path": "JD/JDPure.v24.js",
-        "version": 24,
-        "git_blob_sha1": "4d4b2105ee2bbfac326228c4c1c0dff08c764df1",
-        "bytes": 57789
+        "path": "JD/JDPure.v31.js",
+        "version": 31,
+        "git_blob_sha1": "84adcc61078e065276379487641431bd7d5bcd0d",
+        "bytes": 78576
       },
       "versioned_candidates": [
         {
@@ -252,6 +252,24 @@
           "version": 24,
           "git_blob_sha1": "4d4b2105ee2bbfac326228c4c1c0dff08c764df1",
           "bytes": 57789
+        },
+        {
+          "path": "JD/JDPure.v26.js",
+          "version": 26,
+          "git_blob_sha1": "f4861b22b723dd77e4e3a1d625a3af6593a4ebaa",
+          "bytes": 59327
+        },
+        {
+          "path": "JD/JDPure.v28.js",
+          "version": 28,
+          "git_blob_sha1": "44b15c7084961a2b2df115228cc5b2c3ca2cf4f0",
+          "bytes": 60796
+        },
+        {
+          "path": "JD/JDPure.v31.js",
+          "version": 31,
+          "git_blob_sha1": "84adcc61078e065276379487641431bd7d5bcd0d",
+          "bytes": 78576
         }
       ],
       "local_reference": "tools/apply_local_overrides.py"
@@ -495,6 +513,49 @@
             "bytes": 42316,
             "sha256": "d97345a365acbed3e200f16520a914c36b00ab8a9632e0c23676e412bf300711",
             "git_blob_sha1": "c1422621e4bb70faf6f5f25624104d62b059f137"
+          },
+          "byte_identical": false
+        }
+      ]
+    },
+    {
+      "id": "meituan-waimai",
+      "name": "Meituan Waimai plugin and forked runtime script",
+      "repository": "xingjiu29/Meituan-Waimai",
+      "default_branch": "main",
+      "head_commit": "dae3fe683d17b4a48f96ac5df0a06784f5458d18",
+      "head_commit_url": "https://github.com/xingjiu29/Meituan-Waimai/commit/dae3fe683d17b4a48f96ac5df0a06784f5458d18",
+      "tree_truncated": false,
+      "pinned_commit": "dae3fe683d17b4a48f96ac5df0a06784f5458d18",
+      "policy": "pinned_review_required",
+      "automatic_update": false,
+      "state": "pinned_current",
+      "files": [
+        {
+          "path": "Meituan Waimai.plugin",
+          "exists_upstream": true,
+          "git_blob_sha1": "cb26ead79d21e89bee8e3e8ce4dd2983dc018a13",
+          "bytes": 6726,
+          "local_file": {
+            "path": "sources/meituan-waimai/MeituanWaimai.plugin",
+            "exists": true,
+            "bytes": 6726,
+            "sha256": "8898141c9a4b46a1d18a509749b33fbdfb1b7826052429474ce884ab4329aed7",
+            "git_blob_sha1": "cb26ead79d21e89bee8e3e8ce4dd2983dc018a13"
+          },
+          "byte_identical": true
+        },
+        {
+          "path": "Meituan Waimai.js",
+          "exists_upstream": true,
+          "git_blob_sha1": "5ae23826b2c870979e9154913050ab9c53bd06a5",
+          "bytes": 27407,
+          "local_file": {
+            "path": "scripts/meituan/MeituanWaimai.js",
+            "exists": true,
+            "bytes": 27428,
+            "sha256": "6e8d32af72603481afd7af95f92002a0cff94816474c321f235251308ba595ce",
+            "git_blob_sha1": "58d6558c4f8f3b8b136cd8c77579a1fb85943ab5"
           },
           "byte_identical": false
         }
