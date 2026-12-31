@@ -48,11 +48,11 @@
     }
   },
   "aoomee": {
-    "commit": "6b99070b98d18126a5f349bc64736d7851150b99",
+    "commit": "cdb6b9dfd103a1d6d4c2f70d987fc0aef101e5e8",
     "plugin_files": 31,
-    "rule_lines": 619,
+    "rule_lines": 649,
     "upstream_repository": "https://github.com/ifflagged/Romeo",
-    "upstream_commit": "6b99070b98d18126a5f349bc64736d7851150b99",
+    "upstream_commit": "cdb6b9dfd103a1d6d4c2f70d987fc0aef101e5e8",
     "source_mode": "Frozen snapshots + Romeo Jacob blocks + zmjde Kelee mirror + watched AOOMEE compatibility snapshots",
     "legacy_snapshot_files": [
       "51cg.plugin",
@@ -140,14 +140,14 @@
       "frozen:sources/romeo_frozen/jd.lpx",
       "frozen:sources/romeo_frozen/keep.lpx",
       "frozen:sources/romeo_frozen/leisu.lpx",
-      "jacob:MT",
+      "jacob:Meituan",
       "frozen:sources/archived_upstream/aoomee/pdd-filter.lpx",
       "frozen:sources/romeo_frozen/pdd-rewrite.lpx",
       "frozen:sources/romeo_frozen/pupu.lpx",
       "jacob:qunar_ad",
       "frozen:sources/romeo_frozen/soul-new.lpx",
       "frozen:sources/romeo_frozen/taobao.lpx",
-      "jacob:umetrip",
+      "jacob:umetrip-hide",
       "frozen:sources/romeo_frozen/Weidian_remove_ads.lpx",
       "zmjde:Plugin/Weixin_Official_Accounts_remove_ads.lpx",
       "zmjde:Plugin/WexinMiniPrograms_Remove_ads.lpx",
@@ -184,13 +184,6 @@
       },
       {
         "slot": "aoomee_compat",
-        "plugin": "meituan.lpx",
-        "kind": "script",
-        "repo": "romeo",
-        "source_path": "Modules/JavaScript/ZenmoFeiShi/MT/ZenmoFeiShi_MT.js"
-      },
-      {
-        "slot": "aoomee_compat",
         "plugin": "qunar.plugin",
         "kind": "script",
         "repo": "romeo",
@@ -201,7 +194,14 @@
         "plugin": "umetrip.plugin",
         "kind": "script",
         "repo": "romeo",
-        "source_path": "Modules/JavaScript/xingjiu29/umetrip/xingjiu29_umetrip.js"
+        "source_path": "Modules/JavaScript/Xiang-0925/umetrip-hide/Xiang-0925_umetrip-req-rank-v2.js"
+      },
+      {
+        "slot": "aoomee_compat",
+        "plugin": "umetrip.plugin",
+        "kind": "script",
+        "repo": "romeo",
+        "source_path": "Modules/JavaScript/Xiang-0925/umetrip-hide/Xiang-0925_umetrip-trim.js"
       },
       {
         "slot": "zmjde_compat",
@@ -324,7 +324,7 @@
     "bytes": 2634,
     "entries": 6,
     "upstream_repository": "frozen local reconstruction (former ifflagged/Romeo)",
-    "upstream_commit": "6b99070b98d18126a5f349bc64736d7851150b99",
+    "upstream_commit": "cdb6b9dfd103a1d6d4c2f70d987fc0aef101e5e8",
     "upstream_path": "sources/guazi/GuaZiVideoAds.conf"
   },
   "R-Store": {
@@ -459,7 +459,7 @@
   },
   "wool_scripts": {
     "upstream_repository": "https://github.com/fmz200/wool_scripts",
-    "upstream_commit": "d9154b4564681bb5de175adf5b9b87dcb18362fe",
+    "upstream_commit": "20ffaf000b6b452db93423a4ae25b9aea929d5d5",
     "upstream_default_branch": "main",
     "update_policy": "clone current default branch and record exact commit for every production build",
     "source_file_count": 2,
@@ -472,8 +472,8 @@
         "upstream_bytes": 31606,
         "local_path": "scripts/cnftp/cnftp.js",
         "local_bytes": 31277,
-        "local_sha256": "672facfbaceb82810b58ef4db2dcd3e448331ea2b164ac8dc34314b94bf8c055",
-        "local_git_blob_sha1": "ecf0917cf5cb2947f43e6bd196fe231b1e970336"
+        "local_sha256": "0ff414720324ebd85305a3ae0aafd44cdeba0ccf7ed724c18430b7223a97c917",
+        "local_git_blob_sha1": "846c0307af88526743d13f6e9e88a683b8482612"
       },
       {
         "upstream_path": "Scripts/xiaohongshu/xiaohongshu.js",
@@ -481,8 +481,8 @@
         "upstream_bytes": 28643,
         "local_path": "scripts/xiaohongshu/xiaohongshu.js",
         "local_bytes": 34347,
-        "local_sha256": "0b776bd7fa6dbeb7f7a404d07625f589da3ce6e526f653be25bfb92d6f345724",
-        "local_git_blob_sha1": "2d83ef435b704235980cebb23ca53ba2bd706926"
+        "local_sha256": "84c5521813f7e5dae38aea8635745d33e3477aa42b4a5c02c14bf1f5b04eca41",
+        "local_git_blob_sha1": "9bd09f5010f356432a6ae1d0d3fe2afae7d0ad88"
       }
     ]
   },
@@ -506,7 +506,7 @@
       "m5-zb.amap.com"
     ],
     "upstream_repository": "frozen local cache (former ifflagged/Romeo)",
-    "upstream_commit": "6b99070b98d18126a5f349bc64736d7851150b99",
+    "upstream_commit": "cdb6b9dfd103a1d6d4c2f70d987fc0aef101e5e8",
     "upstream_path": "sources/alipayAdBlock/alipayAdBlock.lpx"
   },
   "Fliggy": {
