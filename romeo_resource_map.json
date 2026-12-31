@@ -77,13 +77,6 @@
   },
   {
    "slot": "aoomee_compat",
-   "plugin": "meituan.lpx",
-   "kind": "script",
-   "repo": "romeo",
-   "source_path": "Modules/JavaScript/ZenmoFeiShi/MT/ZenmoFeiShi_MT.js"
-  },
-  {
-   "slot": "aoomee_compat",
    "plugin": "qunar.plugin",
    "kind": "script",
    "repo": "romeo",
@@ -94,7 +87,14 @@
    "plugin": "umetrip.plugin",
    "kind": "script",
    "repo": "romeo",
-   "source_path": "Modules/JavaScript/xingjiu29/umetrip/xingjiu29_umetrip.js"
+   "source_path": "Modules/JavaScript/Xiang-0925/umetrip-hide/Xiang-0925_umetrip-req-rank-v2.js"
+  },
+  {
+   "slot": "aoomee_compat",
+   "plugin": "umetrip.plugin",
+   "kind": "script",
+   "repo": "romeo",
+   "source_path": "Modules/JavaScript/Xiang-0925/umetrip-hide/Xiang-0925_umetrip-trim.js"
   },
   {
    "slot": "zmjde_compat",
