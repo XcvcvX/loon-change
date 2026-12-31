@@ -132,9 +132,14 @@
       "tracked_path_count": 5,
       "tracked_paths": [
         {
-          "path": "Modules/JavaScript/ZenmoFeiShi/MT/ZenmoFeiShi_MT.js",
-          "git_blob_sha1": "5cc15247a00980585afa0549a7454c436d6ec521",
-          "bytes": 4652
+          "path": "Modules/JavaScript/Xiang-0925/umetrip-hide/Xiang-0925_umetrip-req-rank-v2.js",
+          "git_blob_sha1": "a322482448e97d82cde228649cebe6694bcd6c27",
+          "bytes": 762
+        },
+        {
+          "path": "Modules/JavaScript/Xiang-0925/umetrip-hide/Xiang-0925_umetrip-trim.js",
+          "git_blob_sha1": "7a0eae5ab93be2d85643a8f33d49bdcdb79868ef",
+          "bytes": 14053
         },
         {
           "path": "Modules/JavaScript/ccyykk666/qunar_ad/ccyykk666_qunar_ad_filter.js",
@@ -145,11 +150,6 @@
           "path": "Modules/JavaScript/sooyaaabo/Railway12306/kokoryh_12306.js",
           "git_blob_sha1": "e33fd0406d02011bc684b649a0aafd54f030b386",
           "bytes": 5350
-        },
-        {
-          "path": "Modules/JavaScript/xingjiu29/umetrip/xingjiu29_umetrip.js",
-          "git_blob_sha1": "1822f20d08a61a41694cb4a08f33c4860f6af070",
-          "bytes": 13519
         },
         {
           "path": "Modules/Loon/Jacob.lpx",
