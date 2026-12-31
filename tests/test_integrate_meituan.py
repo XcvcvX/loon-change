@@ -30,6 +30,9 @@ keep_switch = switch,true,false,tag=keep
 [Rule]
 DOMAIN,impdsp.meituan.com,REJECT
 DOMAIN,shark-wm.sankuai.com,REJECT
+DOMAIN,httpdns.meituan.com,REJECT-NO-DROP
+DOMAIN,shark-dp.meituan.com,REJECT-NO-DROP
+IP-CIDR,103.63.160.60/32,REJECT-NO-DROP,no-resolve
 DOMAIN,keep.example.com,REJECT
 
 [Rewrite]
@@ -74,6 +77,12 @@ hostname = example.com, img.meituan.net, wmapi.meituan.com
         self.assertIn("httpdnsvip.meituan.com", output)
         self.assertIn("AND,((DOMAIN-SUFFIX,meituan.com),(PROTOCOL,QUIC)),REJECT", output)
         self.assertIn("DOMAIN,mads.meituan.com,REJECT", output)
+        # Jacob Meituan REJECT-NO-DROP copies of the same matches are
+        # dropped; Jacob-only matches stay.
+        self.assertNotIn("DOMAIN,httpdns.meituan.com,REJECT-NO-DROP", output)
+        self.assertNotIn(
+            "IP-CIDR,103.63.160.60/32,REJECT-NO-DROP,no-resolve", output)
+        self.assertIn("DOMAIN,shark-dp.meituan.com,REJECT-NO-DROP", output)
 
     def test_integration_is_idempotent(self):
         once = integrate(self.base, SOURCE, SCRIPT_URL, UPSTREAM_COMMIT)

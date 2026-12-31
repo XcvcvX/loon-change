@@ -182,7 +182,7 @@ class RomeoPluginMigrationTests(unittest.TestCase):
             def fake_read(_repo, _commit, source_path):
                 if source_path == "Modules/Loon/Jacob.lpx":
                     blocks = []
-                    for block in ("boc", "cmbchina", "MT", "qunar_ad", "umetrip"):
+                    for block in ("boc", "cmbchina", "Meituan", "qunar_ad", "umetrip-hide"):
                         blocks.append(f"# {block}\nDOMAIN,{block}.example.com,REJECT")
                     return ("[Rule]\n" + "\n".join(blocks) + "\n").encode()
                 if source_path.endswith((".lpx", ".plugin")):

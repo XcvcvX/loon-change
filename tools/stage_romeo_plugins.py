@@ -135,8 +135,8 @@ def _extract_jacob_block(jacob_text: str, block: str, filename: str) -> str:
             sections.setdefault(section, []).append(line.rstrip())
     if not sections:
         raise RuntimeError(f"Jacob block not found: {block} (for {filename})")
-    if block == "MT":
-        # Jacob MT block dropped the impdsp ad host present in the former
+    if block == "Meituan":
+        # Jacob Meituan block dropped the impdsp ad host present in the former
         # standalone Meituan plugin; keep the reviewed invariant rule.
         rules = sections.setdefault("Rule", [])
         if "DOMAIN,impdsp.meituan.com,REJECT" not in rules:

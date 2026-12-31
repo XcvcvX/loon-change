@@ -192,6 +192,25 @@ def integrate(plugin_text, source_text, script_url, upstream_commit):
             sections[name], additions[name] + dropped.get(name, []))
         current = [line for line in current if not is_legacy(name, line)]
         if name == "Rule":
+            # Romeo's Jacob Meituan block (renamed from MT 2026-12-30)
+            # carries the same shark/httpdns/IP matches as this
+            # integration but as REJECT-NO-DROP, earlier in the rule
+            # list; drop those shadowed copies so the device-verified
+            # REJECT form is the one that fires. Jacob-only matches
+            # (shark-dp/ps, mquic keyword, extra IPs) stay.
+            addition_keys = {
+                re.sub(r",REJECT(,no-resolve)?$", r"\1", _normalize_rule(line))
+                for line in additions[name]
+            }
+            current = [
+                line for line in current
+                if not (
+                    _normalize_rule(line).endswith(
+                        (",REJECT-NO-DROP", ",REJECT-NO-DROP,no-resolve"))
+                    and re.sub(r",REJECT-NO-DROP(,no-resolve)?$", r"\1",
+                               _normalize_rule(line)) in addition_keys
+                )
+            ]
             existing = {_normalize_rule(line) for line in current}
             suffix_covered = set()
             for line in current:
