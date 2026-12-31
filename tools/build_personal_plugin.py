@@ -256,6 +256,108 @@ ROUND3_KEEP = ["scripts/1688/1688.js", "mp.weixin", "dns.weixin",
                "map.baidu", "bdmap_", "tb_", "snssdk", "bytedance"]
 
 
+# Round 4 (2026-12-31): rewrite long-tail pruning confirmed by Cameron.
+# Explicit: lakala.com, 51credit.com, xueqiu.com, boc.cn. Plus every
+# rewrite domain group with zero hit evidence in the merged sampling
+# windows whose app is not in Cameron's installed list (2026-12-25
+# export). Kept despite zero hits: installed/retained apps, B-class
+# low-frequency groups Cameron did not name (zuche/fcbox/10086/95504/
+# ysepay/u51/10010), shared ad-SDK/cloud hosts (kakamobi, aliyuncs,
+# bcebos, pstatp, enmonster, guiderank-app unattributed), and generic
+# no-domain mtop patterns serving installed apps. Keywords are dotted
+# domains audited against the personal build: gaia.ch.com / api.feng.com
+# / app-api.niu.com are host-scoped so substring neighbours
+# (narwaltech, laifeng, tuniu) are not taken along. Scope is Rewrite
+# and MITM only, so Rule/Script entries for these domains stay.
+ROUND4_REWRITE_DOMAINS = (
+    '00bang.cn', '10099.com.cn', '10101111cdn.com', '10jqka.com.cn',
+    '11222.cn', '1234567.com.cn', '133.cn', '139.com',
+    '17kjs.com', '17usoft.com', '1qianbao.com', '21ec74.com',
+    '21jingji.com', '233.com', '2bulu.com', '2dfire.com',
+    '2q10.com', '4gtv.tv', '500px.com.cn', '51credit.com',
+    '5idream.net', '95598pay.com', '96225.com', 'ahzs10000.com',
+    'aia.com.cn', 'aicarmap.com', 'aiqiangua.com', 'air-matters.com',
+    'ajkimg.com', 'alenable.com', 'aomiapp.com', 'api.feng.com',
+    'app-api.niu.com', 'appsimg.com', 'awtmt.com', 'badmintoncn.com',
+    'bahecloud.com', 'banyuetanapp.com', 'bdatu.com', 'benewtech.cn',
+    'benlailife.com', 'bestv.com.cn', 'bitqiu.com', 'black-unique.com',
+    'blibee.com', 'bluecardsoft.com', 'boc.cn', 'bodivis.com.cn',
+    'bwton.com', 'bydauto.com.cn', 'bytescm.com', 'caijing.com.cn',
+    'caijingmobile.com', 'camera360.com', 'carlsberg.asia', 'catchtable.net',
+    'cdmcaac.com', 'cdnmama.com', 'cdtft.cn', 'cdzghome.com',
+    'cgws.com', 'charmdeer.com', 'chebada.com', 'chengdu.gov.cn',
+    'chery.cn', 'chinahxzq.com.cn', 'chinastock.com.cn', 'chuangkit.com',
+    'cib.com.cn', 'cibfintech.com', 'cloudbae.cn', 'cls.cn',
+    'clubmedmnp.com', 'cmbc.com.cn', 'cmgadx.com', 'cntaiping.com',
+    'cp.com.cn', 'crunchyroll.com', 'cyapi.cn', 'd3yuiw4.com',
+    'ddpai.com', 'deppon.com', 'dfcfw.com', 'djiits.com',
+    'dmall.com', 'doh.pub', 'dongfeng-nissan.com.cn', 'dpm.org.cn',
+    'dzh.com.cn', 'e-chinalife.com', 'eastmoney.com', 'edaijia.cn',
+    'elong.com', 'etczs.net', 'eudic.net', 'faw-vw.com',
+    'feidee.com', 'feidee.net', 'fenbi.com', 'fengshows.cn',
+    'fengshows.com', 'fenqile.com', 'fenxianglife.com', 'fitdays.cn',
+    'flipchina.cn', 'flydigi.com', 'flymodem.com.cn', 'fosunhanig.com',
+    'fotoable.com', 'fqfin.cn', 'frdic.com', 'gacmotor.com',
+    'gaia.ch.com', 'gaodun.com', 'gcores.com', 'ghac.cn',
+    'github.com', 'gome.com.cn', 'gongkaoleida.com', 'gzyct.com',
+    'hafoo.com.hk', 'haixue.com', 'hannto.com', 'haohaozhu.cn',
+    'hbooker.com', 'helipay.com', 'hengdianfilm.com', 'hongyibo.com.cn',
+    'hoopchina.com.cn', 'hsbcfts.com.cn', 'huachenjie.com', 'hualala.com',
+    'huami.com', 'huatu.com', 'hxb.com.cn', 'hydlight.com',
+    'hyhuo.com', 'i-xiaoma.com.cn', 'i3zh.com', 'i4.cn',
+    'ibuscloud.com', 'icbc.com.cn', 'ifanr.com', 'imedao.com',
+    'imlaidian.com', 'indeedpower.com', 'inke.cn', 'inoreader.com',
+    'internetofcity.cn', 'intsig.net', 'itc.cn', 'ixiaochuan.cn',
+    'iyingdi.cn', 'jampp.com', 'jddebug.com', 'jegotrip.com.cn',
+    'jiahui.com', 'jiaoliuqu.com', 'jiediankeji.com', 'jiemian.com',
+    'jjwxc.com', 'jslife.com.cn', 'jtexpress.com.cn', 'jxedt.com',
+    'koudaibaobao.com', 'ksedt.com', 'kuaiduizuoye.com', 'kuiniuca.com',
+    'laichon.com', 'laifeng.com', 'lakala.com', 'lanfanapp.com',
+    'lanjiyin.com.cn', 'lbdj.com', 'learnywhere.cn', 'lechange.cn',
+    'leisuapi.com', 'lenovo.cn', 'leoao.com', 'leshuazf.com',
+    'lf127.net', 'lifeweek.com.cn', 'linkedin.com', 'longfor.com',
+    'luckincoffeecdn.com', 'lxjchina.com.cn', 'maiche.com', 'mallcoo.cn',
+    'maxxipoint.com', 'mcake.com', 'mgzf.com', 'miaopai.com',
+    'midukanshu.com', 'mihoyo.com', 'mixcapp.com', 'mkzcdn.com',
+    'msccruises.com.cn', 'mting.info', 'mucang.cn', 'mwee.cn',
+    'my.com', 'myfriday.cn', 'mypikpak.com', 'narwaltech.com',
+    'naver.com', 'naver.jp', 'nbtv.cn', 'ncarzone.com',
+    'ngchina.cn', 'nhsa.gov.cn', 'nilbt.com', 'offerxiansheng.com',
+    'okx.com', 'omesoft.com', 'onewo.com', 'online-cmcc.cn',
+    'onstar.com.cn', 'openai.com', 'oray.com', 'oray.net',
+    'oschina.net', 'pagoda.com.cn', 'pcauto.com.cn', 'pconline.com.cn',
+    'perfectlingo.com', 'pin-dao.cn', 'pixiv.net', 'pizzahut.com.cn',
+    'pocketuni.net', 'powerlong.com', 'psbc.com', 'psy-1.com',
+    'qiaohuapp.com', 'qingcdn.com', 'qinlinad.com', 'quncrm.com',
+    'realtech-inc.com', 'rsscc.com', 'saicmobility.com', 'scpgroup.com.cn',
+    'sdo.com', 'seewo.com', 'sfacg.com', 'shanghaionstar.com',
+    'shenzhentong.com', 'shouqiev.com', 'shunchangzhixing.com', 'simshine.cn',
+    'skyscanner.com', 'sljkj.com', 'snailsleep.net', 'socdm.com',
+    'sodalife.xyz', 'sogaha.cn', 'sohu.com', 'songguo7.com',
+    'sparke.cn', 'sto.cn', 'suzhou.gov.cn', 'szbgcx.cn',
+    'tailgdd.com', 'taptapdada.com', 'teamair.cn', 'tenchii.com',
+    'tf.cn', 'thaiairways.com', 'tipsoon.com', 'tmuyun.com',
+    'touker.com', 'toutiao.com', 'tratao.com', 'trip.cheap',
+    'tujia.com', 'tuniu.com', 'txcmapp.com', 'txffp.com',
+    'ulife.group', 'upwork.com', 'versa-ai.com', 'vistastory.com',
+    'vistopia.com.cn', 'wacaijizhang.com', 'wallstcn.com', 'wallstreetcn.com',
+    'wandacm.com.cn', 'wandafilm.com', 'wfdata.club', 'wifi188.com',
+    'winbull8.com', 'wmpvp.com', 'wting.info', 'wtzw.com',
+    'wufazhuce.com', 'wwldz.com', 'xbxxhz.com', 'xczim.com',
+    'xfuse.fun', 'xiachufang.com', 'xiaofubao.com', 'xiaopeng.com',
+    'xiaote.net', 'xiaoxiaoyouxuan.com', 'xiaoxiongmeishu.com', 'xiaozujian.com',
+    'xinpianchang.com', 'xoyo.com', 'xueqiu.com', 'xycdn.com',
+    'xyzq.cn', 'ydstatic.com', 'yh-jiudian.com', 'yhd.com',
+    'yikaobang.com.cn', 'yinxiang.com', 'yiruikecorp.com', 'yisouti.com',
+    'ykccn.com', 'ylyk.com', 'ymiot.net', 'youhaosoft.com',
+    'youonbike.com', 'youzan.com', 'yto.net.cn', 'yuanfudao.com',
+    'z-bank.com', 'zbj.com', 'zcool.com.cn', 'zeekstudio.com',
+    'zepp.com', 'zhan.com', 'zhengzhou.gov.cn', 'zhidiantianxia.cn',
+    'zhipin.com', 'zhoudamozi.com', 'zhuishushenqi.com', 'zhumanggroup.com',
+    'ziroom.com', 'zjzwfw.gov.cn', 'zol.com.cn', 'zto.com',
+    'zybang.com',
+)
+
 PROTECT = ['amdc',
  'amap',
  'mp.weixin',
@@ -410,13 +512,16 @@ DROP_HOSTS = {"c.zhangle.com", "live.inst-service.htsc.com",
 DROP_SCRIPT_TAGS = ('tag="YouTube 完整媒体开发采样"',)
 
 
-def app_of(line):
+def app_of(line, sec=None):
     low = line.lower().replace("\\", "")
     # Round-3 explicit cut: the Pinduoduo scan-pickup recommendation
     # script Cameron listed as not needed; the pinduoduo hit whitelist
     # would otherwise protect it. Other Pinduoduo entries stay.
     if "扫码取件" in low or low == "m.pinduoduo.net":
         return "扫码取件推荐"
+    if sec in ("Rewrite", "MITM") and any(
+            k in low for k in ROUND4_REWRITE_DOMAINS):
+        return "ROUND4复写长尾"
     if any(w in low for w in HIT_WHITELIST):
         return None
     for app, kws in EXCLUDED_APPS.items():
@@ -698,7 +803,8 @@ def dedup_sections(kept, removed):
         if h.lower() in DROP_HOSTS:
             removed[("MITM", "孤儿主机")] += 1
             continue
-        if h.lower() in reject_hosts:
+        if h.lower() in reject_hosts and \
+                h.lower() not in REQUIRED_HOSTS:
             removed[("MITM", "被REJECT规则遮蔽")] += 1
             continue
         kept_hosts.append(h)
@@ -841,7 +947,7 @@ def main():
             continue
         if sec in ("Rule", "Rewrite", "Script", "Argument") and line.strip() \
                 and not line.strip().startswith("#"):
-            app = app_of(line)
+            app = app_of(line, sec)
             if app:
                 removed[(sec, app)] += 1
                 continue
@@ -850,13 +956,18 @@ def main():
     # MITM: drop excluded-app hosts and the pstatp.com wildcard.
     new_hosts = []
     for h in mitm_hosts:
+        # Round 4 cuts Sohu rewrites; narrow its wildcard MITM host to
+        # the validator-required exact host instead of dropping cover.
+        if h.lower() == "*.sohu.com":
+            new_hosts.append("api.k.sohu.com")
+            continue
         if h.lower() in REQUIRED_HOSTS:
             new_hosts.append(h)
             continue
         if h.lower().lstrip("-").endswith("pstatp.com"):
             removed[("MITM", "pstatp通配")] += 1
             continue
-        app = app_of(h)
+        app = app_of(h, "MITM")
         if app:
             removed[("MITM", app)] += 1
             continue

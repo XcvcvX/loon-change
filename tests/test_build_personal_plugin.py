@@ -356,6 +356,41 @@ class BuildPersonalPluginTests(unittest.TestCase):
         self.assertIn("tag=淘宝UPP网关净化", upp[0])
 
 
+    def test_round4_rewrite_long_tail_keeps_installed_and_shared(self):
+        source = (
+            "#!name=R-Store base × 独立 App 去广告净化合集\n"
+            "[Rule]\n"
+            "DOMAIN,iisp.mbs.boc.cn,REJECT\n"
+            "[Rewrite]\n"
+            "^https?:\\/\\/api\\.xueqiu\\.com\\/ad reject-dict\n"
+            "^https?:\\/\\/lamb\\.lakala\\.com\\/adv reject-dict\n"
+            "^https?:\\/\\/api\\.51credit\\.com\\/popup reject-dict\n"
+            "^https?:\\/\\/mbs\\.boc\\.cn\\/images\\/theme reject-200\n"
+            "^https?:\\/\\/api\\.k\\.sohu\\.com\\/adsense reject-200\n"
+            "^https?:\\/\\/gaia\\.ch\\.com\\/popup reject-dict\n"
+            "^https?:\\/\\/cn-app\\.narwaltech\\.com\\/splash reject-dict\n"
+            "^https?:\\/\\/bd-api\\.kuwo\\.cn\\/popup reject-dict\n"
+            "^https?:\\/\\/apiproxy\\.zuche\\.com\\/ad reject-dict\n"
+            "^https?:\\/\\/zone\\.guiderank-app\\.com\\/ad reject-dict\n"
+            "[MITM]\n"
+            "hostname = api.xueqiu.com, mbs.boc.cn, bd-api.kuwo.cn, "
+            "apiproxy.zuche.com, zone.guiderank-app.com\n"
+        )
+        proc, out = build(source)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        personal = out.read_text(encoding="utf-8")
+        for gone in ("xueqiu", "lakala", "51credit", "mbs\\.boc",
+                     "sohu\\.com\\/adsense", "gaia\\.ch"):
+            self.assertNotIn(gone, personal)
+        # Rule 区不在 ROUND4 范围；波点共用主机、B 类未点名组、
+        # 归属未明 guiderank 保留；narwaltech 本身在删除名单
+        self.assertIn("DOMAIN,iisp.mbs.boc.cn,REJECT", personal)
+        self.assertIn("bd-api", personal)
+        self.assertIn("zuche", personal)
+        self.assertIn("guiderank-app", personal)
+        self.assertNotIn("narwaltech", personal)
+
+
     def test_undefined_argument_reference_fails_closed(self):
         source = (
             "#!name=R-Store base × 独立 App 去广告净化合集\n"
