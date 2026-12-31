@@ -97,11 +97,13 @@ hostname = example.com, img.meituan.net, wmapi.meituan.com
 
     @unittest.skipUnless(shutil.which("node"), "node required")
     def test_home_feed_keeps_product_cards_drops_explicit_ads(self):
-        # 2026-12-31 device: home feed truncated to 3-4 cards. The fork
-        # no longer deletes modules for a non-empty ad_attr or platinum
-        # templates (normal shop cards carry both); explicit ad
-        # module_ids and ad_type markers are still removed, and splash
-        # purification is unchanged.
+        # 2026-12-31 device: home feed truncated to 3-6 cards, normal
+        # only on first open after a Loon restart (cached/unpurified
+        # data), truncated again on the next cold start. The fork no
+        # longer deletes modules for ad_attr, platinum templates, or
+        # ad_type/ad_mark fields (normal shop cards carry all of
+        # these); only explicit ad module_ids/template_ids are
+        # removed, and splash purification is unchanged.
         harness = """
 const fs = require('fs');
 function run(url, body) {
@@ -125,7 +127,9 @@ const mods = [
   {module_id: 'marketing_banner_module'},
   {module_id: 'creative_ad_card_1'},
   {module_id: 'offsite_window'},
-  {module_id: 'ad_module', string_data: JSON.stringify({ad_type: 2})},
+  {module_id: 'shop_card_ad_type',
+   string_data: JSON.stringify({ad_type: 2, ad_mark: true, poi: 'shop3'})},
+  {module_id: 'shop_card_admark', json_data: {adType: 1, adMark: true}},
   {module_id: 'normal_shop', string_data: JSON.stringify({poi: 'shop2'})},
 ];
 const feed = run('https://wmapi.meituan.com/api/v6/home/feeds/mainlist',
@@ -145,7 +149,8 @@ console.log(JSON.stringify({
         result = json.loads(proc.stdout.strip().splitlines()[-1])
         self.assertEqual(
             result["kept"],
-            ["wm_home_poi_list", "product_card", "normal_shop"])
+            ["wm_home_poi_list", "product_card", "shop_card_ad_type",
+             "shop_card_admark", "normal_shop"])
         self.assertEqual(result["splash"], {"start_picture": "", "ad": []})
 
 
