@@ -372,22 +372,26 @@ class BuildPersonalPluginTests(unittest.TestCase):
             "^https?:\\/\\/bd-api\\.kuwo\\.cn\\/popup reject-dict\n"
             "^https?:\\/\\/apiproxy\\.zuche\\.com\\/ad reject-dict\n"
             "^https?:\\/\\/zone\\.guiderank-app\\.com\\/ad reject-dict\n"
+            "^https?:\\/\\/thor\\.weidian\\.com\\/ares reject_dict(200)\n"
+            "request if ${url} ~= /^https?:\\/\\/.*\\.xima.*\\.com\\/ting/ then reject(404)\n"
+            "^https?:\\/\\/mrobot\\.(?:pcauto|pconline)\\.com\\.cn\\/v\\d\\/ad reject-200\n"
             "[MITM]\n"
             "hostname = api.xueqiu.com, mbs.boc.cn, bd-api.kuwo.cn, "
-            "apiproxy.zuche.com, zone.guiderank-app.com\n"
+            "apiproxy.zuche.com, zone.guiderank-app.com, thor.weidian.com, "
+            "*.xima*.*.com\n"
         )
         proc, out = build(source)
         self.assertEqual(proc.returncode, 0, proc.stderr)
         personal = out.read_text(encoding="utf-8")
         for gone in ("xueqiu", "lakala", "51credit", "mbs\\.boc",
-                     "sohu\\.com\\/adsense", "gaia\\.ch"):
+                     "sohu\\.com\\/adsense", "gaia\\.ch", "guiderank",
+                     "weidian", "xima", "pcauto"):
             self.assertNotIn(gone, personal)
-        # Rule 区不在 ROUND4 范围；波点共用主机、B 类未点名组、
-        # 归属未明 guiderank 保留；narwaltech 本身在删除名单
+        # Rule 区不在 ROUND4 范围；波点共用主机、B 类未点名组保留；
+        # 第3档 guiderank/微店/喜马拉雅/pcauto 已删；narwaltech 在删除名单
         self.assertIn("DOMAIN,iisp.mbs.boc.cn,REJECT", personal)
         self.assertIn("bd-api", personal)
         self.assertIn("zuche", personal)
-        self.assertIn("guiderank-app", personal)
         self.assertNotIn("narwaltech", personal)
 
 

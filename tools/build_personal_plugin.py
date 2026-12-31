@@ -263,7 +263,7 @@ ROUND3_KEEP = ["scripts/1688/1688.js", "mp.weixin", "dns.weixin",
 # export). Kept despite zero hits: installed/retained apps, B-class
 # low-frequency groups Cameron did not name (zuche/fcbox/10086/95504/
 # ysepay/u51/10010), shared ad-SDK/cloud hosts (kakamobi, aliyuncs,
-# bcebos, pstatp, enmonster, guiderank-app unattributed), and generic
+# bcebos, pstatp, enmonster), and generic
 # no-domain mtop patterns serving installed apps. Keywords are dotted
 # domains audited against the personal build: gaia.ch.com / api.feng.com
 # / app-api.niu.com are host-scoped so substring neighbours
@@ -356,6 +356,13 @@ ROUND4_REWRITE_DOMAINS = (
     'zhipin.com', 'zhoudamozi.com', 'zhuishushenqi.com', 'zhumanggroup.com',
     'ziroom.com', 'zjzwfw.gov.cn', 'zol.com.cn', 'zto.com',
     'zybang.com',
+    # Tier-3 follow-up (2026-12-31, Cameron confirmed): unattributed /
+    # dead groups guiderank-app, weidian (scripts already lost),
+    # allahall/dailmo splash-image hosts, pcauto/pconline mrobot, and
+    # Ximalaya wildcard rewrites (app excluded in ROUND3). '.xima' and
+    # bare pcauto/pconline audited: only these Rewrite/MITM lines match.
+    'guiderank-app.com', 'weidian.com', 'allahall.com', 'dailmo.com',
+    'pcauto', 'pconline', '.xima',
 )
 
 PROTECT = ['amdc',
