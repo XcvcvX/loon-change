@@ -606,6 +606,43 @@ AND,((DOMAIN-SUFFIX,meituan.com),(PROTOCOL,QUIC)),REJECT
 AND,((DOMAIN-SUFFIX,waimai.meituan.com),(PROTOCOL,QUIC)),REJECT
 AND,((DOMAIN,wmapi.meituan.com),(DEST-PORT,443),(NOT,((PROTOCOL,HTTPS)))),REJECT
 AND,((DOMAIN-SUFFIX,waimai.meituan.com),(DEST-PORT,443),(NOT,((PROTOCOL,HTTPS)))),REJECT
+DOMAIN,httpdns.meituan.com,REJECT
+DOMAIN,httpdnsvip.meituan.com,REJECT
+DOMAIN,httpdnsmultiapi.meituan.com,REJECT
+DOMAIN,httpdnsmultiapivip.meituan.com,REJECT
+DOMAIN,dnspod.meituan.httpdns.qcloud.com,REJECT
+DOMAIN,dnspod.meituan.httpdns.start.qcloud.com,REJECT
+IP-CIDR,103.63.160.60/32,REJECT,no-resolve
+IP-CIDR,103.63.160.61/32,REJECT,no-resolve
+IP-CIDR,103.63.160.64/32,REJECT,no-resolve
+IP-CIDR,103.63.160.65/32,REJECT,no-resolve
+IP-CIDR,103.63.160.69/32,REJECT,no-resolve
+IP-CIDR,101.50.8.60/32,REJECT,no-resolve
+IP-CIDR,101.50.8.62/32,REJECT,no-resolve
+IP-CIDR,101.50.8.64/32,REJECT,no-resolve
+IP-CIDR,101.50.8.65/32,REJECT,no-resolve
+IP-CIDR,103.37.152.97/32,REJECT,no-resolve
+IP-CIDR,103.37.152.224/32,REJECT,no-resolve
+IP-CIDR,103.37.155.60/32,REJECT,no-resolve
+IP-CIDR,103.37.155.77/32,REJECT,no-resolve
+IP-CIDR,103.202.146.30/32,REJECT,no-resolve
+IP-CIDR,203.76.217.49/32,REJECT,no-resolve
+IP-CIDR,203.76.217.51/32,REJECT,no-resolve
+IP-CIDR,203.76.217.241/32,REJECT,no-resolve
+IP-CIDR,203.76.217.243/32,REJECT,no-resolve
+IP-CIDR,119.29.48.215/32,REJECT,no-resolve
+IP-CIDR,42.193.128.160/32,REJECT,no-resolve
+IP-CIDR,203.76.217.163/32,REJECT,no-resolve
+IP-CIDR,113.45.175.45/32,REJECT,no-resolve
+IP-CIDR,202.90.108.60/32,REJECT,no-resolve
+IP-CIDR,202.90.110.47/32,REJECT,no-resolve
+IP-CIDR,119.29.126.181/32,REJECT,no-resolve
+IP-CIDR6,2405:1480:3000:303b::303b/128,REJECT,no-resolve
+IP-CIDR6,2405:1480:3000:303c::303c/128,REJECT,no-resolve
+IP-CIDR6,2405:1480:3000:303f::303f/128,REJECT,no-resolve
+IP-CIDR6,2405:1480:3000:400b::400b/128,REJECT,no-resolve
+IP-CIDR6,2405:1480:1000:3::1e/128,REJECT,no-resolve
+IP-CIDR6,2405:1480:2000:3::5/128,REJECT,no-resolve
 
 [Rewrite]
 # Meituan Waimai: path-scoped splash filters; source fmz200/wool_scripts @ 0cf9c3c5167584d3a4103acc715d7d17963e7abb
@@ -1917,6 +1954,10 @@ response if ${url} ~= /^https?:\/\/api\.mcd\.cn\/bff\/portal\/home\/splash(?:\?.
 ^https?:\/\/(?:netflow-mtop\.cainiao\.com|guide-acs\.m\.taobao\.com)\/(?:gw|h5)\/mtop\.cainiao\.guoguo\.nbnetflow\.ads\.show(?:\.login)?(?:\.cn)?\/.*(?:%22|")pit(?:%22|")(?:%3A|:)(?:%22|")(?:10|52|177|205|328|366|469|481|498|615|618|629|690|894|899|958|1018|1028|1137|1140|1162|1235|1273|1275|1308|1332|1354|1371|1372|1391|1431|1471|1498|1555|1562|1788|1827|1852|1856|1893|1933|1938|2008|2069|2090|2114|2115|2117|2121|2125|2163|2166|2189|2190|2241|2253|2260|2288|2351|2364|2373|2415|2461|2466|2467|2468|2485|2491|2506|2575|2621|2656|2660|2714|2719|2721|2740|2741|2748|2756|2787|2788|2794|2823|2832|2833)(?:%22|") mock-response-body data-type=text data={"api":"mtop.cainiao.guoguo.nbnetflow.ads.show","data":{"result":[]},"ret":["SUCCESS::调用成功"],"v":"1.0"} status-code=200 header="Content-Type: application/json; charset=utf-8"
 
 # MeituanWaimai integration managed by tools/integrate_meituan.py (xingjiu29/Meituan-Waimai@dae3fe683d17b4a48f96ac5df0a06784f5458d18)
+^https?:\/\/(?:httpdns|httpdnsvip|httpdnsmultiapi|httpdnsmultiapivip)\.meituan\.com\/ reject
+^http:\/\/103\.37\.155\.60\/fetch reject
+^http:\/\/httpdns\.baidubce\.com\/v4\/resolve\?.*account_id=123697 reject
+^http:\/\/resolvers-cn\.httpdns\.aliyuncs\.com\/185740\/ reject
 
 [Script]
 # loon-change: Amap/YouTube processor ownership split v2

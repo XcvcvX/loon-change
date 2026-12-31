@@ -1,3 +1,6 @@
+import json
+import shutil
+import subprocess
 import unittest
 from pathlib import Path
 
@@ -63,10 +66,12 @@ hostname = example.com, img.meituan.net, wmapi.meituan.com
         for host in ("scapi.waimai.meituan.com", "sqt.meituan.com",
                      "img.meituan.net"):
             self.assertIn(host, output)
-        # HTTPDNS block group dropped (2026-12-31 order-submission A/B);
-        # QUIC downgrade + shark/mads kept.
-        self.assertNotIn("httpdns.meituan.com", output)
-        self.assertNotIn("IP-CIDR,103.63.160.60/32", output)
+        # HTTPDNS block group kept as upstream (restored 2026-12-31:
+        # standalone-only A/B showed splash + ordering normal with it,
+        # and without it the app bypassed the script via HTTPDNS+QUIC).
+        self.assertIn("DOMAIN,httpdns.meituan.com,REJECT", output)
+        self.assertIn("IP-CIDR,103.63.160.60/32,REJECT,no-resolve", output)
+        self.assertIn("httpdnsvip.meituan.com", output)
         self.assertIn("AND,((DOMAIN-SUFFIX,meituan.com),(PROTOCOL,QUIC)),REJECT", output)
         self.assertIn("DOMAIN,mads.meituan.com,REJECT", output)
 
@@ -89,6 +94,59 @@ hostname = example.com, img.meituan.net, wmapi.meituan.com
                      "mt_hide_mine_services"):
             self.assertIn('"%s"' % name, script)
         self.assertNotIn('"hide_tab_shenquan"', script)
+
+    @unittest.skipUnless(shutil.which("node"), "node required")
+    def test_home_feed_keeps_product_cards_drops_explicit_ads(self):
+        # 2026-12-31 device: home feed truncated to 3-4 cards. The fork
+        # no longer deletes modules for a non-empty ad_attr or platinum
+        # templates (normal shop cards carry both); explicit ad
+        # module_ids and ad_type markers are still removed, and splash
+        # purification is unchanged.
+        harness = """
+const fs = require('fs');
+function run(url, body) {
+  let out = null;
+  global.$request = {url};
+  global.$response = {body: JSON.stringify(body)};
+  global.$loon = {};
+  global.$argument = {};
+  global.$script = {startTime: Date.now()};
+  global.$done = (r) => { out = r; };
+  eval(fs.readFileSync(process.argv[1], 'utf8'));
+  return out && out.body ? JSON.parse(out.body) : body;
+}
+const mods = [
+  {module_id: 'wm_home_poi_list',
+   template_id: 'wm_home_list_platinum_rocks_mach',
+   string_data: JSON.stringify({ad_attr: 'promo', poi: 'shop1'})},
+  {module_id: 'product_card',
+   template_id: 'waimai_kingkong_platinum_native',
+   json_data: {ad_attr: 'x'}},
+  {module_id: 'marketing_banner_module'},
+  {module_id: 'creative_ad_card_1'},
+  {module_id: 'offsite_window'},
+  {module_id: 'ad_module', string_data: JSON.stringify({ad_type: 2})},
+  {module_id: 'normal_shop', string_data: JSON.stringify({poi: 'shop2'})},
+];
+const feed = run('https://wmapi.meituan.com/api/v6/home/feeds/mainlist',
+                 {data: {module_list: mods}});
+const splash = run('https://wmapi.meituan.com/api/v7/openscreen',
+                   {data: {start_picture: 'ad', ad: [1]}});
+console.log(JSON.stringify({
+  kept: feed.data.module_list.map((m) => m.module_id),
+  splash: splash.data,
+}));
+"""
+        script = ROOT / "scripts" / "meituan" / "MeituanWaimai.js"
+        proc = subprocess.run(
+            ["node", "-e", harness, str(script)],
+            capture_output=True, text=True, timeout=30)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        result = json.loads(proc.stdout.strip().splitlines()[-1])
+        self.assertEqual(
+            result["kept"],
+            ["wm_home_poi_list", "product_card", "normal_shop"])
+        self.assertEqual(result["splash"], {"start_picture": "", "ad": []})
 
 
 if __name__ == "__main__":

@@ -8,7 +8,11 @@ startpicture, loadInfo, home feeds, mine page, ...) with one forked
 runtime script. Device-verified by the user on 2026-12-31: installing it
 removed the splash ad immediately, without clearing the app cache.
 
-Local changes versus upstream: argument names are prefixed with ``mt_``.
+Local changes versus upstream: argument names are prefixed with ``mt_``;
+the forked script no longer deletes home-feed modules for a non-empty
+``ad_attr`` or platinum templates (2026-12-31 device: normal shop cards
+carry both, feed truncated to 3-4 cards) -- explicit ad module_ids and
+ad_type/ad_mark markers are still removed, splash purification unchanged.
 
 Legacy entries superseded by this integration:
 - The wmapi ``loadInfo|openscreen|startpicture`` reject_dict rewrite is
@@ -18,13 +22,16 @@ Legacy entries superseded by this integration:
 - ``DOMAIN,shark-wm.sankuai.com,REJECT`` already exists in the aggregate;
   the upstream copy is deduped, keeping one.
 
-Dropped versus upstream (2026-12-31, user A/B: order submission failed
-with the plugin on, worked with it off): the HTTPDNS block group
-(httpdns domain REJECTs, HTTPDNS server IP-CIDR/IP-CIDR6 REJECTs, and
-the httpdns rewrites). Device records showed ~180 HTTPDNS retries/min
-against those REJECTs during checkout. QUIC downgrade rules, shark/mads
-REJECTs, and the purification scripts are kept, so wmapi still falls
-back to decryptable HTTPS; splash/order retest on device decides.
+HTTPDNS block group (httpdns domain REJECTs, HTTPDNS server
+IP-CIDR/IP-CIDR6 REJECTs, httpdns rewrites and MITM hosts) is kept as
+upstream. It was briefly dropped 2026-12-31 after order submission
+failed with the plugin on (~180 HTTPDNS retries/min in records), then
+restored the same day: A/B with only the standalone plugin (full
+HTTPDNS group) showed splash blocking and ordering both normal, while
+without it the app recovered HTTPDNS+QUIC and bypassed the script.
+Risk kept in view: an unwarmed cold start (cache expiry / app update)
+can still trigger an HTTPDNS retry storm; device retest of splash,
+home feed, and ordering decides.
 
 Kept as defence in depth: the bizad splash-image rewrite and its
 img.meituan.net MITM host (upstream does not cover the material image),
@@ -110,15 +117,8 @@ def source_sections(text, script_url):
     # Normalize rule spacing to the aggregate convention (no spaces);
     # provenance coverage checks compare exact lines.
     result["Rule"] = [re.sub(r"\s+", "", line) for line in result["Rule"]]
-    # Drop HTTPDNS block group (see module docstring); upstream counts
-    # above stay fail-closed on the unfiltered source.
-    dropped = {"Rule": [l for l in result["Rule"] if _is_httpdns_rule(l)],
-               "Rewrite": [l for l in result["Rewrite"]
-                           if _is_httpdns_rewrite(l)]}
-    result["Rule"] = [l for l in result["Rule"] if not _is_httpdns_rule(l)]
-    result["Rewrite"] = [l for l in result["Rewrite"]
-                         if not _is_httpdns_rewrite(l)]
-    result["_dropped"] = dropped
+    # HTTPDNS block group kept as upstream (see module docstring).
+    result["_dropped"] = {}
 
     scripts = []
     for line in result["Script"]:
@@ -146,8 +146,7 @@ def source_sections(text, script_url):
                      if item.strip()]
     if "wmapi.meituan.com" not in hosts or len(hosts) != 12:
         raise ValueError("MeituanWaimai source must declare 12 MITM hosts incl. wmapi")
-    result["MITM"] = [h for h in hosts
-                      if not re.match(r"httpdns\w*\.meituan\.com$", h)]
+    result["MITM"] = hosts
     return result
 
 
@@ -223,9 +222,8 @@ def integrate(plugin_text, source_text, script_url, upstream_commit):
     for line in sections["MITM"]:
         if re.match(r"^\s*hostname\s*=", line, re.I):
             prefix, values = line.split("=", 1)
-            hosts = [item.strip() for item in values.split(",") if item.strip()
-                     and not re.match(r"httpdns\w*\.meituan\.com$",
-                                      item.strip())]
+            hosts = [item.strip() for item in values.split(",")
+                     if item.strip()]
             for host in additions["MITM"]:
                 if host not in hosts:
                     hosts.append(host)
