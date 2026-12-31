@@ -605,6 +605,51 @@ class FinalizeProvenanceTests(unittest.TestCase):
             self.assertEqual(excluded[0]["excluded_after_merge_line"], removed)
             self.assertEqual(report["summary"]["unclassified_removed_rule_entries"], 1)
 
+    def test_reject_no_drop_shadow_dedupe_is_reviewed_when_reject_retained(self):
+        shadow = "DOMAIN,shark-wm.sankuai.com,REJECT-NO-DROP"
+        shadow_ip = "IP-CIDR,202.90.108.60/32,REJECT-NO-DROP,no-resolve"
+        orphan = "DOMAIN,orphan.example,REJECT-NO-DROP"
+        retained = [
+            "DOMAIN,shark-wm.sankuai.com,REJECT",
+            "IP-CIDR,202.90.108.60/32,REJECT,no-resolve",
+        ]
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            before, after, final, provenance = [root / name for name in (
+                "before.plugin", "after.plugin", "final.plugin", "provenance.json"
+            )]
+            source = "[Rule]\n" + "\n".join([shadow, shadow_ip, orphan] + retained) + "\n"
+            before.write_text(source, encoding="utf-8")
+            after.write_text(source, encoding="utf-8")
+            final.write_text("[Rule]\n" + "\n".join(retained) + "\n", encoding="utf-8")
+            provenance.write_text(json.dumps({
+                "rewrite": [], "script": [],
+                "rule_events": [
+                    {
+                        "status": "included", "source": "aoomee",
+                        "source_file": "plugins/meituan.lpx",
+                        "normalized_line": line, "output_line": line,
+                    }
+                    for line in [shadow, shadow_ip, orphan] + retained
+                ],
+            }), encoding="utf-8")
+            report = reconcile(before, after, final, provenance)
+            reviewed = [event for event in report["rule_events"]
+                        if event.get("status") == "excluded_local_override"]
+            unclassified = [event for event in report["rule_events"]
+                            if event.get("status") == "excluded_post_merge_unclassified"]
+            self.assertEqual(
+                {event["excluded_after_merge_line"] for event in reviewed},
+                {shadow, shadow_ip},
+            )
+            for event in reviewed:
+                self.assertIn("Shadow REJECT-NO-DROP", event["reason"])
+                self.assertEqual(event["exclusion_source_file"],
+                                 "tools/integrate_meituan.py")
+            self.assertEqual([event["excluded_after_merge_line"]
+                              for event in unclassified], [orphan])
+            self.assertEqual(report["summary"]["unclassified_removed_rule_entries"], 1)
+
 
     def test_records_unreachable_domain_reject_rewrite_and_script_exclusions(self):
         from finalize_provenance import (

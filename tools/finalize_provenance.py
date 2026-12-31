@@ -4,6 +4,7 @@
 import argparse
 import collections
 import json
+import re
 from pathlib import Path
 
 from apply_local_overrides import (
@@ -34,6 +35,18 @@ def plugin_rows(path):
 def _take(records, line):
     queue = records.get(line)
     return queue.pop(0) if queue else None
+
+
+def _normalize_rule_line(line):
+    return re.sub(r"\s*,\s*", ",", line.strip())
+
+
+def _reject_counterpart(line):
+    """Same matcher with REJECT in place of REJECT-NO-DROP, else None."""
+    normalized = _normalize_rule_line(line)
+    counterpart, count = re.subn(
+        r",REJECT-NO-DROP(,no-resolve)?$", r",REJECT\1", normalized)
+    return counterpart if count else None
 
 
 
@@ -830,10 +843,27 @@ def reconcile(before, after_spotify, final, provenance_path, after_fliggy=None):
     # Do not silently discard merge-time included rows removed by later stages.
     # Record reviewed exact exclusions explicitly; preserve unknown removals as
     # unclassified evidence so the next audit can detect policy drift.
+    final_rule_lines = {_normalize_rule_line(line) for line in output["Rule"]}
     for removed_line, queue in existing_events.items():
         for event in queue:
             event = dict(event)
             metadata = VERIFIED_LOCAL_RULE_EXCLUSIONS.get(removed_line)
+            if metadata is None:
+                # Reviewed shadow dedupe (e.g. Romeo Jacob Meituan block vs
+                # the Xingjiu integration): a REJECT-NO-DROP copy removed
+                # post-merge while the final plugin retains the identical
+                # matcher as REJECT is a deliberate transform, verified
+                # against the final output rather than an allowlist.
+                counterpart = _reject_counterpart(removed_line)
+                if counterpart is not None and counterpart in final_rule_lines:
+                    metadata = {
+                        "reason": (
+                            "Shadow REJECT-NO-DROP copy removed by the reviewed "
+                            "integration dedupe; the final plugin retains the "
+                            "identical matcher as REJECT: " + counterpart
+                        ),
+                        "source_file": "tools/integrate_meituan.py",
+                    }
             event.pop("output_entry_index", None)
             event.pop("output_line", None)
             event["excluded_after_merge_line"] = removed_line
