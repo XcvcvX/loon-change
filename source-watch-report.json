@@ -122,8 +122,8 @@
       "name": "Romeo Jacob blocks and runtime dependencies",
       "repository": "ifflagged/Romeo",
       "default_branch": "main",
-      "head_commit": "698eae4a3aa84e519632370a8c9e3eec973ec586",
-      "head_commit_url": "https://github.com/ifflagged/Romeo/commit/698eae4a3aa84e519632370a8c9e3eec973ec586",
+      "head_commit": "cdb6b9dfd103a1d6d4c2f70d987fc0aef101e5e8",
+      "head_commit_url": "https://github.com/ifflagged/Romeo/commit/cdb6b9dfd103a1d6d4c2f70d987fc0aef101e5e8",
       "tree_truncated": false,
       "pinned_commit": null,
       "policy": "one_commit_per_production_sync; frozen snapshots replace plugins removed in 2026-12-25 restructure",
@@ -553,9 +553,9 @@
           "local_file": {
             "path": "scripts/meituan/MeituanWaimai.js",
             "exists": true,
-            "bytes": 27428,
-            "sha256": "6e8d32af72603481afd7af95f92002a0cff94816474c321f235251308ba595ce",
-            "git_blob_sha1": "58d6558c4f8f3b8b136cd8c77579a1fb85943ab5"
+            "bytes": 27082,
+            "sha256": "fc268d8eefe6a3a2c589d25ec021b418e72be1bbc8370aad520e765d23ad4004",
+            "git_blob_sha1": "0fc3414b4af10b108237d0a0d65906863597f2e4"
           },
           "byte_identical": false
         }
