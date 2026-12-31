@@ -175,6 +175,21 @@ class OptimizationGuardTests(unittest.TestCase):
         fixture_lines, _ = remove_meituan_legacy_httpdns_ip_rules(fixture_lines)
         fixture_lines, _ = narrow_meituan_mitm_hosts(fixture_lines)
         fixture = "\n".join(fixture_lines)
+        # Production apply_local_overrides runs the Meituan integration last,
+        # replacing the legacy wmapi reject_dict rewrite with the script
+        # trigger the invariants now require; mirror that step here.
+        from integrate_meituan import integrate as integrate_meituan
+        repo_root = Path(__file__).parent.parent
+        mt_meta = json.loads(
+            (repo_root / "sources" / "meituan-waimai" / "upstream.json")
+            .read_text(encoding="utf-8"))
+        fixture = integrate_meituan(
+            fixture,
+            (repo_root / "sources" / "meituan-waimai" / "MeituanWaimai.plugin")
+            .read_text(encoding="utf-8"),
+            "https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/meituan/MeituanWaimai.js",
+            mt_meta["upstream_commit"],
+        )
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             (root / "allAdRewrite.plugin").write_text(fixture, encoding="utf-8")
