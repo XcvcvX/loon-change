@@ -7841,6 +7841,18 @@ def remove_meituan_legacy_httpdns_ip_rules(lines):
 MEITUAN_WAIMAI_MITM_HOSTS = {
     "img.meituan.net",
     "wmapi.meituan.com",
+    # xingjiu29/Meituan-Waimai integration hosts (tools/integrate_meituan.py).
+    "portal-portm.meituan.com",
+    "h.meituan.com",
+    "scapi.waimai.meituan.com",
+    "hcapi.waimai.meituan.com",
+    "i.waimai.meituan.com",
+    "sqt.meituan.com",
+    "mads.meituan.com",
+    "httpdns.meituan.com",
+    "httpdnsvip.meituan.com",
+    "httpdnsmultiapi.meituan.com",
+    "httpdnsmultiapivip.meituan.com",
 }
 
 
@@ -9585,6 +9597,18 @@ def apply(text: str) -> str:
             result,
             "https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/hellobike/HelloBike.js",
             _hb_meta["upstream_commit"],
+        )
+        # Integrate the pinned xingjiu29 Meituan-Waimai plugin (mt_ argument
+        # prefix, forked runtime script). Runs last so it strips the legacy
+        # wmapi reject_dict rewrite re-added by meituan_splash_filter.py
+        # earlier in the pipeline.
+        from integrate_meituan import integrate as _integrate_meituan
+        _mt_meta = _json.loads((_root / "sources" / "meituan-waimai" / "upstream.json").read_text(encoding="utf-8"))
+        result = _integrate_meituan(
+            result,
+            (_root / "sources" / "meituan-waimai" / "MeituanWaimai.plugin").read_text(encoding="utf-8"),
+            "https://raw.githubusercontent.com/XcvcvX/loon-change/main/scripts/meituan/MeituanWaimai.js",
+            _mt_meta["upstream_commit"],
         )
     return result + ("\n" if text.endswith("\n") and not result.endswith("\n") else "")
 

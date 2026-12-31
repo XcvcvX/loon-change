@@ -72,11 +72,12 @@ class RuntimeContractAuditTests(unittest.TestCase):
             self.assertEqual(candidates[0]["count"], 2)
 
     def test_active_cross_app_inventory_uses_combined_runtime_owners(self):
-        self.assertEqual(len(REQUIRED_CROSS_APP_ASSETS), 31)
+        self.assertEqual(len(REQUIRED_CROSS_APP_ASSETS), 32)
         self.assertIn("scripts/cntv/cntv.js", REQUIRED_CROSS_APP_ASSETS)
         self.assertIn("scripts/xiaohongshu/xiaohongshu-rstore.js", REQUIRED_CROSS_APP_ASSETS)
         self.assertIn("scripts/fliggy/Fliggy.js", REQUIRED_CROSS_APP_ASSETS)
         self.assertIn("scripts/baidumap/BaiduMap.js", REQUIRED_CROSS_APP_ASSETS)
+        self.assertIn("scripts/meituan/MeituanWaimai.js", REQUIRED_CROSS_APP_ASSETS)
         self.assertIn("scripts/taobao/TaobaoXingjiu.js", REQUIRED_CROSS_APP_ASSETS)
         self.assertIn("scripts/1688/1688.js", REQUIRED_CROSS_APP_ASSETS)
         self.assertIn("scripts/cainiao/Cainiao.js", REQUIRED_CROSS_APP_ASSETS)

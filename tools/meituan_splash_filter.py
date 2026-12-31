@@ -37,6 +37,20 @@ MEITUAN_HTTPDNS_BLOCK_RULES = (
 MEITUAN_WAIMAI_MITM_HOSTS = (
     "img.meituan.net",
     "wmapi.meituan.com",
+    # xingjiu29/Meituan-Waimai integration hosts (tools/integrate_meituan.py);
+    # its rules/rewrites/scripts are re-added by the final
+    # apply_local_overrides pass after this filter.
+    "portal-portm.meituan.com",
+    "h.meituan.com",
+    "scapi.waimai.meituan.com",
+    "hcapi.waimai.meituan.com",
+    "i.waimai.meituan.com",
+    "sqt.meituan.com",
+    "mads.meituan.com",
+    "httpdns.meituan.com",
+    "httpdnsvip.meituan.com",
+    "httpdnsmultiapi.meituan.com",
+    "httpdnsmultiapivip.meituan.com",
 )
 
 

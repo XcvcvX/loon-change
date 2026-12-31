@@ -176,6 +176,22 @@
       }
     },
     {
+      "id": "meituan-waimai",
+      "name": "Meituan Waimai plugin and forked runtime script",
+      "repository": "xingjiu29/Meituan-Waimai",
+      "mode": "pinned_files",
+      "policy": "pinned_review_required",
+      "pinned_commit": "dae3fe683d17b4a48f96ac5df0a06784f5458d18",
+      "tracked_paths": [
+        "Meituan Waimai.plugin",
+        "Meituan Waimai.js"
+      ],
+      "local_files": {
+        "Meituan Waimai.plugin": "sources/meituan-waimai/MeituanWaimai.plugin",
+        "Meituan Waimai.js": "scripts/meituan/MeituanWaimai.js"
+      }
+    },
+    {
       "id": "aoomee-legacy",
       "name": "AOOMEE legacy compatibility snapshots",
       "repository": "aoomee/Loon-Adblock-Plugins",

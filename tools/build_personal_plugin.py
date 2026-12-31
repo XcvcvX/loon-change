@@ -250,6 +250,9 @@ ROUND3_APPS = {
 # rejects stay, Baidu Map hosts/arguments stay, Taobao arguments stay,
 # and the snssdk ad-SDK script stays for Douyin.
 ROUND3_KEEP = ["scripts/1688/1688.js", "mp.weixin", "dns.weixin",
+               # Meituan-Waimai shark ad host; ROUND3 Dianping cut runs
+               # before PROTECT, so keep it here explicitly.
+               "shark.dianping.com",
                "map.baidu", "bdmap_", "tb_", "snssdk", "bytedance"]
 
 
@@ -297,6 +300,10 @@ PROTECT = ['amdc',
  'jd.com',
  'jingdong',
  'meituan',
+ # Xingjiu Meituan-Waimai integration: mt_ arguments and HTTPDNS helper
+ # hosts without 'meituan' in the line must survive round cuts.
+ 'mt_hide_', 'sankuai.com', 'shark.dianping.com', 'httpdns.qcloud.com',
+ 'httpdns.aliyuncs.com', 'httpdns.baidubce.com',
  'dianping',
  'xiaojukeji',
  'diditaxi',
