@@ -21,12 +21,16 @@ are likewise protected from the QQ Music cut, and ad.tencentmusic.com is
 injected as an extra REJECT rule (EXTRA_RULES).
 Round 3 (2026-12-29): Cameron reverse-excluded the zero-hit groups he
 does not use (video/music/reading, travel/life, shopping, banking,
-WeChat mini-program, unattributed hosts); the ByteDance ad-SDK script
-is kept because Douyin shares that channel. Round-3 matching runs
+WeChat mini-program, unattributed hosts). Round-3 matching runs
 before the PROTECT list (which still guards round 2), with its own
 keep list for shared hosts: Taobao's upp gateway branch of the 1688
 script line is narrowed instead of cut, WeChat official-account
-rewrites, Baidu Map, Taobao arguments and the snssdk script survive.
+rewrites, Baidu Map and Taobao arguments survive. The ByteDance
+BYTEDANCE-2 script was kept then, but a 2026-12-31 audit showed it
+is a mis-tagged Tencent News script on the pangolin SDK trigger
+with zero hits, so Cameron confirmed removing it plus the dead
+ByteDance material rewrites and their MITM hosts; the pangolin /
+-ad-sign REJECT rules (real hits) stay.
 Output is a separate file; the aggregate release is untouched.
 """
 import argparse, json, re, sys
@@ -180,9 +184,7 @@ ROUND2_APPS = {'360': ['360.cn', '360cam'],
 # Round 3 (2026-12-29): zero-hit reverse exclusion confirmed by Cameron.
 # Keywords audited per section against the personal build: bare
 # 'dianping' would hit a JD functionId, so only dotted/tagged forms;
-# 'ems'/'ccb'/'sdb' likewise only in dotted or tagged form. The
-# ByteDance BYTEDANCE-2 script (is.snssdk.com ad SDK, shared with
-# Douyin) is deliberately kept.
+# 'ems'/'ccb'/'sdb' likewise only in dotted or tagged form.
 ROUND3_APPS = {
     "爱奇艺": ["iqiyi"],
     "Soul": ["soulapp", "soul_qx", "tag=soul"],
@@ -247,8 +249,10 @@ ROUND3_APPS = {
 # Shared hosts/lines round 3 must not take along: the 1688 script line
 # also carries Taobao's upp gateway branch (narrowed in
 # adjust_1688_shared), WeChat official-account ad rewrites and DNS
-# rejects stay, Baidu Map hosts/arguments stay, Taobao arguments stay,
-# and the snssdk ad-SDK script stays for Douyin.
+# rejects stay, Baidu Map hosts/arguments stay, Taobao arguments stay.
+# 'snssdk'/'bytedance' here only guard the remaining Rule entries
+# (bds.snssdk.com REJECT, tnc DIRECT); the dead BYTEDANCE-2 script and
+# material rewrites are cut explicitly in app_of before this list.
 ROUND3_KEEP = ["scripts/1688/1688.js", "mp.weixin", "dns.weixin",
                # Meituan-Waimai shark ad host; ROUND3 Dianping cut runs
                # before PROTECT, so keep it here explicitly.
@@ -519,8 +523,32 @@ DROP_HOSTS = {"c.zhangle.com", "live.inst-service.htsc.com",
 DROP_SCRIPT_TAGS = ('tag="YouTube 完整媒体开发采样"',)
 
 
+# Dead ByteDance entries (2026-12-31, Cameron confirmed): the
+# BYTEDANCE-2 script is a mis-tagged Tencent News adsense.js on the
+# is.snssdk.com pangolin trigger, zero hits in every sample; the 7
+# material/API rewrites (pstatp x3, snssdk /api/ad/, byteimg x2,
+# musical.ly) have no hit evidence and the pstatp wildcard MITM was
+# already dropped, so HTTPS material never matched them. Their MITM
+# hosts (is.snssdk.com, api*.musical.ly) serve nothing else. Patterns
+# are path-scoped and audited per section: the pangolin and
+# -ad-sign.byteimg.com REJECT rules (175 + 8 real hits) and the
+# bds.snssdk.com / tnc Rule entries do not match and stay.
+BYTEDANCE_DEAD_REWRITES = (
+    "pstatp.com/", "snssdk.com/api/ad/",
+    "byteimg.com/ad-app-package", "byteimg.com/web.business.image",
+    "musical.ly/api/ad/",
+)
+BYTEDANCE_DEAD_HOSTS = {"is.snssdk.com", "api*.musical.ly"}
+
+
 def app_of(line, sec=None):
     low = line.lower().replace("\\", "")
+    if sec == "Script" and "tag=bytedance-2" in low:
+        return "字节错配脚本"
+    if sec == "Rewrite" and any(k in low for k in BYTEDANCE_DEAD_REWRITES):
+        return "字节无用复写"
+    if sec == "MITM" and low.strip() in BYTEDANCE_DEAD_HOSTS:
+        return "字节无用MITM"
     # Round-3 explicit cut: the Pinduoduo scan-pickup recommendation
     # script Cameron listed as not needed; the pinduoduo hit whitelist
     # would otherwise protect it. Other Pinduoduo entries stay.

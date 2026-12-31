@@ -341,12 +341,13 @@ class BuildPersonalPluginTests(unittest.TestCase):
         # tag=BAICIZHAN* 实为B站净化脚本，删百词斩不得误伤
         self.assertIn("tag=BAICIZHAN-11", personal)
         self.assertIn("app.bilibili.com", personal)
-        # 共用保留：淘宝参数/upp 分支、微信公众号、字节 SDK、B站本体、地图参数
+        # 共用保留：淘宝参数/upp 分支、微信公众号、B站本体、地图参数；
+        # BYTEDANCE-2 曾保留，2026-12-31 查明错配零命中后删除
         self.assertIn("tb_tab_hide_jujia", personal)
         self.assertIn("bdmap_home_hide_feed", personal)
         self.assertIn("mp\\.weixin", personal)
         self.assertIn("dns.weixin.qq.com", personal)
-        self.assertIn("BYTEDANCE-2", personal)
+        self.assertNotIn("BYTEDANCE-2", personal)
         self.assertIn("api\\.bilibili", personal)
         upp = [l for l in personal.splitlines() if "1688/1688.js" in l]
         self.assertEqual(len(upp), 1)
@@ -393,6 +394,41 @@ class BuildPersonalPluginTests(unittest.TestCase):
         self.assertIn("bd-api", personal)
         self.assertIn("zuche", personal)
         self.assertNotIn("narwaltech", personal)
+
+
+    def test_bytedance_dead_script_and_rewrites_cut_rejects_kept(self):
+        # 2026-12-31: BYTEDANCE-2 是错配的腾讯新闻脚本、零命中，7 条字节
+        # 素材复写无命中证据，连带 MITM 主机删除；穿山甲/-ad-sign
+        # REJECT 有真命中必须保留。
+        source = (
+            "#!name=R-Store base × 独立 App 去广告净化合集\n"
+            "[Rule]\n"
+            "DOMAIN-KEYWORD,pangolin,REJECT\n"
+            "DOMAIN-KEYWORD,-ad-sign.byteimg.com,REJECT\n"
+            "DOMAIN-SUFFIX,bds.snssdk.com,REJECT\n"
+            "[Rewrite]\n"
+            "request if ${url} ~= /^https?:\\/\\/.+\\.pstatp\\.com\\/(obj|img)\\/ad/ then reject(404)\n"
+            "request if ${url} ~= /^https?:\\/\\/.+\\.snssdk.com\\/api\\/ad\\/.+/ then reject(404)\n"
+            "request if ${url} ~= /^https?:\\/\\/.+\\.byteimg\\.com\\/ad-app-package/ then reject(404)\n"
+            "request if ${url} ~= /^https?:\\/\\/.+\\.byteimg\\.com\\/web\\.business\\.image/ then reject(404)\n"
+            "^https?:\\/\\/api\\d?\\.musical\\.ly\\/api\\/ad\\/ reject-img\n"
+            "[Script]\n"
+            "http-response ^https?:\\/\\/is.snssdk.com/api/ad/union/sdk "
+            "script-path=https://example.com/adsense.js,tag=BYTEDANCE-2,requires-body=true\n"
+            "[MITM]\n"
+            "hostname = is.snssdk.com, api*.musical.ly, bd-api.kuwo.cn\n"
+        )
+        proc, out = build(source)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        personal = out.read_text(encoding="utf-8")
+        for gone in ("BYTEDANCE-2", "pstatp", "musical", "is.snssdk.com",
+                     "ad-app-package", "web\\.business\\.image"):
+            self.assertNotIn(gone, personal)
+        for kept in ("DOMAIN-KEYWORD,pangolin,REJECT",
+                     "DOMAIN-KEYWORD,-ad-sign.byteimg.com,REJECT",
+                     "DOMAIN-SUFFIX,bds.snssdk.com,REJECT",
+                     "bd-api.kuwo.cn"):
+            self.assertIn(kept, personal)
 
 
     def test_undefined_argument_reference_fails_closed(self):
