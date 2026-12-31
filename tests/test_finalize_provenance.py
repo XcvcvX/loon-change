@@ -609,6 +609,14 @@ class FinalizeProvenanceTests(unittest.TestCase):
         shadow = "DOMAIN,shark-wm.sankuai.com,REJECT-NO-DROP"
         shadow_ip = "IP-CIDR,202.90.108.60/32,REJECT-NO-DROP,no-resolve"
         orphan = "DOMAIN,orphan.example,REJECT-NO-DROP"
+        # NO-DROP variants of exact reviewed splash-scope exclusions
+        # (Jacob Meituan block, 2026-12-30) classify via the REJECT form.
+        variants = [
+            "DOMAIN,shark-dp.meituan.com,REJECT-NO-DROP",
+            "DOMAIN,shark-ps.meituan.com,REJECT-NO-DROP",
+            "AND,((DOMAIN,w-quic.meituan.net),(PROTOCOL,QUIC)),REJECT-NO-DROP",
+            "AND,((DOMAIN,s3plus-quic.meituan.net),(PROTOCOL,QUIC)),REJECT-NO-DROP",
+        ]
         retained = [
             "DOMAIN,shark-wm.sankuai.com,REJECT",
             "IP-CIDR,202.90.108.60/32,REJECT,no-resolve",
@@ -618,7 +626,8 @@ class FinalizeProvenanceTests(unittest.TestCase):
             before, after, final, provenance = [root / name for name in (
                 "before.plugin", "after.plugin", "final.plugin", "provenance.json"
             )]
-            source = "[Rule]\n" + "\n".join([shadow, shadow_ip, orphan] + retained) + "\n"
+            source = "[Rule]\n" + "\n".join(
+                [shadow, shadow_ip, orphan] + variants + retained) + "\n"
             before.write_text(source, encoding="utf-8")
             after.write_text(source, encoding="utf-8")
             final.write_text("[Rule]\n" + "\n".join(retained) + "\n", encoding="utf-8")
@@ -630,7 +639,7 @@ class FinalizeProvenanceTests(unittest.TestCase):
                         "source_file": "plugins/meituan.lpx",
                         "normalized_line": line, "output_line": line,
                     }
-                    for line in [shadow, shadow_ip, orphan] + retained
+                    for line in [shadow, shadow_ip, orphan] + variants + retained
                 ],
             }), encoding="utf-8")
             report = reconcile(before, after, final, provenance)
@@ -640,12 +649,16 @@ class FinalizeProvenanceTests(unittest.TestCase):
                             if event.get("status") == "excluded_post_merge_unclassified"]
             self.assertEqual(
                 {event["excluded_after_merge_line"] for event in reviewed},
-                {shadow, shadow_ip},
+                {shadow, shadow_ip} | set(variants),
             )
             for event in reviewed:
-                self.assertIn("Shadow REJECT-NO-DROP", event["reason"])
-                self.assertEqual(event["exclusion_source_file"],
-                                 "tools/integrate_meituan.py")
+                if event["excluded_after_merge_line"] in variants:
+                    self.assertEqual(event["exclusion_source_file"],
+                                     "tools/meituan_splash_filter.py")
+                else:
+                    self.assertIn("Shadow REJECT-NO-DROP", event["reason"])
+                    self.assertEqual(event["exclusion_source_file"],
+                                     "tools/integrate_meituan.py")
             self.assertEqual([event["excluded_after_merge_line"]
                               for event in unclassified], [orphan])
             self.assertEqual(report["summary"]["unclassified_removed_rule_entries"], 1)

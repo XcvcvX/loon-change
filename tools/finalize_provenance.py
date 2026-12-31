@@ -104,6 +104,14 @@ VERIFIED_LOCAL_RULE_EXCLUSIONS.update({
     "reason": "Broad Meituan app/HTTPDNS host rule excluded by the reviewed Waimai-only scope filter; the production splash block is limited to the device-verified brandCpt image path. Exclusion is not proof that this endpoint is unused.",
     "source_file": "tools/meituan_splash_filter.py"
   },
+  "AND,((DOMAIN,w-quic.meituan.net),(PROTOCOL,QUIC)),REJECT": {
+    "reason": "Jacob Meituan block QUIC host rule excluded by the reviewed Waimai-only scope filter, which retains only allowlisted integration rules; QUIC downgrade for Waimai is covered by the Xingjiu integration suffix rules. Exclusion is not proof that this endpoint is unused.",
+    "source_file": "tools/meituan_splash_filter.py"
+  },
+  "AND,((DOMAIN,s3plus-quic.meituan.net),(PROTOCOL,QUIC)),REJECT": {
+    "reason": "Jacob Meituan block QUIC host rule excluded by the reviewed Waimai-only scope filter, which retains only allowlisted integration rules; QUIC downgrade for Waimai is covered by the Xingjiu integration suffix rules. Exclusion is not proof that this endpoint is unused.",
+    "source_file": "tools/meituan_splash_filter.py"
+  },
   "DOMAIN-WILDCARD,mquic-*.meituan.com,REJECT": {
     "reason": "Broad Meituan app/HTTPDNS host rule excluded by the reviewed Waimai-only scope filter; the production splash block is limited to the device-verified brandCpt image path. Exclusion is not proof that this endpoint is unused.",
     "source_file": "tools/meituan_splash_filter.py"
@@ -855,7 +863,13 @@ def reconcile(before, after_spotify, final, provenance_path, after_fliggy=None):
                 # matcher as REJECT is a deliberate transform, verified
                 # against the final output rather than an allowlist.
                 counterpart = _reject_counterpart(removed_line)
-                if counterpart is not None and counterpart in final_rule_lines:
+                if counterpart is not None and counterpart in VERIFIED_LOCAL_RULE_EXCLUSIONS:
+                    # Action variant of an exact reviewed exclusion (e.g.
+                    # Romeo Jacob Meituan block switched shark-dp/ps from
+                    # REJECT to REJECT-NO-DROP on 2026-12-30; the splash
+                    # scope filter removes either form).
+                    metadata = VERIFIED_LOCAL_RULE_EXCLUSIONS[counterpart]
+                elif counterpart is not None and counterpart in final_rule_lines:
                     metadata = {
                         "reason": (
                             "Shadow REJECT-NO-DROP copy removed by the reviewed "

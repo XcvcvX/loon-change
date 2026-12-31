@@ -19,7 +19,7 @@
         "img.meituan.net",
         "wmapi.meituan.com",
         "bizad_brandCpt_\\d+\\.jpg",
-        "api\\/v7\\/(loadInfo|openscreen|startpicture)",
+        "openscreen|startpicture|loadInfo",
         "reject_dict(200)",
         "DOMAIN,impdsp.meituan.com,REJECT",
         "amap-aos-info-nogw\\.amap\\.com\\/ws\\/aos\\/alimama\\/splash_screen_rt",
