@@ -105,14 +105,16 @@ hostname = example.com, img.meituan.net, wmapi.meituan.com
         self.assertNotIn('"hide_tab_shenquan"', script)
 
     @unittest.skipUnless(shutil.which("node"), "node required")
-    def test_home_feed_keeps_product_cards_drops_explicit_ads(self):
+    def test_home_feed_keeps_all_modules_splash_still_cleared(self):
         # 2026-12-31 device: home feed truncated to 3-6 cards, normal
         # only on first open after a Loon restart (cached/unpurified
         # data), truncated again on the next cold start. The fork no
         # longer deletes modules for ad_attr, platinum templates, or
         # ad_type/ad_mark fields (normal shop cards carry all of
-        # these); only explicit ad module_ids/template_ids are
-        # removed, and splash purification is unchanged.
+        # these). Cameron then decided only splash blocking matters
+        # and home ads are acceptable, so home-feed module filtering
+        # is disabled entirely: every module is kept, splash
+        # purification is unchanged.
         harness = """
 const fs = require('fs');
 function run(url, body) {
@@ -143,10 +145,13 @@ const mods = [
 ];
 const feed = run('https://wmapi.meituan.com/api/v6/home/feeds/mainlist',
                  {data: {module_list: mods}});
+const board = run('https://wmapi.meituan.com/api/v6/home/feeds/rcmdboard',
+                  {data: {module_list: mods}});
 const splash = run('https://wmapi.meituan.com/api/v7/openscreen',
                    {data: {start_picture: 'ad', ad: [1]}});
 console.log(JSON.stringify({
   kept: feed.data.module_list.map((m) => m.module_id),
+  board: board.data.module_list.map((m) => m.module_id),
   splash: splash.data,
 }));
 """
@@ -158,8 +163,10 @@ console.log(JSON.stringify({
         result = json.loads(proc.stdout.strip().splitlines()[-1])
         self.assertEqual(
             result["kept"],
-            ["wm_home_poi_list", "product_card", "shop_card_ad_type",
+            ["wm_home_poi_list", "product_card", "marketing_banner_module",
+             "creative_ad_card_1", "offsite_window", "shop_card_ad_type",
              "shop_card_admark", "normal_shop"])
+        self.assertEqual(result["board"], result["kept"])
         self.assertEqual(result["splash"], {"start_picture": "", "ad": []})
 
 
