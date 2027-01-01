@@ -122,8 +122,8 @@
       "name": "Romeo Jacob blocks and runtime dependencies",
       "repository": "ifflagged/Romeo",
       "default_branch": "main",
-      "head_commit": "3b587de82475d21d48937b8fb15da408c50f5fe7",
-      "head_commit_url": "https://github.com/ifflagged/Romeo/commit/3b587de82475d21d48937b8fb15da408c50f5fe7",
+      "head_commit": "04ee4c4863768a246483bf817701d812c4469b76",
+      "head_commit_url": "https://github.com/ifflagged/Romeo/commit/04ee4c4863768a246483bf817701d812c4469b76",
       "tree_truncated": false,
       "pinned_commit": null,
       "policy": "one_commit_per_production_sync; frozen snapshots replace plugins removed in 2026-12-25 restructure",
@@ -138,8 +138,8 @@
         },
         {
           "path": "Modules/JavaScript/Xiang-0925/umetrip-hide/Xiang-0925_umetrip-trim.js",
-          "git_blob_sha1": "7a0eae5ab93be2d85643a8f33d49bdcdb79868ef",
-          "bytes": 14053
+          "git_blob_sha1": "7f8393eecb2c60b5ab620b2c0ae56742220d7354",
+          "bytes": 16708
         },
         {
           "path": "Modules/JavaScript/ccyykk666/qunar_ad/ccyykk666_qunar_ad_filter.js",
@@ -153,8 +153,8 @@
         },
         {
           "path": "Modules/Loon/Jacob.lpx",
-          "git_blob_sha1": "de0c5406bf9d0340d01519fd0e088f1d37dadaee",
-          "bytes": 203009
+          "git_blob_sha1": "1f0353899311530e820e8fb97e37c23977baa4f9",
+          "bytes": 203215
         }
       ],
       "missing_paths": []
@@ -206,8 +206,8 @@
       "name": "JDPure upstream script",
       "repository": "Hey-sayiwanna/Surge-Modules",
       "default_branch": "main",
-      "head_commit": "3a2db22e08e5d15a87180b59689ecc81981f771c",
-      "head_commit_url": "https://github.com/Hey-sayiwanna/Surge-Modules/commit/3a2db22e08e5d15a87180b59689ecc81981f771c",
+      "head_commit": "489efdace0fffb3a35f576d5ab91b9e4c08d1f59",
+      "head_commit_url": "https://github.com/Hey-sayiwanna/Surge-Modules/commit/489efdace0fffb3a35f576d5ab91b9e4c08d1f59",
       "tree_truncated": false,
       "pinned_commit": "d52745fc8135d07a3dab28f841ac8820047195ca",
       "policy": "pinned_review_required_performance_and_trigger_audit",
@@ -365,8 +365,8 @@
       "name": "HelloBike cleanup script (api-host-only Loon fork)",
       "repository": "ZenmoFeiShi/Qx",
       "default_branch": "main",
-      "head_commit": "d737ac8c3f3311cdd3d74e3b25aed5ee1ea0da53",
-      "head_commit_url": "https://github.com/ZenmoFeiShi/Qx/commit/d737ac8c3f3311cdd3d74e3b25aed5ee1ea0da53",
+      "head_commit": "14d1aa674e78486cc9b52b396559ac6d39ca116a",
+      "head_commit_url": "https://github.com/ZenmoFeiShi/Qx/commit/14d1aa674e78486cc9b52b396559ac6d39ca116a",
       "tree_truncated": false,
       "pinned_commit": "a3caac4523ef9afafb5c71205d79a23d73a75c4f",
       "policy": "pinned_review_required",
