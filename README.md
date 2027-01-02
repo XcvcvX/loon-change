@@ -20,7 +20,7 @@
 
 | 区块 | 条目数 |
 |---|---:|
-| [Argument] | 185 |
+| [Argument] | 186 |
 | [Rule] | 571 |
 | [Rewrite] | 2245 |
 | [Script] | 357 |
