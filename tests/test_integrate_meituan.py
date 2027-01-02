@@ -33,6 +33,7 @@ DOMAIN,shark-wm.sankuai.com,REJECT
 DOMAIN,httpdns.meituan.com,REJECT-NO-DROP
 DOMAIN,shark-dp.meituan.com,REJECT-NO-DROP
 IP-CIDR,103.63.160.60/32,REJECT-NO-DROP,no-resolve
+URL-REGEX,^http:[/][/]103.37.155.60(?::[0-9]+)?(?:/|$),REJECT-NO-DROP
 DOMAIN,keep.example.com,REJECT
 
 [Rewrite]
@@ -80,12 +81,13 @@ hostname = example.com, img.meituan.net, wmapi.meituan.com
             "DOMAIN,dnspod.meituan.httpdns.qcloud.com,REJECT", output)
         self.assertNotIn("IP-CIDR,103.63.160.60/32,REJECT,no-resolve", output)
         self.assertNotIn("202.90.108.60", output)
+        self.assertNotIn("103.37.155.60", output)
         self.assertNotIn("2405:1480:3000:303b::303b", output)
         # Rewrites shadowed by the domain REJECTs and httpdns MITM
         # hosts are dropped; provider rewrites stay.
         self.assertNotIn(r"(?:httpdns|httpdnsvip|httpdnsmultiapi", output)
         self.assertNotIn(r"103\.37\.155\.60\/fetch", output)
-        self.assertIn("httpdns.baidubce.com", output)
+        self.assertIn(r"httpdns\.baidubce\.com", output)
         self.assertNotIn("httpdns.meituan.com, httpdnsvip", output)
         self.assertIn("AND,((DOMAIN-SUFFIX,meituan.com),(PROTOCOL,QUIC)),REJECT", output)
         self.assertIn("DOMAIN,mads.meituan.com,REJECT", output)

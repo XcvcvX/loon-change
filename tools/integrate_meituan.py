@@ -242,6 +242,14 @@ def integrate(plugin_text, source_text, script_url, upstream_commit):
                     and re.sub(r",REJECT-NO-DROP(,no-resolve)?$", r"\1",
                                _normalize_rule(line)) in addition_keys
                 )
+                # Jacob also carries the 103.37.155.60 HTTPDNS server
+                # as an IP-form URL-REGEX REJECT-NO-DROP (added
+                # upstream 2027-01-02); same IP-form retry driver as
+                # the dropped IP-CIDR group, strip it too.
+                and not re.match(
+                    r"URL-REGEX,\^http:\[/\]\[/\]103\.37\.155\.60"
+                    r"(?:\(\?:.*)?,REJECT-NO-DROP$",
+                    _normalize_rule(line))
             ]
             existing = {_normalize_rule(line) for line in current}
             suffix_covered = set()

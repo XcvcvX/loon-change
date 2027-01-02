@@ -739,6 +739,20 @@ VERIFIED_LOCAL_RULE_EXCLUSIONS.update({
 })
 
 VERIFIED_LOCAL_RULE_EXCLUSIONS.update({
+    r'URL-REGEX,^http:[/][/]103.37.155.60(?::[0-9]+)?(?:/|$),REJECT-NO-DROP': {
+        "reason": "Jacob Meituan block IP-form URL-REGEX block for the 103.37.155.60 HTTPDNS server, stripped by the integration layer with the dropped HTTPDNS IP group (2027-01-02): IP-form blocking drives continuous app retries; httpdns domain REJECTs and QUIC downgrade stay.",
+        "source_file": "tools/integrate_meituan.py",
+    },
+})
+
+VERIFIED_LOCAL_RULE_EXCLUSIONS.update({
+    r'URL-REGEX,^http:[/][/]103.37.155.60/fetch\?(?:[^&]*&)*dm=shark-mt\.meituan\.com(?:&|$),DIRECT': {
+        "reason": "Jacob Meituan block DIRECT exception for the 103.37.155.60 HTTPDNS server fetch endpoint, removed by the reviewed Waimai-only splash scope filter (legacy HTTPDNS block); the httpdns domain REJECTs and QUIC downgrade remain the splash mechanism.",
+        "source_file": "tools/meituan_splash_filter.py",
+    },
+})
+
+VERIFIED_LOCAL_RULE_EXCLUSIONS.update({
     r'URL-REGEX, "^http:\/\/cdn\.wup\.huya\.com\/launch\/queryHttpDns$", REJECT': {
         "reason": "The narrower exact-path Rule is fully covered by the retained broader same-action HTTP URL-REGEX Rule from Block_HTTPDNS.lpx.",
         "source_file": "tools/apply_local_overrides.py",

@@ -655,6 +655,12 @@ class FinalizeProvenanceTests(unittest.TestCase):
                 if event["excluded_after_merge_line"] in variants:
                     self.assertEqual(event["exclusion_source_file"],
                                      "tools/meituan_splash_filter.py")
+                elif event["excluded_after_merge_line"] == shadow_ip:
+                    # 202.90.108.60 is in the dropped HTTPDNS IP group;
+                    # its NO-DROP copy classifies via the reviewed
+                    # IP-group exclusion, not shadow dedupe.
+                    self.assertIn("HTTPDNS server IP block removed",
+                                  event["reason"])
                 else:
                     self.assertIn("Shadow REJECT-NO-DROP", event["reason"])
                     self.assertEqual(event["exclusion_source_file"],
