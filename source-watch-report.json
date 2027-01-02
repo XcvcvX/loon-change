@@ -122,14 +122,14 @@
       "name": "Romeo Jacob blocks and runtime dependencies",
       "repository": "ifflagged/Romeo",
       "default_branch": "main",
-      "head_commit": "04ee4c4863768a246483bf817701d812c4469b76",
-      "head_commit_url": "https://github.com/ifflagged/Romeo/commit/04ee4c4863768a246483bf817701d812c4469b76",
+      "head_commit": "2b58d7bde035862dbfad1f0711f3377d7dff7df9",
+      "head_commit_url": "https://github.com/ifflagged/Romeo/commit/2b58d7bde035862dbfad1f0711f3377d7dff7df9",
       "tree_truncated": false,
       "pinned_commit": null,
       "policy": "one_commit_per_production_sync; frozen snapshots replace plugins removed in 2026-12-25 restructure",
       "automatic_update": false,
       "state": "auto_sync_source",
-      "tracked_path_count": 5,
+      "tracked_path_count": 4,
       "tracked_paths": [
         {
           "path": "Modules/JavaScript/Xiang-0925/umetrip-hide/Xiang-0925_umetrip-req-rank-v2.js",
@@ -147,17 +147,14 @@
           "bytes": 125866
         },
         {
-          "path": "Modules/JavaScript/sooyaaabo/Railway12306/kokoryh_12306.js",
-          "git_blob_sha1": "e33fd0406d02011bc684b649a0aafd54f030b386",
-          "bytes": 5350
-        },
-        {
           "path": "Modules/Loon/Jacob.lpx",
-          "git_blob_sha1": "1f0353899311530e820e8fb97e37c23977baa4f9",
-          "bytes": 203215
+          "git_blob_sha1": "17926f04f0c6c69073687b860b2ee8b6b3238192",
+          "bytes": 203699
         }
       ],
-      "missing_paths": []
+      "missing_paths": [
+        "Modules/JavaScript/sooyaaabo/Railway12306/kokoryh_12306.js"
+      ]
     },
     {
       "id": "zmjde",
@@ -662,8 +659,8 @@
       "name": "YouTube localized plugin upstream candidate",
       "repository": "devchristian1337/loon-plugins",
       "default_branch": "main",
-      "head_commit": "b887f0db834cd91412dfbc69f7e09ff1f1a0bc1c",
-      "head_commit_url": "https://github.com/devchristian1337/loon-plugins/commit/b887f0db834cd91412dfbc69f7e09ff1f1a0bc1c",
+      "head_commit": "ec10cc869d0d3aac5c3fb32aa1497f9b19adb60c",
+      "head_commit_url": "https://github.com/devchristian1337/loon-plugins/commit/ec10cc869d0d3aac5c3fb32aa1497f9b19adb60c",
       "tree_truncated": false,
       "pinned_commit": null,
       "policy": "localized_variant_and_script_v2_argument_review",
@@ -690,8 +687,8 @@
       "name": "Spotify alternative plugin and runtime candidate",
       "repository": "devchristian1337/loon-plugins",
       "default_branch": "main",
-      "head_commit": "b887f0db834cd91412dfbc69f7e09ff1f1a0bc1c",
-      "head_commit_url": "https://github.com/devchristian1337/loon-plugins/commit/b887f0db834cd91412dfbc69f7e09ff1f1a0bc1c",
+      "head_commit": "ec10cc869d0d3aac5c3fb32aa1497f9b19adb60c",
+      "head_commit_url": "https://github.com/devchristian1337/loon-plugins/commit/ec10cc869d0d3aac5c3fb32aa1497f9b19adb60c",
       "tree_truncated": false,
       "pinned_commit": null,
       "policy": "compare_against_Romeo_and_audit_runtime_cost_before_migration",
