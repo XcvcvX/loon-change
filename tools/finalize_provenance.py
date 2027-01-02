@@ -60,11 +60,79 @@ VERIFIED_LOCAL_RULE_EXCLUSIONS = {
         "source_file": "tools/apply_local_overrides.py",
     },
     "IP-CIDR,202.90.108.13/32,REJECT,no-resolve": {
-        "reason": "Temporarily excluded by the reviewed Meituan 3.5.4.1028 checkout-isolation override; this is a deliberate policy exclusion, not an upstream omission.",
+        "reason": "Meituan HTTPDNS server IP block (AOOMEE meituan.lpx group) removed 2027-01-02 at the user's approval: device records showed IP-form REJECT-NO-DROP driving continuous retries (~815 hits per busiest IP in minutes). The six httpdns domain REJECTs and QUIC downgrade stay; rollback is restoring the IP group in tools/apply_local_overrides.py.",
         "source_file": "tools/apply_local_overrides.py",
     },
     "IP-CIDR,202.90.110.46/32,REJECT,no-resolve": {
-        "reason": "Temporarily excluded by the reviewed Meituan 3.5.4.1028 checkout-isolation override; this is a deliberate policy exclusion, not an upstream omission.",
+        "reason": "Meituan HTTPDNS server IP block (AOOMEE meituan.lpx group) removed 2027-01-02 at the user's approval: device records showed IP-form REJECT-NO-DROP driving continuous retries (~815 hits per busiest IP in minutes). The six httpdns domain REJECTs and QUIC downgrade stay; rollback is restoring the IP group in tools/apply_local_overrides.py.",
+        "source_file": "tools/apply_local_overrides.py",
+    },
+    "IP-CIDR,202.90.108.69/32,REJECT,no-resolve": {
+        "reason": "Meituan HTTPDNS server IP block (AOOMEE meituan.lpx group) removed 2027-01-02 at the user's approval: device records showed IP-form REJECT-NO-DROP driving continuous retries (~815 hits per busiest IP in minutes). The six httpdns domain REJECTs and QUIC downgrade stay; rollback is restoring the IP group in tools/apply_local_overrides.py.",
+        "source_file": "tools/apply_local_overrides.py",
+    },
+    "IP-CIDR,202.90.110.45/32,REJECT,no-resolve": {
+        "reason": "Meituan HTTPDNS server IP block (AOOMEE meituan.lpx group) removed 2027-01-02 at the user's approval: device records showed IP-form REJECT-NO-DROP driving continuous retries (~815 hits per busiest IP in minutes). The six httpdns domain REJECTs and QUIC downgrade stay; rollback is restoring the IP group in tools/apply_local_overrides.py.",
+        "source_file": "tools/apply_local_overrides.py",
+    },
+    "IP-CIDR,202.90.108.68/32,REJECT,no-resolve": {
+        "reason": "Meituan HTTPDNS server IP block (AOOMEE meituan.lpx group) removed 2027-01-02 at the user's approval: device records showed IP-form REJECT-NO-DROP driving continuous retries (~815 hits per busiest IP in minutes). The six httpdns domain REJECTs and QUIC downgrade stay; rollback is restoring the IP group in tools/apply_local_overrides.py.",
+        "source_file": "tools/apply_local_overrides.py",
+    },
+    "IP-CIDR,202.90.110.48/32,REJECT,no-resolve": {
+        "reason": "Meituan HTTPDNS server IP block (AOOMEE meituan.lpx group) removed 2027-01-02 at the user's approval: device records showed IP-form REJECT-NO-DROP driving continuous retries (~815 hits per busiest IP in minutes). The six httpdns domain REJECTs and QUIC downgrade stay; rollback is restoring the IP group in tools/apply_local_overrides.py.",
+        "source_file": "tools/apply_local_overrides.py",
+    },
+    "IP-CIDR,202.90.108.67/32,REJECT,no-resolve": {
+        "reason": "Meituan HTTPDNS server IP block (AOOMEE meituan.lpx group) removed 2027-01-02 at the user's approval: device records showed IP-form REJECT-NO-DROP driving continuous retries (~815 hits per busiest IP in minutes). The six httpdns domain REJECTs and QUIC downgrade stay; rollback is restoring the IP group in tools/apply_local_overrides.py.",
+        "source_file": "tools/apply_local_overrides.py",
+    },
+    "IP-CIDR,202.90.110.36/32,REJECT,no-resolve": {
+        "reason": "Meituan HTTPDNS server IP block (AOOMEE meituan.lpx group) removed 2027-01-02 at the user's approval: device records showed IP-form REJECT-NO-DROP driving continuous retries (~815 hits per busiest IP in minutes). The six httpdns domain REJECTs and QUIC downgrade stay; rollback is restoring the IP group in tools/apply_local_overrides.py.",
+        "source_file": "tools/apply_local_overrides.py",
+    },
+    "IP-CIDR,202.90.108.54/32,REJECT,no-resolve": {
+        "reason": "Meituan HTTPDNS server IP block (AOOMEE meituan.lpx group) removed 2027-01-02 at the user's approval: device records showed IP-form REJECT-NO-DROP driving continuous retries (~815 hits per busiest IP in minutes). The six httpdns domain REJECTs and QUIC downgrade stay; rollback is restoring the IP group in tools/apply_local_overrides.py.",
+        "source_file": "tools/apply_local_overrides.py",
+    },
+    "IP-CIDR,202.90.108.55/32,REJECT,no-resolve": {
+        "reason": "Meituan HTTPDNS server IP block (AOOMEE meituan.lpx group) removed 2027-01-02 at the user's approval: device records showed IP-form REJECT-NO-DROP driving continuous retries (~815 hits per busiest IP in minutes). The six httpdns domain REJECTs and QUIC downgrade stay; rollback is restoring the IP group in tools/apply_local_overrides.py.",
+        "source_file": "tools/apply_local_overrides.py",
+    },
+    "IP-CIDR,203.76.217.53/32,REJECT,no-resolve": {
+        "reason": "Meituan HTTPDNS server IP block (AOOMEE meituan.lpx group) removed 2027-01-02 at the user's approval: device records showed IP-form REJECT-NO-DROP driving continuous retries (~815 hits per busiest IP in minutes). The six httpdns domain REJECTs and QUIC downgrade stay; rollback is restoring the IP group in tools/apply_local_overrides.py.",
+        "source_file": "tools/apply_local_overrides.py",
+    },
+    "IP-CIDR,103.202.146.49/32,REJECT,no-resolve": {
+        "reason": "Meituan HTTPDNS server IP block (AOOMEE meituan.lpx group) removed 2027-01-02 at the user's approval: device records showed IP-form REJECT-NO-DROP driving continuous retries (~815 hits per busiest IP in minutes). The six httpdns domain REJECTs and QUIC downgrade stay; rollback is restoring the IP group in tools/apply_local_overrides.py.",
+        "source_file": "tools/apply_local_overrides.py",
+    },
+    "IP-CIDR,111.230.0.200/32,REJECT,no-resolve": {
+        "reason": "Meituan HTTPDNS server IP block (AOOMEE meituan.lpx group) removed 2027-01-02 at the user's approval: device records showed IP-form REJECT-NO-DROP driving continuous retries (~815 hits per busiest IP in minutes). The six httpdns domain REJECTs and QUIC downgrade stay; rollback is restoring the IP group in tools/apply_local_overrides.py.",
+        "source_file": "tools/apply_local_overrides.py",
+    },
+    "IP-CIDR,139.9.47.231/32,REJECT,no-resolve": {
+        "reason": "Meituan HTTPDNS server IP block (AOOMEE meituan.lpx group) removed 2027-01-02 at the user's approval: device records showed IP-form REJECT-NO-DROP driving continuous retries (~815 hits per busiest IP in minutes). The six httpdns domain REJECTs and QUIC downgrade stay; rollback is restoring the IP group in tools/apply_local_overrides.py.",
+        "source_file": "tools/apply_local_overrides.py",
+    },
+    "IP-CIDR,121.37.4.167/32,REJECT,no-resolve": {
+        "reason": "Meituan HTTPDNS server IP block (AOOMEE meituan.lpx group) removed 2027-01-02 at the user's approval: device records showed IP-form REJECT-NO-DROP driving continuous retries (~815 hits per busiest IP in minutes). The six httpdns domain REJECTs and QUIC downgrade stay; rollback is restoring the IP group in tools/apply_local_overrides.py.",
+        "source_file": "tools/apply_local_overrides.py",
+    },
+    "IP-CIDR,119.29.126.219/32,REJECT,no-resolve": {
+        "reason": "Meituan HTTPDNS server IP block (AOOMEE meituan.lpx group) removed 2027-01-02 at the user's approval: device records showed IP-form REJECT-NO-DROP driving continuous retries (~815 hits per busiest IP in minutes). The six httpdns domain REJECTs and QUIC downgrade stay; rollback is restoring the IP group in tools/apply_local_overrides.py.",
+        "source_file": "tools/apply_local_overrides.py",
+    },
+    "IP-CIDR,106.55.217.56/32,REJECT,no-resolve": {
+        "reason": "Meituan HTTPDNS server IP block (AOOMEE meituan.lpx group) removed 2027-01-02 at the user's approval: device records showed IP-form REJECT-NO-DROP driving continuous retries (~815 hits per busiest IP in minutes). The six httpdns domain REJECTs and QUIC downgrade stay; rollback is restoring the IP group in tools/apply_local_overrides.py.",
+        "source_file": "tools/apply_local_overrides.py",
+    },
+    "IP-CIDR6,2405:1480:1000:4::15/128,REJECT,no-resolve": {
+        "reason": "Meituan HTTPDNS server IP block (AOOMEE meituan.lpx group) removed 2027-01-02 at the user's approval: device records showed IP-form REJECT-NO-DROP driving continuous retries (~815 hits per busiest IP in minutes). The six httpdns domain REJECTs and QUIC downgrade stay; rollback is restoring the IP group in tools/apply_local_overrides.py.",
+        "source_file": "tools/apply_local_overrides.py",
+    },
+    "IP-CIDR6,2402:4e00:40:40::2:373/128,REJECT,no-resolve": {
+        "reason": "Meituan HTTPDNS server IP block (AOOMEE meituan.lpx group) removed 2027-01-02 at the user's approval: device records showed IP-form REJECT-NO-DROP driving continuous retries (~815 hits per busiest IP in minutes). The six httpdns domain REJECTs and QUIC downgrade stay; rollback is restoring the IP group in tools/apply_local_overrides.py.",
         "source_file": "tools/apply_local_overrides.py",
     },
     "IP-CIDR,180.76.76.200/32,REJECT,no-resolve": {

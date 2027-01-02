@@ -7058,23 +7058,30 @@ class HypnotistWSRegexRepairTests(unittest.TestCase):
 
 
 class MeituanLegacyHttpdnsIPRuleTests(unittest.TestCase):
-    def test_removes_only_the_two_known_legacy_meituan_httpdns_ip_blocks(self):
+    def test_removes_aoomee_meituan_httpdns_ip_group_both_reject_forms(self):
         from apply_local_overrides import remove_meituan_legacy_httpdns_ip_rules
 
         fixture = [
             "[Rule]",
             "IP-CIDR,202.90.108.13/32,REJECT,no-resolve",
             "IP-CIDR,202.90.110.46/32,REJECT,no-resolve",
-            "IP-CIDR,202.90.108.69/32,REJECT,no-resolve",
+            "IP-CIDR,202.90.108.69/32,REJECT-NO-DROP,no-resolve",
+            "IP-CIDR6,2405:1480:1000:4::15/128,REJECT-NO-DROP,no-resolve",
+            "IP-CIDR,202.90.108.60/32,REJECT,no-resolve",
+            "DOMAIN,httpdns.meituan.com,REJECT",
             "IP-CIDR,203.0.113.1/32,REJECT,no-resolve",
             "[Rewrite]",
             "request if ${url} ~= /^https?:\\/\\/keep.example/ then reject(404)",
         ]
         result, removed = remove_meituan_legacy_httpdns_ip_rules(fixture)
-        self.assertEqual(removed, 2)
+        self.assertEqual(removed, 4)
         self.assertNotIn("IP-CIDR,202.90.108.13/32,REJECT,no-resolve", result)
         self.assertNotIn("IP-CIDR,202.90.110.46/32,REJECT,no-resolve", result)
-        self.assertIn("IP-CIDR,202.90.108.69/32,REJECT,no-resolve", result)
+        self.assertNotIn("202.90.108.69", "\n".join(result))
+        self.assertNotIn("2405:1480:1000:4::15", "\n".join(result))
+        # Xingjiu-group IP is integrate_meituan's scope; domain REJECT stays.
+        self.assertIn("IP-CIDR,202.90.108.60/32,REJECT,no-resolve", result)
+        self.assertIn("DOMAIN,httpdns.meituan.com,REJECT", result)
         self.assertIn("IP-CIDR,203.0.113.1/32,REJECT,no-resolve", result)
         again, second_removed = remove_meituan_legacy_httpdns_ip_rules(result)
         self.assertEqual(again, result)

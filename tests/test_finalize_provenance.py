@@ -375,13 +375,14 @@ class FinalizeProvenanceTests(unittest.TestCase):
     def test_retains_verified_meituan_ip_exclusions_instead_of_dropping_them(self):
         meituan_108 = "IP-CIDR,202.90.108.13/32,REJECT,no-resolve"
         meituan_110 = "IP-CIDR,202.90.110.46/32,REJECT,no-resolve"
-        retained = "IP-CIDR,202.90.108.69/32,REJECT,no-resolve"
+        aoomee_69 = "IP-CIDR,202.90.108.69/32,REJECT-NO-DROP,no-resolve"
+        retained = "IP-CIDR,203.0.113.1/32,REJECT,no-resolve"
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             before, after, final, provenance = [root / name for name in (
                 "before.plugin", "after.plugin", "final.plugin", "provenance.json"
             )]
-            source = "[Rule]\n" + "\n".join([meituan_108, meituan_110, retained]) + "\n"
+            source = "[Rule]\n" + "\n".join([meituan_108, meituan_110, aoomee_69, retained]) + "\n"
             before.write_text(source, encoding="utf-8")
             after.write_text(source, encoding="utf-8")
             final.write_text("[Rule]\n" + retained + "\n", encoding="utf-8")
@@ -414,6 +415,16 @@ class FinalizeProvenanceTests(unittest.TestCase):
                         "source": "aoomee",
                         "source_file": "plugins/meituan.lpx",
                         "source_line_number": 24,
+                        "source_raw_line": aoomee_69,
+                        "original_input_line": aoomee_69,
+                        "normalized_line": aoomee_69,
+                        "output_line": aoomee_69,
+                    },
+                    {
+                        "status": "included",
+                        "source": "aoomee",
+                        "source_file": "plugins/meituan.lpx",
+                        "source_line_number": 25,
                         "source_raw_line": retained,
                         "original_input_line": retained,
                         "normalized_line": retained,
@@ -428,12 +439,12 @@ class FinalizeProvenanceTests(unittest.TestCase):
                 for event in report["rule_events"]
                 if event.get("status") == "excluded_local_override"
             }
-            self.assertEqual(set(events), {meituan_108, meituan_110})
-            for line in (meituan_108, meituan_110):
+            self.assertEqual(set(events), {meituan_108, meituan_110, "IP-CIDR,202.90.108.69/32,REJECT-NO-DROP,no-resolve"})
+            for line in events:
                 self.assertEqual(events[line]["source_file"], "plugins/meituan.lpx")
                 self.assertEqual(events[line]["source_raw_line"], line)
-                self.assertIn("checkout-isolation", events[line]["reason"])
-            self.assertEqual(report["summary"]["excluded_local_override_rule_entries"], 2)
+                self.assertIn("HTTPDNS", events[line]["reason"])
+            self.assertEqual(report["summary"]["excluded_local_override_rule_entries"], 3)
             self.assertEqual(report["summary"]["unclassified_removed_rule_entries"], 0)
 
     def test_records_httpdns_180_ip_reject_removal_as_a_reviewed_local_exclusion(self):

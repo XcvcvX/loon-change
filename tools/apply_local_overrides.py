@@ -7760,9 +7760,29 @@ MEITUAN_MITM_EXPLICIT_DIANPING_HOSTS = (
     "m.dianping.com",
 )
 # Temporary 3.5.4.1028 checkout isolation: MITM is hostname-scoped, so every
-MEITUAN_LEGACY_HTTPDNS_IP_RULES = {
-    "IP-CIDR,202.90.108.13/32,REJECT,no-resolve",
-    "IP-CIDR,202.90.110.46/32,REJECT,no-resolve",
+# AOOMEE meituan.lpx HTTPDNS server IP group (provenance lines 29-60).
+# IP-form REJECT/REJECT-NO-DROP drives continuous app retries (device
+# 2027-01-02: two IPs ~815 hits each in minutes); domain REJECTs stay.
+MEITUAN_LEGACY_HTTPDNS_IPS = {
+    "202.90.108.13",
+    "202.90.110.46",
+    "202.90.108.69",
+    "202.90.110.45",
+    "202.90.108.68",
+    "202.90.110.48",
+    "202.90.108.67",
+    "202.90.110.36",
+    "202.90.108.54",
+    "202.90.108.55",
+    "203.76.217.53",
+    "103.202.146.49",
+    "111.230.0.200",
+    "139.9.47.231",
+    "121.37.4.167",
+    "119.29.126.219",
+    "106.55.217.56",
+    "2405:1480:1000:4::15",
+    "2402:4e00:40:40::2:373",
 }
 
 
@@ -7818,7 +7838,7 @@ def remove_baidu_httpdns_180_ip_reject(lines):
 
 
 def remove_meituan_legacy_httpdns_ip_rules(lines):
-    """Remove legacy Meituan HTTPDNS IP blocks during checkout isolation."""
+    """Remove Meituan HTTPDNS server IP blocks (REJECT and REJECT-NO-DROP)."""
     output = []
     section = ""
     removed = 0
@@ -7827,10 +7847,18 @@ def remove_meituan_legacy_httpdns_ip_rules(lines):
         if stripped.startswith("[") and stripped.endswith("]"):
             section = stripped[1:-1]
             output.append(line)
-        elif section == "Rule" and stripped in MEITUAN_LEGACY_HTTPDNS_IP_RULES:
+            continue
+        parts = [part.strip() for part in stripped.split(",")]
+        if (
+            section == "Rule"
+            and len(parts) >= 3
+            and parts[0].upper() in ("IP-CIDR", "IP-CIDR6")
+            and parts[1].split("/")[0] in MEITUAN_LEGACY_HTTPDNS_IPS
+            and parts[2].upper() in ("REJECT", "REJECT-NO-DROP")
+        ):
             removed += 1
-        else:
-            output.append(line)
+            continue
+        output.append(line)
     return output, removed
 
 
