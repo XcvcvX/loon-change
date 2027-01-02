@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "upstream_repository": "devchristian1337/loon-plugins",
-  "upstream_commit": "b887f0db834cd91412dfbc69f7e09ff1f1a0bc1c",
+  "upstream_commit": "ec10cc869d0d3aac5c3fb32aa1497f9b19adb60c",
   "upstream_plugin_path": "Plugins/Spotify.lpx",
   "upstream_plugin_sha256": "05dac790ee64aa32c399be8149b295df51c9e72ad4d00de5c710f043bf09e223",
   "upstream_script_paths": {
