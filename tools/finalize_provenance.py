@@ -608,6 +608,136 @@ VERIFIED_LOCAL_SCRIPT_EXCLUSIONS = {
 }
 
 
+
+# Meituan HTTPDNS server IP group (31 rules) dropped by the integration
+# layer; see tools/integrate_meituan.py docstring for the device evidence.
+VERIFIED_LOCAL_RULE_EXCLUSIONS.update({
+    'IP-CIDR,103.63.160.60/32,REJECT,no-resolve': {
+        "reason": "Meituan HTTPDNS server IP block removed 2027-01-02 at the user's approval: device records showed the two busiest server IPs taking ~86 REJECTs/min and REJECTs at 47% of connections, i.e. IP-form blocking drives continuous app retries. The six httpdns domain REJECTs and QUIC downgrade stay, so splash purification still forces wmapi onto HTTPS; rollback is restoring the IP group in tools/integrate_meituan.py.",
+        "source_file": "tools/integrate_meituan.py",
+    },
+    'IP-CIDR,103.63.160.61/32,REJECT,no-resolve': {
+        "reason": "Meituan HTTPDNS server IP block removed 2027-01-02 at the user's approval: device records showed the two busiest server IPs taking ~86 REJECTs/min and REJECTs at 47% of connections, i.e. IP-form blocking drives continuous app retries. The six httpdns domain REJECTs and QUIC downgrade stay, so splash purification still forces wmapi onto HTTPS; rollback is restoring the IP group in tools/integrate_meituan.py.",
+        "source_file": "tools/integrate_meituan.py",
+    },
+    'IP-CIDR,103.63.160.64/32,REJECT,no-resolve': {
+        "reason": "Meituan HTTPDNS server IP block removed 2027-01-02 at the user's approval: device records showed the two busiest server IPs taking ~86 REJECTs/min and REJECTs at 47% of connections, i.e. IP-form blocking drives continuous app retries. The six httpdns domain REJECTs and QUIC downgrade stay, so splash purification still forces wmapi onto HTTPS; rollback is restoring the IP group in tools/integrate_meituan.py.",
+        "source_file": "tools/integrate_meituan.py",
+    },
+    'IP-CIDR,103.63.160.65/32,REJECT,no-resolve': {
+        "reason": "Meituan HTTPDNS server IP block removed 2027-01-02 at the user's approval: device records showed the two busiest server IPs taking ~86 REJECTs/min and REJECTs at 47% of connections, i.e. IP-form blocking drives continuous app retries. The six httpdns domain REJECTs and QUIC downgrade stay, so splash purification still forces wmapi onto HTTPS; rollback is restoring the IP group in tools/integrate_meituan.py.",
+        "source_file": "tools/integrate_meituan.py",
+    },
+    'IP-CIDR,103.63.160.69/32,REJECT,no-resolve': {
+        "reason": "Meituan HTTPDNS server IP block removed 2027-01-02 at the user's approval: device records showed the two busiest server IPs taking ~86 REJECTs/min and REJECTs at 47% of connections, i.e. IP-form blocking drives continuous app retries. The six httpdns domain REJECTs and QUIC downgrade stay, so splash purification still forces wmapi onto HTTPS; rollback is restoring the IP group in tools/integrate_meituan.py.",
+        "source_file": "tools/integrate_meituan.py",
+    },
+    'IP-CIDR,101.50.8.60/32,REJECT,no-resolve': {
+        "reason": "Meituan HTTPDNS server IP block removed 2027-01-02 at the user's approval: device records showed the two busiest server IPs taking ~86 REJECTs/min and REJECTs at 47% of connections, i.e. IP-form blocking drives continuous app retries. The six httpdns domain REJECTs and QUIC downgrade stay, so splash purification still forces wmapi onto HTTPS; rollback is restoring the IP group in tools/integrate_meituan.py.",
+        "source_file": "tools/integrate_meituan.py",
+    },
+    'IP-CIDR,101.50.8.62/32,REJECT,no-resolve': {
+        "reason": "Meituan HTTPDNS server IP block removed 2027-01-02 at the user's approval: device records showed the two busiest server IPs taking ~86 REJECTs/min and REJECTs at 47% of connections, i.e. IP-form blocking drives continuous app retries. The six httpdns domain REJECTs and QUIC downgrade stay, so splash purification still forces wmapi onto HTTPS; rollback is restoring the IP group in tools/integrate_meituan.py.",
+        "source_file": "tools/integrate_meituan.py",
+    },
+    'IP-CIDR,101.50.8.64/32,REJECT,no-resolve': {
+        "reason": "Meituan HTTPDNS server IP block removed 2027-01-02 at the user's approval: device records showed the two busiest server IPs taking ~86 REJECTs/min and REJECTs at 47% of connections, i.e. IP-form blocking drives continuous app retries. The six httpdns domain REJECTs and QUIC downgrade stay, so splash purification still forces wmapi onto HTTPS; rollback is restoring the IP group in tools/integrate_meituan.py.",
+        "source_file": "tools/integrate_meituan.py",
+    },
+    'IP-CIDR,101.50.8.65/32,REJECT,no-resolve': {
+        "reason": "Meituan HTTPDNS server IP block removed 2027-01-02 at the user's approval: device records showed the two busiest server IPs taking ~86 REJECTs/min and REJECTs at 47% of connections, i.e. IP-form blocking drives continuous app retries. The six httpdns domain REJECTs and QUIC downgrade stay, so splash purification still forces wmapi onto HTTPS; rollback is restoring the IP group in tools/integrate_meituan.py.",
+        "source_file": "tools/integrate_meituan.py",
+    },
+    'IP-CIDR,103.37.152.97/32,REJECT,no-resolve': {
+        "reason": "Meituan HTTPDNS server IP block removed 2027-01-02 at the user's approval: device records showed the two busiest server IPs taking ~86 REJECTs/min and REJECTs at 47% of connections, i.e. IP-form blocking drives continuous app retries. The six httpdns domain REJECTs and QUIC downgrade stay, so splash purification still forces wmapi onto HTTPS; rollback is restoring the IP group in tools/integrate_meituan.py.",
+        "source_file": "tools/integrate_meituan.py",
+    },
+    'IP-CIDR,103.37.152.224/32,REJECT,no-resolve': {
+        "reason": "Meituan HTTPDNS server IP block removed 2027-01-02 at the user's approval: device records showed the two busiest server IPs taking ~86 REJECTs/min and REJECTs at 47% of connections, i.e. IP-form blocking drives continuous app retries. The six httpdns domain REJECTs and QUIC downgrade stay, so splash purification still forces wmapi onto HTTPS; rollback is restoring the IP group in tools/integrate_meituan.py.",
+        "source_file": "tools/integrate_meituan.py",
+    },
+    'IP-CIDR,103.37.155.60/32,REJECT,no-resolve': {
+        "reason": "Meituan HTTPDNS server IP block removed 2027-01-02 at the user's approval: device records showed the two busiest server IPs taking ~86 REJECTs/min and REJECTs at 47% of connections, i.e. IP-form blocking drives continuous app retries. The six httpdns domain REJECTs and QUIC downgrade stay, so splash purification still forces wmapi onto HTTPS; rollback is restoring the IP group in tools/integrate_meituan.py.",
+        "source_file": "tools/integrate_meituan.py",
+    },
+    'IP-CIDR,103.37.155.77/32,REJECT,no-resolve': {
+        "reason": "Meituan HTTPDNS server IP block removed 2027-01-02 at the user's approval: device records showed the two busiest server IPs taking ~86 REJECTs/min and REJECTs at 47% of connections, i.e. IP-form blocking drives continuous app retries. The six httpdns domain REJECTs and QUIC downgrade stay, so splash purification still forces wmapi onto HTTPS; rollback is restoring the IP group in tools/integrate_meituan.py.",
+        "source_file": "tools/integrate_meituan.py",
+    },
+    'IP-CIDR,103.202.146.30/32,REJECT,no-resolve': {
+        "reason": "Meituan HTTPDNS server IP block removed 2027-01-02 at the user's approval: device records showed the two busiest server IPs taking ~86 REJECTs/min and REJECTs at 47% of connections, i.e. IP-form blocking drives continuous app retries. The six httpdns domain REJECTs and QUIC downgrade stay, so splash purification still forces wmapi onto HTTPS; rollback is restoring the IP group in tools/integrate_meituan.py.",
+        "source_file": "tools/integrate_meituan.py",
+    },
+    'IP-CIDR,203.76.217.49/32,REJECT,no-resolve': {
+        "reason": "Meituan HTTPDNS server IP block removed 2027-01-02 at the user's approval: device records showed the two busiest server IPs taking ~86 REJECTs/min and REJECTs at 47% of connections, i.e. IP-form blocking drives continuous app retries. The six httpdns domain REJECTs and QUIC downgrade stay, so splash purification still forces wmapi onto HTTPS; rollback is restoring the IP group in tools/integrate_meituan.py.",
+        "source_file": "tools/integrate_meituan.py",
+    },
+    'IP-CIDR,203.76.217.51/32,REJECT,no-resolve': {
+        "reason": "Meituan HTTPDNS server IP block removed 2027-01-02 at the user's approval: device records showed the two busiest server IPs taking ~86 REJECTs/min and REJECTs at 47% of connections, i.e. IP-form blocking drives continuous app retries. The six httpdns domain REJECTs and QUIC downgrade stay, so splash purification still forces wmapi onto HTTPS; rollback is restoring the IP group in tools/integrate_meituan.py.",
+        "source_file": "tools/integrate_meituan.py",
+    },
+    'IP-CIDR,203.76.217.241/32,REJECT,no-resolve': {
+        "reason": "Meituan HTTPDNS server IP block removed 2027-01-02 at the user's approval: device records showed the two busiest server IPs taking ~86 REJECTs/min and REJECTs at 47% of connections, i.e. IP-form blocking drives continuous app retries. The six httpdns domain REJECTs and QUIC downgrade stay, so splash purification still forces wmapi onto HTTPS; rollback is restoring the IP group in tools/integrate_meituan.py.",
+        "source_file": "tools/integrate_meituan.py",
+    },
+    'IP-CIDR,203.76.217.243/32,REJECT,no-resolve': {
+        "reason": "Meituan HTTPDNS server IP block removed 2027-01-02 at the user's approval: device records showed the two busiest server IPs taking ~86 REJECTs/min and REJECTs at 47% of connections, i.e. IP-form blocking drives continuous app retries. The six httpdns domain REJECTs and QUIC downgrade stay, so splash purification still forces wmapi onto HTTPS; rollback is restoring the IP group in tools/integrate_meituan.py.",
+        "source_file": "tools/integrate_meituan.py",
+    },
+    'IP-CIDR,119.29.48.215/32,REJECT,no-resolve': {
+        "reason": "Meituan HTTPDNS server IP block removed 2027-01-02 at the user's approval: device records showed the two busiest server IPs taking ~86 REJECTs/min and REJECTs at 47% of connections, i.e. IP-form blocking drives continuous app retries. The six httpdns domain REJECTs and QUIC downgrade stay, so splash purification still forces wmapi onto HTTPS; rollback is restoring the IP group in tools/integrate_meituan.py.",
+        "source_file": "tools/integrate_meituan.py",
+    },
+    'IP-CIDR,42.193.128.160/32,REJECT,no-resolve': {
+        "reason": "Meituan HTTPDNS server IP block removed 2027-01-02 at the user's approval: device records showed the two busiest server IPs taking ~86 REJECTs/min and REJECTs at 47% of connections, i.e. IP-form blocking drives continuous app retries. The six httpdns domain REJECTs and QUIC downgrade stay, so splash purification still forces wmapi onto HTTPS; rollback is restoring the IP group in tools/integrate_meituan.py.",
+        "source_file": "tools/integrate_meituan.py",
+    },
+    'IP-CIDR,203.76.217.163/32,REJECT,no-resolve': {
+        "reason": "Meituan HTTPDNS server IP block removed 2027-01-02 at the user's approval: device records showed the two busiest server IPs taking ~86 REJECTs/min and REJECTs at 47% of connections, i.e. IP-form blocking drives continuous app retries. The six httpdns domain REJECTs and QUIC downgrade stay, so splash purification still forces wmapi onto HTTPS; rollback is restoring the IP group in tools/integrate_meituan.py.",
+        "source_file": "tools/integrate_meituan.py",
+    },
+    'IP-CIDR,113.45.175.45/32,REJECT,no-resolve': {
+        "reason": "Meituan HTTPDNS server IP block removed 2027-01-02 at the user's approval: device records showed the two busiest server IPs taking ~86 REJECTs/min and REJECTs at 47% of connections, i.e. IP-form blocking drives continuous app retries. The six httpdns domain REJECTs and QUIC downgrade stay, so splash purification still forces wmapi onto HTTPS; rollback is restoring the IP group in tools/integrate_meituan.py.",
+        "source_file": "tools/integrate_meituan.py",
+    },
+    'IP-CIDR,202.90.108.60/32,REJECT,no-resolve': {
+        "reason": "Meituan HTTPDNS server IP block removed 2027-01-02 at the user's approval: device records showed the two busiest server IPs taking ~86 REJECTs/min and REJECTs at 47% of connections, i.e. IP-form blocking drives continuous app retries. The six httpdns domain REJECTs and QUIC downgrade stay, so splash purification still forces wmapi onto HTTPS; rollback is restoring the IP group in tools/integrate_meituan.py.",
+        "source_file": "tools/integrate_meituan.py",
+    },
+    'IP-CIDR,202.90.110.47/32,REJECT,no-resolve': {
+        "reason": "Meituan HTTPDNS server IP block removed 2027-01-02 at the user's approval: device records showed the two busiest server IPs taking ~86 REJECTs/min and REJECTs at 47% of connections, i.e. IP-form blocking drives continuous app retries. The six httpdns domain REJECTs and QUIC downgrade stay, so splash purification still forces wmapi onto HTTPS; rollback is restoring the IP group in tools/integrate_meituan.py.",
+        "source_file": "tools/integrate_meituan.py",
+    },
+    'IP-CIDR,119.29.126.181/32,REJECT,no-resolve': {
+        "reason": "Meituan HTTPDNS server IP block removed 2027-01-02 at the user's approval: device records showed the two busiest server IPs taking ~86 REJECTs/min and REJECTs at 47% of connections, i.e. IP-form blocking drives continuous app retries. The six httpdns domain REJECTs and QUIC downgrade stay, so splash purification still forces wmapi onto HTTPS; rollback is restoring the IP group in tools/integrate_meituan.py.",
+        "source_file": "tools/integrate_meituan.py",
+    },
+    'IP-CIDR6,2405:1480:3000:303b::303b/128,REJECT,no-resolve': {
+        "reason": "Meituan HTTPDNS server IP block removed 2027-01-02 at the user's approval: device records showed the two busiest server IPs taking ~86 REJECTs/min and REJECTs at 47% of connections, i.e. IP-form blocking drives continuous app retries. The six httpdns domain REJECTs and QUIC downgrade stay, so splash purification still forces wmapi onto HTTPS; rollback is restoring the IP group in tools/integrate_meituan.py.",
+        "source_file": "tools/integrate_meituan.py",
+    },
+    'IP-CIDR6,2405:1480:3000:303c::303c/128,REJECT,no-resolve': {
+        "reason": "Meituan HTTPDNS server IP block removed 2027-01-02 at the user's approval: device records showed the two busiest server IPs taking ~86 REJECTs/min and REJECTs at 47% of connections, i.e. IP-form blocking drives continuous app retries. The six httpdns domain REJECTs and QUIC downgrade stay, so splash purification still forces wmapi onto HTTPS; rollback is restoring the IP group in tools/integrate_meituan.py.",
+        "source_file": "tools/integrate_meituan.py",
+    },
+    'IP-CIDR6,2405:1480:3000:303f::303f/128,REJECT,no-resolve': {
+        "reason": "Meituan HTTPDNS server IP block removed 2027-01-02 at the user's approval: device records showed the two busiest server IPs taking ~86 REJECTs/min and REJECTs at 47% of connections, i.e. IP-form blocking drives continuous app retries. The six httpdns domain REJECTs and QUIC downgrade stay, so splash purification still forces wmapi onto HTTPS; rollback is restoring the IP group in tools/integrate_meituan.py.",
+        "source_file": "tools/integrate_meituan.py",
+    },
+    'IP-CIDR6,2405:1480:3000:400b::400b/128,REJECT,no-resolve': {
+        "reason": "Meituan HTTPDNS server IP block removed 2027-01-02 at the user's approval: device records showed the two busiest server IPs taking ~86 REJECTs/min and REJECTs at 47% of connections, i.e. IP-form blocking drives continuous app retries. The six httpdns domain REJECTs and QUIC downgrade stay, so splash purification still forces wmapi onto HTTPS; rollback is restoring the IP group in tools/integrate_meituan.py.",
+        "source_file": "tools/integrate_meituan.py",
+    },
+    'IP-CIDR6,2405:1480:1000:3::1e/128,REJECT,no-resolve': {
+        "reason": "Meituan HTTPDNS server IP block removed 2027-01-02 at the user's approval: device records showed the two busiest server IPs taking ~86 REJECTs/min and REJECTs at 47% of connections, i.e. IP-form blocking drives continuous app retries. The six httpdns domain REJECTs and QUIC downgrade stay, so splash purification still forces wmapi onto HTTPS; rollback is restoring the IP group in tools/integrate_meituan.py.",
+        "source_file": "tools/integrate_meituan.py",
+    },
+    'IP-CIDR6,2405:1480:2000:3::5/128,REJECT,no-resolve': {
+        "reason": "Meituan HTTPDNS server IP block removed 2027-01-02 at the user's approval: device records showed the two busiest server IPs taking ~86 REJECTs/min and REJECTs at 47% of connections, i.e. IP-form blocking drives continuous app retries. The six httpdns domain REJECTs and QUIC downgrade stay, so splash purification still forces wmapi onto HTTPS; rollback is restoring the IP group in tools/integrate_meituan.py.",
+        "source_file": "tools/integrate_meituan.py",
+    },
+})
+
 VERIFIED_LOCAL_RULE_EXCLUSIONS.update({
     r'URL-REGEX, "^http:\/\/cdn\.wup\.huya\.com\/launch\/queryHttpDns$", REJECT': {
         "reason": "The narrower exact-path Rule is fully covered by the retained broader same-action HTTP URL-REGEX Rule from Block_HTTPDNS.lpx.",

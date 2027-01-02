@@ -22,16 +22,25 @@ Legacy entries superseded by this integration:
 - ``DOMAIN,shark-wm.sankuai.com,REJECT`` already exists in the aggregate;
   the upstream copy is deduped, keeping one.
 
-HTTPDNS block group (httpdns domain REJECTs, HTTPDNS server
-IP-CIDR/IP-CIDR6 REJECTs, httpdns rewrites and MITM hosts) is kept as
-upstream. It was briefly dropped 2026-12-31 after order submission
-failed with the plugin on (~180 HTTPDNS retries/min in records), then
-restored the same day: A/B with only the standalone plugin (full
-HTTPDNS group) showed splash blocking and ordering both normal, while
-without it the app recovered HTTPDNS+QUIC and bypassed the script.
-Risk kept in view: an unwarmed cold start (cache expiry / app update)
-can still trigger an HTTPDNS retry storm; device retest of splash,
-home feed, and ordering decides.
+HTTPDNS handling (revised 2027-01-02, user-approved): the six httpdns
+domain REJECTs are kept (httpdns/httpdnsvip/httpdnsmultiapi/
+httpdnsmultiapivip.meituan.com plus the two dnspod qcloud endpoints;
+alternate HTTPDNS endpoints, only a handful of rejects per cold
+start), but the 31 HTTPDNS server IP-CIDR/IP-CIDR6 REJECTs are
+dropped. Device records showed the two busiest server IPs alone
+taking ~86 REJECTs/min and REJECTs reaching 47% of all connections
+in a ~30h session: IP-form blocking makes the app retry the same
+servers continuously, while domain-form blocking settles after a
+few tries. History: the whole group was briefly dropped 2026-12-31
+after order submission failed with the plugin on, then restored the
+same day because without any HTTPDNS block the app recovered
+HTTPDNS+QUIC and bypassed the script (splash returned). Keeping the
+domain REJECTs is the middle ground; splash/order/home retest over
+consecutive cold starts decides, rollback is restoring the IP group
+here. The two httpdns rewrites shadowed by the domain REJECTs (the
+meituan httpdns rewrite and the 103.37.155.60/fetch IP rewrite) and
+the four httpdns MITM hosts are dropped with them; the baidubce /
+aliyuncs HTTPDNS provider rewrites and the mads rewrite stay.
 
 Kept as defence in depth: the bizad splash-image rewrite and its
 img.meituan.net MITM host (upstream does not cover the material image),
@@ -117,8 +126,28 @@ def source_sections(text, script_url):
     # Normalize rule spacing to the aggregate convention (no spaces);
     # provenance coverage checks compare exact lines.
     result["Rule"] = [re.sub(r"\s+", "", line) for line in result["Rule"]]
-    # HTTPDNS block group kept as upstream (see module docstring).
-    result["_dropped"] = {}
+    # Drop the HTTPDNS server IP group and the rewrites shadowed by
+    # the kept domain REJECTs (see module docstring). Dropped lines
+    # are recorded so strip_managed also removes previously
+    # integrated copies from the target plugin.
+    dropped_rules = [line for line in result["Rule"]
+                     if line.startswith(("IP-CIDR,", "IP-CIDR6,"))]
+    if len(dropped_rules) != 31:
+        raise ValueError(
+            "expected 31 HTTPDNS IP rules to drop, got %d; review upstream"
+            % len(dropped_rules))
+    result["Rule"] = [line for line in result["Rule"]
+                      if line not in dropped_rules]
+    dropped_rewrites = [line for line in result["Rewrite"]
+                        if "httpdns" in line and "meituan" in line
+                        or "103\\.37\\.155\\.60" in line]
+    if len(dropped_rewrites) != 2:
+        raise ValueError(
+            "expected 2 shadowed httpdns rewrites to drop, got %d"
+            % len(dropped_rewrites))
+    result["Rewrite"] = [line for line in result["Rewrite"]
+                         if line not in dropped_rewrites]
+    result["_dropped"] = {"Rule": dropped_rules, "Rewrite": dropped_rewrites}
 
     scripts = []
     for line in result["Script"]:
@@ -146,7 +175,10 @@ def source_sections(text, script_url):
                      if item.strip()]
     if "wmapi.meituan.com" not in hosts or len(hosts) != 12:
         raise ValueError("MeituanWaimai source must declare 12 MITM hosts incl. wmapi")
-    result["MITM"] = hosts
+    # httpdns hosts need no MITM once their rewrites are dropped;
+    # the domain REJECTs fire before any decryption.
+    result["MITM"] = [host for host in hosts
+                      if not host.startswith("httpdns")]
     return result
 
 
@@ -200,7 +232,7 @@ def integrate(plugin_text, source_text, script_url, upstream_commit):
             # (shark-dp/ps, mquic keyword, extra IPs) stay.
             addition_keys = {
                 re.sub(r",REJECT(,no-resolve)?$", r"\1", _normalize_rule(line))
-                for line in additions[name]
+                for line in additions[name] + dropped.get(name, [])
             }
             current = [
                 line for line in current

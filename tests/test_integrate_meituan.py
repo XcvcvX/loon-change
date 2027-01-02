@@ -69,12 +69,24 @@ hostname = example.com, img.meituan.net, wmapi.meituan.com
         for host in ("scapi.waimai.meituan.com", "sqt.meituan.com",
                      "img.meituan.net"):
             self.assertIn(host, output)
-        # HTTPDNS block group kept as upstream (restored 2026-12-31:
-        # standalone-only A/B showed splash + ordering normal with it,
-        # and without it the app bypassed the script via HTTPDNS+QUIC).
+        # HTTPDNS domain REJECTs kept (2027-01-02): alternate
+        # endpoints, few rejects per cold start. The 31 server
+        # IP-CIDR/IP-CIDR6 REJECTs are dropped: device records showed
+        # ~86 REJECTs/min on the two busiest IPs, REJECTs at 47% of
+        # connections; IP-form blocking drives continuous retries.
         self.assertIn("DOMAIN,httpdns.meituan.com,REJECT", output)
-        self.assertIn("IP-CIDR,103.63.160.60/32,REJECT,no-resolve", output)
-        self.assertIn("httpdnsvip.meituan.com", output)
+        self.assertIn("DOMAIN,httpdnsvip.meituan.com,REJECT", output)
+        self.assertIn(
+            "DOMAIN,dnspod.meituan.httpdns.qcloud.com,REJECT", output)
+        self.assertNotIn("IP-CIDR,103.63.160.60/32,REJECT,no-resolve", output)
+        self.assertNotIn("202.90.108.60", output)
+        self.assertNotIn("2405:1480:3000:303b::303b", output)
+        # Rewrites shadowed by the domain REJECTs and httpdns MITM
+        # hosts are dropped; provider rewrites stay.
+        self.assertNotIn(r"(?:httpdns|httpdnsvip|httpdnsmultiapi", output)
+        self.assertNotIn(r"103\.37\.155\.60\/fetch", output)
+        self.assertIn("httpdns.baidubce.com", output)
+        self.assertNotIn("httpdns.meituan.com, httpdnsvip", output)
         self.assertIn("AND,((DOMAIN-SUFFIX,meituan.com),(PROTOCOL,QUIC)),REJECT", output)
         self.assertIn("DOMAIN,mads.meituan.com,REJECT", output)
         # Jacob Meituan REJECT-NO-DROP copies of the same matches are

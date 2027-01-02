@@ -47,10 +47,6 @@ MEITUAN_WAIMAI_MITM_HOSTS = (
     "i.waimai.meituan.com",
     "sqt.meituan.com",
     "mads.meituan.com",
-    "httpdns.meituan.com",
-    "httpdnsvip.meituan.com",
-    "httpdnsmultiapi.meituan.com",
-    "httpdnsmultiapivip.meituan.com",
 )
 
 
